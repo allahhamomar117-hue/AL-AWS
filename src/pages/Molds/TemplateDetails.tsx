@@ -1,0 +1,614 @@
+import React, { useState, useEffect } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { supabase } from '../../utils/supabaseClient';
+import {
+  FiArrowRight,
+  FiPrinter,
+  FiSliders,
+  FiActivity,
+  FiWind,
+  FiClock,
+  FiEdit3,
+  FiTrash2,
+} from 'react-icons/fi';
+
+import { EditLogModal } from './EditLogModal';
+import { EditSpecsModal } from './EditSpecsModal';
+import type { TechnicalSpecs } from './EditSpecsModal';
+import { ActivateTemplateModal } from './ActivateTemplateModal';
+
+interface SpecCardProps {
+  title: string;
+  value: string | number;
+  unit?: string;
+  icon?: React.ElementType;
+  borderColor: string;
+  textColor?: string;
+  showProgress?: boolean;
+  progressValue?: number;
+}
+
+const SpecCard: React.FC<SpecCardProps> = ({
+  title,
+  value,
+  unit,
+  icon: Icon,
+  borderColor,
+  textColor = 'text-primary dark:text-surface',
+  showProgress = false,
+  progressValue = 0,
+}) => (
+  <div className="bg-surface dark:bg-primaryDark p-5 rounded-xl border border-secondaryLighter dark:border-primary/20 shadow-sm flex justify-between items-center transition-all duration-200 hover:shadow-md">
+    <div className={`border-r-4 ${borderColor} pr-3 w-full`}>
+      <p className="text-[11px] text-secondary dark:text-secondaryLight font-medium mb-1">
+        {title}
+      </p>
+      <p className={`text-2xl font-black ${textColor}`}>
+        {unit && (
+          <span className="text-xs font-normal text-secondary dark:text-secondaryLight ml-1">
+            {unit}
+          </span>
+        )}
+        {value}
+      </p>
+      {showProgress && (
+        <div className="w-full bg-secondaryLighter dark:bg-primary h-1 rounded-full mt-2 overflow-hidden">
+          <div
+            className={`h-1 ${progressValue >= 75 ? 'bg-success' : 'bg-secondary'}`}
+            style={{ width: `${progressValue}%` }}
+          />
+        </div>
+      )}
+    </div>
+    {Icon && (
+      <div className="text-secondary dark:text-secondaryLight p-2 bg-secondaryLighter dark:bg-primary/50 rounded-lg">
+        <Icon className="w-6 h-6" />
+      </div>
+    )}
+  </div>
+);
+
+export const TemplateDetails: React.FC = () => {
+  const { id, lang } = useParams();
+  const navigate = useNavigate();
+
+  // 1. الحالات الأساسية (تعتمد كلياً على الـ API)
+  const [loading, setLoading] = useState<boolean>(true);
+  const [templateHeader, setTemplateHeader] = useState<{
+    title: string;
+    department: string;
+    id: string;
+    type: string;
+    code?: string;
+  } | null>(null);
+
+  const [currentSpecs, setCurrentSpecs] = useState<TechnicalSpecs>({
+    clampForce: '0',
+    temperature: 0,
+    moldThickness: '0',
+    injectionPressure: '0',
+    materialAmount: '0',
+    materialType: 'جاري التحميل...',
+    coolingTime: '0',
+    airTime: '0',
+    ejectorStroke: '0',
+    carriageStroke: '0',
+  });
+
+  const [usageLog, setUsageLog] = useState<any[]>([]);
+
+  // حالات التحكم بالمودالز
+  const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
+  const [isSpecsModalOpen, setIsSpecsModalOpen] = useState<boolean>(false);
+  const [isActivateModalOpen, setIsActivateModalOpen] =
+    useState<boolean>(false);
+  const [selectedLog, setSelectedLog] = useState<any | null>(null);
+
+  // 2. جلب البيانات الصافية من الـ API عند تحميل الصفحة
+  useEffect(() => {
+    const loadTemplateData = async () => {
+      if (!id) return;
+      setLoading(true);
+
+      try {
+        // أ) جلب بيانات القالب والمواصفات الفنية
+        const { data: moldData, error: moldError } = await supabase
+          .from('molds')
+          .select('*')
+          .eq('id', id)
+          .single();
+
+        if (moldError) throw moldError;
+
+        if (moldData) {
+          setTemplateHeader({
+            id: moldData.id,
+            title: moldData.title,
+            department: moldData.department || 'القسم العام',
+            type: moldData.type || 'public',
+            code: moldData.code,
+          });
+
+          if (moldData.specs) {
+            setCurrentSpecs(moldData.specs);
+          } else {
+            setCurrentSpecs({
+              clampForce: moldData.clamp_force || '0',
+              temperature: Number(moldData.temperature) || 0,
+              moldThickness: moldData.mold_thickness || '0',
+              injectionPressure: moldData.injection_pressure || '0',
+              materialAmount: moldData.material_amount || '0',
+              materialType: moldData.material_type || 'غير محدد',
+              coolingTime: moldData.cooling_time || '0',
+              airTime: moldData.air_time || '0',
+              ejectorStroke: moldData.ejector_stroke || '0',
+              carriageStroke: moldData.carriage_stroke || '0',
+            });
+          }
+        }
+
+        // ب) جلب سجل تفعيل حركات التشغيل من جدول السجلات التابع له
+        const { data: logsData, error: logsError } = await supabase
+          .from('molds_activation_logs')
+          .select('*')
+          .eq('mold_id', id)
+          .order('date', { ascending: false });
+
+        if (logsError) console.error('خطأ أثناء جلب سجلات التفعيل:', logsError);
+        if (logsData) setUsageLog(logsData);
+      } catch (err) {
+        console.error('خطأ غير متوقع أثناء جلب البيانات:', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadTemplateData();
+  }, [id]);
+
+  // 3. حفظ سجل تفعيل جديد في الـ API مباشرة وتحديث الواجهة فوراً
+  const handleSaveNewActivationLog = async (newLogItem: {
+    id: string;
+    date: string;
+    duration: string;
+    note: string;
+  }) => {
+    if (!id) return;
+
+    try {
+      const { data, error } = await supabase
+        .from('molds_activation_logs')
+        .insert([
+          {
+            mold_id: id,
+            date: newLogItem.date,
+            duration: newLogItem.duration,
+            note: newLogItem.note,
+          },
+        ])
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      // تحديث الـ State تفاؤلياً بالبيانات الراجعة من الـ API لضمان ظهور الـ ID الفعلي من الداتابيز
+      setUsageLog((prevLogs) => [data || newLogItem, ...prevLogs]);
+    } catch (err) {
+      console.error('خطأ أثناء حفظ سجل التفعيل:', err);
+    }
+  };
+
+  // 4. حفظ تعديل المواصفات الفنية بالقاعدة
+  const handleSaveSpecs = async (updatedSpecs: TechnicalSpecs) => {
+    if (!id) return;
+
+    try {
+      setCurrentSpecs(updatedSpecs);
+
+      await supabase
+        .from('molds')
+        .update({
+          clamp_force: updatedSpecs.clampForce,
+          temperature: updatedSpecs.temperature,
+          mold_thickness: updatedSpecs.moldThickness,
+          injection_pressure: updatedSpecs.injectionPressure,
+          material_amount: updatedSpecs.materialAmount,
+          material_type: updatedSpecs.materialType,
+          cooling_time: updatedSpecs.coolingTime,
+          air_time: updatedSpecs.airTime,
+          ejector_stroke: updatedSpecs.ejectorStroke,
+          carriage_stroke: updatedSpecs.carriageStroke,
+        })
+        .eq('id', id);
+    } catch (err) {
+      console.error('خطأ أثناء تحديث المواصفات:', err);
+    }
+  };
+
+  // 5. تعديل وحذف السجلات عبر الـ API
+  const handleEditLog = (logId: string) => {
+    const log = usageLog.find((item) => item.id === logId);
+    if (log) {
+      setSelectedLog(log);
+      setIsModalOpen(true);
+    }
+  };
+
+  const handleSaveLog = async (updatedLog: any) => {
+    try {
+      setUsageLog((prev) =>
+        prev.map((item) => (item.id === updatedLog.id ? updatedLog : item))
+      );
+
+      await supabase
+        .from('molds_activation_logs')
+        .update({
+          date: updatedLog.date,
+          duration: updatedLog.duration,
+          note: updatedLog.note,
+        })
+        .eq('id', updatedLog.id);
+    } catch (err) {
+      console.error('خطأ أثناء تعديل السجل:', err);
+    }
+  };
+
+  const handleDeleteLog = async (logId: string) => {
+    try {
+      setUsageLog((prev) => prev.filter((item) => item.id !== logId));
+
+      await supabase.from('molds_activation_logs').delete().eq('id', logId);
+    } catch (err) {
+      console.error('خطأ أثناء حذف السجل:', err);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="p-8 text-center font-cairo text-secondary dark:text-secondaryLight bg-background dark:bg-primary min-h-screen flex justify-center items-center">
+        <p className="text-lg animate-pulse">
+          جاري جلب وتأكيد المواصفات الفنية الحية للقالب...
+        </p>
+      </div>
+    );
+  }
+
+  if (!templateHeader) {
+    return (
+      <div className="p-8 text-center font-cairo text-secondary dark:text-secondaryLight bg-background dark:bg-primary min-h-screen flex flex-col justify-center items-center">
+        <p className="text-xl font-bold">
+          عذراً، هذا القالب غير موجود في النظام أو تم حذفه.
+        </p>
+        <button
+          onClick={() => navigate(`/${lang || 'ar'}/Molds`)}
+          className="mt-4 text-primary dark:text-primaryLight underline font-bold"
+        >
+          العودة لإدارة القوالب
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      id="printable-template-area"
+      className="min-h-screen bg-background dark:bg-primary font-cairo p-4 md:p-8 text-primary dark:text-surface transition-colors duration-300"
+      dir="rtl"
+    >
+      {/* حاقن الستايل المتقدم لحل مشكلة الصفحتين وإلغاء القوائم الجانبية تماماً عند الطباعة */}
+      <style>{`
+        @media print {
+          /* إخفاء كامل عناصر الصفحة والـ Layout الخارجي بشكل افتراضي */
+          body * {
+            visibility: hidden !important;
+          }
+          
+          /* إظهار حاوية الفاتورة/البيانات الحالية فقط بجميع محتوياتها الداخلية */
+          #printable-template-area, #printable-template-area * {
+            visibility: visible !important;
+          }
+          
+          /* سحب وعمل Absolute للـ Component لتبدأ الطباعة من أول مليمتر بالورقة وتلغي صفحة الـ Sidebar */
+          #printable-template-area {
+            position: absolute !important;
+            top: 0 !important;
+            left: 0 !important;
+            right: 0 !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            display: block !important;
+          }
+
+          /* الحفاظ على عدم ظهور الأزرار المحددة بـ print:hidden */
+          .print\\:hidden {
+            display: none !important;
+            visibility: hidden !important;
+          }
+        }
+      `}</style>
+
+      {/* شريط التنقل العلوي - تمت إضافة print:hidden لإخفائه عند الطباعة */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 w-full mb-6 print:hidden">
+        <button
+          onClick={() => navigate(`/${lang || 'ar'}/Molds`)}
+          className="flex items-center gap-2 text-primary dark:text-primaryLight cursor-pointer hover:opacity-80 transition-opacity font-bold text-sm"
+        >
+          <FiArrowRight size={18} />
+          <span>العودة إلى إدارة القوالب</span>
+        </button>
+
+        <div className="flex items-center gap-3 w-full md:w-auto justify-end flex-wrap">
+          <button 
+            onClick={() => window.print()}
+            className="group relative overflow-hidden flex items-center justify-center gap-2 cursor-pointer bg-surface dark:bg-primaryDark text-primary dark:text-surface border border-secondaryLighter dark:border-primary/20 px-5 py-3 rounded-2xl text-sm font-semibold shadow-md shadow-black/5 hover:shadow-lg hover:-translate-y-0.5 active:scale-[0.97] transition-all"
+          >
+            <div className="relative z-10 w-8 h-8 rounded-xl bg-primary/10 dark:bg-white/10 flex items-center justify-center">
+              <FiPrinter size={16} />
+            </div>
+            <span className="relative z-10">طباعة البيانات</span>
+          </button>
+
+          <button
+            onClick={() => setIsActivateModalOpen(true)}
+            className="bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white cursor-pointer px-6 py-2.5 rounded-xl font-bold flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-lg text-sm shadow-md"
+          >
+            <FiActivity size={16} />
+            <span>تفعيل القالب</span>
+          </button>
+
+          <button
+            onClick={() => setIsSpecsModalOpen(true)}
+            className="bg-gradient-to-r from-primary to-primaryLight text-surface cursor-pointer px-6 py-2.5 rounded-xl font-bold flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-lg text-sm"
+          >
+            <span>تعديل البيانات</span>
+          </button>
+        </div>
+      </div>
+
+      {/* هيدر القالب ومؤشر آخر حركة استخدام */}
+      <div className="bg-surface dark:bg-primaryDark rounded-2xl p-6 shadow-sm mb-8 border border-secondaryLighter dark:border-primary/20 transition-all hover:shadow-md">
+        <div className="flex justify-between items-start flex-wrap gap-2 mb-2">
+          <span
+            className={`text-xs px-2.5 py-0.5 rounded-full font-bold ${templateHeader.type === 'public' ? 'bg-green-500/10 text-green-600' : 'bg-amber-500/10 text-amber-600'}`}
+          >
+            {templateHeader.type === 'public' ? 'قالب عام' : 'قالب خاص'}
+          </span>
+          {usageLog.length > 0 && (
+            <span className="text-[11px] bg-primary/10 text-primary dark:text-primaryLight px-3 py-1 rounded-lg font-medium animate-fade-in print:hidden">
+              آخر استخدام: {usageLog[0].date} ({usageLog[0].duration} ساعة)
+            </span>
+          )}
+        </div>
+        <h1 className="text-2xl font-black text-primary dark:text-surface flex items-center gap-2">
+          <span className="text-secondary dark:text-secondaryLight text-base font-normal">
+            معرّف القالب:
+          </span>
+          <span className="text-sm font-mono truncate max-w-[200px]">
+            #{templateHeader.id}
+          </span>
+        </h1>
+        <p className="text-sm text-secondary dark:text-secondaryLight mt-2 max-w-2xl leading-relaxed">
+          قالب صناعي مسجل بالنظام الفني. المواصفات والمكينة التشغيلية الحالية:
+          <span className="font-bold text-primary dark:text-primaryLight block md:inline md:mr-2 mt-1 md:mt-0">
+            {templateHeader.title} ({templateHeader.department})
+          </span>
+        </p>
+      </div>
+
+      {/* قسم شبكة البيانات الفنية الحية */}
+      <div className="flex items-center gap-2 mb-4 text-primary dark:text-surface font-bold text-lg">
+        <FiSliders className="text-secondary dark:text-secondaryLight" />
+        <h2>بيانات القالب الفنية الحية</h2>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+        <SpecCard
+          title="ضغط قفل القالب"
+          value={currentSpecs.clampForce}
+          borderColor="border-secondary dark:border-secondaryLight"
+          icon={FiActivity}
+        />
+        <SpecCard
+          title="الحرارة"
+          value={currentSpecs.temperature}
+          unit="C°"
+          borderColor="border-error"
+          textColor="text-error"
+          showProgress={true}
+          progressValue={75}
+        />
+
+        <div className="bg-surface dark:bg-primaryDark p-5 rounded-xl border border-secondaryLighter dark:border-primary/20 shadow-sm flex justify-between items-center transition-all duration-200 hover:shadow-md">
+          <div className="border-r-4 border-amber-500 dark:border-amber-400 pr-3 w-full">
+            <p className="text-[11px] text-secondary dark:text-secondaryLight font-medium mb-1">
+              نوع المواد المستخدمة
+            </p>
+            <p
+              className="text-xl font-black text-primary dark:text-surface truncate"
+              title={currentSpecs.materialType}
+            >
+              {currentSpecs.materialType}
+            </p>
+          </div>
+        </div>
+
+        <SpecCard
+          title="سماكة القالب"
+          value={currentSpecs.moldThickness}
+          unit="mm"
+          borderColor="border-primary dark:border-primaryLight"
+        />
+        <SpecCard
+          title="ضغط الحقن"
+          value={currentSpecs.injectionPressure}
+          unit="Bar"
+          borderColor="border-secondary"
+        />
+
+        <div className="bg-surface dark:bg-primaryDark p-5 rounded-xl border border-secondaryLighter dark:border-primary/20 shadow-sm col-span-1 sm:col-span-2 flex justify-between items-center transition-all hover:shadow-md">
+          <div className="border-r-4 border-success pr-3 w-full">
+            <p className="text-[11px] text-secondary dark:text-secondaryLight font-medium mb-1">
+              كمية المواد
+            </p>
+            <div className="flex items-center justify-between mt-1">
+              <div className="flex items-end gap-1 h-6">
+                <span className="w-1.5 bg-secondaryLighter dark:bg-primary h-2 rounded-sm" />
+                <span className="w-1.5 bg-secondary dark:bg-secondaryLight h-4 rounded-sm" />
+                <span className="w-1.5 bg-success h-6 rounded-sm" />
+              </div>
+              <p className="text-xl font-black text-primary dark:text-surface">
+                {currentSpecs.materialAmount}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <SpecCard
+          title="زمن التبريد"
+          value={`${currentSpecs.coolingTime} ❄️`}
+          unit="SEC"
+          borderColor="border-success"
+        />
+
+        <div className="bg-surface dark:bg-primaryDark p-5 rounded-xl border border-secondaryLighter dark:border-primary/20 shadow-sm flex justify-between items-center transition-all hover:shadow-md">
+          <div className="border-r-4 border-success pr-3">
+            <p className="text-[11px] text-secondary dark:text-secondaryLight font-medium mb-1">
+              زمن الهواء
+            </p>
+            <p className="text-xl font-black text-primary dark:text-surface flex items-center gap-1">
+              <span className="text-xs font-normal text-secondary dark:text-secondaryLight">
+                SEC
+              </span>
+              {currentSpecs.airTime}
+              <FiWind
+                size={16}
+                className="text-secondary dark:text-secondaryLight mr-1"
+              />
+            </p>
+          </div>
+        </div>
+
+        <div className="bg-surface dark:bg-primaryDark p-5 rounded-xl border border-secondaryLighter dark:border-primary/20 shadow-sm col-span-1 sm:col-span-2 grid grid-cols-2 divide-x divide-x-reverse divide-secondaryLighter dark:divide-primary/30 transition-all hover:shadow-md">
+          <div className="pr-3">
+            <p className="text-[11px] text-secondary dark:text-secondaryLight font-medium mb-1">
+              طول الدفاش
+            </p>
+            <p className="text-xl font-black text-primary dark:text-surface">
+              <span className="text-xs font-normal text-secondary dark:text-secondaryLight ml-1">
+                mm
+              </span>
+              {currentSpecs.ejectorStroke}
+            </p>
+          </div>
+          <div className="pr-4">
+            <p className="text-[11px] text-secondary dark:text-secondaryLight font-medium mb-1">
+              تقدم العربة
+            </p>
+            <p className="text-xl font-black text-primary dark:text-surface">
+              <span className="text-xs font-normal text-secondary dark:text-secondaryLight ml-1">
+                mm
+              </span>
+              {currentSpecs.carriageStroke}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* جدول الحركات الفعلي النظيف المربوط بالكامل بالسيرفر */}
+      <div className="bg-surface dark:bg-primaryDark rounded-2xl border border-secondaryLighter dark:border-primary/20 shadow-sm overflow-hidden transition-all hover:shadow-md print:hidden">
+        <div className="p-5 border-b border-secondaryLighter dark:border-primary/20 flex justify-between items-center bg-secondaryLighter/10 dark:bg-primary/10">
+          <div className="flex items-center gap-2 font-bold text-primary dark:text-surface">
+            <FiClock className="text-secondary dark:text-secondaryLight" />
+            <h3>سجل حركة تشغيل واستخدام القالب</h3>
+          </div>
+        </div>
+
+        {usageLog.length === 0 ? (
+          <div className="p-8 text-sm text-secondary text-center">
+            لا توجد حركات تشغيل مسجلة لهذا القالب حالياً. اضغط على "تفعيل
+            القالب" لإضافة حركات حية.
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-right text-sm border-collapse">
+              <thead>
+                <tr className="bg-background dark:bg-primary/40 text-secondary border-b border-secondaryLighter dark:border-primary/20">
+                  <th className="p-4 font-bold">التاريخ</th>
+                  <th className="p-4 font-bold">مدة التشغيل</th>
+                  <th className="p-4 font-bold">ملاحظات الوردية الفنية</th>
+                  <th className="p-4 font-bold text-center">إجراءات</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-secondaryLighter dark:divide-primary/20">
+                {usageLog.map((log, index) => (
+                  <tr
+                    key={log.id}
+                    className={`hover:bg-secondaryLighter/20 dark:hover:bg-primary/30 transition-colors ${index === 0 ? 'bg-emerald-500/5 dark:bg-emerald-500/10 font-medium' : ''}`}
+                  >
+                    <td className="p-4">
+                      <div className="flex items-center gap-2">
+                        {index === 0 && (
+                          <span
+                            className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"
+                            title="آخر تشغيل فني حالي"
+                          />
+                        )}
+                        {log.date}
+                      </div>
+                    </td>
+                    <td className="p-4 font-mono">{log.duration} ساعة</td>
+                    <td
+                      className="p-4 text-xs max-w-md text-secondary dark:text-secondaryLight truncate"
+                      title={log.note}
+                    >
+                      {log.note || 'بدون ملاحظات'}
+                    </td>
+                    <td className="p-4 text-center">
+                      <div className="flex items-center justify-center gap-3">
+                        <button
+                          onClick={() => handleEditLog(log.id)}
+                          className="text-primaryLight hover:text-primary cursor-pointer"
+                        >
+                          <FiEdit3 size={15} />
+                        </button>
+                        <button
+                          onClick={() => handleDeleteLog(log.id)}
+                          className="text-error hover:opacity-80 cursor-pointer"
+                        >
+                          <FiTrash2 size={15} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* الـ Modals الملحقة */}
+      <EditSpecsModal
+        isOpen={isSpecsModalOpen}
+        onClose={() => setIsSpecsModalOpen(false)}
+        specs={currentSpecs}
+        onSave={handleSaveSpecs}
+      />
+      <EditLogModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        logItem={selectedLog}
+        onSave={handleSaveLog}
+      />
+      <ActivateTemplateModal
+        isOpen={isActivateModalOpen}
+        onClose={() => setIsActivateModalOpen(false)}
+        onSave={handleSaveNewActivationLog}
+      />
+    </div>
+  );
+};
+
+export default TemplateDetails;

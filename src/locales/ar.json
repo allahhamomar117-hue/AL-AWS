@@ -1,0 +1,27 @@
+{
+  "dashboard": {
+    "title": "لوحة التحكم",
+    "home": "الرئيسية",
+    "attendance": {
+      "title": "الحضور"
+    },
+    "recitation": {
+      "title": "التلاوة"
+    },
+    "students": {
+      "title": "الطلاب"
+    },
+    "reports": {
+      "title": "التقارير"
+    },
+    "message": "Tailwind يعمل"
+  },
+  "settings": {
+    "dark_mode": "الوضع المظلم",
+    "language": "اللغة",
+    "logout": "تسجيل الخروج",
+    "confirm_logout": "هل أنت متأكد من تسجيل الخروج؟",
+    "cancel": "إلغاء",
+    "confirm": "تسجيل خروج"
+  }
+}

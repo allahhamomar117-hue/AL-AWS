@@ -1,0 +1,27 @@
+{
+  "dashboard": {
+    "title": "Dashboard",
+    "home": "Home",
+    "attendance": {
+      "title": "Attendance"
+    },
+    "recitation": {
+      "title": "Recitation"
+    },
+    "students": {
+      "title": "Students"
+    },
+    "reports": {
+      "title": "Reports"
+    },
+    "message": "Tailwind is working"
+  },
+  "settings": {
+    "dark_mode": "Dark Mode",
+    "language": "Language",
+    "logout": "Logout",
+    "confirm_logout": "Are you sure you want to log out?",
+    "cancel": "Cancel",
+    "confirm": "Log Out"
+  }
+}

@@ -1,0 +1,330 @@
+import React, { useState, useEffect } from 'react';
+import { FiX, FiPlusCircle } from 'react-icons/fi';
+import type { TechnicalSpecs } from './EditSpecsModal';
+// تعريف الحالة الابتدائية لتفريغ الحقول عند فتح المودال الجديد
+const initialSpecs: TechnicalSpecs = {
+  clampForce: '',
+  temperature: 0,
+  moldThickness: '',
+  injectionPressure: '',
+  materialAmount: '',
+  materialType: '',
+  coolingTime: '',
+  airTime: '',
+  ejectorStroke: '',
+  carriageStroke: '',
+};
+
+interface CreateTemplateModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onSave: (templateData: {
+    type: 'public' | 'private';
+    title: string;
+    department: string;
+    iconType: string;
+    specs: TechnicalSpecs;
+  }) => void;
+}
+
+export const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
+  isOpen,
+  onClose,
+  onSave,
+}) => {
+  // 1. تحديد نوع القالب (عام أو خاص) - الحالة الافتراضية غير محدد لتجبر المستخدم على الاختيار
+  const [templateType, setTemplateType] = useState<'public' | 'private' | null>(null);
+  
+  // 2. الحقول الأساسية للكارد
+  const [title, setTitle] = useState('');
+  const [department, setDepartment] = useState('');
+  const [iconType, setIconType] = useState('gear');
+
+  // 3. البيانات الفنية للقالب
+  const [formData, setFormData] = useState<TechnicalSpecs>(initialSpecs);
+
+  // إعادة تعيين الحقول عند فتح/إغلاق المودال
+  useEffect(() => {
+    if (isOpen) {
+      setTemplateType(null);
+      setTitle('');
+      setDepartment('');
+      setIconType('gear');
+      setFormData(initialSpecs);
+    }
+  }, [isOpen]);
+
+  if (!isOpen) return null;
+
+  const handleSpecsChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { name, value } = e.target;
+    setFormData((prev) => ({
+      ...prev,
+      [name]: name === 'temperature' ? Number(value) : value,
+    }));
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!templateType) return; // منع الإرسال إذا لم يتم تحديد النوع
+
+    onSave({
+      type: templateType,
+      title,
+      department,
+      iconType,
+      specs: formData,
+    });
+    onClose();
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto font-cairo" dir="rtl">
+      {/* Background Overlay */}
+      <div className="fixed inset-0 bg-black/60 backdrop-blur-sm transition-opacity" onClick={onClose} />
+
+      {/* Modal Content */}
+      <div className="relative bg-surface dark:bg-primaryDark border border-secondaryLighter dark:border-primary/20 w-full max-w-2xl rounded-2xl shadow-2xl transition-all scale-100 flex flex-col max-h-[90vh]">
+        
+        {/* Header */}
+        <div className="p-5 border-b border-secondaryLighter dark:border-primary/20 flex justify-between items-center bg-secondaryLighter/10 dark:bg-primary/20 rounded-t-2xl">
+          <div>
+            <h3 className="text-lg font-black text-primary dark:text-surface">إضافة قالب إنتاج جديد</h3>
+            <p className="text-xs text-secondary dark:text-secondaryLight mt-1">قم بتحديد تصنيف القالب وتعبئة المواصفات الفنية المطلوبة.</p>
+          </div>
+          <button onClick={onClose} className="p-2 rounded-xl text-secondary dark:text-secondaryLight hover:bg-secondaryLighter dark:hover:bg-primary/50 transition-colors cursor-pointer">
+            <FiX size={20} />
+          </button>
+        </div>
+
+        {/* Form Container */}
+        <form onSubmit={handleSubmit} className="p-6 overflow-y-auto space-y-6 flex-1 text-right">
+          
+          {/* الخطوة 1: تحديد نوع القالب (عام أم خاص) */}
+          <div className="bg-background dark:bg-primary/40 p-4 rounded-xl border border-dashed border-secondaryLighter dark:border-primary/30">
+            <label className="block text-sm font-black text-primary dark:text-surface mb-3">تصنيف القالب الفني *</label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => setTemplateType('public')}
+                className={`p-4 rounded-xl border-2 text-right transition-all flex flex-col justify-between cursor-pointer ${
+                  templateType === 'public'
+                    ? 'border-primary bg-primary/10 dark:border-primaryLight dark:bg-primaryLight/10'
+                    : 'border-secondaryLighter dark:border-primary/20 hover:bg-secondaryLighter/30 dark:hover:bg-primary/20'
+                }`}
+              >
+                <span className="font-bold text-primary dark:text-surface text-sm">قالب عام </span>
+                <span className="text-xs text-secondary dark:text-secondaryLight mt-1">يُتاح لجميع خطوط الإنتاج والماكينات العامة داخل المنشأة.</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setTemplateType('private')}
+                className={`p-4 rounded-xl border-2 text-right transition-all flex flex-col justify-between cursor-pointer ${
+                  templateType === 'private'
+                    ? 'border-secondary bg-secondary/10 dark:border-secondaryLight dark:bg-secondaryLight/10'
+                    : 'border-secondaryLighter dark:border-primary/20 hover:bg-secondaryLighter/30 dark:hover:bg-primary/20'
+                }`}
+              >
+                <span className="font-bold text-primary dark:text-surface text-sm">قالب خاص </span>
+                <span className="text-xs text-secondary dark:text-secondaryLight mt-1">يخضع لعميل معين أو مواصفات سرية وحصرية لقسم التطوير.</span>
+              </button>
+            </div>
+          </div>
+
+          {/* تظهر بقية الأسئلة والحقول فقط بعد اختيار نوع القالب */}
+          {templateType && (
+            <div className="space-y-4 animate-fadeIn">
+              <hr className="border-secondaryLighter dark:border-primary/20" />
+              <h4 className="text-sm font-black text-primary dark:text-surface">المعلومات الأساسية والمواصفات الفنية</h4>
+              
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {/* اسم القالب */}
+                <div>
+                  <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">اسم القالب / الطلب</label>
+                  <input
+                    type="text"
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    placeholder="مثال: قالب غطاء محرك سفلي"
+                    className="w-full p-3 rounded-xl border border-secondaryLighter dark:border-primary/30 bg-background dark:bg-primary text-sm text-primary dark:text-surface focus:outline-none focus:border-primary dark:focus:border-primaryLight transition-all text-right"
+                    required
+                  />
+                </div>
+
+                {/* خط الماكينة / القسم */}
+                <div>
+                  <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">القسم الفني / الماكينة</label>
+                  <input
+                    type="text"
+                    value={department}
+                    onChange={(e) => setDepartment(e.target.value)}
+                    placeholder="مثال: ماكينة 580"
+                    className="w-full p-3 rounded-xl border border-secondaryLighter dark:border-primary/30 bg-background dark:bg-primary text-sm text-primary dark:text-surface focus:outline-none focus:border-primary dark:focus:border-primaryLight transition-all text-right"
+                    required
+                  />
+                </div>
+
+                {/* ضغط قفل القالب */}
+                <div>
+                  <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">ضغط قفل القالب</label>
+                  <input
+                    type="text"
+                    name="clampForce"
+                    value={formData.clampForce}
+                    onChange={handleSpecsChange}
+                    className="w-full p-3 rounded-xl border border-secondaryLighter dark:border-primary/30 bg-background dark:bg-primary text-sm text-primary dark:text-surface focus:outline-none focus:border-primary dark:focus:border-primaryLight transition-all text-right"
+                    required
+                  />
+                </div>
+
+                {/* الحرارة */}
+                <div>
+                  <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">الحرارة (°C)</label>
+                  <input
+                    type="number"
+                    name="temperature"
+                    value={formData.temperature || ''}
+                    onChange={handleSpecsChange}
+                    className="w-full p-3 rounded-xl border border-secondaryLighter dark:border-primary/30 bg-background dark:bg-primary text-sm text-primary dark:text-surface focus:outline-none focus:border-primary dark:focus:border-primaryLight transition-all text-right"
+                    required
+                  />
+                </div>
+
+                {/* سماكة القالب */}
+                <div>
+                  <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">سماكة القالب (mm)</label>
+                  <input
+                    type="text"
+                    name="moldThickness"
+                    value={formData.moldThickness}
+                    onChange={handleSpecsChange}
+                    className="w-full p-3 rounded-xl border border-secondaryLighter dark:border-primary/30 bg-background dark:bg-primary text-sm text-primary dark:text-surface focus:outline-none focus:border-primary dark:focus:border-primaryLight transition-all text-right"
+                    required
+                  />
+                </div>
+
+                {/* ضغط الحقن */}
+                <div>
+                  <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">ضغط الحقن (Bar)</label>
+                  <input
+                    type="text"
+                    name="injectionPressure"
+                    value={formData.injectionPressure}
+                    onChange={handleSpecsChange}
+                    className="w-full p-3 rounded-xl border border-secondaryLighter dark:border-primary/30 bg-background dark:bg-primary text-sm text-primary dark:text-surface focus:outline-none focus:border-primary dark:focus:border-primaryLight transition-all text-right"
+                    required
+                  />
+                </div>
+
+                {/* نوع المواد المستخدمة */}
+                <div>
+                  <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">نوع المواد المستخدمة</label>
+                  <input
+                    type="text"
+                    name="materialType"
+                    value={formData.materialType}
+                    onChange={handleSpecsChange}
+                    placeholder="مثال: Polypropylene (PP)"
+                    className="w-full p-3 rounded-xl border border-secondaryLighter dark:border-primary/30 bg-background dark:bg-primary text-sm text-primary dark:text-surface focus:outline-none focus:border-primary dark:focus:border-primaryLight transition-all text-right"
+                    required
+                  />
+                </div>
+
+                {/* كمية المواد */}
+                <div>
+                  <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">كمية المواد</label>
+                  <input
+                    type="text"
+                    name="materialAmount"
+                    value={formData.materialAmount}
+                    onChange={handleSpecsChange}
+                    className="w-full p-3 rounded-xl border border-secondaryLighter dark:border-primary/30 bg-background dark:bg-primary text-sm text-primary dark:text-surface focus:outline-none focus:border-primary dark:focus:border-primaryLight transition-all text-right"
+                    required
+                  />
+                </div>
+
+                {/* زمن التبريد */}
+                <div>
+                  <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">زمن التبريد (SEC)</label>
+                  <input
+                    type="text"
+                    name="coolingTime"
+                    value={formData.coolingTime}
+                    onChange={handleSpecsChange}
+                    className="w-full p-3 rounded-xl border border-secondaryLighter dark:border-primary/30 bg-background dark:bg-primary text-sm text-primary dark:text-surface focus:outline-none focus:border-primary dark:focus:border-primaryLight transition-all text-right"
+                    required
+                  />
+                </div>
+
+                {/* زمن الهواء */}
+                <div>
+                  <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">زمن الهواء (SEC)</label>
+                  <input
+                    type="text"
+                    name="airTime"
+                    value={formData.airTime}
+                    onChange={handleSpecsChange}
+                    className="w-full p-3 rounded-xl border border-secondaryLighter dark:border-primary/30 bg-background dark:bg-primary text-sm text-primary dark:text-surface focus:outline-none focus:border-primary dark:focus:border-primaryLight transition-all text-right"
+                    required
+                  />
+                </div>
+
+                {/* طول الدفاش */}
+                <div>
+                  <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">طول الدفاش (mm)</label>
+                  <input
+                    type="text"
+                    name="ejectorStroke"
+                    value={formData.ejectorStroke}
+                    onChange={handleSpecsChange}
+                    className="w-full p-3 rounded-xl border border-secondaryLighter dark:border-primary/30 bg-background dark:bg-primary text-sm text-primary dark:text-surface focus:outline-none focus:border-primary dark:focus:border-primaryLight transition-all text-right"
+                    required
+                  />
+                </div>
+
+                {/* تقدم العربة */}
+                <div>
+                  <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">تقدم العربة (mm)</label>
+                  <input
+                    type="text"
+                    name="carriageStroke"
+                    value={formData.carriageStroke}
+                    onChange={handleSpecsChange}
+                    className="w-full p-3 rounded-xl border border-secondaryLighter dark:border-primary/30 bg-background dark:bg-primary text-sm text-primary dark:text-surface focus:outline-none focus:border-primary dark:focus:border-primaryLight transition-all text-right"
+                    required
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+        </form>
+
+        {/* Action Buttons */}
+        <div className="p-4 border-t border-secondaryLighter dark:border-primary/20 bg-secondaryLighter/10 dark:bg-primary/20 flex justify-end gap-3 rounded-b-2xl">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-5 py-2.5 rounded-xl border border-secondaryLighter dark:border-primary/20 text-secondary dark:text-secondaryLight text-sm font-semibold hover:bg-secondaryLighter/40 dark:hover:bg-primary/40 transition-all cursor-pointer"
+          >
+            إلغاء
+          </button>
+          <button
+            type="button"
+            disabled={!templateType}
+            onClick={handleSubmit}
+            className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold shadow-md transition-all cursor-pointer ${
+              templateType 
+                ? 'bg-gradient-to-r from-primary to-primaryHover dark:from-primaryLight dark:to-primary text-white dark:text-primaryDark active:scale-95' 
+                : 'bg-secondaryLighter text-secondary dark:bg-primary/40 dark:text-secondary cursor-not-allowed'
+            }`}
+          >
+            <FiPlusCircle size={16} />
+            <span>إضافة قالب</span>
+          </button>
+        </div>
+
+      </div>
+    </div>
+  );
+};

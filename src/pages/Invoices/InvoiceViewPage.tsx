@@ -1,0 +1,341 @@
+import React, { useState, useEffect } from 'react';
+import { LuPrinter, LuArrowRight, LuWallet } from 'react-icons/lu';
+import { useNavigate, useParams, useLocation } from 'react-router-dom';
+import { supabase } from '../../utils/supabaseClient'; 
+
+interface InvoiceItem {
+  id: number;
+  title: string;
+  subTitle?: string;
+  reference?: string;
+  materialType?: string;
+  materialQty?: string;
+  quantity: number;
+  itemWeight?: string;
+  itemTime?: string;
+  totalTime?: string;
+  price: number;
+  total: number;
+}
+
+interface FullInvoiceData {
+  invoiceNumber: string | number;
+  clientName: string;
+  clientAddress: string;
+  subTotal: number;
+  discount: number;
+  finalTotal: number;
+  notes: string;
+  date: string;
+  items: InvoiceItem[];
+}
+
+interface LocationRouterState {
+  isNewInvoice?: boolean;
+  clientName?: string;
+  clientAddress?: string;
+  initialDiscount?: string;
+  notes?: string;
+  itemTitle?: string;
+  itemSubTitle?: string;      
+  itemReference?: string;     
+  itemMaterialType?: string;
+  itemMaterialQty?: string;
+  itemQuantity?: number;
+  itemItemWeight?: string;    
+  itemItemTime?: string;      
+  itemTotalTime?: string;     
+  itemPrice?: number;
+}
+
+const InvoiceViewPage: React.FC = () => {
+  const navigate = useNavigate();
+  const { id } = useParams<{ id: string }>();
+  const location = useLocation();
+  const routerState = location.state as LocationRouterState | null;
+
+  const [invoiceData, setInvoiceData] = useState<FullInvoiceData | null>(null);
+  const [loading, setLoading] = useState<boolean>(true);
+
+  useEffect(() => {
+    const fetchInvoiceDetails = async () => {
+      if (routerState && (routerState.isNewInvoice || routerState.itemTitle)) {
+        const qty = Number(routerState.itemQuantity) || 1;
+        const price = Number(routerState.itemPrice) || 0;
+        const itemTotalValue = qty * price;
+        const discountValue = Number(routerState.initialDiscount || 0);
+        const finalTotalValue = itemTotalValue - discountValue;
+
+        setInvoiceData({
+          invoiceNumber: id || 'جاري التوليد',
+          clientName: routerState.clientName || "شركة جديدة",
+          clientAddress: routerState.clientAddress || "دمشق",
+          subTotal: itemTotalValue,
+          discount: discountValue,
+          finalTotal: finalTotalValue,
+          notes: routerState.notes || "",
+          date: new Date().toISOString().split('T')[0],
+          items: [
+            {
+              id: 1,
+              title: routerState.itemTitle || "مادة مصنعة مخصصة",
+              subTitle: routerState.itemSubTitle,
+              reference: routerState.itemReference,
+              materialType: routerState.itemMaterialType,
+              materialQty: routerState.itemMaterialQty,
+              quantity: qty,
+              itemWeight: routerState.itemItemWeight,
+              itemTime: routerState.itemItemTime,
+              totalTime: routerState.itemTotalTime,
+              price: price,
+              total: itemTotalValue
+            }
+          ]
+        });
+        setLoading(false);
+        return;
+      }
+
+      if (id) {
+        try {
+          const { data, error } = await supabase
+            .from('invoices')
+            .select('*')
+            .eq('id', id)
+            .single();
+
+          if (!error && data) {
+            const finalAmt = Number(data.amount) || 0;
+            const discAmt = Number(data.discount) || 0;
+            
+            // قراءة المتغيرات التفصيلية من السيرفر مباشرة لتفادي القيم الثابتة
+            const qty = Number(data.item_quantity) || 1;
+            const price = Number(data.item_price) || 0;
+            const itemTotalValue = qty * price;
+
+            setInvoiceData({
+              invoiceNumber: data.invoice_number || data.id.slice(0, 8),
+              clientName: data.client_name || "زبون محلي",
+              clientAddress: data.client_address || "غير محدد",
+              subTotal: itemTotalValue,
+              discount: discAmt,
+              finalTotal: finalAmt,
+              notes: data.notes || "",
+              date: data.date || data.created_at || new Date().toISOString(),
+              items: [
+                {
+                  id: 1,
+                  title: data.item_title || 'طلب تشغيل وحقن بلاستيك مخصص',
+                  subTitle: data.item_subtitle || undefined,
+                  reference: data.item_reference || undefined,
+                  materialType: data.item_material_type || undefined,
+                  materialQty: data.item_material_qty || undefined,
+                  quantity: qty,
+                  itemWeight: data.item_weight || undefined,
+                  itemTime: data.item_time || undefined,
+                  totalTime: data.item_total_time || undefined,
+                  price: price,
+                  total: itemTotalValue
+                }
+              ]
+            });
+          } else {
+            console.error("خطأ في جلب بيانات الفاتورة من سوبابيز:", error);
+          }
+        } catch (err) {
+          console.error("حدث خطأ غير متوقع:", err);
+        }
+      }
+      setLoading(false);
+    };
+
+    fetchInvoiceDetails();
+  }, [id, routerState]);
+
+  const hasData = (key: keyof InvoiceItem) => {
+    if (!invoiceData || !invoiceData.items) return false;
+    return invoiceData.items.some(item => item[key] !== undefined && item[key] !== null && String(item[key]).trim() !== '');
+  };
+
+  const columns = [
+    { id: 'title', label: 'الوصف', align: 'text-right', isAlwaysVisible: true },
+    { id: 'materialType', label: 'نوع المواد', align: 'text-center', show: hasData('materialType') },
+    { id: 'materialQty', label: 'كمية المواد', align: 'text-center', show: hasData('materialQty') },
+    { id: 'quantity', label: 'الكمية', align: 'text-center', isAlwaysVisible: true },
+    { id: 'itemWeight', label: 'وزن القطعة', align: 'text-center', show: hasData('itemWeight') },
+    { id: 'itemTime', label: 'زمن القطعة', align: 'text-center', show: hasData('itemTime') },
+    { id: 'totalTime', label: 'الزمن الكلي', align: 'text-center', show: hasData('totalTime') },
+    { id: 'price', label: 'السعر', align: 'text-center', isAlwaysVisible: true },
+    { id: 'total', label: 'المجموع', align: 'text-left', isAlwaysVisible: true },
+  ];
+
+  const visibleColumns = columns.filter(col => col.isAlwaysVisible || col.show);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-[#f3f4f6] flex items-center justify-center font-cairo text-sm text-gray-500">
+        جاري جلب تفاصيل بيانات الفاتورة من السيرفر...
+      </div>
+    );
+  }
+
+  if (!invoiceData) {
+    return (
+      <div className="min-h-screen bg-[#f3f4f6] flex flex-col items-center justify-center font-cairo gap-4">
+        <div className="text-sm text-gray-500">عذراً، لم يتم العثور على الفاتورة المطلوبة.</div>
+        <button onClick={() => navigate(-1)} className="bg-[#06372b] text-white text-xs px-4 py-2 rounded-lg font-bold cursor-pointer">العودة للوحة التحكم</button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-[#f3f4f6] p-4 font-cairo flex flex-col items-center select-none print:bg-white print:p-0" dir="rtl">
+      <style>{`
+        @media print {
+          body * {
+            visibility: hidden;
+          }
+          #printable-invoice, #printable-invoice * {
+            visibility: visible;
+          }
+          #printable-invoice {
+            position: absolute !important;
+            left: 0 !important;
+            top: 0 !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            margin: 0 !important;
+            padding: 10mm !important;
+            box-shadow: none !important;
+            border: none !important;
+            background-color: white !important;
+          }
+        }
+      `}</style>
+
+      <div className="w-full max-w-2xl flex justify-between items-center mb-4 print:hidden">
+        <button
+          type="button"
+          onClick={() => navigate(-1)}
+          className="flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-lg border border-gray-200 text-xs font-bold text-gray-700 hover:bg-gray-50 transition active:scale-95 shadow-sm cursor-pointer"
+        >
+          <LuArrowRight className="w-3.5 h-3.5" />
+          <span>الرجوع للسجل الرئيسي</span>
+        </button>
+
+        <button 
+          type="button"
+          onClick={() => window.print()}
+          className="flex items-center gap-1.5 bg-[#06372b] px-3 py-1.5 rounded-lg text-white text-xs font-bold hover:bg-[#04241d] transition active:scale-95 shadow-sm cursor-pointer"
+        >
+          <LuPrinter className="w-3.5 h-3.5" />
+          <span>طباعة الفاتورة</span>
+        </button>
+      </div>
+
+      <div id="printable-invoice" className="w-full max-w-2xl bg-white rounded-xl border border-gray-100 shadow-md p-5 md:p-8 text-right text-gray-800 print:shadow-none print:border-none print:w-full">
+        <div className="flex flex-col sm:flex-row justify-between items-start gap-4 border-b border-gray-100 pb-4 mb-4">
+          <div className="text-right w-full sm:w-auto flex flex-col gap-0.5">
+            <h2 className="text-3xl md:text-4xl font-black text-[#06372b] mb-1 leading-none">فاتورة</h2>
+            <p className="font-bold text-sm text-gray-900">معمل الأوس (صناعة قوالب وحقن بلاستيك)</p>
+            <p className="text-[10px] text-gray-500">العنوان: القدم - قبل جسر سبينة</p>
+            <p className="text-[10px] text-gray-500">الهاتف: <span className="font-mono text-gray-900 font-bold">0944418415</span></p>
+          </div>
+
+          <div className="w-full sm:w-auto flex flex-col items-start sm:items-end gap-1.5">
+            <div className="text-xl font-black text-[#06372b] tracking-wider">AL-AWS</div>
+            <div className="space-y-0.5 text-[10px] text-gray-500 mt-0.5">
+              <p>رقم الفاتورة: <span className="font-mono text-gray-900 font-bold">#{invoiceData.invoiceNumber}</span></p>
+              <p>التاريخ: <span className="text-gray-900 font-bold font-mono" style={{ direction: 'ltr', display: 'inline-block' }}>{new Date(invoiceData.date).toLocaleDateString('ar-SY')}</span></p>
+            </div>
+          </div>
+        </div>
+
+        <div className="border-r-4 border-[#06372b] bg-gray-50/80 rounded-l-lg p-4 mb-5">
+          <span className="text-[10px] text-gray-400 font-medium block mb-0.5">فاتورة إلى / العميل</span>
+          <h3 className="text-base font-bold text-gray-900 mb-0.5">{invoiceData.clientName}</h3>
+          <p className="text-xs text-gray-600">{invoiceData.clientAddress}</p>
+        </div>
+
+        <div className="overflow-x-auto rounded-lg border border-gray-100 mb-5">
+          <table className="w-full border-collapse text-xs text-right">
+            <thead>
+              <tr className="bg-[#052e24] text-white text-[11px]">
+                {visibleColumns.map((col, index) => (
+                  <th key={col.id} className={`p-2.5 ${col.align} ${index === 0 ? 'rounded-r-lg' : ''} ${index === visibleColumns.length - 1 ? 'rounded-l-lg' : ''}`}>
+                    {col.label}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100 font-medium text-gray-700">
+              {invoiceData.items.map((item) => (
+                <tr key={item.id} className="hover:bg-gray-50/50 transition-colors">
+                  {visibleColumns.map((col) => {
+                    if (col.id === 'title') {
+                      return (
+                        <td key={col.id} className="p-2.5 text-right">
+                          <div className="font-bold text-gray-900 text-xs">{item.title}</div>
+                          {item.subTitle && <div className="text-gray-400 text-[10px] mt-0.5">{item.subTitle}</div>}
+                          {item.reference && <div className="text-gray-400 text-[9px] font-mono">{item.reference}</div>}
+                        </td>
+                      );
+                    }
+                    if (col.id === 'price' || col.id === 'total') {
+                      return (
+                        <td key={col.id} className={`p-2.5 font-mono text-xs ${col.align} ${col.id === 'total' ? 'font-bold text-[#06372b]' : ''}`}>
+                          $ {Number(item[col.id as keyof InvoiceItem]).toFixed(2)}
+                        </td>
+                      );
+                    }
+                    if (col.id === 'quantity') {
+                      return (
+                        <td key={col.id} className="p-2.5 text-center font-bold text-gray-900 text-xs">{item.quantity.toLocaleString()}</td>
+                      );
+                    }
+                    return (
+                      <td key={col.id} className={`p-2.5 text-xs ${col.align} text-gray-600`}>
+                        {item[col.id as keyof InvoiceItem] || <span className="text-gray-300 italic">-</span>}
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <div className="flex flex-col items-end gap-2 mb-6">
+          <div className="w-full sm:w-64 flex justify-between items-center bg-gray-50 p-2 rounded-md text-xs">
+            <span className="text-gray-500 font-medium">المجموع الفرعي</span>
+            <span className="font-bold font-mono text-gray-900">$ {invoiceData.subTotal.toFixed(2)}</span>
+          </div>
+          <div className="w-full sm:w-64 flex justify-between items-center bg-gray-50 p-2 rounded-md text-xs">
+            <span className="text-gray-500 font-medium">الخصم المطبق</span>
+            <span className="font-bold font-mono text-gray-900">$ {invoiceData.discount.toFixed(2)}</span>
+          </div>
+          <div className="w-full sm:w-64 flex justify-between items-center bg-[#052e24] p-3 rounded-lg text-white shadow-sm">
+            <div className="flex items-center gap-1.5">
+              <LuWallet className="w-4 h-4 opacity-80" />
+              <span className="text-[10px] font-bold opacity-90">الإجمالي النهائي</span>
+            </div>
+            <span className="text-base font-black font-mono">$ {invoiceData.finalTotal.toFixed(2)}</span>
+          </div>
+        </div>
+
+        {invoiceData.notes && (
+          <div className="text-right border-t border-gray-100 pt-3 mt-3 text-xs text-gray-500">
+            <span className="font-bold block text-gray-700 mb-1">ملاحظات الفاتورة:</span>
+            <p>{invoiceData.notes}</p>
+          </div>
+        )}
+
+        <div className="text-center mt-6 pt-4 border-t border-gray-50 text-[10px] text-gray-400 font-medium">
+          نشكركم على شراكتكم مع معمل الأوس لصناعة القوالب وحقن البلاستيك
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default InvoiceViewPage;
