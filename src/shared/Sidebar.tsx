@@ -7,12 +7,12 @@ import {
   FaCog,
   FaSignOutAlt,
   FaChevronRight,
-  FaCubes
+  FaCubes,
 } from 'react-icons/fa';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 // استيراد عميل السوبابيس (تأكد من صحة المسار النسبي بحسب مجلد الـ Sidebar لديك)
-import { supabase } from '../utils/supabaseClient'; 
+import { supabase } from '../utils/supabaseClient';
 import AddInvoiceModal from '../pages/Invoices/AddInvoiceModal';
 
 export default function Sidebar() {
@@ -24,14 +24,15 @@ export default function Sidebar() {
   const [darkMode, setDarkMode] = useState(
     localStorage.getItem('darkMode') === 'true'
   );
-  
+
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
 
   // حل مشكلة /ar/ وطريقة استخراج اللغة الحالية من الرابط
   const segments = location.pathname.split('/').filter(Boolean);
-  const currentLang = segments[0] === 'en' || segments[0] === 'ar' ? segments[0] : 'ar';
+  const currentLang =
+    segments[0] === 'en' || segments[0] === 'ar' ? segments[0] : 'ar';
 
-  const isActiveRoute = (path) => {
+  const isActiveRoute = (path: string) => {
     const lastSegment = segments[segments.length - 1];
     return lastSegment === path || location.pathname.includes(`/${path}`);
   };
@@ -54,7 +55,7 @@ export default function Sidebar() {
   }, [darkMode]);
 
   // ربط دالة الحفظ بـ Supabase حياً وتضمين كافة الأعمدة التفصيلية
-  const handleSaveNewInvoice = async (formData) => {
+  const handleSaveNewInvoice = async (formData: any) => {
     try {
       // 1. جلب الرقم التسلسلي الحالي للفاتورة مباشرة من السيرفر لضمان الدقة
       const { data: settingsData, error: settingsError } = await supabase
@@ -94,7 +95,7 @@ export default function Sidebar() {
             item_weight: formData.item_weight,
             item_time: formData.item_time,
             item_total_time: formData.item_total_time,
-            item_price: formData.item_price
+            item_price: formData.item_price,
           },
         ])
         .select()
@@ -125,7 +126,6 @@ export default function Sidebar() {
         // في حال عدم توفر معرف فرعي مخصص للمعاينة، يوجهك لجدول الفواتير العام
         navigate(`/${currentLang}/invoices`);
       }
-
     } catch (err) {
       console.error('حدث خطأ غير متوقع في القائمة الجانبية:', err);
     }

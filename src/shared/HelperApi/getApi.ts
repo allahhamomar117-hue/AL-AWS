@@ -1,7 +1,8 @@
 import { useQuery, type QueryKey } from "@tanstack/react-query";
 import axios from "axios";
 
-type GetAuthHeadersParams<T> = {
+// 🌟 قمنا بإزالة <T> من هنا لأنها غير مستخدمة في تعريف هذا النوع
+type GetAuthHeadersParams = {
   queryKey: QueryKey;
   url: string;
   headers?: Record<string, string>;
@@ -9,13 +10,14 @@ type GetAuthHeadersParams<T> = {
   params?: Record<string, string | number | boolean>;
 };
 
+// 🌟 نترك <T> هنا فقط لأنها مستخدمة في `useQuery<T>` و `axios.get<T>`
 export function useGet<T>({
   queryKey,
   url,
   headers,
   enabled,
   params,
-}: GetAuthHeadersParams<T>) {
+}: GetAuthHeadersParams) {
 
   const mergedHeaders = {
     ...headers,

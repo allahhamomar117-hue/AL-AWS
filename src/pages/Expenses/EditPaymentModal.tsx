@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { LuX, LuCircleCheck } from 'react-icons/lu';
 
+// 🌟 تم تعديل النوع هنا ليتطابق مع صفحة المصاريف
 interface PaymentRow {
-  id: number;
+  id: string; 
   date: string;
   type: string;
   title: string;
@@ -17,8 +18,9 @@ interface Props {
   onSave: (payment: PaymentRow) => void;
 }
 
+// 🌟 تم تعديل القيمة الافتراضية للـ id لتكون نص فارغ
 const emptyPayment: PaymentRow = {
-  id: 0,
+  id: '', 
   date: '',
   type: '',
   title: '',
