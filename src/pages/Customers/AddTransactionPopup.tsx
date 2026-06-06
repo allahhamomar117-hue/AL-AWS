@@ -12,7 +12,7 @@ interface OpenInvoice {
 interface AddTransactionPopupProps {
   isOpen: boolean;
   onClose: () => void;
-  openInvoices: OpenInvoice[]; // الفواتير المفتوحة لتمريرها للنافذة
+  openInvoices?: OpenInvoice[]; // الفواتير المفتوحة لتمريرها للنافذة
   onAdd: (transaction: {
     type: 'payment' | 'purchase';
     title: string;
@@ -26,7 +26,7 @@ const AddTransactionPopup: React.FC<AddTransactionPopupProps> = ({
   isOpen,
   onClose,
   onAdd,
-  openInvoices,
+  openInvoices = [],
 }) => {
   const [type, setType] = useState<'purchase' | 'payment'>('purchase');
   const [title, setTitle] = useState('');
