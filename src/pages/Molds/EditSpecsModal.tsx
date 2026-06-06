@@ -8,11 +8,12 @@ export interface TechnicalSpecs {
   moldThickness: string;
   injectionPressure: string;
   materialAmount: string;
-  materialType: string; // الحقل المحدث هنا
+  materialType: string;
   coolingTime: string;
   airTime: string;
   ejectorStroke: string;
   carriageStroke: string;
+  notes?: string; // تمت إضافة حقل الملاحظات هنا (اختياري لكي لا يتعارض مع البيانات القديمة)
 }
 
 interface EditSpecsModalProps {
@@ -40,7 +41,8 @@ export const EditSpecsModal: React.FC<EditSpecsModalProps> = ({
 
   if (!isOpen) return null;
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  // تم تحديث النوع ليشمل HTMLTextAreaElement لدعم مربع الملاحظات
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
     setFormData((prev) => ({
       ...prev,
@@ -69,7 +71,7 @@ export const EditSpecsModal: React.FC<EditSpecsModalProps> = ({
         <div className="p-5 border-b border-secondaryLighter dark:border-primary/20 flex justify-between items-center bg-secondaryLighter/10 dark:bg-primary/20 rounded-t-2xl">
           <div>
             <h3 className="text-lg font-black text-primary dark:text-surface">تعديل البيانات الفنية</h3>
-            <p className="text-xs text-secondary dark:text-secondaryLight mt-1">تحديث مواصفات تشغيل قالب الحقن الحالي</p>
+            <p className="text-xs text-secondary dark:text-secondaryLight mt-1">تحديث مواصفات تشغيل قالب الحقن الحالي والملاحظات</p>
           </div>
           <button 
             onClick={onClose}
@@ -135,7 +137,7 @@ export const EditSpecsModal: React.FC<EditSpecsModalProps> = ({
               />
             </div>
 
-            {/* نوع المواد المستخدمة - الحقل الجديد */}
+            {/* نوع المواد المستخدمة */}
             <div>
               <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">نوع المواد المستخدمة</label>
               <input
@@ -211,6 +213,18 @@ export const EditSpecsModal: React.FC<EditSpecsModalProps> = ({
                 onChange={handleChange}
                 className="w-full p-3 rounded-xl border border-secondaryLighter dark:border-primary/30 bg-background dark:bg-primary text-sm text-primary dark:text-surface focus:outline-none focus:border-primary dark:focus:border-primaryLight transition-all text-right"
                 required
+              />
+            </div>
+
+            {/* حقل الملاحظات (يأخذ مساحة عمودين) */}
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">ملاحظات إضافية</label>
+              <textarea
+                name="notes"
+                value={formData.notes || ''}
+                onChange={handleChange}
+                placeholder="أضف أي ملاحظات أو تفاصيل أخرى هنا..."
+                className="w-full p-3 rounded-xl border border-secondaryLighter dark:border-primary/30 bg-background dark:bg-primary text-sm text-primary dark:text-surface focus:outline-none focus:border-primary dark:focus:border-primaryLight transition-all text-right resize-none h-24"
               />
             </div>
 

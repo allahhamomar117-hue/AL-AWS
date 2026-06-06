@@ -1,6 +1,8 @@
 import React from 'react';
-import {  
-  FiLayers,  FiEdit3 
+import { 
+  FiLayers, 
+  FiEdit3,
+  FiTrash2 // ✅ تم استيراد أيقونة الحذف
 } from 'react-icons/fi';
 import type { TemplateCardProps } from './types';
 
@@ -30,7 +32,6 @@ const getStatusDot = (status: TemplateCardProps['status']) => {
 const renderIcon = (iconType: string | undefined) => {
   const iconClasses = "w-5 h-5";
   switch (iconType) {
- // أيقونة بديلة للمجوهرات/القيمة
     default: return <FiLayers className={iconClasses} />;
   }
 };
@@ -44,6 +45,8 @@ export const TemplateCard: React.FC<TemplateCardProps> = ({
   department,
   iconType,
   code,
+  onEdit,   // ✅ استلام دالة التعديل
+  onDelete, // ✅ استلام دالة الحذف
 }) => {
   return (
     <div
@@ -64,7 +67,6 @@ export const TemplateCard: React.FC<TemplateCardProps> = ({
           <span className="text-xs font-semibold text-primary dark:text-surface">
             {statusText}
           </span>
-          
         </div>
 
         <div className="w-11 h-11 rounded-2xl flex items-center justify-center bg-primaryLight/10 dark:bg-primary/40 text-primary dark:text-primaryLight">
@@ -95,9 +97,28 @@ export const TemplateCard: React.FC<TemplateCardProps> = ({
           )}
         </div>
 
-        <button className="p-2 rounded-xl text-secondary dark:text-secondaryLight hover:bg-primaryLight/10 dark:hover:bg-primary/40 hover:text-primary dark:hover:text-primaryLight transition-all duration-200">
-          <FiEdit3 className="w-4 h-4" />
-        </button>
+        {/* ✅ أزرار التحكم (تعديل وحذف) متجاورة ومتناسقة */}
+        <div className="flex items-center gap-1">
+          {/* زر التعديل */}
+          <button 
+            onClick={onEdit}
+            className="p-2 rounded-xl text-secondary dark:text-secondaryLight hover:bg-primaryLight/10 dark:hover:bg-primary/40 hover:text-primary dark:hover:text-primaryLight transition-all duration-200"
+            title="تعديل القالب"
+          >
+            <FiEdit3 className="w-4 h-4" />
+          </button>
+
+          {/* زر الحذف */}
+          {onDelete && (
+            <button 
+              onClick={onDelete}
+              className="p-2 rounded-xl text-secondary dark:text-secondaryLight hover:bg-error/10 dark:hover:bg-error/20 hover:text-error dark:hover:text-error transition-all duration-200"
+              title="حذف القالب"
+            >
+              <FiTrash2 className="w-4 h-4" />
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );

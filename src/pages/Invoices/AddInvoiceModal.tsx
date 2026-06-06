@@ -3,6 +3,7 @@ import { LuX, LuFilePlus, LuArrowRight } from 'react-icons/lu';
 import { supabase } from '../../utils/supabaseClient';
 
 export interface NewInvoiceFormData {
+  customer_id: string;
   client_name: string;
   client_address: string;
   discount: number;
@@ -147,6 +148,7 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({ isOpen, onClose, onSa
     const totalAmount = (finalQuantity * finalPrice) - finalDiscount;
 
     onSave({
+      customer_id: client.id, 
       client_name: client.name,
       client_address: client.location || 'غير محدد',
       discount: finalDiscount,

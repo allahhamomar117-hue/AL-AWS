@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { FiX, FiPlusCircle } from 'react-icons/fi';
 import type { TechnicalSpecs } from './EditSpecsModal';
+
 // تعريف الحالة الابتدائية لتفريغ الحقول عند فتح المودال الجديد
 const initialSpecs: TechnicalSpecs = {
   clampForce: '',
@@ -23,6 +24,7 @@ interface CreateTemplateModalProps {
     title: string;
     department: string;
     iconType: string;
+    notes: string; // تم إضافة الملاحظات هنا
     specs: TechnicalSpecs;
   }) => void;
 }
@@ -39,6 +41,7 @@ export const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
   const [title, setTitle] = useState('');
   const [department, setDepartment] = useState('');
   const [iconType, setIconType] = useState('gear');
+  const [notes, setNotes] = useState(''); // حالة الملاحظات الجديدة
 
   // 3. البيانات الفنية للقالب
   const [formData, setFormData] = useState<TechnicalSpecs>(initialSpecs);
@@ -50,6 +53,7 @@ export const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
       setTitle('');
       setDepartment('');
       setIconType('gear');
+      setNotes(''); // تصفير الملاحظات
       setFormData(initialSpecs);
     }
   }, [isOpen]);
@@ -73,6 +77,7 @@ export const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
       title,
       department,
       iconType,
+      notes, // تمرير الملاحظات عند الحفظ
       specs: formData,
     });
     onClose();
@@ -295,6 +300,18 @@ export const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
                     required
                   />
                 </div>
+                
+                {/* حقل الملاحظات الإضافية */}
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">ملاحظات إضافية</label>
+                  <textarea
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    placeholder="أضف أي ملاحظات أو تفاصيل أخرى هنا..."
+                    className="w-full p-3 rounded-xl border border-secondaryLighter dark:border-primary/30 bg-background dark:bg-primary text-sm text-primary dark:text-surface focus:outline-none focus:border-primary dark:focus:border-primaryLight transition-all text-right resize-none h-24"
+                  />
+                </div>
+
               </div>
             </div>
           )}

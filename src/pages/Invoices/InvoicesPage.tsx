@@ -247,10 +247,10 @@ const InvoicesPage: React.FC = () => {
     }
   };
 
-const handleSaveNewInvoice = async (invoiceData: NewInvoiceFormData) => {
+  const handleSaveNewInvoice = async (invoiceData: NewInvoiceFormData) => {
     try {
-      // 1. فصل product_id عن باقي بيانات الفاتورة
-      const { product_id, ...invoiceDataToSave } = invoiceData;
+      // 1. فصل product_id (و customer_id إن احتجت عدم إرساله لجدول الفواتير) عن باقي بيانات الفاتورة
+      const { product_id, customer_id, ...invoiceDataToSave } = invoiceData as any;
 
       // 2. حفظ الفاتورة في السيرفر مع طلب إرجاع السطر المضاف باستخدام select().single()
       const { data: insertedInvoice, error: invoiceError } = await supabase
@@ -264,6 +264,45 @@ const handleSaveNewInvoice = async (invoiceData: NewInvoiceFormData) => {
         alert('حدث خطأ ولم يتم حفظ الفاتورة: ' + invoiceError.message);
         return;
       }
+
+      // ==========================================
+      // === التعديلات الجديدة: الديون والرصيد ===
+      // ==========================================
+      if (customer_id) {
+        // أ. إضافة الحركة لسجل العميل (كـ دين عليه)
+        const { error: txError } = await supabase
+          .from('customer_transactions')
+          .insert([{
+            customer_id: customer_id,
+            type: 'purchase', // نعتبرها مشتريات لتكون موجبة في حسابه
+            title: `فاتورة مبيعات رقم #${insertedInvoice.invoice_number}`, 
+            amount: Math.abs(invoiceData.amount), // القيمة المطلوبة للدفع
+            date: new Date().toISOString().split('T')[0],
+            status: 'completed' 
+          }]);
+
+        if (txError) console.error('خطأ في تسجيل حركة الزبون:', txError);
+
+        // ب. تحديث الرصيد الإجمالي للعميل
+        const { data: customerData, error: fetchError } = await supabase
+          .from('customers')
+          .select('balance')
+          .eq('id', customer_id)
+          .single();
+
+        if (!fetchError && customerData) {
+          const currentBalance = Number(customerData.balance) || 0;
+          const newBalance = currentBalance + Number(invoiceData.amount);
+
+          const { error: balanceError } = await supabase
+            .from('customers')
+            .update({ balance: newBalance })
+            .eq('id', customer_id);
+
+          if (balanceError) console.error('خطأ في تحديث رصيد الزبون:', balanceError);
+        }
+      }
+      // ==========================================
 
       // 3. خصم الكمية من المستودع إذا كانت الفاتورة فاتورة منتجات
       if (product_id) {
@@ -307,6 +346,7 @@ const handleSaveNewInvoice = async (invoiceData: NewInvoiceFormData) => {
       alert('حدث خطأ غير متوقع.');
     }
   };
+
   const handleSaveHeaderSettings = async (newData: typeof invoiceHeader) => {
     try {
       const { error } = await supabase

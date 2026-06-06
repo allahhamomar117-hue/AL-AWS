@@ -99,8 +99,13 @@ const SalaryModal: React.FC<SalaryModalProps> = ({
               className="w-full cursor-pointer rounded-xl border border-secondaryLighter bg-background p-3 text-sm text-primary outline-none transition focus:ring-2 focus:ring-primaryLight/40 dark:border-secondary/20 dark:bg-primary dark:text-surface"
             >
               <option value="">اختر الموظف...</option>
-              <option value="أحمد المحمد">اويس عدس</option>
-              <option value="سارة العلي">ابي عدس</option>
+              <option value="اويس عدس">اويس عدس</option>
+              <option value="ابي عدس">ابي عدس</option>
+              <option value="أبو عمر">أبو عمر</option>
+              <option value="وسام محمود">وسام محمود</option>
+              <option value="جهاد">جهاد</option>
+              <option value="عبد العزيز بركات">عبد العزيز بركات</option>
+              <option value="ابو مهدي">ابو مهدي</option>
             </select>
           </div>
 

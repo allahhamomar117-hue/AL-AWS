@@ -20,7 +20,6 @@ import type { MaterialItem, DyeItem, CreateProductDto } from './useInventory';
 const Inventory: React.FC = () => {
   const queryClient = useQueryClient();
 
-  // تم إزالة isLoading لأننا لم نعد نستخدمه
   const { data: materials = [] } = useGetMaterials();
   const { data: dyesData = [] } = useGetDyes();
   const { data: productsData = [] } = useGetProducts();
@@ -57,7 +56,12 @@ const Inventory: React.FC = () => {
     addProductMutation.mutate(newItem, { onSuccess: () => setShowProductModal(false) });
   };
 
-  // تم حذف الشرط الذي يعرض صفحة التحميل (if loading...)
+  // +++ الدالة الجديدة لتحديث المنتجات +++
+  const handleRefreshProducts = () => {
+    // نفترض أن الـ queryKey المستخدم في useGetProducts هو ['products']
+    // إذا كان مختلفاً في ملف useInventory.ts، قم بتعديله هنا
+    queryClient.invalidateQueries({ queryKey: ['products'] });
+  };
 
   return (
     <div className="min-h-screen bg-background dark:bg-primary p-4 md:p-8 transition-colors duration-300" dir="rtl">
@@ -121,6 +125,7 @@ const Inventory: React.FC = () => {
             data={productsData}
             addLabel="إضافة منتج"
             onAdd={() => setShowProductModal(true)}
+            onRefresh={handleRefreshProducts} // <--- تمرير دالة التحديث هنا
           />
         </div>
       </div>

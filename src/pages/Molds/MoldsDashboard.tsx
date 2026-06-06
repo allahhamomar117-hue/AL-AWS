@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { TemplateCard } from './TemplateCard';
 import { CreateTemplateModal } from './CreateTemplateModal';
+import { DeleteConfirmModal } from './DeleteConfirmModal'; // تأكد من إنشاء هذا الملف كما ذكرنا سابقاً
 import { supabase } from '../../utils/supabaseClient';
 import type { TemplateCardProps } from './types';
 
@@ -23,8 +24,15 @@ const MoldsDashboard: React.FC = () => {
 
   const [publicTemplates, setPublicTemplates] = useState<CleanTemplateProps[]>([]);
   const [privateTemplates, setPrivateTemplates] = useState<CleanTemplateProps[]>([]);
-  const [isModalOpen, setIsModalOpen] = useState(false);
   const [loading, setLoading] = useState(true);
+  
+  // حالات مودال الإضافة
+  const [isModalOpen, setIsModalOpen] = useState(false);
+
+  // حالات مودال الحذف
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [moldToDelete, setMoldToDelete] = useState<string | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const fetchMolds = async () => {
     setLoading(true);
@@ -80,6 +88,7 @@ const MoldsDashboard: React.FC = () => {
       icon_type: newTemplate.iconType,
       status: 'ready',
       code: newTemplate.type === 'private' ? 'قالب مخصص' : null,
+      notes: newTemplate.notes,
       clamp_force: newTemplate.specs.clampForce,
       temperature: newTemplate.specs.temperature,
       mold_thickness: newTemplate.specs.moldThickness,
@@ -116,6 +125,27 @@ const MoldsDashboard: React.FC = () => {
       } else {
         setPrivateTemplates((prev) => [formattedCard, ...prev]);
       }
+    }
+  };
+
+  // دالة الحذف
+  const handleDeleteConfirm = async () => {
+    if (!moldToDelete) return;
+    setIsDeleting(true);
+
+    try {
+      const { error } = await supabase.from('molds').delete().eq('id', moldToDelete);
+      
+      if (!error) {
+        setPublicTemplates((prev) => prev.filter((m) => m.id !== moldToDelete));
+        setPrivateTemplates((prev) => prev.filter((m) => m.id !== moldToDelete));
+      }
+    } catch (err) {
+      console.error("Error deleting mold:", err);
+    } finally {
+      setIsDeleting(false);
+      setIsDeleteModalOpen(false);
+      setMoldToDelete(null);
     }
   };
 
@@ -157,7 +187,19 @@ const MoldsDashboard: React.FC = () => {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
               {publicTemplates.map((item) => (
                 <div key={item.id} onClick={() => handleCardClick(item.id)} className="cursor-pointer transform active:scale-[0.98] transition-transform duration-100">
-                  <TemplateCard {...item} statusText={STATUS_CONFIG[item.status]?.text || 'جاهز'} />
+                  <TemplateCard 
+                    {...item} 
+                    statusText={STATUS_CONFIG[item.status]?.text || 'جاهز'} 
+                    onDelete={(e) => {
+                      e.stopPropagation(); // يمنع الدخول لصفحة القالب عند الضغط على الحذف
+                      setMoldToDelete(item.id);
+                      setIsDeleteModalOpen(true);
+                    }}
+                    onEdit={(e) => {
+                      e.stopPropagation(); 
+                      handleCardClick(item.id); // كمثال، نعتبر زر التعديل يدخل للصفحة
+                    }}
+                  />
                 </div>
               ))}
             </div>
@@ -179,7 +221,19 @@ const MoldsDashboard: React.FC = () => {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
               {privateTemplates.map((item) => (
                 <div key={item.id} onClick={() => handleCardClick(item.id)} className="cursor-pointer transform active:scale-[0.98] transition-transform duration-100">
-                  <TemplateCard {...item} statusText={STATUS_CONFIG[item.status]?.text || 'جاهز'} />
+                  <TemplateCard 
+                    {...item} 
+                    statusText={STATUS_CONFIG[item.status]?.text || 'جاهز'} 
+                    onDelete={(e) => {
+                      e.stopPropagation();
+                      setMoldToDelete(item.id);
+                      setIsDeleteModalOpen(true);
+                    }}
+                    onEdit={(e) => {
+                      e.stopPropagation();
+                      handleCardClick(item.id);
+                    }}
+                  />
                 </div>
               ))}
             </div>
@@ -189,6 +243,17 @@ const MoldsDashboard: React.FC = () => {
       </div>
 
       <CreateTemplateModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} onSave={handleCreateTemplate} />
+      
+      {/* بوب أب تأكيد الحذف */}
+      <DeleteConfirmModal
+        isOpen={isDeleteModalOpen}
+        onClose={() => {
+          setIsDeleteModalOpen(false);
+          setMoldToDelete(null);
+        }}
+        onConfirm={handleDeleteConfirm}
+        isDeleting={isDeleting}
+      />
     </div>
   );
 };

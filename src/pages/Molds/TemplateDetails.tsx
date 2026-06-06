@@ -80,6 +80,7 @@ export const TemplateDetails: React.FC = () => {
     id: string;
     type: string;
     code?: string;
+    notes?: string;
   } | null>(null);
 
   const [currentSpecs, setCurrentSpecs] = useState<TechnicalSpecs>({
@@ -93,6 +94,7 @@ export const TemplateDetails: React.FC = () => {
     airTime: '0',
     ejectorStroke: '0',
     carriageStroke: '0',
+    notes: '', // إضافة الملاحظات هنا لتمريرها للمودال
   });
 
   const [usageLog, setUsageLog] = useState<any[]>([]);
@@ -100,8 +102,7 @@ export const TemplateDetails: React.FC = () => {
   // حالات التحكم بالمودالز
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
   const [isSpecsModalOpen, setIsSpecsModalOpen] = useState<boolean>(false);
-  const [isActivateModalOpen, setIsActivateModalOpen] =
-    useState<boolean>(false);
+  const [isActivateModalOpen, setIsActivateModalOpen] = useState<boolean>(false);
   const [selectedLog, setSelectedLog] = useState<any | null>(null);
 
   // 2. جلب البيانات الصافية من الـ API عند تحميل الصفحة
@@ -111,7 +112,6 @@ export const TemplateDetails: React.FC = () => {
       setLoading(true);
 
       try {
-        // أ) جلب بيانات القالب والمواصفات الفنية
         const { data: moldData, error: moldError } = await supabase
           .from('molds')
           .select('*')
@@ -121,16 +121,19 @@ export const TemplateDetails: React.FC = () => {
         if (moldError) throw moldError;
 
         if (moldData) {
+          // تعبئة بيانات الهيدر (بما فيها الملاحظات)
           setTemplateHeader({
             id: moldData.id,
             title: moldData.title,
             department: moldData.department || 'القسم العام',
             type: moldData.type || 'public',
             code: moldData.code,
+            notes: moldData.notes,
           });
 
+          // تعبئة البيانات الفنية والملاحظات للمودال
           if (moldData.specs) {
-            setCurrentSpecs(moldData.specs);
+            setCurrentSpecs({ ...moldData.specs, notes: moldData.notes || '' });
           } else {
             setCurrentSpecs({
               clampForce: moldData.clamp_force || '0',
@@ -143,11 +146,11 @@ export const TemplateDetails: React.FC = () => {
               airTime: moldData.air_time || '0',
               ejectorStroke: moldData.ejector_stroke || '0',
               carriageStroke: moldData.carriage_stroke || '0',
+              notes: moldData.notes || '',
             });
           }
         }
 
-        // ب) جلب سجل تفعيل حركات التشغيل من جدول السجلات التابع له
         const { data: logsData, error: logsError } = await supabase
           .from('molds_activation_logs')
           .select('*')
@@ -166,7 +169,6 @@ export const TemplateDetails: React.FC = () => {
     loadTemplateData();
   }, [id]);
 
-  // 3. حفظ سجل تفعيل جديد في الـ API مباشرة وتحديث الواجهة فوراً
   const handleSaveNewActivationLog = async (newLogItem: {
     id: string;
     date: string;
@@ -190,24 +192,29 @@ export const TemplateDetails: React.FC = () => {
         .single();
 
       if (error) throw error;
-
-      // تحديث الـ State تفاؤلياً بالبيانات الراجعة من الـ API لضمان ظهور الـ ID الفعلي من الداتابيز
       setUsageLog((prevLogs) => [data || newLogItem, ...prevLogs]);
     } catch (err) {
       console.error('خطأ أثناء حفظ سجل التفعيل:', err);
     }
   };
 
-  // 4. حفظ تعديل المواصفات الفنية بالقاعدة
+  // 4. حفظ تعديل المواصفات الفنية والملاحظات بالقاعدة
   const handleSaveSpecs = async (updatedSpecs: TechnicalSpecs) => {
     if (!id) return;
 
     try {
+      // تحديث الحالة لتعكس التغييرات فوراً في الواجهة
       setCurrentSpecs(updatedSpecs);
+      
+      if (templateHeader) {
+        setTemplateHeader({ ...templateHeader, notes: updatedSpecs.notes });
+      }
 
+      // الإرسال لقاعدة البيانات
       await supabase
         .from('molds')
         .update({
+          notes: updatedSpecs.notes, // حفظ الملاحظات الجديدة
           clamp_force: updatedSpecs.clampForce,
           temperature: updatedSpecs.temperature,
           mold_thickness: updatedSpecs.moldThickness,
@@ -225,7 +232,6 @@ export const TemplateDetails: React.FC = () => {
     }
   };
 
-  // 5. تعديل وحذف السجلات عبر الـ API
   const handleEditLog = (logId: string) => {
     const log = usageLog.find((item) => item.id === logId);
     if (log) {
@@ -256,7 +262,6 @@ export const TemplateDetails: React.FC = () => {
   const handleDeleteLog = async (logId: string) => {
     try {
       setUsageLog((prev) => prev.filter((item) => item.id !== logId));
-
       await supabase.from('molds_activation_logs').delete().eq('id', logId);
     } catch (err) {
       console.error('خطأ أثناء حذف السجل:', err);
@@ -295,20 +300,10 @@ export const TemplateDetails: React.FC = () => {
       className="min-h-screen bg-background dark:bg-primary font-cairo p-4 md:p-8 text-primary dark:text-surface transition-colors duration-300"
       dir="rtl"
     >
-      {/* حاقن الستايل المتقدم لحل مشكلة الصفحتين وإلغاء القوائم الجانبية تماماً عند الطباعة */}
       <style>{`
         @media print {
-          /* إخفاء كامل عناصر الصفحة والـ Layout الخارجي بشكل افتراضي */
-          body * {
-            visibility: hidden !important;
-          }
-          
-          /* إظهار حاوية الفاتورة/البيانات الحالية فقط بجميع محتوياتها الداخلية */
-          #printable-template-area, #printable-template-area * {
-            visibility: visible !important;
-          }
-          
-          /* سحب وعمل Absolute للـ Component لتبدأ الطباعة من أول مليمتر بالورقة وتلغي صفحة الـ Sidebar */
+          body * { visibility: hidden !important; }
+          #printable-template-area, #printable-template-area * { visibility: visible !important; }
           #printable-template-area {
             position: absolute !important;
             top: 0 !important;
@@ -320,16 +315,11 @@ export const TemplateDetails: React.FC = () => {
             padding: 0 !important;
             display: block !important;
           }
-
-          /* الحفاظ على عدم ظهور الأزرار المحددة بـ print:hidden */
-          .print\\:hidden {
-            display: none !important;
-            visibility: hidden !important;
-          }
+          .print\\:hidden { display: none !important; visibility: hidden !important; }
         }
       `}</style>
 
-      {/* شريط التنقل العلوي - تمت إضافة print:hidden لإخفائه عند الطباعة */}
+      {/* شريط التنقل العلوي */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 w-full mb-6 print:hidden">
         <button
           onClick={() => navigate(`/${lang || 'ar'}/Molds`)}
@@ -367,7 +357,7 @@ export const TemplateDetails: React.FC = () => {
         </div>
       </div>
 
-      {/* هيدر القالب ومؤشر آخر حركة استخدام */}
+      {/* هيدر القالب */}
       <div className="bg-surface dark:bg-primaryDark rounded-2xl p-6 shadow-sm mb-8 border border-secondaryLighter dark:border-primary/20 transition-all hover:shadow-md">
         <div className="flex justify-between items-start flex-wrap gap-2 mb-2">
           <span
@@ -395,6 +385,23 @@ export const TemplateDetails: React.FC = () => {
             {templateHeader.title} ({templateHeader.department})
           </span>
         </p>
+
+        {/* قسم الملاحظات يظهر دائماً */}
+        <div className="mt-4 p-4 bg-secondaryLighter/30 dark:bg-primary/20 rounded-xl border border-dashed border-secondaryLighter dark:border-primary/30">
+          <h4 className="text-xs font-bold text-primary dark:text-primaryLight mb-2 flex items-center gap-1.5">
+            <FiEdit3 size={14} />
+            ملاحظات القالب الإضافية:
+          </h4>
+          {templateHeader.notes ? (
+            <p className="text-sm text-secondary dark:text-secondaryLight leading-relaxed whitespace-pre-wrap">
+              {templateHeader.notes}
+            </p>
+          ) : (
+            <p className="text-sm text-secondary/60 dark:text-secondaryLight/50 italic">
+              لا توجد ملاحظات مسجلة لهذا القالب. (اضغط على "تعديل البيانات" لإضافتها).
+            </p>
+          )}
+        </div>
       </div>
 
       {/* قسم شبكة البيانات الفنية الحية */}
@@ -477,7 +484,7 @@ export const TemplateDetails: React.FC = () => {
             <p className="text-[11px] text-secondary dark:text-secondaryLight font-medium mb-1">
               زمن الهواء
             </p>
-            <p className="text-xl font-black text-primary dark:text-surface flex items-center gap-1">
+            <p className="text-lg font-bold text-primary dark:text-surface flex items-center gap-1">
               <span className="text-xs font-normal text-secondary dark:text-secondaryLight">
                 SEC
               </span>
@@ -516,7 +523,7 @@ export const TemplateDetails: React.FC = () => {
         </div>
       </div>
 
-      {/* جدول الحركات الفعلي النظيف المربوط بالكامل بالسيرفر */}
+      {/* جدول الحركات الفعلي النظيف */}
       <div className="bg-surface dark:bg-primaryDark rounded-2xl border border-secondaryLighter dark:border-primary/20 shadow-sm overflow-hidden transition-all hover:shadow-md print:hidden">
         <div className="p-5 border-b border-secondaryLighter dark:border-primary/20 flex justify-between items-center bg-secondaryLighter/10 dark:bg-primary/10">
           <div className="flex items-center gap-2 font-bold text-primary dark:text-surface">
@@ -527,8 +534,7 @@ export const TemplateDetails: React.FC = () => {
 
         {usageLog.length === 0 ? (
           <div className="p-8 text-sm text-secondary text-center">
-            لا توجد حركات تشغيل مسجلة لهذا القالب حالياً. اضغط على "تفعيل
-            القالب" لإضافة حركات حية.
+            لا توجد حركات تشغيل مسجلة لهذا القالب حالياً. اضغط على "تفعيل القالب" لإضافة حركات حية.
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -589,7 +595,6 @@ export const TemplateDetails: React.FC = () => {
         )}
       </div>
 
-      {/* الـ Modals الملحقة */}
       <EditSpecsModal
         isOpen={isSpecsModalOpen}
         onClose={() => setIsSpecsModalOpen(false)}
