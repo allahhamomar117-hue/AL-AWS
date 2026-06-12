@@ -5,7 +5,7 @@ import { supabase } from '../../utils/supabaseClient';
 import EditInvoiceModal from './EditInvoiceModal';
 import AddInvoiceModal from './AddInvoiceModal';
 import EditInvoiceItemModal from './EditInvoiceItemModal';
-import DeleteConfirmModal from './DeleteConfirmModal'; // استيراد بوب أب الحذف الجديد
+import DeleteConfirmModal from './DeleteConfirmModal';
 import type { NewInvoiceFormData } from './AddInvoiceModal';
 
 interface InvoiceRowProps {
@@ -102,7 +102,6 @@ const InvoicesPage: React.FC = () => {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [loading, setLoading] = useState(true);
 
-  // التحكم في مودال تعديل الحقول الفردية للفاتورة
   const [isEditItemModalOpen, setIsEditItemModalOpen] = useState(false);
   const [selectedInvoiceToEdit, setSelectedInvoiceToEdit] = useState<{
     id: string;
@@ -112,7 +111,6 @@ const InvoicesPage: React.FC = () => {
     date: string;
   } | null>(null);
 
-  // التحكم في بوب أب تأكيد الحذف المخصص
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [invoiceToDelete, setInvoiceToDelete] = useState<{
     id: string;
@@ -181,7 +179,6 @@ const InvoicesPage: React.FC = () => {
     fetchInvoicesPageData();
   }, [lang]);
 
-  // دالة تحديث السيرفر والكاش المحلي عند حفظ التعديلات
   const handleUpdateInvoiceData = async (
     id: string,
     updatedData: { client: string; amount: number; date: string }
@@ -217,13 +214,11 @@ const InvoicesPage: React.FC = () => {
     }
   };
 
-  // دالة فتح بوب أب الحذف المخصص مع تخزين بيانات السطر المحدد
   const openDeleteConfirmation = (id: string, invoiceNumber: number) => {
     setInvoiceToDelete({ id, number: invoiceNumber });
     setIsDeleteModalOpen(true);
   };
 
-  // الدالة الفعلية للحذف التي يتم تشغيلها عند الضغط على زر "نعم، احذف" من المودال المخصص
   const handleConfirmDeleteInvoice = async () => {
     if (!invoiceToDelete) return;
 
@@ -249,41 +244,83 @@ const InvoicesPage: React.FC = () => {
 
   const handleSaveNewInvoice = async (invoiceData: NewInvoiceFormData) => {
     try {
-      // 1. فصل product_id (و customer_id إن احتجت عدم إرساله لجدول الفواتير) عن باقي بيانات الفاتورة
-      const { product_id, customer_id, ...invoiceDataToSave } = invoiceData as any;
+      // 1. فصل المنتجات و ID العميل عن البيانات الأساسية للفاتورة
+      const { items, customer_id, ...mainInvoiceData } = invoiceData;
 
-      // 2. حفظ الفاتورة في السيرفر مع طلب إرجاع السطر المضاف باستخدام select().single()
+      // تجهيز بيانات الفاتورة الأساسية (بدون customer_id لأنه يسبب خطأ في جدول invoices)
+      const payloadToSave = {
+        ...mainInvoiceData,
+        date: new Date().toISOString().split('T')[0], // تمرير التاريخ الحالي
+      };
+
+      // 2. إدخال الفاتورة الأساسية
       const { data: insertedInvoice, error: invoiceError } = await supabase
         .from('invoices')
-        .insert([invoiceDataToSave])
+        .insert([payloadToSave])
         .select()
         .single();
 
       if (invoiceError) {
-        console.error('خطأ أثناء حفظ الفاتورة:', invoiceError);
+        console.error('خطأ أثناء حفظ الفاتورة الأساسية:', invoiceError);
         alert('حدث خطأ ولم يتم حفظ الفاتورة: ' + invoiceError.message);
         return;
       }
 
-      // ==========================================
-      // === التعديلات الجديدة: الديون والرصيد ===
-      // ==========================================
+      // 3. إدخال المنتجات المرفقة في جدول التفاصيل (invoice_items)
+      if (items && items.length > 0) {
+        const itemsToInsert = items.map((item) => ({
+          ...item,
+          invoice_id: insertedInvoice.id, // ربط كل صنف برقم الفاتورة الجديدة
+        }));
+
+        const { error: itemsError } = await supabase
+          .from('invoice_items')
+          .insert(itemsToInsert);
+
+        if (itemsError) {
+          console.error('خطأ في حفظ منتجات الفاتورة:', itemsError);
+          alert(
+            'تم إنشاء الفاتورة الأساسية لكن حدث خطأ أثناء إدخال الأصناف. (تأكد من إنشاء جدول invoice_items في قاعدة البيانات)'
+          );
+        }
+
+        // 4. خصم الكميات من المستودع لكل منتج تم اختياره
+        for (const item of items) {
+          if (item.product_id) {
+            const { data: productData, error: fetchError } = await supabase
+              .from('products')
+              .select('stock')
+              .eq('id', item.product_id)
+              .single();
+
+            if (!fetchError && productData) {
+              const newStock = productData.stock - item.item_quantity;
+              await supabase
+                .from('products')
+                .update({ stock: newStock })
+                .eq('id', item.product_id);
+            }
+          }
+        }
+      }
+
+      // 5. تسجيل المعاملات وتحديث رصيد الزبون
       if (customer_id) {
-        // أ. إضافة الحركة لسجل العميل (كـ دين عليه)
         const { error: txError } = await supabase
           .from('customer_transactions')
-          .insert([{
-            customer_id: customer_id,
-            type: 'purchase', // نعتبرها مشتريات لتكون موجبة في حسابه
-            title: `فاتورة مبيعات رقم #${insertedInvoice.invoice_number}`, 
-            amount: Math.abs(invoiceData.amount), // القيمة المطلوبة للدفع
-            date: new Date().toISOString().split('T')[0],
-            status: 'completed' 
-          }]);
+          .insert([
+            {
+              customer_id: customer_id,
+              type: 'purchase',
+              title: `فاتورة مبيعات رقم #${insertedInvoice.invoice_number}`,
+              amount: Math.abs(invoiceData.amount),
+              date: new Date().toISOString().split('T')[0],
+              status: 'completed',
+            },
+          ]);
 
         if (txError) console.error('خطأ في تسجيل حركة الزبون:', txError);
 
-        // ب. تحديث الرصيد الإجمالي للعميل
         const { data: customerData, error: fetchError } = await supabase
           .from('customers')
           .select('balance')
@@ -299,30 +336,12 @@ const InvoicesPage: React.FC = () => {
             .update({ balance: newBalance })
             .eq('id', customer_id);
 
-          if (balanceError) console.error('خطأ في تحديث رصيد الزبون:', balanceError);
-        }
-      }
-      // ==========================================
-
-      // 3. خصم الكمية من المستودع إذا كانت الفاتورة فاتورة منتجات
-      if (product_id) {
-        const { data: productData, error: fetchError } = await supabase
-          .from('products')
-          .select('stock')
-          .eq('id', product_id)
-          .single();
-
-        if (!fetchError && productData) {
-          const newStock = productData.stock - invoiceData.item_quantity;
-          await supabase
-            .from('products')
-            .update({ stock: newStock })
-            .eq('id', product_id);
+          if (balanceError)
+            console.error('خطأ في تحديث رصيد الزبون:', balanceError);
         }
       }
 
       if (insertedInvoice) {
-        // تحديث الجدول المحلي مباشرة لضمان ظهور الفاتورة عند العودة
         setRecentInvoices((prev) => [
           {
             id: insertedInvoice.id,
@@ -330,15 +349,13 @@ const InvoicesPage: React.FC = () => {
             client: insertedInvoice.client_name,
             date: insertedInvoice.date,
             amount: Number(insertedInvoice.amount),
-            onView: () => navigate(`/${lang || 'ar'}/invoices/${insertedInvoice.id}`),
+            onView: () =>
+              navigate(`/${lang || 'ar'}/invoices/${insertedInvoice.id}`),
           },
-          ...prev.slice(0, 9), // الحفاظ على آخر 10 فواتير فقط
+          ...prev.slice(0, 9),
         ]);
 
-        // إغلاق مودال الإضافة
         setIsAddModalOpen(false);
-        
-        // التوجيه الفوري لصفحة عرض الفاتورة الجديدة
         navigate(`/${lang || 'ar'}/invoices/${insertedInvoice.id}`);
       }
     } catch (error) {
@@ -383,7 +400,6 @@ const InvoicesPage: React.FC = () => {
       dir="rtl"
     >
       <main className="flex-1 overflow-y-auto">
-        {/* سيكشن هيدر الفاتورة المعروض الحالي */}
         <section className="bg-surface dark:bg-primaryDark rounded-2xl shadow-sm border border-secondaryLight dark:border-primary/40 p-6 md:p-8 mb-8 max-w-4xl mx-auto relative overflow-hidden transition-all duration-200 hover:shadow-md">
           <div className="flex flex-col sm:flex-row justify-between items-start gap-4 border-b border-gray-100 dark:border-primary/20 pb-6 mb-6">
             <div className="text-right w-full sm:w-auto flex flex-col gap-1">
@@ -405,9 +421,14 @@ const InvoicesPage: React.FC = () => {
             </div>
 
             <div className="w-full sm:w-auto flex flex-col items-start sm:items-end gap-2">
-              <div className="text-xl font-black text-[#06372b] dark:text-surface tracking-wider">
-                AL-AWS
+              <div className="mb-2">
+                <img
+                  src="/logo.png"
+                  alt="شعار المعمل"
+                  className="h-12 md:h-16 w-auto object-contain"
+                />
               </div>
+
               <div className="space-y-0.5 text-xs text-gray-500 dark:text-secondaryLight/70 mt-1">
                 <p>
                   رقم الفاتورة القادمة:{' '}
@@ -444,7 +465,6 @@ const InvoicesPage: React.FC = () => {
           </div>
         </section>
 
-        {/* سيكشن السجل التاريخي للفواتير */}
         <section className="bg-surface dark:bg-primaryDark rounded-2xl shadow-sm border border-secondaryLighter dark:border-primary/20 p-6 max-w-4xl mx-auto transition-all duration-200 hover:shadow-md">
           <div className="flex justify-between items-center mb-4">
             <div className="flex items-center gap-2 text-primary dark:text-surface">
@@ -511,7 +531,6 @@ const InvoicesPage: React.FC = () => {
         onSave={handleSaveNewInvoice}
       />
 
-      {/* بوب آب تعديل بيانات الفاتورة المربوط حياً بالـ API */}
       <EditInvoiceItemModal
         isOpen={isEditItemModalOpen}
         onClose={() => setIsEditItemModalOpen(false)}
@@ -519,7 +538,6 @@ const InvoicesPage: React.FC = () => {
         onSave={handleUpdateInvoiceData}
       />
 
-      {/* بوب آب تأكيد حذف الفاتورة المخصص والجديد */}
       <DeleteConfirmModal
         isOpen={isDeleteModalOpen}
         onClose={() => {

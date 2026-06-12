@@ -1,6 +1,21 @@
 import React, { useState, useEffect } from 'react';
-import { LuX, LuFilePlus, LuArrowRight } from 'react-icons/lu';
+import { LuX, LuFilePlus, LuArrowRight, LuTrash2, LuPlus } from 'react-icons/lu';
 import { supabase } from '../../utils/supabaseClient';
+
+// تحديث الواجهة لتدعم مصفوفة من المنتجات بدلاً من منتج واحد
+export interface InvoiceItem {
+  product_id?: number | null;
+  item_title: string;
+  item_subtitle: string;
+  item_reference: string;
+  item_material_type: string;
+  item_material_qty: string;
+  item_weight: string;
+  item_time: string;
+  item_total_time: string;
+  item_quantity: number;
+  item_price: number;
+}
 
 export interface NewInvoiceFormData {
   customer_id: string;
@@ -9,17 +24,7 @@ export interface NewInvoiceFormData {
   discount: number;
   notes: string;
   amount: number;
-  item_title: string;
-  item_subtitle: string;    
-  item_reference: string;   
-  item_material_type: string;
-  item_material_qty: string;
-  item_quantity: number;
-  item_weight: string;   
-  item_time: string;     
-  item_total_time: string;    
-  item_price: number;
-  product_id?: number | null; 
+  items: InvoiceItem[]; // تحويل المنتجات إلى مصفوفة
 }
 
 interface AddInvoiceModalProps {
@@ -52,21 +57,26 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({ isOpen, onClose, onSa
   const [invoiceType, setInvoiceType] = useState<InvoiceType>('none');
 
   const [selectedCustomerId, setSelectedCustomerId] = useState('');
-  const [selectedProductId, setSelectedProductId] = useState(''); 
-  
   const [notes, setNotes] = useState('');
   const [discount, setDiscount] = useState<string | number>('');
-  const [itemPrice, setItemPrice] = useState<string | number>('');
-  const [itemQuantity, setItemQuantity] = useState<string | number>(1);
 
-  const [itemTitle, setItemTitle] = useState('');
-  const [itemSubTitle, setItemSubTitle] = useState('');
-  const [itemReference, setItemReference] = useState('');
-  const [itemMaterialType, setItemMaterialType] = useState('');
-  const [itemMaterialQty, setItemMaterialQty] = useState('');
-  const [itemItemWeight, setItemItemWeight] = useState('');
-  const [itemItemTime, setItemItemTime] = useState('');
-  const [itemTotalTime, setItemTotalTime] = useState('');
+  // دالة للحصول على منتج فارغ لتهيئته
+  const getEmptyItem = (): InvoiceItem => ({
+    product_id: null,
+    item_title: '',
+    item_subtitle: '',
+    item_reference: '',
+    item_material_type: '',
+    item_material_qty: '',
+    item_weight: '',
+    item_time: '',
+    item_total_time: '',
+    item_quantity: 1,
+    item_price: 0,
+  });
+
+  // حالة لتخزين قائمة المنتجات المضافة
+  const [items, setItems] = useState<InvoiceItem[]>([getEmptyItem()]);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -109,7 +119,24 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({ isOpen, onClose, onSa
 
   const handleCloseModal = () => {
     setInvoiceType('none');
+    setItems([getEmptyItem()]); // إعادة التهيئة عند الإغلاق
     onClose();
+  };
+
+  // دالة لتحديث حقل معين داخل منتج محدد في المصفوفة
+  const handleItemChange = (index: number, field: keyof InvoiceItem, value: any) => {
+    const newItems = [...items];
+    newItems[index] = { ...newItems[index], [field]: value };
+    setItems(newItems);
+  };
+
+  const addNewItem = () => {
+    setItems([...items, getEmptyItem()]);
+  };
+
+  const removeItem = (index: number) => {
+    const newItems = items.filter((_, i) => i !== index);
+    setItems(newItems);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -121,31 +148,49 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({ isOpen, onClose, onSa
       return;
     }
 
-    let finalItemTitle = itemTitle;
-    let finalProductId = null;
-    const finalQuantity = Number(itemQuantity) || 1;
+    if (items.length === 0) {
+      alert('الرجاء إضافة منتج واحد على الأقل للفاتورة');
+      return;
+    }
 
-    // التحقق من الكمية إذا كانت الفاتورة فاتورة منتجات
-    if (invoiceType === 'products') {
-      const product = dbProducts.find(p => p.id.toString() === selectedProductId);
-      if (!product) {
-        alert('الرجاء اختيار المنتج من المستودع');
-        return;
-      }
-      
-      // التحدي المطلوب: المقارنة بين الكمية المطلوبة والمخزون المتوفر
-      if (finalQuantity > product.stock) {
-        alert(`عذراً، الكمية المطلوبة غير متوفرة! الكمية المتاحة في المستودع هي: (${product.stock}) قطعة فقط.`);
-        return; // إيقاف العملية وعدم إغلاق النافذة
+    let finalItems = [...items];
+    let totalItemsAmount = 0;
+
+    // التحقق من المنتجات والكميات
+    for (let i = 0; i < finalItems.length; i++) {
+      const currentItem = finalItems[i];
+      const finalQuantity = Number(currentItem.item_quantity) || 1;
+      const finalPrice = Number(currentItem.item_price) || 0;
+
+      if (invoiceType === 'products') {
+        if (!currentItem.product_id) {
+          alert(`الرجاء اختيار المنتج للسطر رقم ${i + 1}`);
+          return;
+        }
+
+        const product = dbProducts.find(p => p.id.toString() === currentItem.product_id?.toString());
+        if (!product) continue;
+
+        if (finalQuantity > product.stock) {
+          alert(`عذراً، الكمية المطلوبة غير متوفرة للمنتج (${product.name})! المتاح: ${product.stock} قطعة.`);
+          return;
+        }
+
+        finalItems[i].item_title = product.name;
+      } else {
+        if (!currentItem.item_title.trim()) {
+          alert(`الرجاء إدخال اسم المادة للسطر رقم ${i + 1}`);
+          return;
+        }
       }
 
-      finalItemTitle = product.name;
-      finalProductId = product.id;
+      finalItems[i].item_quantity = finalQuantity;
+      finalItems[i].item_price = finalPrice;
+      totalItemsAmount += (finalQuantity * finalPrice);
     }
 
     const finalDiscount = Number(discount) || 0;
-    const finalPrice = Number(itemPrice) || 0;
-    const totalAmount = (finalQuantity * finalPrice) - finalDiscount;
+    const finalTotalAmount = totalItemsAmount - finalDiscount;
 
     onSave({
       customer_id: client.id, 
@@ -153,32 +198,22 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({ isOpen, onClose, onSa
       client_address: client.location || 'غير محدد',
       discount: finalDiscount,
       notes: notes,
-      amount: totalAmount,
-      item_title: finalItemTitle,
-      item_subtitle: itemSubTitle,
-      item_reference: itemReference,
-      item_material_type: itemMaterialType,
-      item_material_qty: itemMaterialQty,
-      item_quantity: finalQuantity,
-      item_weight: itemItemWeight,
-      item_time: itemItemTime,
-      item_total_time: itemTotalTime,
-      item_price: finalPrice,
-      product_id: finalProductId
+      amount: finalTotalAmount,
+      items: finalItems
     });
 
     // تفريغ الحقول وإعادة التهيئة
-    setSelectedCustomerId(''); setSelectedProductId(''); setDiscount(''); setNotes('');
-    setItemTitle(''); setItemSubTitle(''); setItemReference('');
-    setItemMaterialType(''); setItemMaterialQty(''); setItemQuantity(1);
-    setItemItemWeight(''); setItemItemTime(''); setItemTotalTime(''); setItemPrice('');
+    setSelectedCustomerId('');
+    setDiscount(''); 
+    setNotes('');
+    setItems([getEmptyItem()]);
     setInvoiceType('none');
     onClose();
   };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 font-cairo overflow-y-auto" dir="rtl">
-      <div className="bg-white dark:bg-primaryDark rounded-2xl w-full max-w-xl p-6 shadow-xl relative my-8 max-h-[90vh] overflow-y-auto">
+      <div className="bg-white dark:bg-primaryDark rounded-2xl w-full max-w-2xl p-6 shadow-xl relative my-8 max-h-[90vh] overflow-y-auto">
         <button type="button" onClick={handleCloseModal} className="absolute top-4 left-4 text-gray-400 hover:text-gray-600 dark:hover:text-surface cursor-pointer">
           <LuX className="w-5 h-5" />
         </button>
@@ -199,7 +234,7 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({ isOpen, onClose, onSa
                 className="flex flex-col items-center justify-center gap-2 p-6 rounded-2xl border-2 border-gray-100 hover:border-primary dark:border-primary/20 dark:hover:border-primaryLight transition-all bg-gray-50 hover:bg-white dark:bg-primary/10 dark:hover:bg-primary/20 cursor-pointer"
               >
                 <span className="text-lg font-bold text-gray-800 dark:text-surface">فاتورة منتجات</span>
-                <span className="text-xs text-gray-500 dark:text-gray-400 text-center">سحب منتج من المستودع للعميل</span>
+                <span className="text-xs text-gray-500 dark:text-gray-400 text-center">سحب منتجات من المستودع للعميل</span>
               </button>
               
               <button 
@@ -231,8 +266,9 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({ isOpen, onClose, onSa
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <form onSubmit={handleSubmit} className="space-y-6">
+              {/* القسم الأول: بيانات العميل والخصم */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-gray-50 dark:bg-primary/5 p-4 rounded-xl border border-gray-100 dark:border-primary/20">
                 <div className="flex flex-col gap-1.5 text-right">
                   <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">اختر الزبون *</label>
                   <select 
@@ -254,7 +290,7 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({ isOpen, onClose, onSa
                   </select>
                 </div>
                 <div className="flex flex-col gap-1.5 text-right">
-                  <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">قيمة الخصم ($)</label>
+                  <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">قيمة الخصم الكلي ($)</label>
                   <input 
                     type="number" 
                     min="0" 
@@ -266,118 +302,149 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({ isOpen, onClose, onSa
                 </div>
               </div>
 
-              {invoiceType === 'products' && (
-                <div className="flex flex-col gap-1.5 text-right pt-2 border-t border-dashed border-gray-200 dark:border-primary/20">
-                  <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">اختر المنتج من المستودع *</label>
-                  <select 
-                    required={invoiceType === 'products'} 
-                    value={selectedProductId} 
-                    onChange={(e) => setSelectedProductId(e.target.value)} 
-                    className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm text-gray-800 dark:text-surface focus:outline-none focus:ring-1 focus:ring-primary"
-                  >
-                    {loadingProducts ? (
-                      <option value="">جاري تحميل المنتجات...</option>
-                    ) : (
-                      <>
-                        <option value="">-- اختر المنتج --</option>
-                        {dbProducts.map((p) => (
-                          <option key={p.id} value={p.id}>
-                            {p.name} (المتوفر: {p.stock})
-                          </option>
-                        ))}
-                      </>
+              {/* القسم الثاني: قائمة المنتجات الديناميكية */}
+              <div className="space-y-4">
+                <div className="flex items-center justify-between border-b border-dashed border-gray-200 dark:border-primary/20 pb-2">
+                  <h4 className="text-sm font-black text-primary dark:text-primaryLight">المنتجات / الأصناف المطلوبة</h4>
+                </div>
+
+                {items.map((item, index) => (
+                  <div key={index} className="p-4 rounded-xl border border-gray-200 dark:border-primary/30 relative bg-white dark:bg-primary/10">
+                    
+                    {/* زر حذف المنتج (يظهر إذا كان هناك أكثر من منتج واحد) */}
+                    {items.length > 1 && (
+                      <button 
+                        type="button" 
+                        onClick={() => removeItem(index)}
+                        className="absolute top-3 left-3 text-red-500 hover:text-red-700 hover:bg-red-50 p-1.5 rounded-lg transition-colors cursor-pointer"
+                        title="حذف هذا المنتج"
+                      >
+                        <LuTrash2 className="w-4 h-4" />
+                      </button>
                     )}
-                  </select>
-                </div>
-              )}
+                    
+                    <div className="mb-3 text-xs font-bold text-gray-400">الصنف رقم {index + 1}</div>
 
-              {invoiceType === 'customer' && (
-                <>
-                  <div className="border-t border-dashed border-gray-200 dark:border-primary/20 pt-3">
-                    <h4 className="text-xs font-black text-primary dark:text-primaryLight mb-2">تفاصيل الصنف الأساسية</h4>
+                    {invoiceType === 'products' && (
+                      <div className="flex flex-col gap-1.5 text-right mb-4">
+                        <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">اختر المنتج من المستودع *</label>
+                        <select 
+                          required={invoiceType === 'products'} 
+                          value={item.product_id || ''} 
+                          onChange={(e) => handleItemChange(index, 'product_id', e.target.value)} 
+                          className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm text-gray-800 dark:text-surface focus:outline-none focus:ring-1 focus:ring-primary"
+                        >
+                          {loadingProducts ? (
+                            <option value="">جاري تحميل المنتجات...</option>
+                          ) : (
+                            <>
+                              <option value="">-- اختر المنتج --</option>
+                              {dbProducts.map((p) => (
+                                <option key={p.id} value={p.id}>
+                                  {p.name} (المتوفر: {p.stock})
+                                </option>
+                              ))}
+                            </>
+                          )}
+                        </select>
+                      </div>
+                    )}
+
+                    {invoiceType === 'customer' && (
+                      <div className="space-y-4 mb-4">
+                        <div className="flex flex-col gap-1.5 text-right">
+                          <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">الوصف / اسم المادة الأساسي *</label>
+                          <input type="text" required={invoiceType === 'customer'} placeholder="مثال: بوليمر عالي الكثافة (HDPE)" value={item.item_title} onChange={(e) => handleItemChange(index, 'item_title', e.target.value)} className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm focus:outline-none" />
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                          <div className="flex flex-col gap-1.5 text-right">
+                            <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">الاسم الفرعي / الموديل</label>
+                            <input type="text" placeholder="مثال: صناعي - HDPE - Grade A-88" value={item.item_subtitle} onChange={(e) => handleItemChange(index, 'item_subtitle', e.target.value)} className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm focus:outline-none" />
+                          </div>
+                          <div className="flex flex-col gap-1.5 text-right">
+                            <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">رقم المرجع / الدفعة</label>
+                            <input type="text" placeholder="مثال: رقم الدفعة: HDPE-992-01#" value={item.item_reference} onChange={(e) => handleItemChange(index, 'item_reference', e.target.value)} className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm focus:outline-none" />
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                          <div className="flex flex-col gap-1.5 text-right">
+                            <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">نوع المواد</label>
+                            <input type="text" placeholder="بلاستيك مقوى" value={item.item_material_type} onChange={(e) => handleItemChange(index, 'item_material_type', e.target.value)} className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm focus:outline-none" />
+                          </div>
+                          <div className="flex flex-col gap-1.5 text-right">
+                            <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">كمية المواد</label>
+                            <input type="text" placeholder="1,125 كجم" value={item.item_material_qty} onChange={(e) => handleItemChange(index, 'item_material_qty', e.target.value)} className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm focus:outline-none" />
+                          </div>
+                          <div className="flex flex-col gap-1.5 text-right">
+                            <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">وزن القطعة</label>
+                            <input type="text" placeholder="0.45 كجم" value={item.item_weight} onChange={(e) => handleItemChange(index, 'item_weight', e.target.value)} className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm focus:outline-none" />
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                          <div className="flex flex-col gap-1.5 text-right">
+                            <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">زمن القطعة</label>
+                            <input type="text" placeholder="26 ثانية" value={item.item_time} onChange={(e) => handleItemChange(index, 'item_time', e.target.value)} className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm focus:outline-none" />
+                          </div>
+                          <div className="flex flex-col gap-1.5 text-right">
+                            <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">الزمن الكلي</label>
+                            <input type="text" placeholder="18.0 ساعة" value={item.item_total_time} onChange={(e) => handleItemChange(index, 'item_total_time', e.target.value)} className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm focus:outline-none" />
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* الكمية والسعر (مشتركة لكلا النوعين) */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-gray-100 dark:border-primary/20">
+                      <div className="flex flex-col gap-1.5 text-right">
+                        <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">الكمية المطلوبة *</label>
+                        <input 
+                          type="number" 
+                          required 
+                          min="1" 
+                          value={item.item_quantity} 
+                          onChange={(e) => handleItemChange(index, 'item_quantity', e.target.value)} 
+                          className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm font-mono focus:outline-none" 
+                        />
+                      </div>
+                      <div className="flex flex-col gap-1.5 text-right">
+                        <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">السعر الفردي ($) *</label>
+                        <input 
+                          type="number" 
+                          required 
+                          min="0" 
+                          step="0.01" 
+                          value={item.item_price || ''} 
+                          onChange={(e) => handleItemChange(index, 'item_price', e.target.value)} 
+                          placeholder="0.00"
+                          className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm font-mono focus:outline-none" 
+                        />
+                      </div>
+                    </div>
                   </div>
+                ))}
 
-                  <div className="flex flex-col gap-1.5 text-right">
-                    <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">الوصف / اسم المادة الأساسي *</label>
-                    <input type="text" required={invoiceType === 'customer'} placeholder="مثال: بوليمر عالي الكثافة (HDPE)" value={itemTitle} onChange={(e) => setItemTitle(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm focus:outline-none" />
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="flex flex-col gap-1.5 text-right">
-                      <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">الاسم الفرعي / الموديل</label>
-                      <input type="text" placeholder="مثال: صناعي - HDPE - Grade A-88" value={itemSubTitle} onChange={(e) => setItemSubTitle(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm focus:outline-none" />
-                    </div>
-                    <div className="flex flex-col gap-1.5 text-right">
-                      <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">رقم المرجع / الدفعة</label>
-                      <input type="text" placeholder="مثال: رقم الدفعة: HDPE-992-01#" value={itemReference} onChange={(e) => setItemReference(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm focus:outline-none" />
-                    </div>
-                  </div>
-
-                  <div className="border-t border-dashed border-gray-200 dark:border-primary/20 pt-2">
-                    <h4 className="text-xs font-black text-primary dark:text-primaryLight mb-2">المواد، الأوزان والأزمنة</h4>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div className="flex flex-col gap-1.5 text-right">
-                      <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">نوع المواد</label>
-                      <input type="text" placeholder="بلاستيك مقوى" value={itemMaterialType} onChange={(e) => setItemMaterialType(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm focus:outline-none" />
-                    </div>
-                    <div className="flex flex-col gap-1.5 text-right">
-                      <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">كمية المواد</label>
-                      <input type="text" placeholder="1,125 كجم" value={itemMaterialQty} onChange={(e) => setItemMaterialQty(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm focus:outline-none" />
-                    </div>
-                    <div className="flex flex-col gap-1.5 text-right">
-                      <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">وزن القطعة</label>
-                      <input type="text" placeholder="0.45 كجم" value={itemItemWeight} onChange={(e) => setItemItemWeight(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm focus:outline-none" />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="flex flex-col gap-1.5 text-right">
-                      <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">زمن القطعة</label>
-                      <input type="text" placeholder="26 ثانية" value={itemItemTime} onChange={(e) => setItemItemTime(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm focus:outline-none" />
-                    </div>
-                    <div className="flex flex-col gap-1.5 text-right">
-                      <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">الزمن الكلي</label>
-                      <input type="text" placeholder="18.0 ساعة" value={itemTotalTime} onChange={(e) => setItemTotalTime(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm focus:outline-none" />
-                    </div>
-                  </div>
-                </>
-              )}
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-                <div className="flex flex-col gap-1.5 text-right">
-                  <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">الكمية المطلوبة *</label>
-                  <input 
-                    type="number" 
-                    required 
-                    min="1" 
-                    value={itemQuantity} 
-                    onChange={(e) => setItemQuantity(e.target.value)} 
-                    className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm font-mono focus:outline-none" 
-                  />
-                </div>
-                <div className="flex flex-col gap-1.5 text-right">
-                  <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">السعر الفردي ($) *</label>
-                  <input 
-                    type="number" 
-                    required 
-                    min="0" 
-                    step="0.01" 
-                    value={itemPrice} 
-                    onChange={(e) => setItemPrice(e.target.value)} 
-                    placeholder="0.00"
-                    className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm font-mono focus:outline-none" 
-                  />
-                </div>
+                {/* زر إضافة صنف جديد */}
+                <button
+                  type="button"
+                  onClick={addNewItem}
+                  className="flex items-center justify-center gap-2 w-full py-3 border-2 border-dashed border-primary/40 text-primary dark:text-primaryLight rounded-xl hover:bg-primary/5 transition-colors text-sm font-bold cursor-pointer"
+                >
+                  <LuPlus className="w-5 h-5" />
+                  إضافة صنف آخر للفاتورة
+                </button>
               </div>
 
-              <div className="flex flex-col gap-1.5 text-right">
-                <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">ملاحظات الفاتورة</label>
+              {/* ملاحظات الفاتورة الأساسية */}
+              <div className="flex flex-col gap-1.5 text-right pt-4 border-t border-gray-100 dark:border-primary/20">
+                <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">ملاحظات الفاتورة العامة</label>
                 <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm focus:outline-none" placeholder="أي شروط أو ملاحظات أخرى..." />
               </div>
 
-              <div className="flex gap-3 pt-2 border-t border-gray-100 dark:border-primary/20 mt-4">
+              {/* أزرار الإرسال والإلغاء */}
+              <div className="flex gap-3 mt-4">
                 <button 
                   type="submit" 
                   disabled={loadingCustomers || dbCustomers.length === 0}
