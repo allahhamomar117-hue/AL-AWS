@@ -118,19 +118,14 @@ const SalaryModal: React.FC<SalaryModalProps> = ({
               المبلغ المصروف
             </label>
 
-            <div className="relative">
+            
               <input
                 type="number"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
-                placeholder="0.00"
+                 placeholder="$"
                 className="w-full rounded-xl border border-secondaryLighter bg-background p-3 pr-12 text-sm font-bold text-primary outline-none transition focus:ring-2 focus:ring-primaryLight/40 dark:border-secondary/20 dark:bg-primary dark:text-surface"
               />
-
-              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[10px] font-black text-secondary">
-                SAR
-              </span>
-            </div>
           </div>
 
           {/* التاريخ */}

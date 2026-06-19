@@ -240,7 +240,7 @@ const MaterialsModal: React.FC<ModalProps> = ({
               type="number"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
-              placeholder="التكلفة بالليرة"
+              placeholder="$"
               className="w-full rounded-xl border border-secondaryLighter bg-background p-3 text-sm dark:bg-primary dark:text-surface"
             />
           </div>

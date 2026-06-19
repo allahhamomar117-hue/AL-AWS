@@ -50,12 +50,7 @@ const ElectricityModal: React.FC<ModalProps> = ({
   const handleSubmit = () => {
     if (!amount || !month) return;
 
-    onAddPayment(
-      'فاتورة كهرباء',
-      amount,
-      'كهرباء - ' + month,
-      'Electricity'
-    );
+    onAddPayment('فاتورة كهرباء', amount, 'كهرباء - ' + month, 'Electricity');
 
     resetForm();
     onClose();
@@ -109,14 +104,14 @@ const ElectricityModal: React.FC<ModalProps> = ({
               </div>
               قيمة الفاتورة
             </label>
-
-            <input
-              type="number"
-              placeholder="0.00"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              className="w-full rounded-xl border border-secondaryLighter bg-background p-3 text-sm font-bold text-primary outline-none transition focus:ring-2 focus:ring-warning/30 dark:border-secondary/20 dark:bg-primary dark:text-surface"
-            />
+                <input
+                type="number"
+                 placeholder="$"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                className="w-full rounded-xl border border-secondaryLighter bg-background p-3 text-sm font-bold text-primary outline-none transition focus:ring-2 focus:ring-warning/30 dark:border-secondary/20 dark:bg-primary dark:text-surface"
+              />
+           
           </div>
 
           {/* الشهر */}

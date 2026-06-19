@@ -386,22 +386,18 @@ export const TemplateDetails: React.FC = () => {
           </span>
         </p>
 
-        {/* قسم الملاحظات يظهر دائماً */}
-        <div className="mt-4 p-4 bg-secondaryLighter/30 dark:bg-primary/20 rounded-xl border border-dashed border-secondaryLighter dark:border-primary/30">
-          <h4 className="text-xs font-bold text-primary dark:text-primaryLight mb-2 flex items-center gap-1.5">
-            <FiEdit3 size={14} />
-            ملاحظات القالب الإضافية:
-          </h4>
-          {templateHeader.notes ? (
+     {/* قسم الملاحظات يظهر فقط إذا كانت هناك ملاحظات مسجلة */}
+        {templateHeader.notes && (
+          <div className="mt-4 p-4 bg-secondaryLighter/30 dark:bg-primary/20 rounded-xl border border-dashed border-secondaryLighter dark:border-primary/30">
+            <h4 className="text-xs font-bold text-primary dark:text-primaryLight mb-2 flex items-center gap-1.5">
+              <FiEdit3 size={14} />
+              ملاحظات القالب الإضافية:
+            </h4>
             <p className="text-sm text-secondary dark:text-secondaryLight leading-relaxed whitespace-pre-wrap">
               {templateHeader.notes}
             </p>
-          ) : (
-            <p className="text-sm text-secondary/60 dark:text-secondaryLight/50 italic">
-              لا توجد ملاحظات مسجلة لهذا القالب. (اضغط على "تعديل البيانات" لإضافتها).
-            </p>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       {/* قسم شبكة البيانات الفنية الحية */}

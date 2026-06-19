@@ -80,7 +80,8 @@ const EditTransactionPopup: React.FC<EditTransactionPopupProps> = ({
               <input
                 type="number"
                 required
-                min="1"
+                min="0"
+                step="any"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 className="w-full pl-4 pr-10 py-3 bg-secondaryLighter/10 dark:bg-primary border border-secondaryLighter/20 rounded-xl text-sm font-black text-primary dark:text-surface focus:outline-none focus:border-primary dark:focus:border-surface text-right"

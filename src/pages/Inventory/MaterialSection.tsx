@@ -48,7 +48,9 @@ export const MaterialSection = <T extends InventoryItem>({
   const scroll = (direction: 'left' | 'right') => {
     if (scrollRef.current) {
       const firstCard = scrollRef.current.querySelector('[data-card="item"]');
-      const cardWidth = firstCard ? (firstCard as HTMLElement).offsetWidth : 300;
+      const cardWidth = firstCard
+        ? (firstCard as HTMLElement).offsetWidth
+        : 300;
       const gap = 16;
       const scrollAmount = cardWidth + gap;
 
@@ -61,14 +63,15 @@ export const MaterialSection = <T extends InventoryItem>({
 
   return (
     <section className="mb-10 relative">
-      <div className="flex justify-between mb-4 items-center px-4">
+      <div className="flex justify-between mb-4 items-center px-4 text-primary dark:text-surface">
         <h3 className="text-lg font-bold">{title}</h3>
         <button
           type="button"
-          onClick={(e) => { e.stopPropagation(); onAdd?.(); }}
-          className="bg-gradient-to-r from-primary to-primaryLight text-surface cursor-pointer
-            px-6 py-2.5 rounded-xl font-bold flex items-center gap-2 transition-all duration-300
-            hover:scale-105 hover:shadow-lg"
+          onClick={(e) => {
+            e.stopPropagation();
+            onAdd?.();
+          }}
+          className="bg-gradient-to-r from-primary to-primaryLight text-surface cursor-pointer px-6 py-2.5 rounded-xl font-bold flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-lg hover:animate-pulse"
         >
           {isWithdraw ? <LuMinus /> : <LuPlus />}
           <span>{addLabel}</span>
@@ -89,7 +92,7 @@ export const MaterialSection = <T extends InventoryItem>({
           style={{ scrollBehavior: 'smooth' }}
         >
           {safeData.length === 0 ? (
-            <div className="w-full text-center p-8 bg-gray-50 rounded-xl text-gray-500">
+            <div className="w-full text-center p-8 bg-surface dark:bg-primaryDark rounded-xl text-gray-500">
               لا توجد بيانات متاحة حالياً
             </div>
           ) : (

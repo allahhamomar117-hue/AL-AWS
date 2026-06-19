@@ -430,12 +430,12 @@ const Expenses: React.FC = () => {
 
         {/* Table */}
         <section>
-          <div className="flex items-center gap-2 mb-4">
+          <div className="flex items-center gap-2 mb-4 text-primary dark:text-surface">
             <LuHistory />
-            <h2 className="font-bold text-lg">سجل المدفوعات</h2>
+            <h2 className="font-bold text-lg ">سجل المدفوعات</h2>
           </div>
 
-          <div className="bg-surface dark:bg-primaryDark rounded-2xl border overflow-x-auto shadow-sm">
+          <div className="bg-surface dark:bg-primaryDark text-primary dark:text-surface rounded-2xl border overflow-x-auto shadow-sm">
             <table className="w-full text-right min-w-[600px]">
               <thead>
                 <tr>

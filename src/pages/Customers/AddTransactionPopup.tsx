@@ -40,8 +40,11 @@ const AddTransactionPopup: React.FC<AddTransactionPopupProps> = ({
     e.preventDefault();
     if (!title || !amount) return;
 
+    // تحويل المبلغ إلى رقم وإعطائه الإشارة الصحيحة (سالب للدفعة، موجب للفاتورة)
     const numericAmount = type === 'payment' ? -Math.abs(Number(amount)) : Math.abs(Number(amount));
-    const formattedDate = date.split('-').reverse().join('-');
+    
+    // إرسال التاريخ كما هو بالتنسيق القياسي YYYY-MM-DD المقبول في قاعدة البيانات
+    const formattedDate = date;
 
     onAdd({
       type,
@@ -107,7 +110,7 @@ const AddTransactionPopup: React.FC<AddTransactionPopupProps> = ({
                 <select
                   value={selectedInvoiceId}
                   onChange={(e) => setSelectedInvoiceId(e.target.value)}
-                  className="w-full px-4 py-3 bg-secondaryLighter/10 dark:bg-primary border border-secondaryLighter/20 rounded-xl text-sm font-bold text-primary dark:text-surface focus:outline-none focus:border-primary dark:focus:border-surface text-right appearance-none"
+                  className="w-full px-4 py-3 bg-secondaryLighter/10 dark:bg-primary border border-secondaryLighter/20 rounded-xl text-sm font-bold text-primary dark:text-surface focus:outline-none focus:border-primary dark:focus:border-surface text-right appearance-none cursor-pointer"
                 >
                   <option value="">-- دفعة عامة من الحساب --</option>
                   {openInvoices.map((inv) => {
@@ -146,7 +149,8 @@ const AddTransactionPopup: React.FC<AddTransactionPopupProps> = ({
               <input
                 type="number"
                 required
-                min="1"
+                min="0"
+                step="any"
                 placeholder="0.00"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
@@ -166,7 +170,7 @@ const AddTransactionPopup: React.FC<AddTransactionPopupProps> = ({
               required
               value={date}
               onChange={(e) => setDate(e.target.value)}
-              className="w-full px-4 py-3 bg-secondaryLighter/10 dark:bg-primary border border-secondaryLighter/20 rounded-xl text-sm font-bold text-primary dark:text-surface focus:outline-none focus:border-primary dark:focus:border-surface text-right"
+              className="w-full px-4 py-3 bg-secondaryLighter/10 dark:bg-primary border border-secondaryLighter/20 rounded-xl text-sm font-bold text-primary dark:text-surface focus:outline-none focus:border-primary dark:focus:border-surface text-right cursor-pointer"
             />
           </div>
 
