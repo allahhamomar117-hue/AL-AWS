@@ -1,73 +1,45 @@
-# React + TypeScript + Vite
+# AL-AWS 🚀
+### Manufacturing Facility & Warehouse Management System
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A comprehensive, full-stack enterprise management system designed and engineered to optimize warehouse inventory tracking, automate custom invoicing, and provide real-time data visualization dashboards for commercial manufacturing operations.
 
-Currently, two official plugins are available:
+---
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## 🛠️ Tech Stack & Architecture
 
-## React Compiler
+* **Frontend:** React, Vite, TypeScript, Tailwind CSS
+* **Backend & Database:** Supabase (PostgreSQL, Real-time subscriptions, Secure Authentication)
+* **State Management & Optimization:** Clean React Hooks architecture with strict TypeScript compilation
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+---
 
-## Expanding the ESLint configuration
+## ✨ Key Features
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+* **Advanced Dashboard:** Real-time data visualization of factory performance, warehouse strategic metrics, and activity tracking.
+* **Inventory & Warehouse Tracking:** Live management of raw materials, minimum stock alerts, and finished product stocks.
+* **Molds & Asset Management:** Dedicated tracking system for factory production molds and active machinery assets.
+* **Expenses & Financial Tracking:** Comprehensive logging and visualization of operational costs, utility payments, and facility overheads.
+* **Role-Based Access Control:** Secure user authentication and tiered permission systems built on top of Supabase.
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+---
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+## 📸 System Screenshots
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+> Below are preview images demonstrating the responsive layout and core modules of the system interface.
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+| 📊 Dashboard Overview | 📦 Inventory Management |
+| :---: | :---: |
+| ![Dashboard](./screenshots/dashboard.png) | ![Inventory](./screenshots/inventory.png) |
+| **💰 Expenses & Payments** | **🔧 Molds & Manufacturing** |
+| ![Expenses](./screenshots/expenses.png) | ![Molds](./screenshots/molds.png) |
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+---
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+## 🚀 Local Setup Instructions
+
+Follow these steps to get the project running locally:
+
+1. **Clone the repository:**
+   ```bash
+   git clone [https://github.com/YOUR_GITHUB_USERNAME/AL-AWS.git](https://github.com/YOUR_GITHUB_USERNAME/AL-AWS.git)
+   cd AL-AWS
