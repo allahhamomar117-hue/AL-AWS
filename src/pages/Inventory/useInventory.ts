@@ -2,12 +2,32 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '../../utils/supabaseClient';
 
 // --- Interfaces ---
-export interface MaterialItem { id: string | number; name: string; amount: number; unit: string; }
-export interface DyeItem { id: string | number; name: string; amount: number; unit: string; color: string; }
-export interface ProductItem { id: string | number; name: string; stock: number; image: string; }
+export interface MaterialItem {
+  id: string | number;
+  name: string;
+  amount: number;
+  unit: string;
+}
+export interface DyeItem {
+  id: string | number;
+  name: string;
+  amount: number;
+  unit: string;
+  color: string;
+}
+export interface ProductItem {
+  id: string | number;
+  name: string;
+  stock: number;
+  image: string;
+}
 
 // تم تعديل نوع الصورة لتكون File ليطابق التعديل الجديد في الـ Modal
-export interface CreateProductDto { name: string; stock: number; image: File; }
+export interface CreateProductDto {
+  name: string;
+  stock: number;
+  image: File;
+}
 
 // --- Queries ---
 export const useGetMaterials = () => {
@@ -46,7 +66,7 @@ export const useGetProducts = () => {
 // --- Mutations ---
 export const useAddProduct = () => {
   const queryClient = useQueryClient();
-  
+
   return useMutation({
     mutationFn: async (newProduct: CreateProductDto) => {
       let imageUrl = '';
@@ -64,7 +84,8 @@ export const useAddProduct = () => {
           .from('product-images')
           .upload(filePath, file);
 
-        if (uploadError) throw new Error(`فشل رفع الصورة: ${uploadError.message}`);
+        if (uploadError)
+          throw new Error(`فشل رفع الصورة: ${uploadError.message}`);
 
         // الحصول على الرابط العام (Public URL) للصورة المرفوعة
         const { data: publicUrlData } = supabase.storage
@@ -80,11 +101,11 @@ export const useAddProduct = () => {
         .insert({
           name: newProduct.name,
           stock: newProduct.stock,
-          image: imageUrl // الرابط الذي حصلنا عليه من الـ Storage
+          image: imageUrl, // الرابط الذي حصلنا عليه من الـ Storage
         })
         .select()
         .single();
-        
+
       if (error) throw new Error(error.message);
       return data;
     },
@@ -96,9 +117,18 @@ export function usePatchInventory(queryKeyToInvalidate: string) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ tableName, id, newAmount }: { tableName: string; id: string | number; newAmount: number }) => {
+    mutationFn: async ({
+      tableName,
+      id,
+      newAmount,
+    }: {
+      tableName: string;
+      id: string | number;
+      newAmount: number;
+    }) => {
       // ديناميكية الحقل: إذا كان الجدول للمنتجات نحدث الـ stock، وإلا نحدث الـ amount
-      const updateData = tableName === 'products' ? { stock: newAmount } : { amount: newAmount };
+      const updateData =
+        tableName === 'products' ? { stock: newAmount } : { amount: newAmount };
 
       const { data, error } = await supabase
         .from(tableName)
@@ -115,15 +145,17 @@ export function usePatchInventory(queryKeyToInvalidate: string) {
       const previousData = queryClient.getQueryData([queryKeyToInvalidate]);
 
       // تحديث تفاؤلي ذكي يدعم الـ stock والـ amount بالـ Cache
-      queryClient.setQueryData([queryKeyToInvalidate], (old: any[] = []) =>
-        old.map((item) => {
-          if (item.id === id) {
-            return queryKeyToInvalidate === 'products' 
-              ? { ...item, stock: newAmount } 
-              : { ...item, amount: newAmount };
-          }
-          return item;
-        })
+      queryClient.setQueryData(
+        [queryKeyToInvalidate],
+        (old: ProductItem[] | DyeItem[] | MaterialItem[] = []) =>
+          old.map((item) => {
+            if (item.id === id) {
+              return queryKeyToInvalidate === 'products'
+                ? { ...item, stock: newAmount }
+                : { ...item, amount: newAmount };
+            }
+            return item;
+          })
       );
 
       return { previousData };

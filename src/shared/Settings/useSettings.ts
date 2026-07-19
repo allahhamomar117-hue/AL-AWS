@@ -11,7 +11,7 @@ export const useGetSettings = () => {
         .select('*')
         .eq('id', 1)
         .single();
-      
+
       if (error && error.code !== 'PGRST116') throw new Error(error.message);
       return data || null;
     },
@@ -23,7 +23,13 @@ export const useUpdateSettings = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ logoFile, defaultImageFile }: { logoFile: File | null; defaultImageFile: File | null }) => {
+    mutationFn: async ({
+      logoFile,
+      defaultImageFile,
+    }: {
+      logoFile: File | null;
+      defaultImageFile: File | null;
+    }) => {
       let logoUrl = undefined;
       let defaultImageUrl = undefined;
 
@@ -31,22 +37,27 @@ export const useUpdateSettings = () => {
       const uploadFile = async (file: File) => {
         const fileExt = file.name.split('.').pop();
         const fileName = `${Date.now()}-${Math.random().toString(36).substring(2)}.${fileExt}`;
-        
-        const { error } = await supabase.storage.from('app-assets').upload(fileName, file);
+
+        const { error } = await supabase.storage
+          .from('app-assets')
+          .upload(fileName, file);
         if (error) throw new Error(`فشل الرفع: ${error.message}`);
-        
-        const { data } = supabase.storage.from('app-assets').getPublicUrl(fileName);
+
+        const { data } = supabase.storage
+          .from('app-assets')
+          .getPublicUrl(fileName);
         return data.publicUrl;
       };
 
       // رفع اللوغو إذا تم تحديده
       if (logoFile) logoUrl = await uploadFile(logoFile);
-      
+
       // رفع الصورة الافتراضية إذا تم تحديدها
-      if (defaultImageFile) defaultImageUrl = await uploadFile(defaultImageFile);
+      if (defaultImageFile)
+        defaultImageUrl = await uploadFile(defaultImageFile);
 
       // تجهيز البيانات التي سيتم تحديثها
-      const updateData: any = {};
+      const updateData: Record<string, string> = {};
       if (logoUrl) updateData.logo_url = logoUrl;
       if (defaultImageUrl) updateData.default_product_image = defaultImageUrl;
 

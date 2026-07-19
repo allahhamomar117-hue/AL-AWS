@@ -1,5 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { LuX, LuFilePlus, LuArrowRight, LuTrash2, LuPlus } from 'react-icons/lu';
+import {
+  LuX,
+  LuFilePlus,
+  LuArrowRight,
+  LuTrash2,
+  LuPlus,
+} from 'react-icons/lu';
 import { supabase } from '../../utils/supabaseClient';
 
 // تحديث الواجهة لتدعم مصفوفة من المنتجات بدلاً من منتج واحد
@@ -47,7 +53,11 @@ interface DatabaseProduct {
 
 type InvoiceType = 'none' | 'products' | 'customer';
 
-const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({ isOpen, onClose, onSave }) => {
+const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
+  isOpen,
+  onClose,
+  onSave,
+}) => {
   const [dbCustomers, setDbCustomers] = useState<DatabaseCustomer[]>([]);
   const [loadingCustomers, setLoadingCustomers] = useState<boolean>(false);
 
@@ -81,10 +91,10 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({ isOpen, onClose, onSa
   useEffect(() => {
     const fetchData = async () => {
       if (!isOpen) return;
-      
+
       setLoadingCustomers(true);
       setLoadingProducts(true);
-      
+
       try {
         const { data: customersData, error: customersError } = await supabase
           .from('customers')
@@ -103,11 +113,10 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({ isOpen, onClose, onSa
         if (!productsError && productsData) {
           setDbProducts(productsData);
         }
-
       } catch (err) {
         console.error('Unexpected error:', err);
       }
-      
+
       setLoadingCustomers(false);
       setLoadingProducts(false);
     };
@@ -124,7 +133,11 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({ isOpen, onClose, onSa
   };
 
   // دالة لتحديث حقل معين داخل منتج محدد في المصفوفة
-  const handleItemChange = (index: number, field: keyof InvoiceItem, value: any) => {
+  const handleItemChange = (
+    index: number,
+    field: keyof InvoiceItem,
+    value: InvoiceItem[keyof InvoiceItem]
+  ) => {
     const newItems = [...items];
     newItems[index] = { ...newItems[index], [field]: value };
     setItems(newItems);
@@ -141,8 +154,8 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({ isOpen, onClose, onSa
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    
-    const client = dbCustomers.find(c => c.id === selectedCustomerId);
+
+    const client = dbCustomers.find((c) => c.id === selectedCustomerId);
     if (!client) {
       alert('الرجاء اختيار العميل أولاً');
       return;
@@ -153,7 +166,7 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({ isOpen, onClose, onSa
       return;
     }
 
-    let finalItems = [...items];
+    const finalItems = [...items];
     let totalItemsAmount = 0;
 
     // التحقق من المنتجات والكميات
@@ -168,11 +181,15 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({ isOpen, onClose, onSa
           return;
         }
 
-        const product = dbProducts.find(p => p.id.toString() === currentItem.product_id?.toString());
+        const product = dbProducts.find(
+          (p) => p.id.toString() === currentItem.product_id?.toString()
+        );
         if (!product) continue;
 
         if (finalQuantity > product.stock) {
-          alert(`عذراً، الكمية المطلوبة غير متوفرة للمنتج (${product.name})! المتاح: ${product.stock} قطعة.`);
+          alert(
+            `عذراً، الكمية المطلوبة غير متوفرة للمنتج (${product.name})! المتاح: ${product.stock} قطعة.`
+          );
           return;
         }
 
@@ -186,25 +203,25 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({ isOpen, onClose, onSa
 
       finalItems[i].item_quantity = finalQuantity;
       finalItems[i].item_price = finalPrice;
-      totalItemsAmount += (finalQuantity * finalPrice);
+      totalItemsAmount += finalQuantity * finalPrice;
     }
 
     const finalDiscount = Number(discount) || 0;
     const finalTotalAmount = totalItemsAmount - finalDiscount;
 
     onSave({
-      customer_id: client.id, 
+      customer_id: client.id,
       client_name: client.name,
       client_address: client.location || 'غير محدد',
       discount: finalDiscount,
       notes: notes,
       amount: finalTotalAmount,
-      items: finalItems
+      items: finalItems,
     });
 
     // تفريغ الحقول وإعادة التهيئة
     setSelectedCustomerId('');
-    setDiscount(''); 
+    setDiscount('');
     setNotes('');
     setItems([getEmptyItem()]);
     setInvoiceType('none');
@@ -212,9 +229,16 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({ isOpen, onClose, onSa
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 font-cairo overflow-y-auto" dir="rtl">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 font-cairo overflow-y-auto"
+      dir="rtl"
+    >
       <div className="bg-white dark:bg-primaryDark rounded-2xl w-full max-w-2xl p-6 shadow-xl relative my-8 max-h-[90vh] overflow-y-auto">
-        <button type="button" onClick={handleCloseModal} className="absolute top-4 left-4 text-gray-400 hover:text-gray-600 dark:hover:text-surface cursor-pointer">
+        <button
+          type="button"
+          onClick={handleCloseModal}
+          className="absolute top-4 left-4 text-gray-400 hover:text-gray-600 dark:hover:text-surface cursor-pointer"
+        >
           <LuX className="w-5 h-5" />
         </button>
 
@@ -224,25 +248,37 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({ isOpen, onClose, onSa
               <div className="p-3 bg-primary/10 rounded-full text-primary dark:text-primaryLight mb-4">
                 <LuFilePlus className="w-8 h-8" />
               </div>
-              <h3 className="text-xl font-black text-gray-900 dark:text-surface">إنشاء فاتورة جديدة</h3>
-              <p className="text-gray-500 dark:text-gray-400 text-sm mt-2">الرجاء تحديد نوع الفاتورة للمتابعة</p>
+              <h3 className="text-xl font-black text-gray-900 dark:text-surface">
+                إنشاء فاتورة جديدة
+              </h3>
+              <p className="text-gray-500 dark:text-gray-400 text-sm mt-2">
+                الرجاء تحديد نوع الفاتورة للمتابعة
+              </p>
             </div>
-            
+
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <button 
+              <button
                 onClick={() => setInvoiceType('products')}
                 className="flex flex-col items-center justify-center gap-2 p-6 rounded-2xl border-2 border-gray-100 hover:border-primary dark:border-primary/20 dark:hover:border-primaryLight transition-all bg-gray-50 hover:bg-white dark:bg-primary/10 dark:hover:bg-primary/20 cursor-pointer"
               >
-                <span className="text-lg font-bold text-gray-800 dark:text-surface">فاتورة منتجات</span>
-                <span className="text-xs text-gray-500 dark:text-gray-400 text-center">سحب منتجات من المستودع للعميل</span>
+                <span className="text-lg font-bold text-gray-800 dark:text-surface">
+                  فاتورة منتجات
+                </span>
+                <span className="text-xs text-gray-500 dark:text-gray-400 text-center">
+                  سحب منتجات من المستودع للعميل
+                </span>
               </button>
-              
-              <button 
+
+              <button
                 onClick={() => setInvoiceType('customer')}
                 className="flex flex-col items-center justify-center gap-2 p-6 rounded-2xl border-2 border-gray-100 hover:border-primary dark:border-primary/20 dark:hover:border-primaryLight transition-all bg-gray-50 hover:bg-white dark:bg-primary/10 dark:hover:bg-primary/20 cursor-pointer"
               >
-                <span className="text-lg font-bold text-gray-800 dark:text-surface">فاتورة للعميل</span>
-                <span className="text-xs text-gray-500 dark:text-gray-400 text-center">فاتورة تفصيلية بجميع البيانات للعميل</span>
+                <span className="text-lg font-bold text-gray-800 dark:text-surface">
+                  فاتورة للعميل
+                </span>
+                <span className="text-xs text-gray-500 dark:text-gray-400 text-center">
+                  فاتورة تفصيلية بجميع البيانات للعميل
+                </span>
               </button>
             </div>
           </div>
@@ -254,11 +290,13 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({ isOpen, onClose, onSa
                   <LuFilePlus className="w-5 h-5" />
                 </div>
                 <h3 className="text-lg font-black text-gray-900 dark:text-surface">
-                  {invoiceType === 'customer' ? 'إنشاء فاتورة تفصيلية' : 'إنشاء فاتورة منتجات'}
+                  {invoiceType === 'customer'
+                    ? 'إنشاء فاتورة تفصيلية'
+                    : 'إنشاء فاتورة منتجات'}
                 </h3>
               </div>
-              <button 
-                onClick={() => setInvoiceType('none')} 
+              <button
+                onClick={() => setInvoiceType('none')}
                 className="text-xs flex items-center gap-1 text-gray-500 hover:text-primary transition-colors cursor-pointer"
               >
                 <LuArrowRight className="w-4 h-4" />
@@ -270,11 +308,13 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({ isOpen, onClose, onSa
               {/* القسم الأول: بيانات العميل والخصم */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-gray-50 dark:bg-primary/5 p-4 rounded-xl border border-gray-100 dark:border-primary/20">
                 <div className="flex flex-col gap-1.5 text-right">
-                  <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">اختر الزبون *</label>
-                  <select 
-                    required 
-                    value={selectedCustomerId} 
-                    onChange={(e) => setSelectedCustomerId(e.target.value)} 
+                  <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">
+                    اختر الزبون *
+                  </label>
+                  <select
+                    required
+                    value={selectedCustomerId}
+                    onChange={(e) => setSelectedCustomerId(e.target.value)}
                     className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm text-gray-800 dark:text-surface focus:outline-none focus:ring-1 focus:ring-primary"
                   >
                     {loadingCustomers ? (
@@ -283,21 +323,25 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({ isOpen, onClose, onSa
                       <>
                         <option value="">-- اختر من زبائن المعمل --</option>
                         {dbCustomers.map((c) => (
-                          <option key={c.id} value={c.id}>{c.name}</option>
+                          <option key={c.id} value={c.id}>
+                            {c.name}
+                          </option>
                         ))}
                       </>
                     )}
                   </select>
                 </div>
                 <div className="flex flex-col gap-1.5 text-right">
-                  <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">قيمة الخصم الكلي ($)</label>
-                  <input 
-                    type="number" 
-                    min="0" 
-                    value={discount} 
-                    onChange={(e) => setDiscount(e.target.value)} 
+                  <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">
+                    قيمة الخصم الكلي ($)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={discount}
+                    onChange={(e) => setDiscount(e.target.value)}
                     placeholder="0"
-                    className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm font-mono focus:outline-none" 
+                    className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm font-mono focus:outline-none"
                   />
                 </div>
               </div>
@@ -305,16 +349,20 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({ isOpen, onClose, onSa
               {/* القسم الثاني: قائمة المنتجات الديناميكية */}
               <div className="space-y-4">
                 <div className="flex items-center justify-between border-b border-dashed border-gray-200 dark:border-primary/20 pb-2">
-                  <h4 className="text-sm font-black text-primary dark:text-primaryLight">المنتجات / الأصناف المطلوبة</h4>
+                  <h4 className="text-sm font-black text-primary dark:text-primaryLight">
+                    المنتجات / الأصناف المطلوبة
+                  </h4>
                 </div>
 
                 {items.map((item, index) => (
-                  <div key={index} className="p-4 rounded-xl border border-gray-200 dark:border-primary/30 relative bg-white dark:bg-primary/10">
-                    
+                  <div
+                    key={index}
+                    className="p-4 rounded-xl border border-gray-200 dark:border-primary/30 relative bg-white dark:bg-primary/10"
+                  >
                     {/* زر حذف المنتج (يظهر إذا كان هناك أكثر من منتج واحد) */}
                     {items.length > 1 && (
-                      <button 
-                        type="button" 
+                      <button
+                        type="button"
                         onClick={() => removeItem(index)}
                         className="absolute top-3 left-3 text-red-500 hover:text-red-700 hover:bg-red-50 p-1.5 rounded-lg transition-colors cursor-pointer"
                         title="حذف هذا المنتج"
@@ -322,16 +370,26 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({ isOpen, onClose, onSa
                         <LuTrash2 className="w-4 h-4" />
                       </button>
                     )}
-                    
-                    <div className="mb-3 text-xs font-bold text-gray-400">الصنف رقم {index + 1}</div>
+
+                    <div className="mb-3 text-xs font-bold text-gray-400">
+                      الصنف رقم {index + 1}
+                    </div>
 
                     {invoiceType === 'products' && (
                       <div className="flex flex-col gap-1.5 text-right mb-4">
-                        <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">اختر المنتج من المستودع *</label>
-                        <select 
-                          required={invoiceType === 'products'} 
-                          value={item.product_id || ''} 
-                          onChange={(e) => handleItemChange(index, 'product_id', e.target.value)} 
+                        <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">
+                          اختر المنتج من المستودع *
+                        </label>
+                        <select
+                          required={invoiceType === 'products'}
+                          value={item.product_id || ''}
+                          onChange={(e) =>
+                            handleItemChange(
+                              index,
+                              'product_id',
+                              e.target.value
+                            )
+                          }
                           className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm text-gray-800 dark:text-surface focus:outline-none focus:ring-1 focus:ring-primary"
                         >
                           {loadingProducts ? (
@@ -353,44 +411,157 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({ isOpen, onClose, onSa
                     {invoiceType === 'customer' && (
                       <div className="space-y-4 mb-4">
                         <div className="flex flex-col gap-1.5 text-right">
-                          <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">الوصف / اسم المادة الأساسي *</label>
-                          <input type="text" required={invoiceType === 'customer'} placeholder="مثال: بوليمر عالي الكثافة (HDPE)" value={item.item_title} onChange={(e) => handleItemChange(index, 'item_title', e.target.value)} className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm focus:outline-none" />
+                          <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">
+                            الوصف / اسم المادة الأساسي *
+                          </label>
+                          <input
+                            type="text"
+                            required={invoiceType === 'customer'}
+                            placeholder="مثال: بوليمر عالي الكثافة (HDPE)"
+                            value={item.item_title}
+                            onChange={(e) =>
+                              handleItemChange(
+                                index,
+                                'item_title',
+                                e.target.value
+                              )
+                            }
+                            className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm focus:outline-none"
+                          />
                         </div>
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                           <div className="flex flex-col gap-1.5 text-right">
-                            <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">الاسم الفرعي / الموديل</label>
-                            <input type="text" placeholder="مثال: صناعي - HDPE - Grade A-88" value={item.item_subtitle} onChange={(e) => handleItemChange(index, 'item_subtitle', e.target.value)} className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm focus:outline-none" />
+                            <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">
+                              الاسم الفرعي / الموديل
+                            </label>
+                            <input
+                              type="text"
+                              placeholder="مثال: صناعي - HDPE - Grade A-88"
+                              value={item.item_subtitle}
+                              onChange={(e) =>
+                                handleItemChange(
+                                  index,
+                                  'item_subtitle',
+                                  e.target.value
+                                )
+                              }
+                              className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm focus:outline-none"
+                            />
                           </div>
                           <div className="flex flex-col gap-1.5 text-right">
-                            <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">رقم المرجع / الدفعة</label>
-                            <input type="text" placeholder="مثال: رقم الدفعة: HDPE-992-01#" value={item.item_reference} onChange={(e) => handleItemChange(index, 'item_reference', e.target.value)} className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm focus:outline-none" />
+                            <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">
+                              رقم المرجع / الدفعة
+                            </label>
+                            <input
+                              type="text"
+                              placeholder="مثال: رقم الدفعة: HDPE-992-01#"
+                              value={item.item_reference}
+                              onChange={(e) =>
+                                handleItemChange(
+                                  index,
+                                  'item_reference',
+                                  e.target.value
+                                )
+                              }
+                              className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm focus:outline-none"
+                            />
                           </div>
                         </div>
 
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                           <div className="flex flex-col gap-1.5 text-right">
-                            <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">نوع المواد</label>
-                            <input type="text" placeholder="بلاستيك مقوى" value={item.item_material_type} onChange={(e) => handleItemChange(index, 'item_material_type', e.target.value)} className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm focus:outline-none" />
+                            <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">
+                              نوع المواد
+                            </label>
+                            <input
+                              type="text"
+                              placeholder="بلاستيك مقوى"
+                              value={item.item_material_type}
+                              onChange={(e) =>
+                                handleItemChange(
+                                  index,
+                                  'item_material_type',
+                                  e.target.value
+                                )
+                              }
+                              className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm focus:outline-none"
+                            />
                           </div>
                           <div className="flex flex-col gap-1.5 text-right">
-                            <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">كمية المواد</label>
-                            <input type="text" placeholder="1,125 كجم" value={item.item_material_qty} onChange={(e) => handleItemChange(index, 'item_material_qty', e.target.value)} className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm focus:outline-none" />
+                            <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">
+                              كمية المواد
+                            </label>
+                            <input
+                              type="text"
+                              placeholder="1,125 كجم"
+                              value={item.item_material_qty}
+                              onChange={(e) =>
+                                handleItemChange(
+                                  index,
+                                  'item_material_qty',
+                                  e.target.value
+                                )
+                              }
+                              className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm focus:outline-none"
+                            />
                           </div>
                           <div className="flex flex-col gap-1.5 text-right">
-                            <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">وزن القطعة</label>
-                            <input type="text" placeholder="0.45 كجم" value={item.item_weight} onChange={(e) => handleItemChange(index, 'item_weight', e.target.value)} className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm focus:outline-none" />
+                            <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">
+                              وزن القطعة
+                            </label>
+                            <input
+                              type="text"
+                              placeholder="0.45 كجم"
+                              value={item.item_weight}
+                              onChange={(e) =>
+                                handleItemChange(
+                                  index,
+                                  'item_weight',
+                                  e.target.value
+                                )
+                              }
+                              className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm focus:outline-none"
+                            />
                           </div>
                         </div>
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                           <div className="flex flex-col gap-1.5 text-right">
-                            <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">زمن القطعة</label>
-                            <input type="text" placeholder="26 ثانية" value={item.item_time} onChange={(e) => handleItemChange(index, 'item_time', e.target.value)} className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm focus:outline-none" />
+                            <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">
+                              زمن القطعة
+                            </label>
+                            <input
+                              type="text"
+                              placeholder="26 ثانية"
+                              value={item.item_time}
+                              onChange={(e) =>
+                                handleItemChange(
+                                  index,
+                                  'item_time',
+                                  e.target.value
+                                )
+                              }
+                              className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm focus:outline-none"
+                            />
                           </div>
                           <div className="flex flex-col gap-1.5 text-right">
-                            <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">الزمن الكلي</label>
-                            <input type="text" placeholder="18.0 ساعة" value={item.item_total_time} onChange={(e) => handleItemChange(index, 'item_total_time', e.target.value)} className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm focus:outline-none" />
+                            <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">
+                              الزمن الكلي
+                            </label>
+                            <input
+                              type="text"
+                              placeholder="18.0 ساعة"
+                              value={item.item_total_time}
+                              onChange={(e) =>
+                                handleItemChange(
+                                  index,
+                                  'item_total_time',
+                                  e.target.value
+                                )
+                              }
+                              className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm focus:outline-none"
+                            />
                           </div>
                         </div>
                       </div>
@@ -399,27 +570,43 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({ isOpen, onClose, onSa
                     {/* الكمية والسعر (مشتركة لكلا النوعين) */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-gray-100 dark:border-primary/20">
                       <div className="flex flex-col gap-1.5 text-right">
-                        <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">الكمية المطلوبة *</label>
-                        <input 
-                          type="number" 
-                          required 
-                          min="1" 
-                          value={item.item_quantity} 
-                          onChange={(e) => handleItemChange(index, 'item_quantity', e.target.value)} 
-                          className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm font-mono focus:outline-none" 
+                        <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">
+                          الكمية المطلوبة *
+                        </label>
+                        <input
+                          type="number"
+                          required
+                          min="1"
+                          value={item.item_quantity}
+                          onChange={(e) =>
+                            handleItemChange(
+                              index,
+                              'item_quantity',
+                              e.target.value
+                            )
+                          }
+                          className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm font-mono focus:outline-none"
                         />
                       </div>
                       <div className="flex flex-col gap-1.5 text-right">
-                        <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">السعر الفردي ($) *</label>
-                        <input 
-                          type="number" 
-                          required 
-                          min="0" 
-                          step="0.01" 
-                          value={item.item_price || ''} 
-                          onChange={(e) => handleItemChange(index, 'item_price', e.target.value)} 
+                        <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">
+                          السعر الفردي ($) *
+                        </label>
+                        <input
+                          type="number"
+                          required
+                          min="0"
+                          step="0.01"
+                          value={item.item_price || ''}
+                          onChange={(e) =>
+                            handleItemChange(
+                              index,
+                              'item_price',
+                              e.target.value
+                            )
+                          }
                           placeholder="0.00"
-                          className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm font-mono focus:outline-none" 
+                          className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm font-mono focus:outline-none"
                         />
                       </div>
                     </div>
@@ -439,20 +626,32 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({ isOpen, onClose, onSa
 
               {/* ملاحظات الفاتورة الأساسية */}
               <div className="flex flex-col gap-1.5 text-right pt-4 border-t border-gray-100 dark:border-primary/20">
-                <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">ملاحظات الفاتورة العامة</label>
-                <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm focus:outline-none" placeholder="أي شروط أو ملاحظات أخرى..." />
+                <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">
+                  ملاحظات الفاتورة العامة
+                </label>
+                <textarea
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  rows={2}
+                  className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm focus:outline-none"
+                  placeholder="أي شروط أو ملاحظات أخرى..."
+                />
               </div>
 
               {/* أزرار الإرسال والإلغاء */}
               <div className="flex gap-3 mt-4">
-                <button 
-                  type="submit" 
+                <button
+                  type="submit"
                   disabled={loadingCustomers || dbCustomers.length === 0}
                   className="flex-1 bg-primary dark:bg-primaryLight text-white dark:text-primaryDark font-bold text-sm py-3 rounded-xl hover:bg-primary/90 dark:hover:bg-primaryLight/90 transition shadow-sm text-center cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   حفظ وتوليد الفاتورة
                 </button>
-                <button type="button" onClick={handleCloseModal} className="px-4 border border-gray-200 dark:border-primary/40 text-gray-500 font-bold text-sm py-3 rounded-xl hover:bg-gray-50 transition cursor-pointer">
+                <button
+                  type="button"
+                  onClick={handleCloseModal}
+                  className="px-4 border border-gray-200 dark:border-primary/40 text-gray-500 font-bold text-sm py-3 rounded-xl hover:bg-gray-50 transition cursor-pointer"
+                >
                   إلغاء
                 </button>
               </div>

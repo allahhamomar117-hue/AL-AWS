@@ -31,13 +31,17 @@ const EditCustomerPopup: React.FC<EditCustomerPopupProps> = ({
 
   // تأثير لتعبئة الحقول بالبيانات الأصلية فور فتح البوباب أو تغيير العميل
   useEffect(() => {
-    if (isOpen && currentData) {
+    if (!isOpen || !currentData) return;
+
+    const timer = window.setTimeout(() => {
       setName(currentData.name);
       setInitials(currentData.initials);
       setLocation(currentData.location);
       setPhone(currentData.phone);
       setNotes(currentData.notes);
-    }
+    }, 0);
+
+    return () => window.clearTimeout(timer);
   }, [isOpen, currentData]);
 
   if (!isOpen) return null;

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   LuArrowRight,
@@ -15,10 +15,10 @@ import {
   LuCheck,
   LuClock,
   LuPencil,
-  LuTrash2
+  LuTrash2,
 } from 'react-icons/lu';
 import { supabase } from '../../utils/supabaseClient'; // تأكد من مسار الاستدعاء بحسب مشروعك
-import AddTransactionPopup from './AddTransactionPopup'; 
+import AddTransactionPopup from './AddTransactionPopup';
 import EditCustomerPopup from './EditCustomerPopup';
 import EditTransactionPopup from './EditTransactionPopup';
 import DeleteTransactionPopup from './DeleteTransactionPopup';
@@ -34,6 +34,26 @@ interface Transaction {
   status: 'completed' | 'pending';
   linked_invoice_id?: string | null;
   paid_amount?: number;
+}
+
+interface CustomerRecord {
+  id: string;
+  name: string;
+  initials?: string;
+  location?: string;
+  phone?: string;
+  notes?: string;
+}
+
+interface CustomerTransactionRecord {
+  id: string;
+  type: string;
+  title: string;
+  date: string;
+  amount: number;
+  status: string;
+  linked_invoice_id?: string | null;
+  paid_amount?: number | null;
 }
 
 const CustomerDetailsPage: React.FC = () => {
@@ -54,11 +74,13 @@ const CustomerDetailsPage: React.FC = () => {
   // حالات النوافذ المنبثقة
   const [isTransactionPopupOpen, setIsTransactionPopupOpen] = useState(false);
   const [isEditPopupOpen, setIsEditPopupOpen] = useState(false);
-  const [selectedTransactionToEdit, setSelectedTransactionToEdit] = useState<Transaction | null>(null);
-  const [selectedTransactionToDelete, setSelectedTransactionToDelete] = useState<Transaction | null>(null);
+  const [selectedTransactionToEdit, setSelectedTransactionToEdit] =
+    useState<Transaction | null>(null);
+  const [selectedTransactionToDelete, setSelectedTransactionToDelete] =
+    useState<Transaction | null>(null);
 
   // جلب بيانات العميل والعمليات الخاصة به
-  const fetchCustomerDetails = async () => {
+  const fetchCustomerDetails = useCallback(async () => {
     if (!customerId) return;
     setLoading(true);
     try {
@@ -70,12 +92,15 @@ const CustomerDetailsPage: React.FC = () => {
         .single();
 
       if (!customerError && customerData) {
+        const customerRecord = customerData as CustomerRecord;
         setCustomerInfo({
-          name: customerData.name,
-          initials: customerData.initials || customerData.name.substring(0, 2).toUpperCase(),
-          location: customerData.location || '',
-          phone: customerData.phone || '',
-          notes: customerData.notes || '',
+          name: customerRecord.name,
+          initials:
+            customerRecord.initials ||
+            customerRecord.name.substring(0, 2).toUpperCase(),
+          location: customerRecord.location || '',
+          phone: customerRecord.phone || '',
+          notes: customerRecord.notes || '',
         });
       }
 
@@ -87,27 +112,29 @@ const CustomerDetailsPage: React.FC = () => {
         .order('date', { ascending: false });
 
       if (!txError && txData) {
-        const mappedTx: Transaction[] = txData.map((t) => ({
-          id: t.id,
-          type: t.type as 'payment' | 'purchase',
-          title: t.title,
-          date: t.date,
-          amount: Number(t.amount),
-          status: t.status as 'completed' | 'pending',
-          linked_invoice_id: t.linked_invoice_id,
-          paid_amount: Number(t.paid_amount || 0),
-        }));
+        const mappedTx: Transaction[] = txData.map(
+          (t: CustomerTransactionRecord) => ({
+            id: t.id,
+            type: t.type as 'payment' | 'purchase',
+            title: t.title,
+            date: t.date,
+            amount: Number(t.amount),
+            status: t.status as 'completed' | 'pending',
+            linked_invoice_id: t.linked_invoice_id,
+            paid_amount: Number(t.paid_amount || 0),
+          })
+        );
         setTransactions(mappedTx);
       }
     } catch (err) {
       console.error('Error fetching customer details:', err);
     }
     setLoading(false);
-  };
+  }, [customerId]);
 
   useEffect(() => {
-    fetchCustomerDetails();
-  }, [customerId]);
+    void fetchCustomerDetails();
+  }, [fetchCustomerDetails]);
 
   // دالة التعامل مع إضافة عملية جديدة
   const handleAddTransaction = async (newTx: {
@@ -118,7 +145,10 @@ const CustomerDetailsPage: React.FC = () => {
     linked_invoice_id?: string | null;
   }) => {
     if (!customerId) return;
-    const finalAmount = newTx.type === 'payment' ? -Math.abs(newTx.amount) : Math.abs(newTx.amount);
+    const finalAmount =
+      newTx.type === 'payment'
+        ? -Math.abs(newTx.amount)
+        : Math.abs(newTx.amount);
 
     try {
       const { error: insertError } = await supabase
@@ -132,21 +162,30 @@ const CustomerDetailsPage: React.FC = () => {
             date: newTx.date,
             status: 'completed',
             linked_invoice_id: newTx.linked_invoice_id,
-            paid_amount: 0
-          }
+            paid_amount: 0,
+          },
         ]);
 
       if (!insertError) {
         if (newTx.type === 'payment' && newTx.linked_invoice_id) {
-          const invoiceToUpdate = transactions.find(t => t.id === newTx.linked_invoice_id);
+          const invoiceToUpdate = transactions.find(
+            (t) => t.id === newTx.linked_invoice_id
+          );
           if (invoiceToUpdate) {
-            const newPaidAmount = (invoiceToUpdate.paid_amount || 0) + Math.abs(finalAmount);
-            await supabase.from('customer_transactions').update({ paid_amount: newPaidAmount }).eq('id', newTx.linked_invoice_id);
+            const newPaidAmount =
+              (invoiceToUpdate.paid_amount || 0) + Math.abs(finalAmount);
+            await supabase
+              .from('customer_transactions')
+              .update({ paid_amount: newPaidAmount })
+              .eq('id', newTx.linked_invoice_id);
           }
         }
 
         const newCalculatedBalance = totalBalance + finalAmount;
-        await supabase.from('customers').update({ balance: newCalculatedBalance, last_payment: newTx.date }).eq('id', customerId);
+        await supabase
+          .from('customers')
+          .update({ balance: newCalculatedBalance, last_payment: newTx.date })
+          .eq('id', customerId);
 
         fetchCustomerDetails();
         setIsTransactionPopupOpen(false);
@@ -189,15 +228,26 @@ const CustomerDetailsPage: React.FC = () => {
       await supabase.from('customer_transactions').delete().eq('id', tx.id);
 
       if (tx.type === 'payment' && tx.linked_invoice_id) {
-        const linkedInv = transactions.find(t => t.id === tx.linked_invoice_id);
+        const linkedInv = transactions.find(
+          (t) => t.id === tx.linked_invoice_id
+        );
         if (linkedInv) {
-          const newPaidAmount = Math.max(0, (linkedInv.paid_amount || 0) - Math.abs(tx.amount));
-          await supabase.from('customer_transactions').update({ paid_amount: newPaidAmount }).eq('id', linkedInv.id);
+          const newPaidAmount = Math.max(
+            0,
+            (linkedInv.paid_amount || 0) - Math.abs(tx.amount)
+          );
+          await supabase
+            .from('customer_transactions')
+            .update({ paid_amount: newPaidAmount })
+            .eq('id', linkedInv.id);
         }
       }
 
       const newBalance = totalBalance - tx.amount;
-      await supabase.from('customers').update({ balance: newBalance }).eq('id', customerId);
+      await supabase
+        .from('customers')
+        .update({ balance: newBalance })
+        .eq('id', customerId);
 
       fetchCustomerDetails();
       setSelectedTransactionToDelete(null);
@@ -207,28 +257,57 @@ const CustomerDetailsPage: React.FC = () => {
   };
 
   // دالة حفظ التعديل على عملية موجودة
-  const handleEditTransactionSave = async (updatedValues: { title: string; amount: number; date: string }) => {
+  const handleEditTransactionSave = async (updatedValues: {
+    title: string;
+    amount: number;
+    date: string;
+  }) => {
     if (!selectedTransactionToEdit || !customerId) return;
     const oldTx = selectedTransactionToEdit;
 
-    const newFinalAmount = oldTx.type === 'payment' ? -Math.abs(updatedValues.amount) : Math.abs(updatedValues.amount);
+    const newFinalAmount =
+      oldTx.type === 'payment'
+        ? -Math.abs(updatedValues.amount)
+        : Math.abs(updatedValues.amount);
     const amountDifference = newFinalAmount - oldTx.amount;
 
     try {
-      await supabase.from('customer_transactions').update({
-        title: updatedValues.title, amount: newFinalAmount, date: updatedValues.date
-      }).eq('id', oldTx.id);
+      await supabase
+        .from('customer_transactions')
+        .update({
+          title: updatedValues.title,
+          amount: newFinalAmount,
+          date: updatedValues.date,
+        })
+        .eq('id', oldTx.id);
 
-      if (oldTx.type === 'payment' && oldTx.linked_invoice_id && amountDifference !== 0) {
-        const linkedInv = transactions.find(t => t.id === oldTx.linked_invoice_id);
+      if (
+        oldTx.type === 'payment' &&
+        oldTx.linked_invoice_id &&
+        amountDifference !== 0
+      ) {
+        const linkedInv = transactions.find(
+          (t) => t.id === oldTx.linked_invoice_id
+        );
         if (linkedInv) {
-          const newPaidAmount = Math.max(0, (linkedInv.paid_amount || 0) - Math.abs(oldTx.amount) + Math.abs(newFinalAmount));
-          await supabase.from('customer_transactions').update({ paid_amount: newPaidAmount }).eq('id', linkedInv.id);
+          const newPaidAmount = Math.max(
+            0,
+            (linkedInv.paid_amount || 0) -
+              Math.abs(oldTx.amount) +
+              Math.abs(newFinalAmount)
+          );
+          await supabase
+            .from('customer_transactions')
+            .update({ paid_amount: newPaidAmount })
+            .eq('id', linkedInv.id);
         }
       }
 
       const newBalance = totalBalance + amountDifference;
-      await supabase.from('customers').update({ balance: newBalance }).eq('id', customerId);
+      await supabase
+        .from('customers')
+        .update({ balance: newBalance })
+        .eq('id', customerId);
 
       fetchCustomerDetails();
       setSelectedTransactionToEdit(null);
@@ -239,12 +318,18 @@ const CustomerDetailsPage: React.FC = () => {
 
   // الحسابات المالية الديناميكية
   const totalBalance = transactions.reduce((sum, tx) => sum + tx.amount, 0);
-  const lastTransactionDate = transactions.length > 0 ? transactions[0].date : 'لا يوجد';
+  const lastTransactionDate =
+    transactions.length > 0 ? transactions[0].date : 'لا يوجد';
 
   // استخراج الفواتير المفتوحة لتمريرها لنافذة الدفع
   const openInvoices = transactions
-    .filter(tx => tx.type === 'purchase' && (tx.paid_amount || 0) < tx.amount)
-    .map(tx => ({ id: tx.id, title: tx.title, amount: tx.amount, paid_amount: tx.paid_amount || 0 }));
+    .filter((tx) => tx.type === 'purchase' && (tx.paid_amount || 0) < tx.amount)
+    .map((tx) => ({
+      id: tx.id,
+      title: tx.title,
+      amount: tx.amount,
+      paid_amount: tx.paid_amount || 0,
+    }));
 
   if (loading) {
     return (
@@ -255,27 +340,37 @@ const CustomerDetailsPage: React.FC = () => {
   }
 
   return (
-    <div className="p-6 font-cairo bg-background dark:bg-primary min-h-screen text-right" dir="rtl">
-      
+    <div
+      className="p-6 font-cairo bg-background dark:bg-primary min-h-screen text-right"
+      dir="rtl"
+    >
       {/* العلوية / الهيدر ومعلومات العميل الأساسية */}
       <div className="flex flex-col gap-4 mb-8 bg-surface dark:bg-primaryDark p-6 rounded-2xl shadow-sm">
         <div className="flex justify-between items-center border-b border-secondaryLighter dark:border-primary pb-4">
-          <button 
-            onClick={() => navigate(-1)} 
+          <button
+            onClick={() => navigate(-1)}
             className="text-secondary hover:text-primary transition-colors flex items-center gap-1 text-sm font-bold cursor-pointer"
           >
             <LuArrowRight size={18} /> العودة للعملاء
           </button>
-          
+
           <div className="flex items-center gap-4">
             <div className="text-right">
               <div className="flex items-center gap-2 justify-end">
-                <span className="bg-success/10 text-success text-[10px] font-bold px-2 py-0.5 rounded-full">VIP</span>
-                <h1 className="text-xl font-black text-primary dark:text-surface">{customerInfo.name}</h1>
+                <span className="bg-success/10 text-success text-[10px] font-bold px-2 py-0.5 rounded-full">
+                  VIP
+                </span>
+                <h1 className="text-xl font-black text-primary dark:text-surface">
+                  {customerInfo.name}
+                </h1>
               </div>
               <div className="flex items-center gap-3 mt-1 text-xs text-secondary dark:text-secondaryLight justify-end">
-                <span className="flex items-center gap-1"><LuMapPin size={14} /> {customerInfo.location}</span>
-                <span className="flex items-center gap-1" dir="ltr">{customerInfo.phone} <LuPhone size={14} /></span>
+                <span className="flex items-center gap-1">
+                  <LuMapPin size={14} /> {customerInfo.location}
+                </span>
+                <span className="flex items-center gap-1" dir="ltr">
+                  {customerInfo.phone} <LuPhone size={14} />
+                </span>
               </div>
             </div>
             <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-primaryDark to-primary/80 flex items-center justify-center text-surface shadow-md font-bold text-xl border border-secondaryLighter/20 flex-shrink-0">
@@ -291,7 +386,9 @@ const CustomerDetailsPage: React.FC = () => {
               <LuClipboardList size={16} />
             </div>
             <div className="text-xs text-secondary dark:text-secondaryLight leading-relaxed">
-              <span className="font-bold text-primary dark:text-surface ml-1">ملاحظات العميل:</span>
+              <span className="font-bold text-primary dark:text-surface ml-1">
+                ملاحظات العميل:
+              </span>
               {customerInfo.notes}
             </div>
           </div>
@@ -301,8 +398,12 @@ const CustomerDetailsPage: React.FC = () => {
       {/* كروت الإحصائيات */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
         <div className="bg-surface dark:bg-primaryDark p-6 rounded-2xl shadow-sm border border-secondaryLighter/20 flex flex-col justify-between h-32">
-          <span className="text-xs text-secondary font-bold">الرصيد الإجمالي الحالي</span>
-          <h2 className={`text-3xl font-black dir-ltr text-right ${totalBalance < 0 ? 'text-error' : 'text-success'}`}>
+          <span className="text-xs text-secondary font-bold">
+            الرصيد الإجمالي الحالي
+          </span>
+          <h2
+            className={`text-3xl font-black dir-ltr text-right ${totalBalance < 0 ? 'text-error' : 'text-success'}`}
+          >
             {totalBalance.toLocaleString()} $
           </h2>
         </div>
@@ -312,7 +413,8 @@ const CustomerDetailsPage: React.FC = () => {
             إجمالي العمليات <LuShoppingBag size={14} />
           </span>
           <h2 className="text-3xl font-black text-primary dark:text-surface">
-            {transactions.length} <span className="text-sm font-normal text-secondary">عملية</span>
+            {transactions.length}{' '}
+            <span className="text-sm font-normal text-secondary">عملية</span>
           </h2>
         </div>
 
@@ -321,21 +423,23 @@ const CustomerDetailsPage: React.FC = () => {
             تاريخ آخر حركة <LuCalendar size={14} />
           </span>
           <h2 className="text-lg font-black text-primary dark:text-surface">
-            {lastTransactionDate !== 'لا يوجد' ? new Date(lastTransactionDate).toLocaleDateString('ar-SY') : 'لا يوجد'}
+            {lastTransactionDate !== 'لا يوجد'
+              ? new Date(lastTransactionDate).toLocaleDateString('ar-SY')
+              : 'لا يوجد'}
           </h2>
         </div>
       </div>
 
       {/* أزرار الإجراءات */}
       <div className="grid grid-cols-1 gap-3 mb-8 mt-6">
-        <button 
+        <button
           onClick={() => setIsTransactionPopupOpen(true)}
           className="w-full bg-[#023326] hover:bg-[#034433] text-surface py-3.5 rounded-xl font-bold flex items-center justify-center gap-2 transition-all cursor-pointer shadow-sm"
         >
           <LuCirclePlus size={20} /> إضافة عملية جديدة
         </button>
-        
-        <button 
+
+        <button
           onClick={() => setIsEditPopupOpen(true)}
           className="w-full bg-secondaryLighter/30 hover:bg-secondaryLighter/50 dark:bg-primaryDark text-primary dark:text-surface py-3.5 rounded-xl font-bold flex items-center justify-center gap-2 transition-all cursor-pointer border border-secondaryLighter/40"
         >
@@ -348,28 +452,45 @@ const CustomerDetailsPage: React.FC = () => {
         <button className="flex items-center gap-1 text-xs text-secondary font-bold border border-secondaryLighter px-3 py-1.5 rounded-lg bg-surface dark:bg-primaryDark cursor-pointer">
           <LuFilter size={14} /> تصفية
         </button>
-        <h3 className="text-lg font-black text-primary dark:text-surface">سجل العمليات والفواتير</h3>
+        <h3 className="text-lg font-black text-primary dark:text-surface">
+          سجل العمليات والفواتير
+        </h3>
       </div>
 
       {/* قائمة العمليات السفلية */}
       <div className="space-y-3">
         {transactions.length === 0 ? (
-          <div className="p-8 text-center text-secondary text-sm bg-surface dark:bg-primaryDark rounded-2xl">لا يوجد حركات مسجلة في كشف حساب هذا العميل حالياً.</div>
+          <div className="p-8 text-center text-secondary text-sm bg-surface dark:bg-primaryDark rounded-2xl">
+            لا يوجد حركات مسجلة في كشف حساب هذا العميل حالياً.
+          </div>
         ) : (
           transactions.map((tx) => {
             const isPayment = tx.type === 'payment';
             const paidAmount = tx.paid_amount || 0;
             const remainingAmount = tx.amount - paidAmount;
-            
+
             let invoiceStatusIndicator = null;
             if (!isPayment) {
-                if (paidAmount >= tx.amount) {
-                    invoiceStatusIndicator = <span className="flex items-center gap-1 text-[10px] text-success bg-success/10 px-2 py-0.5 rounded-md"><LuCheck size={12}/> مغلقة</span>;
-                } else if (paidAmount > 0) {
-                    invoiceStatusIndicator = <span className="flex items-center gap-1 text-[10px] text-amber-600 bg-amber-500/10 px-2 py-0.5 rounded-md"><LuClock size={12}/> مدفوعة جزئياً (متبقي {remainingAmount}$)</span>;
-                } else {
-                    invoiceStatusIndicator = <span className="flex items-center gap-1 text-[10px] text-error bg-error/10 px-2 py-0.5 rounded-md"><LuFilePenLine size={12}/> غير مدفوعة</span>;
-                }
+              if (paidAmount >= tx.amount) {
+                invoiceStatusIndicator = (
+                  <span className="flex items-center gap-1 text-[10px] text-success bg-success/10 px-2 py-0.5 rounded-md">
+                    <LuCheck size={12} /> مغلقة
+                  </span>
+                );
+              } else if (paidAmount > 0) {
+                invoiceStatusIndicator = (
+                  <span className="flex items-center gap-1 text-[10px] text-amber-600 bg-amber-500/10 px-2 py-0.5 rounded-md">
+                    <LuClock size={12} /> مدفوعة جزئياً (متبقي {remainingAmount}
+                    $)
+                  </span>
+                );
+              } else {
+                invoiceStatusIndicator = (
+                  <span className="flex items-center gap-1 text-[10px] text-error bg-error/10 px-2 py-0.5 rounded-md">
+                    <LuFilePenLine size={12} /> غير مدفوعة
+                  </span>
+                );
+              }
             }
 
             return (
@@ -379,8 +500,11 @@ const CustomerDetailsPage: React.FC = () => {
               >
                 <div className="flex justify-between items-center">
                   <div className="text-left">
-                    <span className={`font-black text-base dir-ltr block ${isPayment ? 'text-error' : 'text-primary dark:text-surface'}`}>
-                      {isPayment ? '' : '+'}{Math.abs(tx.amount).toLocaleString()} $
+                    <span
+                      className={`font-black text-base dir-ltr block ${isPayment ? 'text-error' : 'text-primary dark:text-surface'}`}
+                    >
+                      {isPayment ? '' : '+'}
+                      {Math.abs(tx.amount).toLocaleString()} $
                     </span>
                     <div className="mt-1 flex justify-end">
                       {invoiceStatusIndicator}
@@ -390,19 +514,25 @@ const CustomerDetailsPage: React.FC = () => {
                   <div className="flex items-center gap-3">
                     <div className="text-right">
                       <h4 className="font-bold text-primary dark:text-surface text-sm flex items-center justify-end gap-2">
-                          {tx.linked_invoice_id && <span className="text-[10px] bg-secondaryLighter/30 px-1.5 py-0.5 rounded text-secondary">دفعة لفاتورة</span>}
-                          {tx.title}
+                        {tx.linked_invoice_id && (
+                          <span className="text-[10px] bg-secondaryLighter/30 px-1.5 py-0.5 rounded text-secondary">
+                            دفعة لفاتورة
+                          </span>
+                        )}
+                        {tx.title}
                       </h4>
                       <span className="text-[11px] text-secondary block mt-0.5">
                         {new Date(tx.date).toLocaleDateString('ar-SY')}
                       </span>
                     </div>
-                    
-                    <div className={`w-11 h-11 rounded-xl flex items-center justify-center border ${
-                      isPayment
-                        ? 'bg-red-50 text-error border-red-100 dark:bg-red-950/20 dark:border-red-900/30'
-                        : 'bg-emerald-50 text-success border-emerald-100 dark:bg-emerald-950/20 dark:border-emerald-900/30'
-                    }`}>
+
+                    <div
+                      className={`w-11 h-11 rounded-xl flex items-center justify-center border ${
+                        isPayment
+                          ? 'bg-red-50 text-error border-red-100 dark:bg-red-950/20 dark:border-red-900/30'
+                          : 'bg-emerald-50 text-success border-emerald-100 dark:bg-emerald-950/20 dark:border-emerald-900/30'
+                      }`}
+                    >
                       {isPayment ? (
                         <LuArrowDownLeft size={20} />
                       ) : tx.status === 'pending' ? (
@@ -415,13 +545,13 @@ const CustomerDetailsPage: React.FC = () => {
                 </div>
 
                 <div className="flex justify-end gap-2 mt-3 pt-3 border-t border-secondaryLighter/20 opacity-40 group-hover:opacity-100 transition-opacity">
-                  <button 
+                  <button
                     onClick={() => setSelectedTransactionToEdit(tx)}
                     className="flex items-center gap-1.5 text-[11px] font-bold text-secondary hover:text-primary bg-secondaryLighter/20 px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
                   >
                     <LuPencil size={12} /> تعديل
                   </button>
-                  <button 
+                  <button
                     onClick={() => setSelectedTransactionToDelete(tx)}
                     className="flex items-center gap-1.5 text-[11px] font-bold text-error/70 hover:text-error bg-error/10 px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
                   >
@@ -435,7 +565,7 @@ const CustomerDetailsPage: React.FC = () => {
       </div>
 
       {/* بوباب إضافة حركة مالية */}
-      <AddTransactionPopup 
+      <AddTransactionPopup
         isOpen={isTransactionPopupOpen}
         onClose={() => setIsTransactionPopupOpen(false)}
         onAdd={handleAddTransaction}
@@ -465,7 +595,6 @@ const CustomerDetailsPage: React.FC = () => {
         transaction={selectedTransactionToEdit}
         onSave={handleEditTransactionSave}
       />
-
     </div>
   );
 };

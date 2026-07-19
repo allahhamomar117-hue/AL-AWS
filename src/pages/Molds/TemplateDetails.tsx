@@ -97,13 +97,28 @@ export const TemplateDetails: React.FC = () => {
     notes: '', // إضافة الملاحظات هنا لتمريرها للمودال
   });
 
-  const [usageLog, setUsageLog] = useState<any[]>([]);
+  const [usageLog, setUsageLog] = useState<
+    Array<{
+      id: string;
+      date: string;
+      duration: string;
+      note: string;
+      mold_id?: string;
+    }>
+  >([]);
 
   // حالات التحكم بالمودالز
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
   const [isSpecsModalOpen, setIsSpecsModalOpen] = useState<boolean>(false);
-  const [isActivateModalOpen, setIsActivateModalOpen] = useState<boolean>(false);
-  const [selectedLog, setSelectedLog] = useState<any | null>(null);
+  const [isActivateModalOpen, setIsActivateModalOpen] =
+    useState<boolean>(false);
+  const [selectedLog, setSelectedLog] = useState<{
+    id: string;
+    date: string;
+    duration: string;
+    note: string;
+    mold_id?: string;
+  } | null>(null);
 
   // 2. جلب البيانات الصافية من الـ API عند تحميل الصفحة
   useEffect(() => {
@@ -205,7 +220,7 @@ export const TemplateDetails: React.FC = () => {
     try {
       // تحديث الحالة لتعكس التغييرات فوراً في الواجهة
       setCurrentSpecs(updatedSpecs);
-      
+
       if (templateHeader) {
         setTemplateHeader({ ...templateHeader, notes: updatedSpecs.notes });
       }
@@ -240,7 +255,12 @@ export const TemplateDetails: React.FC = () => {
     }
   };
 
-  const handleSaveLog = async (updatedLog: any) => {
+  const handleSaveLog = async (updatedLog: {
+    id: string;
+    date: string;
+    duration: string;
+    note: string;
+  }) => {
     try {
       setUsageLog((prev) =>
         prev.map((item) => (item.id === updatedLog.id ? updatedLog : item))
@@ -330,7 +350,7 @@ export const TemplateDetails: React.FC = () => {
         </button>
 
         <div className="flex items-center gap-3 w-full md:w-auto justify-end flex-wrap">
-          <button 
+          <button
             onClick={() => window.print()}
             className="group relative overflow-hidden flex items-center justify-center gap-2 cursor-pointer bg-surface dark:bg-primaryDark text-primary dark:text-surface border border-secondaryLighter dark:border-primary/20 px-5 py-3 rounded-2xl text-sm font-semibold shadow-md shadow-black/5 hover:shadow-lg hover:-translate-y-0.5 active:scale-[0.97] transition-all"
           >
@@ -386,7 +406,7 @@ export const TemplateDetails: React.FC = () => {
           </span>
         </p>
 
-     {/* قسم الملاحظات يظهر فقط إذا كانت هناك ملاحظات مسجلة */}
+        {/* قسم الملاحظات يظهر فقط إذا كانت هناك ملاحظات مسجلة */}
         {templateHeader.notes && (
           <div className="mt-4 p-4 bg-secondaryLighter/30 dark:bg-primary/20 rounded-xl border border-dashed border-secondaryLighter dark:border-primary/30">
             <h4 className="text-xs font-bold text-primary dark:text-primaryLight mb-2 flex items-center gap-1.5">
@@ -530,7 +550,8 @@ export const TemplateDetails: React.FC = () => {
 
         {usageLog.length === 0 ? (
           <div className="p-8 text-sm text-secondary text-center">
-            لا توجد حركات تشغيل مسجلة لهذا القالب حالياً. اضغط على "تفعيل القالب" لإضافة حركات حية.
+            لا توجد حركات تشغيل مسجلة لهذا القالب حالياً. اضغط على "تفعيل
+            القالب" لإضافة حركات حية.
           </div>
         ) : (
           <div className="overflow-x-auto">

@@ -36,8 +36,8 @@ const ProductSection: React.FC<ProductSectionProps> = ({
         {Array.isArray(data) && data.length > 0 ? (
           data.map((item, i) => (
             <ProductCard
-              key={(item as any).id || i}
-              id={(item as any).id || i}
+              key={item.id || i}
+              id={item.id || i}
               name={item.name}
               image={item.image}
               stock={String(item.stock)}

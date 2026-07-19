@@ -101,44 +101,48 @@ const InvoiceViewPage: React.FC = () => {
           // التعديل هنا: جلب الفاتورة مع جميع الأصناف المرتبطة بها من جدول invoice_items
           const { data, error } = await supabase
             .from('invoices')
-            .select(`
+            .select(
+              `
               *,
               invoice_items (*)
-            `)
+            `
+            )
             .eq('id', id)
             .single();
 
           if (!error && data) {
             const finalAmt = Number(data.amount) || 0;
             const discAmt = Number(data.discount) || 0;
-            
+
             let mappedItems: InvoiceItem[] = [];
             let calculatedSubTotal = 0;
 
             // إذا كانت الفاتورة تحتوي على أصناف في الجدول الجديد
             if (data.invoice_items && data.invoice_items.length > 0) {
-              mappedItems = data.invoice_items.map((item: any, index: number) => {
-                const qty = Number(item.item_quantity) || 1;
-                const price = Number(item.item_price) || 0;
-                const itemTotalValue = qty * price;
-                calculatedSubTotal += itemTotalValue;
+              mappedItems = data.invoice_items.map(
+                (item: Record<string, unknown>, index: number) => {
+                  const qty = Number(item.item_quantity) || 1;
+                  const price = Number(item.item_price) || 0;
+                  const itemTotalValue = qty * price;
+                  calculatedSubTotal += itemTotalValue;
 
-                return {
-                  id: item.id || index + 1,
-                  title: item.item_title || 'صنف غير معروف',
-                  subTitle: item.item_subtitle || undefined,
-                  reference: item.item_reference || undefined,
-                  materialType: item.item_material_type || undefined,
-                  materialQty: item.item_material_qty || undefined,
-                  quantity: qty,
-                  itemWeight: item.item_weight || undefined,
-                  itemTime: item.item_time || undefined,
-                  totalTime: item.item_total_time || undefined,
-                  price: price,
-                  total: itemTotalValue,
-                };
-              });
-            } 
+                  return {
+                    id: item.id || index + 1,
+                    title: item.item_title || 'صنف غير معروف',
+                    subTitle: item.item_subtitle || undefined,
+                    reference: item.item_reference || undefined,
+                    materialType: item.item_material_type || undefined,
+                    materialQty: item.item_material_qty || undefined,
+                    quantity: qty,
+                    itemWeight: item.item_weight || undefined,
+                    itemTime: item.item_time || undefined,
+                    totalTime: item.item_total_time || undefined,
+                    price: price,
+                    total: itemTotalValue,
+                  };
+                }
+              );
+            }
             // توافق رجعي (Fallback): إذا كانت الفاتورة قديمة والبيانات لا تزال في جدول invoices الرئيسي
             else if (data.item_title) {
               const qty = Number(data.item_quantity) || 1;
@@ -146,20 +150,22 @@ const InvoiceViewPage: React.FC = () => {
               const itemTotalValue = qty * price;
               calculatedSubTotal += itemTotalValue;
 
-              mappedItems = [{
-                id: 1,
-                title: data.item_title || 'طلب تشغيل وحقن بلاستيك مخصص',
-                subTitle: data.item_subtitle || undefined,
-                reference: data.item_reference || undefined,
-                materialType: data.item_material_type || undefined,
-                materialQty: data.item_material_qty || undefined,
-                quantity: qty,
-                itemWeight: data.item_weight || undefined,
-                itemTime: data.item_time || undefined,
-                totalTime: data.item_total_time || undefined,
-                price: price,
-                total: itemTotalValue,
-              }];
+              mappedItems = [
+                {
+                  id: 1,
+                  title: data.item_title || 'طلب تشغيل وحقن بلاستيك مخصص',
+                  subTitle: data.item_subtitle || undefined,
+                  reference: data.item_reference || undefined,
+                  materialType: data.item_material_type || undefined,
+                  materialQty: data.item_material_qty || undefined,
+                  quantity: qty,
+                  itemWeight: data.item_weight || undefined,
+                  itemTime: data.item_time || undefined,
+                  totalTime: data.item_total_time || undefined,
+                  price: price,
+                  total: itemTotalValue,
+                },
+              ];
             }
 
             // إذا لم يتم حساب المجموع الفرعي من المنتجات (مثلاً بسبب خطأ)، نعتمد على الإجمالي + الخصم

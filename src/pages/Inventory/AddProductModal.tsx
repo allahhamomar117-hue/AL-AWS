@@ -10,10 +10,14 @@ interface AddProductModalProps {
   isOpen: boolean;
   onClose: () => void;
   // ملاحظة: تأكد من تعديل CreateProductDto في ملف useInventory ليقبل File في حقل image
-  onSave: (data: CreateProductDto | any) => void; 
+  onSave: (data: CreateProductDto) => void;
 }
 
-const AddProductModal: React.FC<AddProductModalProps> = ({ isOpen, onClose, onSave }) => {
+const AddProductModal: React.FC<AddProductModalProps> = ({
+  isOpen,
+  onClose,
+  onSave,
+}) => {
   const [name, setName] = useState('');
   const [stock, setStock] = useState('');
   const [imageFile, setImageFile] = useState<File | null>(null);
@@ -40,7 +44,7 @@ const AddProductModal: React.FC<AddProductModalProps> = ({ isOpen, onClose, onSa
     onSave({
       name: name.trim(),
       stock: Number(stock),
-      image: imageFile, 
+      image: imageFile,
     });
 
     // إعادة تعيين الحقول وإغلاق المودال بسلام
@@ -51,16 +55,18 @@ const AddProductModal: React.FC<AddProductModalProps> = ({ isOpen, onClose, onSa
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-fade-in" dir="rtl">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-fade-in"
+      dir="rtl"
+    >
       <div className="bg-surface dark:bg-primaryDark w-full max-w-md rounded-2xl shadow-2xl border border-secondaryLighter/80 overflow-hidden transform transition-all duration-300 scale-100 font-cairo">
-        
         {/* Header */}
         <div className="flex justify-between items-center bg-primary/10 dark:bg-primary/5 p-4 border-b border-secondaryLighter/40">
           <div className="flex items-center gap-2 text-primary dark:text-accent">
             <LuBox className="w-5 h-5" />
             <h3 className="font-bold text-lg">إضافة منتج جديد للمصنع</h3>
           </div>
-          <button 
+          <button
             type="button"
             onClick={onClose}
             className="text-secondary hover:text-primary dark:hover:text-surface p-1 rounded-lg hover:bg-secondaryLighter/50 dark:hover:bg-primary/50 transition cursor-pointer"
@@ -71,10 +77,11 @@ const AddProductModal: React.FC<AddProductModalProps> = ({ isOpen, onClose, onSa
 
         {/* Form Body */}
         <form onSubmit={handleSubmit} className="p-6 space-y-5">
-          
           {/* حقل اسم المنتج */}
           <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-bold text-primary dark:text-surface">اسم المنتج:</label>
+            <label className="text-sm font-bold text-primary dark:text-surface">
+              اسم المنتج:
+            </label>
             <input
               type="text"
               placeholder="مثال: قماش صوف مميز"
@@ -86,7 +93,9 @@ const AddProductModal: React.FC<AddProductModalProps> = ({ isOpen, onClose, onSa
 
           {/* حقل كمية المخزون (تحول إلى رقم) */}
           <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-bold text-primary dark:text-surface">كمية المخزون الأولية:</label>
+            <label className="text-sm font-bold text-primary dark:text-surface">
+              كمية المخزون الأولية:
+            </label>
             <input
               type="number"
               placeholder="أدخل عدد القطع المتوفرة"
@@ -98,7 +107,9 @@ const AddProductModal: React.FC<AddProductModalProps> = ({ isOpen, onClose, onSa
 
           {/* حقل اختيار الصورة (رفع ملف) */}
           <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-bold text-primary dark:text-surface">صورة المنتج:</label>
+            <label className="text-sm font-bold text-primary dark:text-surface">
+              صورة المنتج:
+            </label>
             <input
               type="file"
               accept="image/*"
@@ -134,9 +145,7 @@ const AddProductModal: React.FC<AddProductModalProps> = ({ isOpen, onClose, onSa
               إلغاء
             </button>
           </div>
-
         </form>
-
       </div>
     </div>
   );

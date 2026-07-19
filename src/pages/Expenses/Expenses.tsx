@@ -41,6 +41,37 @@ interface SyncItem {
   color?: string;
 }
 
+interface ExpenseRecord {
+  id: string;
+  date: string;
+  title: string;
+  amount: number | string;
+  type: string;
+  initial: string;
+  color?: string | null;
+}
+
+interface ExpensePayload {
+  title: string;
+  amount: string;
+  type: string;
+  initial: string;
+  date?: string;
+  color?: string;
+}
+
+interface InventoryUpdateData {
+  amount: number;
+  color?: string | null;
+}
+
+interface InventoryInsertData {
+  name: string;
+  amount: number;
+  unit: string;
+  color?: string | null;
+}
+
 // --- Helper Functions (خارج المكون لمنع إعادة التعريف) ---
 const getTypeIcon = (initial: string) => {
   if (initial === 'Electricity') return <LuZap size={14} />;
@@ -93,19 +124,20 @@ const Expenses: React.FC = () => {
       if (error) throw error;
 
       if (data) {
-        const formatted = data.map((item: any) => ({
+        const formatted = data.map((item: ExpenseRecord) => ({
           id: item.id,
           date: item.date,
           title: item.title,
-          amount: item.amount.toString(),
+          amount: String(item.amount),
           type: item.type,
           initial: item.initial,
           color: item.color || undefined,
         }));
         setPayments(formatted);
       }
-    } catch (error: any) {
-      console.error('Error fetching expenses:', error.message);
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : 'Unknown error';
+      console.error('Error fetching expenses:', message);
     } finally {
       setLoading(false);
     }
@@ -116,7 +148,26 @@ const Expenses: React.FC = () => {
   }, []);
 
   // --- 2. إضافة دفعة ومزامنتها مع السيرفر ---
-  const addPayment = async (payload: any): Promise<PaymentRow | null> => {
+  const addPayment = async (
+    supplierOrPayload: string | ExpensePayload,
+    amount?: string,
+    method?: string,
+    initial?: string,
+    date?: string,
+    color?: string
+  ): Promise<PaymentRow | null> => {
+    const payload: ExpensePayload =
+      typeof supplierOrPayload === 'string'
+        ? {
+            title: supplierOrPayload,
+            amount: amount ?? '',
+            type: method ?? '',
+            initial: initial ?? '',
+            date,
+            color,
+          }
+        : supplierOrPayload;
+
     const moldDataForDB = {
       title: payload.title,
       amount: Number(payload.amount),
@@ -170,7 +221,7 @@ const Expenses: React.FC = () => {
 
     if (existingItems && existingItems.length > 0) {
       const currentItem = existingItems[0];
-      const updateData: any = {
+      const updateData: InventoryUpdateData = {
         amount: Number(currentItem.amount) + Number(item.qty),
       };
 
@@ -185,7 +236,7 @@ const Expenses: React.FC = () => {
 
       if (error) console.error('Error updating inventory:', error.message);
     } else {
-      const insertData: any = {
+      const insertData: InventoryInsertData = {
         name: item.name,
         amount: Number(item.qty),
         unit: item.unit.toLowerCase(),
@@ -211,9 +262,14 @@ const Expenses: React.FC = () => {
     color?: string,
     quantity?: number
   ) => {
-    const paymentPayload = { title, amount, type, initial, date, color };
-
-    const savedPayment = await addPayment(paymentPayload);
+    const savedPayment = await addPayment(
+      title,
+      amount,
+      type,
+      initial,
+      date,
+      color
+    );
 
     if (!savedPayment) {
       console.warn('تم إيقاف تحديث المستودع بسبب فشل تسجيل المصروف المالي.');
@@ -346,8 +402,8 @@ const Expenses: React.FC = () => {
         <EditPaymentModal
           isOpen={isEditOpen}
           onClose={() => setIsEditOpen(false)}
-          payment={editingPayment as any}
-          onSave={updatePayment as any}
+          payment={editingPayment}
+          onSave={updatePayment}
         />
         {/* Statistics Card */}
         <div

@@ -28,11 +28,15 @@ const EditTransactionPopup: React.FC<EditTransactionPopupProps> = ({
 
   // تعبئة البيانات عند فتح النافذة
   useEffect(() => {
-    if (transaction && isOpen) {
+    if (!transaction || !isOpen) return;
+
+    const timer = window.setTimeout(() => {
       setTitle(transaction.title);
-      setAmount(Math.abs(transaction.amount).toString()); // نأخذ القيمة المطلقة للعرض
+      setAmount(Math.abs(transaction.amount).toString());
       setDate(transaction.date);
-    }
+    }, 0);
+
+    return () => window.clearTimeout(timer);
   }, [transaction, isOpen]);
 
   if (!isOpen || !transaction) return null;
@@ -49,22 +53,33 @@ const EditTransactionPopup: React.FC<EditTransactionPopupProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center font-cairo px-4" dir="rtl">
-      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center font-cairo px-4"
+      dir="rtl"
+    >
+      <div
+        className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+        onClick={onClose}
+      />
 
       <div className="bg-surface dark:bg-primaryDark w-full max-w-md rounded-2xl shadow-xl border border-secondaryLighter/20 overflow-hidden z-10 animate-in fade-in zoom-in-95">
         <div className="flex justify-between items-center p-4 border-b border-secondaryLighter/10 bg-secondaryLighter/5">
           <h3 className="text-lg font-black text-primary dark:text-surface">
             تعديل {transaction.type === 'payment' ? 'الدفعة' : 'الفاتورة'}
           </h3>
-          <button onClick={onClose} className="p-1.5 rounded-xl hover:bg-secondaryLighter/20 text-secondary transition-colors">
+          <button
+            onClick={onClose}
+            className="p-1.5 rounded-xl hover:bg-secondaryLighter/20 text-secondary transition-colors"
+          >
             <LuX size={20} />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           <div>
-            <label className="block text-xs font-bold text-secondary mb-1.5">بيان العملية / العنوان</label>
+            <label className="block text-xs font-bold text-secondary mb-1.5">
+              بيان العملية / العنوان
+            </label>
             <input
               type="text"
               required
@@ -75,7 +90,9 @@ const EditTransactionPopup: React.FC<EditTransactionPopupProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-secondary mb-1.5">المبلغ ($)</label>
+            <label className="block text-xs font-bold text-secondary mb-1.5">
+              المبلغ ($)
+            </label>
             <div className="relative">
               <input
                 type="number"
@@ -93,7 +110,9 @@ const EditTransactionPopup: React.FC<EditTransactionPopupProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-secondary mb-1.5">تاريخ العملية</label>
+            <label className="block text-xs font-bold text-secondary mb-1.5">
+              تاريخ العملية
+            </label>
             <input
               type="date"
               required

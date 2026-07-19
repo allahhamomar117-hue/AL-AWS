@@ -3,7 +3,7 @@ import { LuX, LuCircleCheck } from 'react-icons/lu';
 
 // 🌟 تم تعديل النوع هنا ليتطابق مع صفحة المصاريف
 interface PaymentRow {
-  id: string; 
+  id: string;
   date: string;
   type: string;
   title: string;
@@ -20,7 +20,7 @@ interface Props {
 
 // 🌟 تم تعديل القيمة الافتراضية للـ id لتكون نص فارغ
 const emptyPayment: PaymentRow = {
-  id: '', 
+  id: '',
   date: '',
   type: '',
   title: '',
@@ -38,9 +38,13 @@ const EditPaymentModal: React.FC<Props> = ({
 
   // تحميل بيانات الدفعة عند فتح المودال
   useEffect(() => {
-    if (payment && isOpen) {
+    if (!payment || !isOpen) return;
+
+    const timer = window.setTimeout(() => {
       setFormData({ ...payment });
-    }
+    }, 0);
+
+    return () => window.clearTimeout(timer);
   }, [payment, isOpen]);
 
   // إغلاق المودال إذا ما في بيانات
@@ -71,9 +75,7 @@ const EditPaymentModal: React.FC<Props> = ({
               تعديل الدفعة
             </h2>
 
-            <p className="text-sm text-secondary mt-1">
-              تعديل بيانات المصروف
-            </p>
+            <p className="text-sm text-secondary mt-1">تعديل بيانات المصروف</p>
           </div>
 
           <button
@@ -94,9 +96,7 @@ const EditPaymentModal: React.FC<Props> = ({
         <div className="space-y-4">
           {/* الفئة */}
           <div>
-            <label className="block mb-2 text-sm font-bold">
-              الفئة
-            </label>
+            <label className="block mb-2 text-sm font-bold">الفئة</label>
 
             <input
               type="text"
@@ -121,9 +121,7 @@ const EditPaymentModal: React.FC<Props> = ({
 
           {/* المبلغ */}
           <div>
-            <label className="block mb-2 text-sm font-bold">
-              المبلغ
-            </label>
+            <label className="block mb-2 text-sm font-bold">المبلغ</label>
 
             <input
               type="number"
@@ -148,9 +146,7 @@ const EditPaymentModal: React.FC<Props> = ({
 
           {/* الوصف */}
           <div>
-            <label className="block mb-2 text-sm font-bold">
-              الوصف
-            </label>
+            <label className="block mb-2 text-sm font-bold">الوصف</label>
 
             <input
               type="text"
@@ -175,9 +171,7 @@ const EditPaymentModal: React.FC<Props> = ({
 
           {/* التاريخ */}
           <div>
-            <label className="block mb-2 text-sm font-bold">
-              التاريخ
-            </label>
+            <label className="block mb-2 text-sm font-bold">التاريخ</label>
 
             <input
               type="date"

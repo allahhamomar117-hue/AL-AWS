@@ -55,7 +55,23 @@ export default function Sidebar() {
   }, [darkMode]);
 
   // ربط دالة الحفظ بـ Supabase حياً وتضمين كافة الأعمدة التفصيلية
-  const handleSaveNewInvoice = async (formData: any) => {
+  const handleSaveNewInvoice = async (formData: {
+    client_name: string;
+    client_address: string;
+    discount: number;
+    notes: string;
+    amount: number;
+    item_title?: string;
+    item_subtitle?: string;
+    item_reference?: string;
+    item_material_type?: string;
+    item_material_qty?: string;
+    item_quantity?: number;
+    item_weight?: string;
+    item_time?: string;
+    item_total_time?: string;
+    item_price?: number;
+  }) => {
     try {
       // 1. جلب الرقم التسلسلي الحالي للفاتورة مباشرة من السيرفر لضمان الدقة
       const { data: settingsData, error: settingsError } = await supabase
