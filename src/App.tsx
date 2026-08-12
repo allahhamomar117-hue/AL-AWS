@@ -5,8 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import ScrollToTop from './ScrollToTop.tsx';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from './utils/supabaseClient';
-import Login from './pages/LogIn/Login.tsx';
-
+import Login from './pages/Temp/Login.tsx';
 const queryClient = new QueryClient();
 
 function App() {

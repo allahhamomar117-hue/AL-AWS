@@ -147,6 +147,23 @@ export default function Sidebar() {
     }
   };
 
+  // دالة تسجيل الخروج المعدلة
+ // دالة تسجيل الخروج المعدلة
+  const handleLogout = async () => {
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error) {
+        console.error('خطأ أثناء تسجيل الخروج:', error.message);
+        alert('حدث خطأ أثناء محاولة تسجيل الخروج.');
+        return;
+      }
+      // توجيه المتصفح للمسار الرئيسي للمشروع (الجذر)
+      // النظام سيكتشف عدم وجود جلسة (Session) وسيعرض صفحة الدخول تلقائياً
+      window.location.replace('/'); 
+    } catch (err) {
+      console.error('حدث خطأ غير متوقع:', err);
+    }
+  };
   return (
     <>
       <div
@@ -330,6 +347,7 @@ export default function Sidebar() {
 
           {/* Logout */}
           <button
+            onClick={handleLogout}
             className={`
               flex items-center text-error
               hover:text-error/70 transition-all duration-300

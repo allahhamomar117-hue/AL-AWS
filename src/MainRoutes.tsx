@@ -11,10 +11,19 @@ import InvoiceViewPage from './pages/Invoices/InvoiceViewPage';
 import TemplateDetails from './pages/Molds/TemplateDetails';
 import CustomerDetailsPage from './pages/Customers/CustomerDetailsPage';
 
+// 1. استيراد صفحة تسجيل الدخول (تأكد من مسار الملف إذا كان مختلفاً لديك)
+import Login from './pages/Temp/Login';
+
 const MainRoutes = () => {
   return (
     <Routes>
+      {/* التوجيه الافتراضي للغة العربية */}
       <Route path="/" element={<Navigate to="/ar" replace />} />
+
+      {/* 2. المسار الجديد المستقل لصفحة تسجيل الدخول (خارج MainLayout) */}
+      <Route path="/:lang/login" element={<Login />} />
+
+      {/* باقي صفحات النظام المحمية بداخل Layout الداشبورد (لم تتأثر أبداً) */}
       <Route path="/:lang" element={<MainLayout />}>
         <Route index element={<Dashboard />} />
         <Route path="Molds" element={<MoldsDashboard />} />
