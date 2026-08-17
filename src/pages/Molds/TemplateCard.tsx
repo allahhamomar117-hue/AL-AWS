@@ -1,4 +1,5 @@
 import React from 'react';
+import { useLang } from '../../shared/hooks/useLang';
 import { 
   FiLayers, 
   FiEdit3,
@@ -48,6 +49,7 @@ export const TemplateCard: React.FC<TemplateCardProps> = ({
   onEdit,   // ✅ استلام دالة التعديل
   onDelete, // ✅ استلام دالة الحذف
 }) => {
+  const { t } = useLang();
   return (
     <div
       className={`
@@ -88,7 +90,7 @@ export const TemplateCard: React.FC<TemplateCardProps> = ({
       <div className="mt-4 pt-3 border-t border-secondaryLighter dark:border-primary flex items-center justify-between">
         <div className="flex flex-col gap-0.5">
           <span className="text-xs font-bold text-primary dark:text-surface">
-            {department || 'ماكينة غير محددة'}
+            {department || t('molds.undefined_machine')}
           </span>
           {code && (
             <span className="text-[10px] font-mono text-secondary dark:text-secondaryLight/80 bg-slate-100 dark:bg-primary px-1.5 py-0.5 rounded">
@@ -103,7 +105,7 @@ export const TemplateCard: React.FC<TemplateCardProps> = ({
           <button 
             onClick={onEdit}
             className="p-2 rounded-xl text-secondary dark:text-secondaryLight hover:bg-primaryLight/10 dark:hover:bg-primary/40 hover:text-primary dark:hover:text-primaryLight transition-all duration-200"
-            title="تعديل القالب"
+            title={t('molds.edit_mold')}
           >
             <FiEdit3 className="w-4 h-4" />
           </button>
@@ -113,7 +115,7 @@ export const TemplateCard: React.FC<TemplateCardProps> = ({
             <button 
               onClick={onDelete}
               className="p-2 rounded-xl text-secondary dark:text-secondaryLight hover:bg-error/10 dark:hover:bg-error/20 hover:text-error dark:hover:text-error transition-all duration-200"
-              title="حذف القالب"
+              title={t('molds.delete_mold')}
             >
               <FiTrash2 className="w-4 h-4" />
             </button>

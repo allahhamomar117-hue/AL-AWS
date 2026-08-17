@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useLang } from '../../shared/hooks/useLang';
 import {
   LuWrench,
   LuX,
@@ -27,6 +28,7 @@ const MaintenanceModal: React.FC<ModalProps> = ({
   onClose,
   onAddPayment,
 }) => {
+  const { t } = useLang();
   const [machine, setMachine] = useState('');
   const [description, setDescription] = useState('');
   const [amount, setAmount] = useState('');
@@ -68,7 +70,6 @@ const MaintenanceModal: React.FC<ModalProps> = ({
       {/* المودال */}
       <div
         className="relative w-full max-w-sm overflow-hidden rounded-2xl border border-secondaryLighter bg-surface shadow-2xl dark:border-secondary/20 dark:bg-primaryDark animate-in zoom-in-95 duration-200"
-        dir="rtl"
       >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-secondaryLighter/40 bg-primaryLight/5 p-4 dark:border-secondary/10">
@@ -79,11 +80,11 @@ const MaintenanceModal: React.FC<ModalProps> = ({
 
             <div>
               <h3 className="text-base font-extrabold text-primary dark:text-surface">
-                طلب صيانة
+                {t('expenses.maintenance_modal.title')}
               </h3>
 
               <p className="text-[11px] text-secondary dark:text-secondaryLight">
-                تسجيل أعمال الصيانة
+                {t('expenses.maintenance_modal.subtitle')}
               </p>
             </div>
           </div>
@@ -104,12 +105,12 @@ const MaintenanceModal: React.FC<ModalProps> = ({
               <div className="rounded-lg bg-primaryLight/10 p-1.5 text-primaryLight">
                 <LuHammer size={14} />
               </div>
-              الآلة / الموقع
+              {t('expenses.maintenance_modal.machine')}
             </label>
 
             <input
               type="text"
-              placeholder="مثال: آلة الحقن 1"
+              placeholder={t('expenses.maintenance.machine_placeholder')}
               value={machine}
               onChange={(e) => setMachine(e.target.value)}
               className="w-full rounded-xl border border-secondaryLighter bg-background p-3 text-sm text-primary outline-none transition focus:ring-2 focus:ring-primaryLight/40 dark:border-secondary/20 dark:bg-primary dark:text-surface"
@@ -122,11 +123,11 @@ const MaintenanceModal: React.FC<ModalProps> = ({
               <div className="rounded-lg bg-primaryLight/10 p-1.5 text-primaryLight">
                 <LuClipboardList size={14} />
               </div>
-              وصف العمل
+              {t('expenses.maintenance_modal.work_desc')}
             </label>
 
             <textarea
-              placeholder="ما الذي تم إصلاحه؟"
+              placeholder={t('expenses.maintenance.fixed_placeholder')}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               className="h-20 w-full resize-none rounded-xl border border-secondaryLighter bg-background p-3 text-sm text-primary outline-none transition focus:ring-2 focus:ring-primaryLight/40 dark:border-secondary/20 dark:bg-primary dark:text-surface"
@@ -139,7 +140,7 @@ const MaintenanceModal: React.FC<ModalProps> = ({
               <div className="rounded-lg bg-primaryLight/10 p-1.5 text-primaryLight">
                 <LuBanknote size={14} />
               </div>
-              تكلفة الصيانة
+              {t('expenses.maintenance_modal.cost')}
             </label>
 
             <input
@@ -157,7 +158,7 @@ const MaintenanceModal: React.FC<ModalProps> = ({
               <div className="rounded-lg bg-primaryLight/10 p-1.5 text-primaryLight">
                 <LuCalendar size={14} />
               </div>
-              التاريخ
+              {t('common.date')}
             </label>
 
             <input
@@ -176,14 +177,14 @@ const MaintenanceModal: React.FC<ModalProps> = ({
             onClick={handleSubmit}
           >
             <LuCircleCheck size={17} />
-            حفظ البيانات
+            {t('expenses.maintenance_modal.confirm')}
           </button>
 
           <button
             onClick={onClose}
             className="flex-1 rounded-xl cursor-pointer border border-secondaryLighter py-3 text-sm font-bold text-secondary transition hover:bg-background dark:border-secondary/20 dark:text-secondaryLight dark:hover:bg-primary"
           >
-            إلغاء
+            {t('common.cancel')}
           </button>
         </div>
       </div>

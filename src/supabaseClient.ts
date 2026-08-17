@@ -1,7 +1,5 @@
 // src/supabaseClient.ts
-import { createClient } from '@supabase/supabase-js';
-
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
-
-export const supabase = createClient(supabaseUrl, supabaseAnonKey);
+//
+// نسخة واحدة فقط من العميل: هذا الملف يعيد تصدير العميل الديناميكي من utils
+// حتى لا تنشأ نسختان بجلستَي مصادقة منفصلتين (بعض الملفات تستورد من هنا).
+export { supabase } from './utils/supabaseClient';

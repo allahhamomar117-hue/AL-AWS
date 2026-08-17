@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useLang } from '../../shared/hooks/useLang';
 import { HexColorPicker } from 'react-colorful';
 import {
   LuBox,
@@ -41,6 +42,7 @@ const MaterialsModal: React.FC<ModalProps> = ({
   onClose,
   onAddPayment,
 }) => {
+  const { t } = useLang();
   const [type, setType] = useState('');
   const [material, setMaterial] = useState('');
   const [quantity, setQuantity] = useState('');
@@ -100,7 +102,6 @@ const MaterialsModal: React.FC<ModalProps> = ({
       {/* المودال */}
       <div
         className="relative w-full max-w-sm overflow-hidden rounded-2xl border border-secondaryLighter bg-surface shadow-2xl dark:border-secondary/20 dark:bg-primaryDark"
-        dir="rtl"
       >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-secondaryLighter/40 bg-primaryLight/5 p-4 dark:border-secondary/10">
@@ -111,10 +112,10 @@ const MaterialsModal: React.FC<ModalProps> = ({
 
             <div>
               <h3 className="text-base font-extrabold text-primary dark:text-surface">
-                شراء مواد
+                {t('expenses.materials_modal.title')}
               </h3>
               <p className="text-[11px] text-secondary dark:text-secondaryLight">
-                إضافة عملية شراء جديدة وتحديث المستودع
+                {t('expenses.materials_modal.subtitle')}
               </p>
             </div>
           </div>
@@ -135,7 +136,7 @@ const MaterialsModal: React.FC<ModalProps> = ({
               <div className="p-1.5 rounded-lg bg-primaryLight/10 text-primaryLight">
                 <LuPackageSearch size={14} />
               </div>
-              نوع المادة
+              {t('expenses.materials_modal.material_type')}
             </label>
 
             <select
@@ -143,9 +144,9 @@ const MaterialsModal: React.FC<ModalProps> = ({
               onChange={(e) => setType(e.target.value)}
               className="w-full rounded-xl border border-secondaryLighter bg-background p-3 text-sm dark:bg-primary dark:text-surface"
             >
-              <option value="">اختر النوع</option>
-              <option value="raw">مواد أولية</option>
-              <option value="dye">صباغ</option>
+              <option value="">{t('expenses.materials.choose_type')}</option>
+              <option value="raw">{t('expenses.materials.raw')}</option>
+              <option value="dye">{t('expenses.materials.dye')}</option>
             </select>
           </div>
 
@@ -155,13 +156,13 @@ const MaterialsModal: React.FC<ModalProps> = ({
               <div className="p-1.5 rounded-lg bg-primaryLight/10 text-primaryLight">
                 <LuTruck size={14} />
               </div>
-              اسم المادة (مطابق لاسم المستودع)
+              {t('expenses.materials_modal.material_name')}
             </label>
 
             <input
               value={material}
               onChange={(e) => setMaterial(e.target.value)}
-              placeholder="مثال: قطن / صبغة"
+              placeholder={t('expenses.materials.name_placeholder')}
               className="w-full rounded-xl border border-secondaryLighter bg-background p-3 text-sm dark:bg-primary dark:text-surface"
             />
           </div>
@@ -172,7 +173,7 @@ const MaterialsModal: React.FC<ModalProps> = ({
               <div className="p-1.5 rounded-lg bg-primaryLight/10 text-primaryLight">
                 <LuWeight size={14} />
               </div>
-              الكمية المضافة للمستودع (كغ)
+              {t('expenses.materials_modal.quantity')}
             </label>
 
             <input
@@ -191,7 +192,7 @@ const MaterialsModal: React.FC<ModalProps> = ({
                 <div className="p-1.5 rounded-lg bg-primaryLight/10 text-primaryLight">
                   <LuPalette size={14} />
                 </div>
-                لون الصباغ الرمزي
+                {t('expenses.materials_modal.dye_color')}
               </label>
 
               <div className="flex flex-wrap gap-2 ">
@@ -233,7 +234,7 @@ const MaterialsModal: React.FC<ModalProps> = ({
               <div className="p-1.5 rounded-lg bg-primaryLight/10 text-primaryLight">
                 <LuBanknote size={14} />
               </div>
-              إجمالي التكلفة المالية
+              {t('expenses.materials_modal.total_cost')}
             </label>
 
             <input
@@ -251,7 +252,7 @@ const MaterialsModal: React.FC<ModalProps> = ({
               <div className="p-1.5 rounded-lg bg-primaryLight/10 text-primaryLight">
                 <LuCalendar size={14} />
               </div>
-              التاريخ
+              {t('common.date')}
             </label>
 
             <input
@@ -270,14 +271,14 @@ const MaterialsModal: React.FC<ModalProps> = ({
             className="flex-1 cursor-pointer flex items-center justify-center gap-2 rounded-xl bg-primaryLight py-3 text-sm font-bold text-primary hover:opacity-90 transition-all"
           >
             <LuCircleCheck size={16} />
-            حفظ ومزامنة
+            {t('expenses.materials_modal.confirm')}
           </button>
 
           <button
             onClick={onClose}
             className="flex-1 cursor-pointer rounded-xl border py-3 text-sm font-bold dark:text-surface dark:border-secondary/30 hover:bg-gray-50 dark:hover:bg-primary transition-all"
           >
-            إلغاء
+            {t('common.cancel')}
           </button>
         </div>
       </div>

@@ -1,4 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
+import PageSkeleton from '../../shared/components/PageSkeleton';
+import { useLang } from '../../shared/hooks/useLang';
 import { useNavigate, useParams } from 'react-router-dom';
 import { TemplateCard } from './TemplateCard';
 import { CreateTemplateModal } from './CreateTemplateModal';
@@ -8,10 +10,11 @@ import type { TemplateCardProps } from './types';
 
 type LocalStatusType = 'ready' | 'maintenance' | 'waiting';
 
-const STATUS_CONFIG: Record<LocalStatusType, { text: string }> = {
-  ready: { text: 'جاهز' },
-  maintenance: { text: 'في الصيانة' },
-  waiting: { text: 'قيد الانتظار' },
+// مفاتيح ترجمة — تُترجم وقت العرض لأن t() غير متاحة على مستوى الموديول
+const STATUS_CONFIG: Record<LocalStatusType, { key: string }> = {
+  ready: { key: 'molds.status_ready' },
+  maintenance: { key: 'molds.status_maintenance' },
+  waiting: { key: 'molds.status_waiting' },
 } as const;
 
 interface CleanTemplateProps extends Omit<
@@ -23,6 +26,7 @@ interface CleanTemplateProps extends Omit<
 }
 
 const MoldsDashboard: React.FC = () => {
+  const { t } = useLang();
   const navigate = useNavigate();
   const { lang } = useParams<{ lang: string }>();
 
@@ -42,7 +46,7 @@ const MoldsDashboard: React.FC = () => {
   const [moldToDelete, setMoldToDelete] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  const fetchMolds = async () => {
+  const fetchMolds = useCallback(async () => {
     setLoading(true);
     try {
       const { data, error } = await supabase.from('molds').select('*');
@@ -90,14 +94,14 @@ const MoldsDashboard: React.FC = () => {
             return {
               id,
               title:
-                typeof item.title === 'string' ? item.title : 'قالب بدون عنوان',
+                typeof item.title === 'string' ? item.title : t('molds.untitled'),
               status: safeStatus,
-              infoLabel: 'آخر استخدام',
-              infoValue: 'اليوم',
+              infoLabel: t('molds.last_use'),
+              infoValue: t('molds.today'),
               department:
                 typeof item.department === 'string'
                   ? item.department
-                  : 'القسم العام',
+                  : t('molds.general_dept'),
               iconType,
               type: safeType,
               ...(code ? { code } : {}),
@@ -116,11 +120,11 @@ const MoldsDashboard: React.FC = () => {
       // تم كتم الخطأ لبيئة الإنتاج النظيفة
     }
     setLoading(false);
-  };
+  }, [t]);
 
   useEffect(() => {
     fetchMolds();
-  }, []);
+  }, [fetchMolds]);
 
   const handleCardClick = (id: string) => {
     navigate(`/${lang || 'ar'}/molds/${id}`);
@@ -176,8 +180,8 @@ const MoldsDashboard: React.FC = () => {
         id: savedMold.id,
         title: savedMold.title,
         status: (savedMold.status || 'ready') as LocalStatusType,
-        infoLabel: 'آخر استخدام',
-        infoValue: 'اليوم',
+        infoLabel: t('molds.last_use'),
+        infoValue: t('molds.today'),
         department: savedMold.department,
         iconType: savedMold.icon_type || 'gear',
         type: savedMold.type,
@@ -219,17 +223,12 @@ const MoldsDashboard: React.FC = () => {
   };
 
   if (loading) {
-    return (
-      <div className="text-center p-20 font-cairo dark:text-surface">
-        جاري تحميل قوالب الإنتاج الحية...
-      </div>
-    );
+    return <PageSkeleton variant="cards" />;
   }
 
   return (
     <div
       className="flex min-h-screen bg-background dark:bg-primary font-cairo transition-colors duration-300"
-      dir="rtl"
     >
       <div className="flex-1 p-4 md:p-8 overflow-y-auto text-right">
         {/* Page Title */}
@@ -249,7 +248,7 @@ const MoldsDashboard: React.FC = () => {
            px-6 py-2.5 rounded-xl font-bold flex items-center gap-2 transition-all duration-300
            hover:scale-105 hover:shadow-lg hover:animate-pulse"
           >
-            <span>إضافة قالب جديد</span>
+            <span>{t('molds.add_mold')}</span>
           </button>
         </div>
 
@@ -278,7 +277,7 @@ const MoldsDashboard: React.FC = () => {
                 >
                   <TemplateCard
                     {...item}
-                    statusText={STATUS_CONFIG[item.status]?.text || 'جاهز'}
+                    statusText={t(STATUS_CONFIG[item.status]?.key || 'molds.status_ready')}
                     onDelete={(e) => {
                       e.stopPropagation(); // يمنع الدخول لصفحة القالب عند الضغط على الحذف
                       setMoldToDelete(item.id);
@@ -320,7 +319,7 @@ const MoldsDashboard: React.FC = () => {
                 >
                   <TemplateCard
                     {...item}
-                    statusText={STATUS_CONFIG[item.status]?.text || 'جاهز'}
+                    statusText={t(STATUS_CONFIG[item.status]?.key || 'molds.status_ready')}
                     onDelete={(e) => {
                       e.stopPropagation();
                       setMoldToDelete(item.id);

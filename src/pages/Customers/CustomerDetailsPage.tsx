@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import PageSkeleton from '../../shared/components/PageSkeleton';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   LuArrowRight,
@@ -18,6 +19,7 @@ import {
   LuTrash2,
 } from 'react-icons/lu';
 import { supabase } from '../../utils/supabaseClient'; // تأكد من مسار الاستدعاء بحسب مشروعك
+import { useLang } from '../../shared/hooks/useLang';
 import AddTransactionPopup from './AddTransactionPopup';
 import EditCustomerPopup from './EditCustomerPopup';
 import EditTransactionPopup from './EditTransactionPopup';
@@ -59,9 +61,10 @@ interface CustomerTransactionRecord {
 const CustomerDetailsPage: React.FC = () => {
   const { id: customerId } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { t, isArabic } = useLang();
 
   const [customerInfo, setCustomerInfo] = useState<CustomerEditData>({
-    name: 'جاري التحميل...',
+    name: '...',
     initials: '..',
     location: '',
     phone: '',
@@ -319,7 +322,7 @@ const CustomerDetailsPage: React.FC = () => {
   // الحسابات المالية الديناميكية
   const totalBalance = transactions.reduce((sum, tx) => sum + tx.amount, 0);
   const lastTransactionDate =
-    transactions.length > 0 ? transactions[0].date : 'لا يوجد';
+    transactions.length > 0 ? transactions[0].date : null;
 
   // استخراج الفواتير المفتوحة لتمريرها لنافذة الدفع
   const openInvoices = transactions
@@ -332,39 +335,32 @@ const CustomerDetailsPage: React.FC = () => {
     }));
 
   if (loading) {
-    return (
-      <div className="text-center p-20 font-cairo text-primary dark:text-surface">
-        جاري جلب ملف العميل وسجل الحركات المالية بأمان...
-      </div>
-    );
+    return <PageSkeleton variant="detail" />;
   }
 
   return (
-    <div
-      className="p-6 font-cairo bg-background dark:bg-primary min-h-screen text-right"
-      dir="rtl"
-    >
+    <div className="p-4 sm:p-6 font-cairo bg-background dark:bg-primary min-h-screen text-start">
       {/* العلوية / الهيدر ومعلومات العميل الأساسية */}
-      <div className="flex flex-col gap-4 mb-8 bg-surface dark:bg-primaryDark p-6 rounded-2xl shadow-sm">
-        <div className="flex justify-between items-center border-b border-secondaryLighter dark:border-primary pb-4">
+      <div className="flex flex-col gap-4 mb-8 bg-surface dark:bg-primaryDark p-4 sm:p-6 rounded-2xl shadow-sm">
+        <div className="flex flex-col-reverse sm:flex-row sm:justify-between sm:items-center gap-4 border-b border-secondaryLighter dark:border-primary pb-4">
           <button
             onClick={() => navigate(-1)}
             className="text-secondary hover:text-primary transition-colors flex items-center gap-1 text-sm font-bold cursor-pointer"
           >
-            <LuArrowRight size={18} /> العودة للعملاء
+            <LuArrowRight size={18} className={isArabic ? '' : 'rotate-180'} /> {t('customers.details.back')}
           </button>
 
-          <div className="flex items-center gap-4">
-            <div className="text-right">
-              <div className="flex items-center gap-2 justify-end">
+          <div className="flex items-center gap-4 min-w-0">
+            <div className="text-start min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
                 <span className="bg-success/10 text-success text-[10px] font-bold px-2 py-0.5 rounded-full">
                   VIP
                 </span>
-                <h1 className="text-xl font-black text-primary dark:text-surface">
+                <h1 className="text-lg sm:text-xl font-black text-primary dark:text-surface truncate">
                   {customerInfo.name}
                 </h1>
               </div>
-              <div className="flex items-center gap-3 mt-1 text-xs text-secondary dark:text-secondaryLight justify-end">
+              <div className="flex items-center gap-3 mt-1 text-xs text-secondary dark:text-secondaryLight flex-wrap">
                 <span className="flex items-center gap-1">
                   <LuMapPin size={14} /> {customerInfo.location}
                 </span>
@@ -373,7 +369,7 @@ const CustomerDetailsPage: React.FC = () => {
                 </span>
               </div>
             </div>
-            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-primaryDark to-primary/80 flex items-center justify-center text-surface shadow-md font-bold text-xl border border-secondaryLighter/20 flex-shrink-0">
+            <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br from-primaryDark to-primary/80 flex items-center justify-center text-surface shadow-md font-bold text-xl border border-secondaryLighter/20 shrink-0">
               {customerInfo.initials}
             </div>
           </div>
@@ -386,9 +382,9 @@ const CustomerDetailsPage: React.FC = () => {
               <LuClipboardList size={16} />
             </div>
             <div className="text-xs text-secondary dark:text-secondaryLight leading-relaxed">
-              <span className="font-bold text-primary dark:text-surface ml-1">
-                ملاحظات العميل:
-              </span>
+              <span className="font-bold text-primary dark:text-surface me-1">
+                {t('customers.details.notes_label')}
+                            </span>
               {customerInfo.notes}
             </div>
           </div>
@@ -396,36 +392,38 @@ const CustomerDetailsPage: React.FC = () => {
       </div>
 
       {/* كروت الإحصائيات */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
-        <div className="bg-surface dark:bg-primaryDark p-6 rounded-2xl shadow-sm border border-secondaryLighter/20 flex flex-col justify-between h-32">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 mb-6">
+        <div className="bg-surface dark:bg-primaryDark p-4 sm:p-6 rounded-2xl shadow-sm border border-secondaryLighter/20 flex flex-col justify-between h-28 sm:h-32">
           <span className="text-xs text-secondary font-bold">
-            الرصيد الإجمالي الحالي
-          </span>
+            {t('customers.details.current_balance')}
+                    </span>
           <h2
-            className={`text-3xl font-black dir-ltr text-right ${totalBalance < 0 ? 'text-error' : 'text-success'}`}
+            dir="ltr" className={`text-2xl sm:text-3xl font-black text-start ${totalBalance < 0 ? 'text-error' : 'text-success'}`}
           >
             {totalBalance.toLocaleString()} $
           </h2>
         </div>
 
-        <div className="bg-surface dark:bg-primaryDark p-6 rounded-2xl shadow-sm border border-secondaryLighter/20 flex flex-col justify-between h-32">
-          <span className="text-xs text-secondary font-bold flex items-center gap-1 justify-end">
-            إجمالي العمليات <LuShoppingBag size={14} />
+        <div className="bg-surface dark:bg-primaryDark p-4 sm:p-6 rounded-2xl shadow-sm border border-secondaryLighter/20 flex flex-col justify-between h-28 sm:h-32">
+          <span className="text-xs text-secondary font-bold flex items-center gap-1">
+            {t('customers.details.total_ops')} <LuShoppingBag size={14} />
           </span>
-          <h2 className="text-3xl font-black text-primary dark:text-surface">
+          <h2 className="text-2xl sm:text-3xl font-black text-primary dark:text-surface">
             {transactions.length}{' '}
-            <span className="text-sm font-normal text-secondary">عملية</span>
+            <span className="text-sm font-normal text-secondary">{t('customers.details.op_unit')}</span>
           </h2>
         </div>
 
-        <div className="bg-surface dark:bg-primaryDark p-6 rounded-2xl shadow-sm border border-secondaryLighter/20 flex flex-col justify-between h-32">
-          <span className="text-xs text-secondary font-bold flex items-center gap-1 justify-end">
-            تاريخ آخر حركة <LuCalendar size={14} />
+        <div className="bg-surface dark:bg-primaryDark p-4 sm:p-6 rounded-2xl shadow-sm border border-secondaryLighter/20 flex flex-col justify-between h-28 sm:h-32">
+          <span className="text-xs text-secondary font-bold flex items-center gap-1">
+            {t('customers.details.last_activity')} <LuCalendar size={14} />
           </span>
           <h2 className="text-lg font-black text-primary dark:text-surface">
-            {lastTransactionDate !== 'لا يوجد'
-              ? new Date(lastTransactionDate).toLocaleDateString('ar-SY')
-              : 'لا يوجد'}
+            {lastTransactionDate
+              ? new Date(lastTransactionDate).toLocaleDateString(
+                  isArabic ? 'ar-SY' : 'en-GB'
+                )
+              : t('common.none')}
           </h2>
         </div>
       </div>
@@ -436,32 +434,32 @@ const CustomerDetailsPage: React.FC = () => {
           onClick={() => setIsTransactionPopupOpen(true)}
           className="w-full bg-[#023326] hover:bg-[#034433] text-surface py-3.5 rounded-xl font-bold flex items-center justify-center gap-2 transition-all cursor-pointer shadow-sm"
         >
-          <LuCirclePlus size={20} /> إضافة عملية جديدة
+          <LuCirclePlus size={20} /> {t('customers.details.add_op')}
         </button>
 
         <button
           onClick={() => setIsEditPopupOpen(true)}
           className="w-full bg-secondaryLighter/30 hover:bg-secondaryLighter/50 dark:bg-primaryDark text-primary dark:text-surface py-3.5 rounded-xl font-bold flex items-center justify-center gap-2 transition-all cursor-pointer border border-secondaryLighter/40"
         >
-          <LuFilePenLine size={18} /> تعديل معلومات العميل
+          <LuFilePenLine size={18} /> {t('customers.details.edit_customer')}
         </button>
       </div>
 
       {/* سجل العمليات */}
-      <div className="mb-4 flex justify-between items-center">
+      <div className="mb-4 flex flex-row-reverse justify-between items-center gap-3">
         <button className="flex items-center gap-1 text-xs text-secondary font-bold border border-secondaryLighter px-3 py-1.5 rounded-lg bg-surface dark:bg-primaryDark cursor-pointer">
-          <LuFilter size={14} /> تصفية
+          <LuFilter size={14} /> {t('customers.filter')}
         </button>
         <h3 className="text-lg font-black text-primary dark:text-surface">
-          سجل العمليات والفواتير
-        </h3>
+          {t('customers.details.ledger')}
+                </h3>
       </div>
 
       {/* قائمة العمليات السفلية */}
       <div className="space-y-3">
         {transactions.length === 0 ? (
           <div className="p-8 text-center text-secondary text-sm bg-surface dark:bg-primaryDark rounded-2xl">
-            لا يوجد حركات مسجلة في كشف حساب هذا العميل حالياً.
+            {t('customers.details.empty_ledger')}
           </div>
         ) : (
           transactions.map((tx) => {
@@ -474,20 +472,22 @@ const CustomerDetailsPage: React.FC = () => {
               if (paidAmount >= tx.amount) {
                 invoiceStatusIndicator = (
                   <span className="flex items-center gap-1 text-[10px] text-success bg-success/10 px-2 py-0.5 rounded-md">
-                    <LuCheck size={12} /> مغلقة
+                    <LuCheck size={12} /> {t('customers.details.closed')}
                   </span>
                 );
               } else if (paidAmount > 0) {
                 invoiceStatusIndicator = (
                   <span className="flex items-center gap-1 text-[10px] text-amber-600 bg-amber-500/10 px-2 py-0.5 rounded-md">
-                    <LuClock size={12} /> مدفوعة جزئياً (متبقي {remainingAmount}
-                    $)
+                    <LuClock size={12} />{' '}
+                    {t('customers.details.partially_paid', {
+                      amount: remainingAmount.toLocaleString(),
+                    })}
                   </span>
                 );
               } else {
                 invoiceStatusIndicator = (
                   <span className="flex items-center gap-1 text-[10px] text-error bg-error/10 px-2 py-0.5 rounded-md">
-                    <LuFilePenLine size={12} /> غير مدفوعة
+                    <LuFilePenLine size={12} /> {t('customers.details.unpaid')}
                   </span>
                 );
               }
@@ -498,36 +498,36 @@ const CustomerDetailsPage: React.FC = () => {
                 key={tx.id}
                 className="bg-surface dark:bg-primaryDark p-4 rounded-2xl border border-secondaryLighter/20 shadow-sm flex flex-col hover:bg-secondaryLighter/10 transition-colors group"
               >
-                <div className="flex justify-between items-center">
-                  <div className="text-left">
+                <div className="flex flex-row-reverse justify-between items-center gap-3">
+                  <div className="text-start shrink-0">
                     <span
-                      className={`font-black text-base dir-ltr block ${isPayment ? 'text-error' : 'text-primary dark:text-surface'}`}
+                      dir="ltr" className={`font-black text-base block ${isPayment ? 'text-error' : 'text-primary dark:text-surface'}`}
                     >
                       {isPayment ? '' : '+'}
                       {Math.abs(tx.amount).toLocaleString()} $
                     </span>
-                    <div className="mt-1 flex justify-end">
+                    <div className="mt-1 flex">
                       {invoiceStatusIndicator}
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-3">
-                    <div className="text-right">
-                      <h4 className="font-bold text-primary dark:text-surface text-sm flex items-center justify-end gap-2">
+                  <div className="flex flex-row-reverse items-center gap-3 min-w-0">
+                    <div className="text-start min-w-0">
+                      <h4 className="font-bold text-primary dark:text-surface text-sm flex flex-row-reverse items-center gap-2 flex-wrap">
                         {tx.linked_invoice_id && (
                           <span className="text-[10px] bg-secondaryLighter/30 px-1.5 py-0.5 rounded text-secondary">
-                            دفعة لفاتورة
+                            {t('customers.details.payment_for_invoice')}
                           </span>
                         )}
                         {tx.title}
                       </h4>
                       <span className="text-[11px] text-secondary block mt-0.5">
-                        {new Date(tx.date).toLocaleDateString('ar-SY')}
+                        {new Date(tx.date).toLocaleDateString(isArabic ? 'ar-SY' : 'en-GB')}
                       </span>
                     </div>
 
                     <div
-                      className={`w-11 h-11 rounded-xl flex items-center justify-center border ${
+                      className={`w-11 h-11 shrink-0 rounded-xl flex items-center justify-center border ${
                         isPayment
                           ? 'bg-red-50 text-error border-red-100 dark:bg-red-950/20 dark:border-red-900/30'
                           : 'bg-emerald-50 text-success border-emerald-100 dark:bg-emerald-950/20 dark:border-emerald-900/30'
@@ -549,13 +549,13 @@ const CustomerDetailsPage: React.FC = () => {
                     onClick={() => setSelectedTransactionToEdit(tx)}
                     className="flex items-center gap-1.5 text-[11px] font-bold text-secondary hover:text-primary bg-secondaryLighter/20 px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
                   >
-                    <LuPencil size={12} /> تعديل
+                    <LuPencil size={12} /> {t('common.edit')}
                   </button>
                   <button
                     onClick={() => setSelectedTransactionToDelete(tx)}
                     className="flex items-center gap-1.5 text-[11px] font-bold text-error/70 hover:text-error bg-error/10 px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
                   >
-                    <LuTrash2 size={12} /> حذف
+                    <LuTrash2 size={12} /> {t('common.delete')}
                   </button>
                 </div>
               </div>

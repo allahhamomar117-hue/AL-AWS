@@ -1,13 +1,16 @@
 import React, { useState, useEffect } from 'react';
-import { LuX, LuSave } from 'react-icons/lu';
+import { LuSave } from 'react-icons/lu';
+import ResponsiveModal from '../../shared/components/ResponsiveModal';
+import { useLang } from '../../shared/hooks/useLang';
 import { supabase } from '../../utils/supabaseClient'; // استدعاء عميل سوبابيز المشترك
+import { formatInvoiceNumber } from './invoiceNumber';
 
 interface EditInvoiceItemModalProps {
   isOpen: boolean;
   onClose: () => void;
   invoiceData: {
     id: string;
-    invoiceNumber: number;
+    invoiceNumber?: number | string | null;
     client: string;
     amount: number;
     date: string;
@@ -28,6 +31,7 @@ const EditInvoiceItemModal: React.FC<EditInvoiceItemModalProps> = ({
   invoiceData,
   onSave,
 }) => {
+  const { t } = useLang();
   const [client, setClient] = useState('');
   const [amount, setAmount] = useState<number>(0);
   const [date, setDate] = useState('');
@@ -87,25 +91,19 @@ const EditInvoiceItemModal: React.FC<EditInvoiceItemModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center font-cairo" dir="rtl">
-      {/* الخلفية المظلمة */}
-      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
-
-      {/* نافذة البوب آب */}
-      <div className="bg-white dark:bg-primaryDark w-full max-w-md rounded-2xl shadow-xl border border-gray-100 dark:border-primary/30 p-6 relative z-10 animate-in fade-in zoom-in-95 duration-200">
-        <div className="flex justify-between items-center border-b border-gray-100 dark:border-primary/10 pb-3 mb-4">
-          <h3 className="text-base font-black text-[#06372b] dark:text-surface">
-            تعديل الفاتورة <span className="font-mono text-xs text-gray-500">#{invoiceData.invoiceNumber}</span>
-          </h3>
-          <button onClick={onClose} className="p-1 rounded-lg text-gray-400 hover:bg-gray-50 dark:hover:bg-primary transition cursor-pointer">
-            <LuX className="w-5 h-5" />
-          </button>
-        </div>
-
+    <ResponsiveModal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={`${t('invoices.modals.edit_invoice')} ${formatInvoiceNumber(
+        invoiceData.invoiceNumber,
+        invoiceData.id
+      )}`}
+      size="sm"
+    >
         <form onSubmit={handleSubmit} className="space-y-4">
           {/* حقل اختيار العميل المربوط بالـ API */}
           <div>
-            <label className="block text-xs font-bold text-gray-700 dark:text-secondaryLight mb-1.5">اسم العميل / الشركة *</label>
+            <label className="block text-xs font-bold text-gray-700 dark:text-secondaryLight mb-1.5">{t('invoices.modals.client_label')}</label>
             <select
               required
               value={client}
@@ -113,10 +111,10 @@ const EditInvoiceItemModal: React.FC<EditInvoiceItemModalProps> = ({
               className="w-full text-xs p-3 border border-secondaryLight dark:border-primary/40 rounded-xl bg-gray-50 dark:bg-primary text-gray-900 dark:text-surface focus:outline-none focus:border-primary dark:focus:border-primaryLight transition font-medium"
             >
               {loadingCustomers ? (
-                <option value="">جاري تحميل قائمة الزبائن...</option>
+                <option value="">{t('invoices.modals.loading_clients')}</option>
               ) : (
                 <>
-                  <option value="" disabled>-- اختر من زبائن المعمل --</option>
+                  <option value="" disabled>{t('invoices.modals.choose_client')}</option>
                   {dbCustomers.map((c) => (
                     // نستخدم الاسم كـ value ليتوافق مع حقل client_name النصي المخزن بالفاتورة
                     <option key={c.id} value={c.name}>
@@ -130,7 +128,7 @@ const EditInvoiceItemModal: React.FC<EditInvoiceItemModalProps> = ({
 
           {/* حقل تعديل التاريخ */}
           <div>
-            <label className="block text-xs font-bold text-gray-700 dark:text-secondaryLight mb-1.5">تاريخ الفاتورة *</label>
+            <label className="block text-xs font-bold text-gray-700 dark:text-secondaryLight mb-1.5">{t('invoices.modals.invoice_date')}</label>
             <input
               type="date"
               required
@@ -142,7 +140,7 @@ const EditInvoiceItemModal: React.FC<EditInvoiceItemModalProps> = ({
 
           {/* حقل المبلغ الإجمالي */}
           <div>
-            <label className="block text-xs font-bold text-gray-700 dark:text-secondaryLight mb-1.5">المبلغ الإجمالي ($) *</label>
+            <label className="block text-xs font-bold text-gray-700 dark:text-secondaryLight mb-1.5">{t('invoices.modals.total_amount')}</label>
             <input
               type="number"
               step="0.01"
@@ -160,20 +158,19 @@ const EditInvoiceItemModal: React.FC<EditInvoiceItemModalProps> = ({
               onClick={onClose}
               className="px-4 py-2.5 rounded-xl border border-gray-200 dark:border-primary/40 text-xs font-bold text-gray-500 dark:text-secondaryLight hover:bg-gray-50 dark:hover:bg-primary/50 transition cursor-pointer"
             >
-              إلغاء
-            </button>
+              {t('common.cancel')}
+                        </button>
             <button
               type="submit"
               disabled={isSubmitting || loadingCustomers}
               className="px-4 py-2.5 rounded-xl bg-[#06372b] dark:bg-primaryLight text-white dark:text-primaryDark text-xs font-bold flex items-center gap-1.5 hover:opacity-90 transition disabled:opacity-50 cursor-pointer"
             >
               <LuSave className="w-4 h-4" />
-              <span>{isSubmitting ? 'جاري الحفظ...' : 'حفظ التعديلات'}</span>
+              <span>{isSubmitting ? t('invoices.modals.saving') : t('invoices.modals.save')}</span>
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </ResponsiveModal>
   );
 };
 

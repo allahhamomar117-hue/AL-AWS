@@ -2,6 +2,8 @@ import React, { useRef, useEffect } from 'react'; // إضافة useEffect
 import { useQueryClient } from '@tanstack/react-query'; // إضافة hook
 import { LuPlus, LuMinus, LuChevronRight, LuChevronLeft } from 'react-icons/lu';
 import RawMaterialCard from './RawMaterialCard';
+import { useLang } from '../../shared/hooks/useLang';
+import { getStockPercentage } from './stockUtils';
 
 interface InventoryItem {
   id: string | number;
@@ -9,13 +11,15 @@ interface InventoryItem {
   amount: number;
   unit: string;
   color?: string;
+  max_stock?: number | null;
 }
 
 interface MaterialSectionProps<T extends InventoryItem> {
   title: string;
   data: T[] | undefined;
   icon: React.ElementType;
-  percentage: number;
+  /** الحد الأقصى الافتراضي للمخزون عند غياب max_stock بقاعدة البيانات */
+  defaultMaxStock: number;
   addLabel: string;
   onAdd?: () => void;
   isWithdraw?: boolean;
@@ -27,7 +31,7 @@ export const MaterialSection = <T extends InventoryItem>({
   title,
   data = [],
   icon,
-  percentage,
+  defaultMaxStock,
   addLabel,
   onAdd,
   isWithdraw = false,
@@ -36,6 +40,7 @@ export const MaterialSection = <T extends InventoryItem>({
 }: MaterialSectionProps<T>) => {
   const scrollRef = useRef<HTMLDivElement>(null);
   const queryClient = useQueryClient(); // استخدام الـ client
+  const { t } = useLang();
   const safeData = Array.isArray(data) ? data : [];
 
   // استخدام الخاصية فعلياً: تحديث البيانات عند الحاجة أو عند تغير المفتاح
@@ -63,15 +68,15 @@ export const MaterialSection = <T extends InventoryItem>({
 
   return (
     <section className="mb-10 relative">
-      <div className="flex justify-between mb-4 items-center px-4 text-primary dark:text-surface">
-        <h3 className="text-lg font-bold">{title}</h3>
+      <div className="flex flex-wrap justify-between gap-3 mb-4 items-center px-2 sm:px-4 text-primary dark:text-surface">
+        <h3 className="text-base sm:text-lg font-bold">{title}</h3>
         <button
           type="button"
           onClick={(e) => {
             e.stopPropagation();
             onAdd?.();
           }}
-          className="bg-gradient-to-r from-primary to-primaryLight text-surface cursor-pointer px-6 py-2.5 rounded-xl font-bold flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-lg hover:animate-pulse"
+          className="bg-gradient-to-r from-primary to-primaryLight text-surface cursor-pointer px-4 sm:px-6 py-2 sm:py-2.5 rounded-xl font-bold text-sm sm:text-base flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-lg"
         >
           {isWithdraw ? <LuMinus /> : <LuPlus />}
           <span>{addLabel}</span>
@@ -93,7 +98,7 @@ export const MaterialSection = <T extends InventoryItem>({
         >
           {safeData.length === 0 ? (
             <div className="w-full text-center p-8 bg-surface dark:bg-primaryDark rounded-xl text-gray-500">
-              لا توجد بيانات متاحة حالياً
+              {t('inventory.empty')}
             </div>
           ) : (
             safeData.map((item) => (
@@ -108,7 +113,11 @@ export const MaterialSection = <T extends InventoryItem>({
                     amount={String(item.amount)}
                     unit={item.unit}
                     color={item.color}
-                    percentage={percentage}
+                    percentage={getStockPercentage(
+                      item.amount,
+                      item.max_stock,
+                      defaultMaxStock
+                    )}
                     icon={icon}
                     isDye={tableName === 'dyes'}
                   />

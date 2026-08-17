@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useLang } from '../../shared/hooks/useLang';
 import { FiX, FiCheck, FiCalendar, FiClock, FiFileText } from 'react-icons/fi';
 
 interface UsageLogItem {
@@ -21,6 +22,7 @@ export const EditLogModal: React.FC<EditLogModalProps> = ({
   logItem,
   onSave,
 }) => {
+  const { t } = useLang();
   const [date, setDate] = useState('');
   const [duration, setDuration] = useState('');
   const [note, setNote] = useState('');
@@ -59,7 +61,6 @@ export const EditLogModal: React.FC<EditLogModalProps> = ({
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4 font-cairo"
-      dir="rtl"
     >
       {/* الخلفية المظلمة الشفافة */}
       <div
@@ -88,7 +89,7 @@ export const EditLogModal: React.FC<EditLogModalProps> = ({
           <div>
             <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5 flex items-center gap-1">
               <FiCalendar size={14} />
-              <span>التاريخ</span>
+              <span>{t('molds.log.date')}</span>
             </label>
             <input
               type="date"
@@ -102,7 +103,7 @@ export const EditLogModal: React.FC<EditLogModalProps> = ({
           <div className="space-y-1.5">
             <label className="flex items-center gap-2 text-xs font-bold text-secondary dark:text-secondaryLight">
               <FiClock size={14} />
-              <span>مدة الاستخدام</span>
+              <span>{t('molds.log.duration')}</span>
             </label>
 
             <div className="relative">
@@ -113,7 +114,7 @@ export const EditLogModal: React.FC<EditLogModalProps> = ({
                 value={duration}
                 onChange={(e) => setDuration(e.target.value)}
                 required
-                placeholder="مثال: 12"
+                placeholder={t('molds.log.duration_placeholder')}
                 className=" w-full rounded-xl border border-secondaryLighter dark:border-primary/30
                  bg-background dark:bg-primary px-4 py-3 pr-14 text-sm font-medium text-primary
                  dark:text-surface outline-hidde transition-all duration-200
@@ -133,14 +134,14 @@ export const EditLogModal: React.FC<EditLogModalProps> = ({
           <div>
             <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5 flex items-center gap-1">
               <FiFileText size={14} />
-              <span>الملاحظات التشغيلية</span>
+              <span>{t('molds.log.notes')}</span>
             </label>
             <textarea
               value={note}
               onChange={(e) => setNote(e.target.value)}
               rows={3}
               className="w-full px-3 py-2.5 rounded-lg border border-secondaryLighter dark:border-primary/30 bg-background dark:bg-primary text-sm text-primary dark:text-surface focus:outline-hidden focus:border-primary dark:focus:border-primaryLight transition-colors resize-none leading-relaxed"
-              placeholder="أدخل أي ملاحظات فنية أو طارئة..."
+              placeholder={t('molds.log.notes_placeholder')}
             />
           </div>
 
@@ -158,7 +159,7 @@ export const EditLogModal: React.FC<EditLogModalProps> = ({
               className="px-4 py-2 rounded-lg text-sm font-bold bg-primary dark:bg-primaryLight text-white dark:text-primary flex items-center gap-1.5 hover:opacity-90 shadow-xs transition-all active:scale-95 cursor-pointer"
             >
               <FiCheck size={16} />
-              <span>حفظ التعديلات</span>
+              <span>{t('molds.log.save')}</span>
             </button>
           </div>
         </form>

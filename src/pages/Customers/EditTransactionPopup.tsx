@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { LuX, LuSave, LuDollarSign } from 'react-icons/lu';
+import { LuSave, LuDollarSign } from 'react-icons/lu';
+import ResponsiveModal from '../../shared/components/ResponsiveModal';
+import { useLang } from '../../shared/hooks/useLang';
 
 interface TransactionData {
   id: string;
@@ -22,6 +24,7 @@ const EditTransactionPopup: React.FC<EditTransactionPopupProps> = ({
   transaction,
   onSave,
 }) => {
+  const { t } = useLang();
   const [title, setTitle] = useState('');
   const [amount, setAmount] = useState('');
   const [date, setDate] = useState('');
@@ -39,7 +42,7 @@ const EditTransactionPopup: React.FC<EditTransactionPopupProps> = ({
     return () => window.clearTimeout(timer);
   }, [transaction, isOpen]);
 
-  if (!isOpen || !transaction) return null;
+  if (!transaction) return null;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -53,32 +56,21 @@ const EditTransactionPopup: React.FC<EditTransactionPopupProps> = ({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center font-cairo px-4"
-      dir="rtl"
+    <ResponsiveModal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={t('customers.transaction.edit_title', {
+        type:
+          transaction.type === 'payment'
+            ? t('customers.transaction.type_payment')
+            : t('customers.transaction.type_invoice'),
+      })}
+      size="sm"
     >
-      <div
-        className="absolute inset-0 bg-black/60 backdrop-blur-sm"
-        onClick={onClose}
-      />
-
-      <div className="bg-surface dark:bg-primaryDark w-full max-w-md rounded-2xl shadow-xl border border-secondaryLighter/20 overflow-hidden z-10 animate-in fade-in zoom-in-95">
-        <div className="flex justify-between items-center p-4 border-b border-secondaryLighter/10 bg-secondaryLighter/5">
-          <h3 className="text-lg font-black text-primary dark:text-surface">
-            تعديل {transaction.type === 'payment' ? 'الدفعة' : 'الفاتورة'}
-          </h3>
-          <button
-            onClick={onClose}
-            className="p-1.5 rounded-xl hover:bg-secondaryLighter/20 text-secondary transition-colors"
-          >
-            <LuX size={20} />
-          </button>
-        </div>
-
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="block text-xs font-bold text-secondary mb-1.5">
-              بيان العملية / العنوان
+              {t('customers.transaction.title_label')}
             </label>
             <input
               type="text"
@@ -91,7 +83,7 @@ const EditTransactionPopup: React.FC<EditTransactionPopupProps> = ({
 
           <div>
             <label className="block text-xs font-bold text-secondary mb-1.5">
-              المبلغ ($)
+              {t('customers.transaction.amount_label')}
             </label>
             <div className="relative">
               <input
@@ -111,7 +103,7 @@ const EditTransactionPopup: React.FC<EditTransactionPopupProps> = ({
 
           <div>
             <label className="block text-xs font-bold text-secondary mb-1.5">
-              تاريخ العملية
+              {t('customers.transaction.date_label')}
             </label>
             <input
               type="date"
@@ -127,12 +119,11 @@ const EditTransactionPopup: React.FC<EditTransactionPopupProps> = ({
               type="submit"
               className="w-full bg-[#023326] hover:bg-[#034433] text-surface py-3 rounded-xl font-bold flex items-center justify-center gap-2 transition-all shadow-sm text-sm"
             >
-              <LuSave size={18} /> حفظ التعديلات
+              <LuSave size={18} /> {t('inventory.edit_product_modal.save')}
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </ResponsiveModal>
   );
 };
 

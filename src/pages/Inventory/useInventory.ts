@@ -2,11 +2,14 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '../../utils/supabaseClient';
 
 // --- Interfaces ---
+// max_stock اختياري: العمود غير موجود حالياً بقاعدة البيانات،
+// فنستخدم حدوداً افتراضية من stockUtils لحين إضافته.
 export interface MaterialItem {
   id: string | number;
   name: string;
   amount: number;
   unit: string;
+  max_stock?: number | null;
 }
 export interface DyeItem {
   id: string | number;
@@ -14,12 +17,14 @@ export interface DyeItem {
   amount: number;
   unit: string;
   color: string;
+  max_stock?: number | null;
 }
 export interface ProductItem {
   id: string | number;
   name: string;
   stock: number;
   image: string;
+  max_stock?: number | null;
 }
 
 // تم تعديل نوع الصورة لتكون File ليطابق التعديل الجديد في الـ Modal

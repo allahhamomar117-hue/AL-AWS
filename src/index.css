@@ -11,6 +11,29 @@ body {
   font-family: "Rubik", "Tajawal", sans-serif;
 }
 
+/* درج القائمة الجانبية على الجوال:
+   الاتجاه يعتمد على dir الصفحة — يخرج لليسار بالإنجليزي ولليمين بالعربي.
+   مكتوب هنا بـ CSS صريح لأن متغيّرات rtl:/ltr: بتيلويند ما بتتولّد بهالإعداد.
+
+   النقطة 64rem مطابقة تماماً لـ lg بتيلويند (@media (width>=64rem))
+   حتى لا تبقى فجوة لا ينطبق فيها أي من القاعدتين. */
+@media (width < 64rem) {
+  [dir='ltr'] .drawer-closed {
+    transform: translateX(-100%);
+  }
+  [dir='rtl'] .drawer-closed {
+    transform: translateX(100%);
+  }
+  /* الدرج المغلق خارج الشاشة — نخفيه فعلياً حتى لا يستقبل تركيز الكيبورد.
+     visibility ما بتتحرّك، فنؤخّرها لنهاية حركة الانزلاق حتى تبقى ظاهرة أثناء الإغلاق. */
+  .drawer-closed {
+    visibility: hidden;
+    transition:
+      transform 300ms,
+      visibility 0s 300ms;
+  }
+}
+
 /* إخفاء السكرول بار */
 .no-scrollbar::-webkit-scrollbar {
   display: none;

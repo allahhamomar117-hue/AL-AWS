@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useLang } from '../../shared/hooks/useLang';
 import {
   LuZap,
   LuX,
@@ -24,6 +25,7 @@ const ElectricityModal: React.FC<ModalProps> = ({
   onClose,
   onAddPayment,
 }) => {
+  const { t } = useLang();
   const getCurrentMonth = () => {
     const date = new Date();
     const year = date.getFullYear();
@@ -67,7 +69,6 @@ const ElectricityModal: React.FC<ModalProps> = ({
       {/* المودال */}
       <div
         className="relative w-full max-w-sm overflow-hidden rounded-2xl border border-secondaryLighter bg-surface shadow-2xl dark:border-secondary/20 dark:bg-primaryDark animate-in zoom-in-95 duration-200"
-        dir="rtl"
       >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-secondaryLighter/40 bg-warning/5 p-4 dark:border-secondary/10">
@@ -78,10 +79,10 @@ const ElectricityModal: React.FC<ModalProps> = ({
 
             <div>
               <h3 className="text-base font-extrabold text-primary dark:text-surface">
-                فاتورة كهرباء
+                {t('expenses.electricity_modal.title')}
               </h3>
               <p className="text-[11px] text-secondary dark:text-secondaryLight">
-                تسجيل دفعة كهرباء
+                {t('expenses.electricity_modal.subtitle')}
               </p>
             </div>
           </div>
@@ -102,7 +103,7 @@ const ElectricityModal: React.FC<ModalProps> = ({
               <div className="rounded-lg bg-warning/10 p-1.5 text-warning">
                 <LuBanknote size={14} />
               </div>
-              قيمة الفاتورة
+              {t('expenses.electricity_modal.amount')}
             </label>
                 <input
                 type="number"
@@ -120,7 +121,7 @@ const ElectricityModal: React.FC<ModalProps> = ({
               <div className="rounded-lg bg-warning/10 p-1.5 text-warning">
                 <LuCalendar size={14} />
               </div>
-              عن شهر
+              {t('expenses.electricity_modal.for_month')}
             </label>
 
             <input
@@ -139,14 +140,14 @@ const ElectricityModal: React.FC<ModalProps> = ({
             onClick={handleSubmit}
           >
             <LuCircleCheck size={17} />
-            دفع الفاتورة
+            {t('expenses.electricity_modal.confirm')}
           </button>
 
           <button
             onClick={handleClose}
             className="flex-1 rounded-xl border cursor-pointer border-secondaryLighter py-3 text-sm font-bold text-secondary transition hover:bg-background dark:border-secondary/20 dark:text-secondaryLight dark:hover:bg-primary"
           >
-            إلغاء
+            {t('common.cancel')}
           </button>
         </div>
       </div>

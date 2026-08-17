@@ -1,4 +1,5 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
+import i18n, { isLang, type Lang } from './i18n';
 import MainLayout from './MainLayout';
 import Dashboard from './pages/Dashboard/Dashboard';
 import Inventory from './pages/Inventory/inventory';
@@ -10,15 +11,22 @@ import InvoicesPage from './pages/Invoices/InvoicesPage';
 import InvoiceViewPage from './pages/Invoices/InvoiceViewPage';
 import TemplateDetails from './pages/Molds/TemplateDetails';
 import CustomerDetailsPage from './pages/Customers/CustomerDetailsPage';
+import SettingsPage from './pages/Settings/SettingsPage';
 
 // 1. استيراد صفحة تسجيل الدخول (تأكد من مسار الملف إذا كان مختلفاً لديك)
 import Login from './pages/Temp/Login';
 
+/**
+ * اللغة المستخدمة عند فتح الجذر "/":
+ * من i18n الحالية (وهي أصلاً بتقرأ آخر اختيار محفوظ)، وإلا العربية.
+ */
+const resolveLang = (): Lang => (isLang(i18n.language) ? i18n.language : 'ar');
+
 const MainRoutes = () => {
   return (
     <Routes>
-      {/* التوجيه الافتراضي للغة العربية */}
-      <Route path="/" element={<Navigate to="/ar" replace />} />
+      {/* التوجيه الافتراضي: نحترم آخر لغة مختارة بدل التثبيت على العربية */}
+      <Route path="/" element={<Navigate to={`/${resolveLang()}`} replace />} />
 
       {/* 2. المسار الجديد المستقل لصفحة تسجيل الدخول (خارج MainLayout) */}
       <Route path="/:lang/login" element={<Login />} />
@@ -35,6 +43,7 @@ const MainRoutes = () => {
         <Route path="customers/:id" element={<CustomerDetailsPage />} />
         <Route path="invoices" element={<InvoicesPage />} />
         <Route path="invoices/:id" element={<InvoiceViewPage />} />
+        <Route path="settings" element={<SettingsPage />} />
       </Route>
     </Routes>
   );

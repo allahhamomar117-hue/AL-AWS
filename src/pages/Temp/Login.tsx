@@ -1,36 +1,111 @@
 import React, { useState } from 'react';
-import { supabase } from '../../utils/supabaseClient';
+import { useTranslation } from 'react-i18next';
+import { getSupabaseClient, isEnvReady } from '../../utils/supabaseClient';
+import { applyDirection, isLang, type Lang } from '../../i18n';
+import { setAppEnv, type AppEnv } from '../../utils/appEnv';
+
+/**
+ * ترتيب محاولات الدخول: الحقيقية أولاً ثم التجريبية.
+ * المستخدم لا يختار البيئة؛ نستنتجها من المشروع الذي نجحت عليه بياناته.
+ */
+const LOGIN_ENV_ORDER: AppEnv[] = ['real', 'demo'];
+
+/** هل الخطأ سببه بيانات دخول غير صحيحة (فنجرّب البيئة التالية بصمت)؟ */
+const isInvalidCredentialsError = (error: {
+  message?: string;
+  status?: number;
+}) => {
+  const message = (error.message || '').toLowerCase();
+  return (
+    error.status === 400 ||
+    message.includes('invalid login credentials') ||
+    message.includes('invalid credentials')
+  );
+};
+
 const Login: React.FC = () => {
+  const { t, i18n } = useTranslation();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const lang: Lang = isLang(i18n.language) ? (i18n.language as Lang) : 'ar';
+  const isArabic = lang === 'ar';
+
+  // صفحة الدخول خارج الراوتر، فتبديل اللغة هنا يغيّر i18n والاتجاه مباشرة
+  const toggleLang = () => {
+    const next: Lang = isArabic ? 'en' : 'ar';
+    i18n.changeLanguage(next);
+    applyDirection(next);
+  };
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    // البيئات المهيّأة فقط (تجاهل أي بيئة بلا مفاتيح بملف .env)
+    const availableEnvs = LOGIN_ENV_ORDER.filter(isEnvReady);
+
+    if (availableEnvs.length === 0) {
+      setError(t('auth.not_configured'));
+      return;
+    }
+
     setLoading(true);
     setError(null);
 
-    const { error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
+    // نجرّب الحقيقية أولاً ثم التجريبية، والمشروع الذي تنجح عليه البيانات
+    // هو البيئة التي يُثبّت عليها التطبيق.
+    for (const env of availableEnvs) {
+      try {
+        const client = getSupabaseClient(env);
+        const { error: signInError } = await client.auth.signInWithPassword({
+          email,
+          password,
+        });
 
-    if (error) {
-      setError('فشل تسجيل الدخول: تأكد من الإيميل وكلمة المرور');
+        if (!signInError) {
+          // الجلسة محفوظة تحت مفتاح هذا المشروع؛ نثبّت البيئة ثم نعيد التحميل
+          // ليُبنى عميل التطبيق على نفس المشروع ويلتقط الجلسة.
+          setAppEnv(env);
+          window.location.reload();
+          return;
+        }
+
+        // بيانات غير صحيحة على هذا المشروع → نجرّب التالي بصمت
+        if (isInvalidCredentialsError(signInError)) continue;
+
+        // خطأ آخر (بريد غير مؤكد، تجاوز حد المحاولات...) نعرضه كما هو
+        console.error(`Sign-in error on "${env}":`, signInError.message);
+      } catch (err) {
+        // تعذّر الوصول للمشروع (شبكة / مشروع متوقف) → نجرّب التالي
+        console.error(`Could not reach the "${env}" project:`, err);
+      }
     }
 
+    setError(t('auth.invalid_credentials'));
     setLoading(false);
   };
 
   return (
-    <div
-      className="min-h-screen flex items-center justify-center bg-gray-50 font-cairo"
-      dir="rtl"
-    >
-      <div className="max-w-md w-full bg-white p-8 rounded-xl shadow-lg border border-gray-100">
-        <h2 className="text-2xl font-bold text-center text-gray-800 mb-6">
-          تسجيل الدخول للمستودع
+    <div className="min-h-screen flex items-center justify-center bg-gray-50 font-cairo px-4 py-8">
+      <div className="w-full max-w-md bg-white p-6 sm:p-8 rounded-xl shadow-lg border border-gray-100">
+        <div className="flex justify-end mb-2">
+          <button
+            type="button"
+            onClick={toggleLang}
+            className="
+              text-xs font-bold px-3 py-1.5 rounded-lg
+              text-gray-600 border border-gray-300
+              hover:bg-gray-100 transition cursor-pointer
+            "
+          >
+            {isArabic ? 'EN' : 'AR'}
+          </button>
+        </div>
+
+        <h2 className="text-xl sm:text-2xl font-bold text-center text-gray-800 mb-6">
+          {t('auth.login_title')}
         </h2>
 
         {error && (
@@ -42,11 +117,12 @@ const Login: React.FC = () => {
         <form onSubmit={handleLogin} className="space-y-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              البريد الإلكتروني
+              {t('auth.email')}
             </label>
             <input
               type="email"
               required
+              dir="ltr"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
@@ -56,11 +132,12 @@ const Login: React.FC = () => {
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              كلمة المرور
+              {t('auth.password')}
             </label>
             <input
               type="password"
               required
+              dir="ltr"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
@@ -71,9 +148,9 @@ const Login: React.FC = () => {
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-blue-600 text-white font-bold py-2 px-4 rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 mt-4"
+            className="w-full bg-blue-600 text-white font-bold py-2 px-4 rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed mt-4 cursor-pointer"
           >
-            {loading ? 'جاري التحقق...' : 'دخول'}
+            {loading ? t('auth.logging_in') : t('auth.login')}
           </button>
         </form>
       </div>

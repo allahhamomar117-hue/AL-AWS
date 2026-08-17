@@ -1,10 +1,81 @@
-import { createClient } from '@supabase/supabase-js';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import {
+  DEFAULT_APP_ENV,
+  getAppEnv,
+  getEnvCredentials,
+  type AppEnv,
+} from './appEnv';
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+/**
+ * عملاء Supabase حسب البيئة.
+ *
+ * - getSupabaseClient(env): ينشئ (أو يعيد) عميلاً للبيئة المطلوبة تحديداً.
+ *   تستخدمه صفحة الدخول لتوجيه الطلب للمشروع المختار بالضبط.
+ * - supabase: العميل الافتراضي للتطبيق كله، مبني على البيئة المحفوظة.
+ *
+ * لا نرمي استثناءً عند نقص المفاتيح؛ نتدرّج بالبدائل ونرفع
+ * isSupabaseConfigured = false لتعرض الواجهة رسالة إعداد واضحة.
+ */
 
-if (!supabaseUrl || !supabaseAnonKey) {
-  throw new Error('Supabase environment variables are missing');
-}
+/** كاش لكل بيئة: يمنع إنشاء أكثر من عميل (ومعه أكثر من جلسة GoTrue) للبيئة نفسها */
+const clientCache = new Map<AppEnv, SupabaseClient>();
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey);
+/** هل البيئة مهيّأة بمفاتيح صالحة؟ */
+export const isEnvReady = (env: AppEnv): boolean => {
+  const { url, anonKey } = getEnvCredentials(env);
+  return Boolean(url && anonKey);
+};
+
+/**
+ * عميل Supabase لبيئة محددة صراحةً.
+ * يُستخدم عند تسجيل الدخول لضمان وصول الطلب للمشروع الصحيح.
+ */
+export const getSupabaseClient = (env: AppEnv): SupabaseClient => {
+  const cached = clientCache.get(env);
+  if (cached) return cached;
+
+  const { url, anonKey } = getEnvCredentials(env);
+
+  // قيم بديلة صالحة الشكل حتى لا ينهار التطبيق عند غياب المفاتيح
+  const client = createClient(
+    url || 'https://unconfigured.supabase.co',
+    anonKey || 'unconfigured'
+  );
+
+  clientCache.set(env, client);
+  return client;
+};
+
+/** ترتيب المحاولات للعميل الافتراضي: المختارة ← الافتراضية ← أي بيئة مهيّأة */
+const resolveActiveEnv = (env: AppEnv) => {
+  const candidates: AppEnv[] = [env, DEFAULT_APP_ENV, 'demo', 'real'];
+
+  for (const candidate of candidates) {
+    if (isEnvReady(candidate)) {
+      if (candidate !== env) {
+        console.warn(
+          `Supabase keys for the "${env}" environment are missing; using "${candidate}" instead.`
+        );
+      }
+      return { env: candidate, configured: true };
+    }
+  }
+
+  console.error(
+    'No Supabase credentials found. Add VITE_DEMO_SUPABASE_URL and ' +
+      'VITE_DEMO_SUPABASE_ANON_KEY to your .env file (see .env.example).'
+  );
+
+  return { env, configured: false };
+};
+
+const resolved = resolveActiveEnv(getAppEnv());
+
+/** البيئة التي بُني عليها العميل الافتراضي فعلياً */
+export const activeAppEnv: AppEnv = resolved.env;
+
+/** هل تم العثور على مفاتيح صالحة؟ */
+export const isSupabaseConfigured = resolved.configured;
+
+/** العميل الافتراضي المستخدم بباقي التطبيق */
+export const supabase = getSupabaseClient(activeAppEnv);

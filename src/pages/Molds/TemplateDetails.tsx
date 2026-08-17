@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import PageSkeleton from '../../shared/components/PageSkeleton';
+import { useLang } from '../../shared/hooks/useLang';
 import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '../../utils/supabaseClient';
 import {
@@ -69,6 +71,7 @@ const SpecCard: React.FC<SpecCardProps> = ({
 );
 
 export const TemplateDetails: React.FC = () => {
+  const { t } = useLang();
   const { id, lang } = useParams();
   const navigate = useNavigate();
 
@@ -89,7 +92,8 @@ export const TemplateDetails: React.FC = () => {
     moldThickness: '0',
     injectionPressure: '0',
     materialAmount: '0',
-    materialType: 'جاري التحميل...',
+    // قيمة أولية محايدة — الصفحة بتعرض الهيكل أثناء التحميل فما بينعرض هالنص أصلاً
+    materialType: '—',
     coolingTime: '0',
     airTime: '0',
     ejectorStroke: '0',
@@ -140,7 +144,7 @@ export const TemplateDetails: React.FC = () => {
           setTemplateHeader({
             id: moldData.id,
             title: moldData.title,
-            department: moldData.department || 'القسم العام',
+            department: moldData.department || t('molds.general_dept'),
             type: moldData.type || 'public',
             code: moldData.code,
             notes: moldData.notes,
@@ -156,7 +160,7 @@ export const TemplateDetails: React.FC = () => {
               moldThickness: moldData.mold_thickness || '0',
               injectionPressure: moldData.injection_pressure || '0',
               materialAmount: moldData.material_amount || '0',
-              materialType: moldData.material_type || 'غير محدد',
+              materialType: moldData.material_type || t('customers.unspecified'),
               coolingTime: moldData.cooling_time || '0',
               airTime: moldData.air_time || '0',
               ejectorStroke: moldData.ejector_stroke || '0',
@@ -182,7 +186,7 @@ export const TemplateDetails: React.FC = () => {
     };
 
     loadTemplateData();
-  }, [id]);
+  }, [id, t]);
 
   const handleSaveNewActivationLog = async (newLogItem: {
     id: string;
@@ -289,13 +293,7 @@ export const TemplateDetails: React.FC = () => {
   };
 
   if (loading) {
-    return (
-      <div className="p-8 text-center font-cairo text-secondary dark:text-secondaryLight bg-background dark:bg-primary min-h-screen flex justify-center items-center">
-        <p className="text-lg animate-pulse">
-          جاري جلب وتأكيد المواصفات الفنية الحية للقالب...
-        </p>
-      </div>
-    );
+    return <PageSkeleton variant="detail" />;
   }
 
   if (!templateHeader) {
@@ -318,7 +316,6 @@ export const TemplateDetails: React.FC = () => {
     <div
       id="printable-template-area"
       className="min-h-screen bg-background dark:bg-primary font-cairo p-4 md:p-8 text-primary dark:text-surface transition-colors duration-300"
-      dir="rtl"
     >
       <style>{`
         @media print {
@@ -346,7 +343,7 @@ export const TemplateDetails: React.FC = () => {
           className="flex items-center gap-2 text-primary dark:text-primaryLight cursor-pointer hover:opacity-80 transition-opacity font-bold text-sm"
         >
           <FiArrowRight size={18} />
-          <span>العودة إلى إدارة القوالب</span>
+          <span>{t('molds.details.back')}</span>
         </button>
 
         <div className="flex items-center gap-3 w-full md:w-auto justify-end flex-wrap">
@@ -357,7 +354,7 @@ export const TemplateDetails: React.FC = () => {
             <div className="relative z-10 w-8 h-8 rounded-xl bg-primary/10 dark:bg-white/10 flex items-center justify-center">
               <FiPrinter size={16} />
             </div>
-            <span className="relative z-10">طباعة البيانات</span>
+            <span className="relative z-10">{t('molds.details.print')}</span>
           </button>
 
           <button
@@ -365,14 +362,14 @@ export const TemplateDetails: React.FC = () => {
             className="bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white cursor-pointer px-6 py-2.5 rounded-xl font-bold flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-lg text-sm shadow-md"
           >
             <FiActivity size={16} />
-            <span>تفعيل القالب</span>
+            <span>{t('molds.details.activate')}</span>
           </button>
 
           <button
             onClick={() => setIsSpecsModalOpen(true)}
             className="bg-gradient-to-r from-primary to-primaryLight text-surface cursor-pointer px-6 py-2.5 rounded-xl font-bold flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-lg text-sm"
           >
-            <span>تعديل البيانات</span>
+            <span>{t('molds.details.edit_data')}</span>
           </button>
         </div>
       </div>
@@ -383,7 +380,7 @@ export const TemplateDetails: React.FC = () => {
           <span
             className={`text-xs px-2.5 py-0.5 rounded-full font-bold ${templateHeader.type === 'public' ? 'bg-green-500/10 text-green-600' : 'bg-amber-500/10 text-amber-600'}`}
           >
-            {templateHeader.type === 'public' ? 'قالب عام' : 'قالب خاص'}
+            {templateHeader.type === 'public' ? t('molds.public_mold') : t('molds.private_mold')}
           </span>
           {usageLog.length > 0 && (
             <span className="text-[11px] bg-primary/10 text-primary dark:text-primaryLight px-3 py-1 rounded-lg font-medium animate-fade-in print:hidden">
@@ -395,7 +392,7 @@ export const TemplateDetails: React.FC = () => {
           <span className="text-secondary dark:text-secondaryLight text-base font-normal">
             معرّف القالب:
           </span>
-          <span className="text-sm font-mono truncate max-w-[200px]">
+          <span className="text-sm font-mono truncate max-w-[160px] sm:max-w-[200px]">
             #{templateHeader.id}
           </span>
         </h1>
@@ -423,18 +420,18 @@ export const TemplateDetails: React.FC = () => {
       {/* قسم شبكة البيانات الفنية الحية */}
       <div className="flex items-center gap-2 mb-4 text-primary dark:text-surface font-bold text-lg">
         <FiSliders className="text-secondary dark:text-secondaryLight" />
-        <h2>بيانات القالب الفنية الحية</h2>
+        <h2>{t('molds.details.live_specs')}</h2>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
         <SpecCard
-          title="ضغط قفل القالب"
+          title={t('molds.specs.clamp_force')}
           value={currentSpecs.clampForce}
           borderColor="border-secondary dark:border-secondaryLight"
           icon={FiActivity}
         />
         <SpecCard
-          title="الحرارة"
+          title={t('molds.specs.temperature_short')}
           value={currentSpecs.temperature}
           unit="C°"
           borderColor="border-error"
@@ -458,13 +455,13 @@ export const TemplateDetails: React.FC = () => {
         </div>
 
         <SpecCard
-          title="سماكة القالب"
+          title={t('molds.specs.thickness_short')}
           value={currentSpecs.moldThickness}
           unit="mm"
           borderColor="border-primary dark:border-primaryLight"
         />
         <SpecCard
-          title="ضغط الحقن"
+          title={t('molds.specs.injection_pressure_short')}
           value={currentSpecs.injectionPressure}
           unit="Bar"
           borderColor="border-secondary"
@@ -489,7 +486,7 @@ export const TemplateDetails: React.FC = () => {
         </div>
 
         <SpecCard
-          title="زمن التبريد"
+          title={t('molds.specs.cooling_time_short')}
           value={`${currentSpecs.coolingTime} ❄️`}
           unit="SEC"
           borderColor="border-success"
@@ -513,7 +510,7 @@ export const TemplateDetails: React.FC = () => {
           </div>
         </div>
 
-        <div className="bg-surface dark:bg-primaryDark p-5 rounded-xl border border-secondaryLighter dark:border-primary/20 shadow-sm col-span-1 sm:col-span-2 grid grid-cols-2 divide-x divide-x-reverse divide-secondaryLighter dark:divide-primary/30 transition-all hover:shadow-md">
+        <div className="bg-surface dark:bg-primaryDark p-5 rounded-xl border border-secondaryLighter dark:border-primary/20 shadow-sm col-span-1 sm:col-span-2 grid grid-cols-2 divide-x rtl:divide-x-reverse divide-secondaryLighter dark:divide-primary/30 transition-all hover:shadow-md">
           <div className="pr-3">
             <p className="text-[11px] text-secondary dark:text-secondaryLight font-medium mb-1">
               طول الدفاش
@@ -544,7 +541,7 @@ export const TemplateDetails: React.FC = () => {
         <div className="p-5 border-b border-secondaryLighter dark:border-primary/20 flex justify-between items-center bg-secondaryLighter/10 dark:bg-primary/10">
           <div className="flex items-center gap-2 font-bold text-primary dark:text-surface">
             <FiClock className="text-secondary dark:text-secondaryLight" />
-            <h3>سجل حركة تشغيل واستخدام القالب</h3>
+            <h3>{t('molds.details.usage_log')}</h3>
           </div>
         </div>
 
@@ -558,10 +555,10 @@ export const TemplateDetails: React.FC = () => {
             <table className="w-full text-right text-sm border-collapse">
               <thead>
                 <tr className="bg-background dark:bg-primary/40 text-secondary border-b border-secondaryLighter dark:border-primary/20">
-                  <th className="p-4 font-bold">التاريخ</th>
-                  <th className="p-4 font-bold">مدة التشغيل</th>
-                  <th className="p-4 font-bold">ملاحظات الوردية الفنية</th>
-                  <th className="p-4 font-bold text-center">إجراءات</th>
+                  <th className="p-4 font-bold">{t('molds.log.date')}</th>
+                  <th className="p-4 font-bold">{t('molds.log.duration')}</th>
+                  <th className="p-4 font-bold">{t('molds.log.notes')}</th>
+                  <th className="p-4 font-bold text-center">{t('common.actions')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-secondaryLighter dark:divide-primary/20">
@@ -575,7 +572,7 @@ export const TemplateDetails: React.FC = () => {
                         {index === 0 && (
                           <span
                             className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"
-                            title="آخر تشغيل فني حالي"
+                            title={t('molds.last_use')}
                           />
                         )}
                         {log.date}

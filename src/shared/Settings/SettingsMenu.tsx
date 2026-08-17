@@ -1,17 +1,10 @@
 import { useState, useEffect } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
 import { FaSignOutAlt } from "react-icons/fa";
-import PopupLogOut from "./PopupLogOut";
-import { useTranslation } from "react-i18next";
+import LogoutConfirmModal from "../components/LogoutConfirmModal";
+import { useLang } from "../hooks/useLang";
 
-type Props = {
-  isArabic: boolean;
-};
-
-export default function SettingsMenu({ isArabic }: Props) {
-  const { t } = useTranslation();
-  const navigate = useNavigate();
-  const location = useLocation();
+export default function SettingsMenu() {
+  const { t, isArabic, toggleLang } = useLang();
 
   const [openPopupLogOut, setOpenPopupLogOut] = useState(false);
   const [darkMode, setDarkMode] = useState(
@@ -22,11 +15,6 @@ export default function SettingsMenu({ isArabic }: Props) {
     document.documentElement.classList.toggle("dark", darkMode);
     localStorage.setItem("darkMode", String(darkMode));
   }, [darkMode]);
-
-  const toggleLanguage = () => {
-    const newLang = isArabic ? "en" : "ar";
-    navigate(location.pathname.replace(`/${isArabic ? "ar" : "en"}`, `/${newLang}`));
-  };
 
   return (
     <>
@@ -56,7 +44,7 @@ export default function SettingsMenu({ isArabic }: Props) {
 
         {/* Language */}
         <button
-          onClick={toggleLanguage}
+          onClick={toggleLang}
           className={`
             w-full px-4 py-2 flex justify-between items-center
             ${isArabic ? "flex-row-reverse" : "flex-row"}
@@ -87,9 +75,9 @@ export default function SettingsMenu({ isArabic }: Props) {
         </button>
       </div>
 
-      <PopupLogOut
-        openPopupLogOut={openPopupLogOut}
-        setOpenPopupLogOut={setOpenPopupLogOut}
+      <LogoutConfirmModal
+        isOpen={openPopupLogOut}
+        onClose={() => setOpenPopupLogOut(false)}
       />
     </>
   );

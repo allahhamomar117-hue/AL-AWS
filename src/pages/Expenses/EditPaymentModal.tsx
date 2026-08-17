@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useLang } from '../../shared/hooks/useLang';
 import { LuX, LuCircleCheck } from 'react-icons/lu';
 
 // 🌟 تم تعديل النوع هنا ليتطابق مع صفحة المصاريف
@@ -34,6 +35,7 @@ const EditPaymentModal: React.FC<Props> = ({
   payment,
   onSave,
 }) => {
+  const { t } = useLang();
   const [formData, setFormData] = useState<PaymentRow>(emptyPayment);
 
   // تحميل بيانات الدفعة عند فتح المودال
@@ -72,10 +74,10 @@ const EditPaymentModal: React.FC<Props> = ({
         <div className="flex items-center justify-between mb-6">
           <div>
             <h2 className="text-2xl font-black text-primary dark:text-surface">
-              تعديل الدفعة
+              {t('expenses.edit_payment_title')}
             </h2>
 
-            <p className="text-sm text-secondary mt-1">تعديل بيانات المصروف</p>
+            <p className="text-sm text-secondary mt-1">{t('expenses.edit_modal.subtitle')}</p>
           </div>
 
           <button
@@ -96,7 +98,7 @@ const EditPaymentModal: React.FC<Props> = ({
         <div className="space-y-4">
           {/* الفئة */}
           <div>
-            <label className="block mb-2 text-sm font-bold">الفئة</label>
+            <label className="block mb-2 text-sm font-bold">{t('expenses.edit_modal.category')}</label>
 
             <input
               type="text"
@@ -107,7 +109,7 @@ const EditPaymentModal: React.FC<Props> = ({
                   title: e.target.value,
                 })
               }
-              placeholder="مثال: فاتورة كهرباء"
+              placeholder={t('expenses.edit_modal.category_placeholder')}
               className="
                 w-full h-12 px-4
                 rounded-2xl border
@@ -121,7 +123,7 @@ const EditPaymentModal: React.FC<Props> = ({
 
           {/* المبلغ */}
           <div>
-            <label className="block mb-2 text-sm font-bold">المبلغ</label>
+            <label className="block mb-2 text-sm font-bold">{t('expenses.edit_modal.amount')}</label>
 
             <input
               type="number"
@@ -146,7 +148,7 @@ const EditPaymentModal: React.FC<Props> = ({
 
           {/* الوصف */}
           <div>
-            <label className="block mb-2 text-sm font-bold">الوصف</label>
+            <label className="block mb-2 text-sm font-bold">{t('expenses.edit_modal.description')}</label>
 
             <input
               type="text"
@@ -157,7 +159,7 @@ const EditPaymentModal: React.FC<Props> = ({
                   type: e.target.value,
                 })
               }
-              placeholder="وصف المصروف"
+              placeholder={t('expenses.edit_modal.desc_placeholder')}
               className="
                 w-full h-12 px-4
                 rounded-2xl border
@@ -171,7 +173,7 @@ const EditPaymentModal: React.FC<Props> = ({
 
           {/* التاريخ */}
           <div>
-            <label className="block mb-2 text-sm font-bold">التاريخ</label>
+            <label className="block mb-2 text-sm font-bold">{t('expenses.edit_modal.date')}</label>
 
             <input
               type="date"
@@ -207,7 +209,7 @@ const EditPaymentModal: React.FC<Props> = ({
               transition-all duration-200 cursor-pointer
             "
           >
-            إلغاء
+            {t('common.cancel')}
           </button>
 
           {/* Save */}
@@ -225,7 +227,7 @@ const EditPaymentModal: React.FC<Props> = ({
             "
           >
             <LuCircleCheck size={18} />
-            حفظ التعديلات
+            {t('common.save')}
           </button>
         </div>
       </div>

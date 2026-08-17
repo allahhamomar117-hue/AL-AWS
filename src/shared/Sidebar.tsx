@@ -8,24 +8,36 @@ import {
   FaSignOutAlt,
   FaChevronRight,
   FaCubes,
+  FaTimes,
 } from 'react-icons/fa';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 // استيراد عميل السوبابيس (تأكد من صحة المسار النسبي بحسب مجلد الـ Sidebar لديك)
 import { supabase } from '../utils/supabaseClient';
 import AddInvoiceModal from '../pages/Invoices/AddInvoiceModal';
+import LogoutConfirmModal from './components/LogoutConfirmModal';
+import {
+  getNextInvoiceNumber,
+  syncInvoiceCounter,
+} from '../pages/Invoices/invoiceNumber';
+import { useLang } from './hooks/useLang';
 
-export default function Sidebar() {
+type SidebarProps = {
+  mobileOpen?: boolean;
+  onMobileClose?: () => void;
+};
+
+export default function Sidebar({
+  mobileOpen = false,
+  onMobileClose,
+}: SidebarProps) {
   const navigate = useNavigate();
   const location = useLocation();
+  const { t, isArabic } = useLang();
 
   const [collapsed, setCollapsed] = useState(false);
-  const [view, setView] = useState('menu');
-  const [darkMode, setDarkMode] = useState(
-    localStorage.getItem('darkMode') === 'true'
-  );
-
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
 
   // حل مشكلة /ar/ وطريقة استخراج اللغة الحالية من الرابط
   const segments = location.pathname.split('/').filter(Boolean);
@@ -38,21 +50,54 @@ export default function Sidebar() {
   };
 
   const menu = [
-    { name: 'القوالب', icon: FaCubes, path: 'molds' },
-    { name: 'المستودع', icon: FaBox, path: 'inventory' },
-    { name: 'المدفوعات', icon: FaMoneyBill, path: 'expenses' },
-    { name: 'العملاء', icon: FaUsers, path: 'customers' },
-    { name: 'الفواتير', icon: FaClipboardList, path: 'invoices' },
+    { name: t('nav.molds'), icon: FaCubes, path: 'molds' },
+    { name: t('nav.inventory'), icon: FaBox, path: 'inventory' },
+    { name: t('nav.expenses'), icon: FaMoneyBill, path: 'expenses' },
+    { name: t('nav.customers'), icon: FaUsers, path: 'customers' },
+    { name: t('nav.invoices'), icon: FaClipboardList, path: 'invoices' },
   ];
 
-  const openSidebarIfNeeded = () => {
-    if (collapsed) setCollapsed(false);
-  };
+  // الطي خاص بالديسكتوب فقط — داخل درج الجوال تظهر العناوين دائماً
+  const showLabels = !collapsed || mobileOpen;
+
+  // نفس نقطة توقف lg بتيلويند (64rem) — نستخدم matchMedia حتى تبقى متطابقة
+  const [isMobile, setIsMobile] = useState(
+    () => typeof window !== 'undefined' && !window.matchMedia('(width >= 64rem)').matches
+  );
 
   useEffect(() => {
-    document.documentElement.classList.toggle('dark', darkMode);
-    localStorage.setItem('darkMode', String(darkMode));
-  }, [darkMode]);
+    const mq = window.matchMedia('(width >= 64rem)');
+    const onChange = (e: MediaQueryListEvent | MediaQueryList) => {
+      setIsMobile(!e.matches);
+      // لو انتقلنا للديسكتوب والدرج مفتوح، نغلقه حتى لا يبقى قفل التمرير شغالاً
+      if (e.matches) onMobileClose?.();
+    };
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, [onMobileClose]);
+
+  // إغلاق الدرج بمفتاح Escape
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onMobileClose?.();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [mobileOpen, onMobileClose]);
+
+  // إغلاق الدرج بعد الانتقال لصفحة جديدة
+  const go = (path: string) => {
+    navigate(`/${currentLang}/${path}`);
+    onMobileClose?.();
+  };
+
+  // الرجوع للرئيسية مع الحفاظ على اللغة الحالية.
+  // navigate('/') كان بيوقع على تحويل الجذر الثابت لـ /ar فيرجّع الواجهة للعربي.
+  const goHome = () => {
+    navigate(`/${currentLang}`);
+    onMobileClose?.();
+  };
 
   // ربط دالة الحفظ بـ Supabase حياً وتضمين كافة الأعمدة التفصيلية
   const handleSaveNewInvoice = async (formData: {
@@ -71,22 +116,10 @@ export default function Sidebar() {
     item_time?: string;
     item_total_time?: string;
     item_price?: number;
-  }) => {
+  }): Promise<boolean> => {
     try {
-      // 1. جلب الرقم التسلسلي الحالي للفاتورة مباشرة من السيرفر لضمان الدقة
-      const { data: settingsData, error: settingsError } = await supabase
-        .from('invoice_settings')
-        .select('invoice_counter')
-        .eq('id', 1)
-        .single();
-
-      if (settingsError || !settingsData) {
-        console.error('خطأ أثناء جلب عداد الفواتير:', settingsError);
-        alert('حدث خطأ أثناء جلب إعدادات الفاتورة');
-        return;
-      }
-
-      const currentCounter = Number(settingsData.invoice_counter) || 1;
+      // 1. حساب الرقم التسلسلي التالي من السيرفر (أكبر رقم مستخدم أو العداد)
+      const currentCounter = await getNextInvoiceNumber();
 
       // 2. إدراج بيانات الفاتورة الجديدة كاملة (الحقول الأساسية والتفصيلية الصناعية)
       const { data: insertedInvoice, error: invoiceError } = await supabase
@@ -120,14 +153,11 @@ export default function Sidebar() {
       if (invoiceError) {
         console.error('خطأ أثناء حفظ الفاتورة الجديدة:', invoiceError);
         alert('فشل حفظ الفاتورة، يرجى التحقق من الحقول');
-        return;
+        return false;
       }
 
       // 3. تحديث العداد في جدول الإعدادات للفاتورة القادمة (+1)
-      await supabase
-        .from('invoice_settings')
-        .update({ invoice_counter: currentCounter + 1 })
-        .eq('id', 1);
+      await syncInvoiceCounter(currentCounter);
 
       // 4. إغلاق المودال بعد إتمام العمليات بنجاح
       setIsAddModalOpen(false);
@@ -142,71 +172,107 @@ export default function Sidebar() {
         // في حال عدم توفر معرف فرعي مخصص للمعاينة، يوجهك لجدول الفواتير العام
         navigate(`/${currentLang}/invoices`);
       }
+
+      return true;
     } catch (err) {
       console.error('حدث خطأ غير متوقع في القائمة الجانبية:', err);
+      return false;
     }
   };
 
-  // دالة تسجيل الخروج المعدلة
- // دالة تسجيل الخروج المعدلة
-  const handleLogout = async () => {
-    try {
-      const { error } = await supabase.auth.signOut();
-      if (error) {
-        console.error('خطأ أثناء تسجيل الخروج:', error.message);
-        alert('حدث خطأ أثناء محاولة تسجيل الخروج.');
-        return;
-      }
-      // توجيه المتصفح للمسار الرئيسي للمشروع (الجذر)
-      // النظام سيكتشف عدم وجود جلسة (Session) وسيعرض صفحة الدخول تلقائياً
-      window.location.replace('/'); 
-    } catch (err) {
-      console.error('حدث خطأ غير متوقع:', err);
-    }
+  // تسجيل الخروج لم يعد فورياً: نفتح مودال التأكيد أولاً
+  // (منطق signOut نفسه صار داخل LogoutConfirmModal ليُستخدم من أكثر من مكان)
+  const handleLogoutClick = () => {
+    setIsLogoutModalOpen(true);
+    onMobileClose?.();
   };
+
   return (
     <>
+      {/* طبقة تعتيم خلف الدرج على الجوال */}
+      {mobileOpen && (
+        <div
+          onClick={onMobileClose}
+          className="fixed inset-0 bg-black/50 z-40 lg:hidden"
+          aria-hidden="true"
+        />
+      )}
+
+      {/*
+        الغلاف الخارجي = سياق التموضع فقط (بدون overflow) حتى لا يُقصّ زر الطي.
+        التمرير انتقل للحاوية الداخلية، لأن أي عنصر فيه overflow بيقصّ
+        كل شي بيطلع برّا حدوده حتى لو كان absolute.
+      */}
       <div
+        aria-label={t('nav.menu')}
+        aria-hidden={!mobileOpen && isMobile}
         className={`
-          relative
-          ${collapsed ? 'w-20' : 'w-64'}
-          h-screen sticky top-0
+          ${collapsed ? 'lg:w-20' : 'lg:w-64'}
+          w-72 max-w-[85vw]
           bg-primaryHover dark:bg-primary
-          text-surface flex flex-col justify-between
-          p-4 border-l border-secondaryLighter
-          transition-all duration-300
-          hover:shadow-2xl
+          text-surface
+          border-e border-secondaryLighter
+          transition-transform duration-300
+          fixed inset-y-0 start-0 z-50
+          ${mobileOpen ? 'translate-x-0' : 'drawer-closed'}
+          lg:translate-x-0 lg:h-screen lg:sticky lg:top-0
+          lg:hover:shadow-2xl
         `}
       >
-        {/* collapse button */}
+        {/* زر إغلاق الدرج — جوال فقط */}
         <button
-          onClick={() => {
-            setCollapsed(!collapsed);
-            setView('menu');
-          }}
+          onClick={onMobileClose}
+          aria-label={t('common.close')}
           className="
-            absolute -left-3 top-6
+            lg:hidden absolute top-4 end-4 p-2 rounded-lg
+            hover:bg-primaryDark transition cursor-pointer z-10
+          "
+        >
+          <FaTimes />
+        </button>
+
+        {/*
+          زر الطي — ديسكتوب فقط.
+          خارج حاوية التمرير، ومزاح للخارج بـ -end-4 فيظهر الدائرة كاملة.
+          end = يمين بالإنجليزي / يسار بالعربي، فبيتموضع تلقائياً على الحافة
+          المواجهة للمحتوى بالاتجاهين.
+        */}
+        <button
+          onClick={() => setCollapsed(!collapsed)}
+          aria-label={t('nav.menu')}
+          aria-expanded={!collapsed}
+          className="
+            hidden lg:flex items-center justify-center
+            absolute -end-4 top-6 z-50
+            w-8 h-8
             bg-primaryDark border border-secondaryLighter
-            rounded-full p-2 shadow-md
+            rounded-full shadow-md
             hover:scale-110 hover:bg-primaryHover
-            transition-all duration-300 cursor-pointer z-50
+            transition-all duration-300 cursor-pointer
           "
         >
           <FaChevronRight
-            className={`transition-transform duration-300 ${
-              collapsed ? 'rotate-180' : ''
+            className={`text-xs transition-transform duration-300 ${
+              // السهم يشير دائماً لجهة الحركة القادمة:
+              // مفرود  → يشير للخارج (جهة الطي)
+              // مطوي   → يشير للداخل (جهة الفرد)
+              (isArabic ? collapsed : !collapsed) ? 'rotate-180' : ''
             }`}
           />
         </button>
 
+        {/* حاوية التمرير الداخلية */}
+        <div className="h-full overflow-y-auto flex flex-col justify-between p-4">
         {/* TOP */}
         <div>
-          {!collapsed && (
-            <div
-              onClick={() => navigate('/')}
+          {showLabels && (
+            <button
+              type="button"
+              onClick={goHome}
+              aria-label={t('nav.dashboard')}
               className="
-                mb-8 flex justify-center items-center
-                transition-transform cursor-pointer duration-200 
+                mb-8 flex justify-center items-center w-full
+                transition-transform cursor-pointer duration-200
                 hover:scale-105 max-w-[160px] md:max-w-[180px] mx-auto
               "
             >
@@ -215,24 +281,23 @@ export default function Sidebar() {
                 alt="Al-Aws Logo"
                 className="w-22 h-auto object-contain block"
               />
-            </div>
+            </button>
           )}
 
           {/* MENU */}
           <div className="flex flex-col gap-2">
-            {view === 'menu' &&
-              menu.map((item, i) => {
+            {menu.map((item, i) => {
                 const Icon = item.icon;
                 const isActive = isActiveRoute(item.path);
 
                 return (
                   <button
                     key={i}
-                    onClick={() => navigate(`/${currentLang}/${item.path}`)}
-                    title={collapsed ? item.name : ''}
+                    onClick={() => go(item.path)}
+                    title={showLabels ? '' : item.name}
                     className={`
                       group relative flex items-center
-                      ${collapsed ? 'justify-center' : 'gap-3 px-4'}
+                      ${showLabels ? 'gap-3 px-4' : 'justify-center'}
                       py-3 rounded-xl cursor-pointer
                       transition-all duration-300 ease-out
                       hover:bg-primaryDark
@@ -248,58 +313,17 @@ export default function Sidebar() {
                   >
                     <Icon className="text-lg transition-transform duration-300 group-hover:translate-x-1" />
 
-                    {!collapsed && (
+                    {showLabels && (
                       <span className="font-medium text-sm relative">
                         {item.name}
                         {isActive && (
-                          <div className="absolute left-0 right-0 -bottom-1 h-[2px] bg-primaryLight rounded-full" />
+                          <div className="absolute inset-x-0 -bottom-1 h-[2px] bg-primaryLight rounded-full" />
                         )}
                       </span>
                     )}
                   </button>
                 );
               })}
-
-            {/* SETTINGS */}
-            {view === 'settings' && (
-              <div className="flex flex-col gap-1">
-                <button
-                  onClick={() => setView('menu')}
-                  className="
-                    mb-4 flex items-center gap-2 text-xs
-                    text-primaryLight hover:underline px-2
-                    cursor-pointer
-                  "
-                >
-                  ← رجوع للقائمة
-                </button>
-
-                <button
-                  onClick={() => setDarkMode(!darkMode)}
-                  className="
-                    flex justify-between items-center px-3 py-3 rounded-xl
-                    hover:bg-primaryDark hover:scale-[1.02]
-                    transition-all duration-300
-                    text-secondaryLight cursor-pointer
-                  "
-                >
-                  <span className="text-sm">الوضع الليلي</span>
-                  <span className="text-lg">{darkMode ? '☀️' : '🌙'}</span>
-                </button>
-
-                <button
-                  className="
-                    flex justify-between items-center px-3 py-3 rounded-xl
-                    hover:bg-primaryDark hover:scale-[1.02]
-                    transition-all duration-300
-                    text-secondaryLight cursor-pointer
-                  "
-                >
-                  <span>اللغة</span>
-                  <span className="text-xs opacity-70">AR / EN</span>
-                </button>
-              </div>
-            )}
           </div>
         </div>
 
@@ -320,21 +344,19 @@ export default function Sidebar() {
             "
           >
             <FaPlus />
-            {!collapsed && <span className="ml-2">إضافة فاتورة</span>}
+            {showLabels && <span className="ms-2">{t('nav.add_invoice')}</span>}
           </button>
 
-          {/* Settings */}
+          {/* Settings — صار صفحة مستقلة تحتوي الحساب والتفضيلات */}
           <button
-            onClick={() => {
-              openSidebarIfNeeded();
-              setView((prev) => (prev === 'settings' ? 'menu' : 'settings'));
-            }}
+            onClick={() => go('settings')}
+            title={showLabels ? '' : t('nav.settings')}
             className={`
               flex items-center py-2 cursor-pointer
               transition-all duration-300
-              ${collapsed ? 'justify-center' : 'gap-3 px-4'}
+              ${showLabels ? 'gap-3 px-4' : 'justify-center'}
               ${
-                view === 'settings'
+                isActiveRoute('settings')
                   ? 'text-primaryLight'
                   : 'text-secondaryLight hover:text-primaryLight'
               }
@@ -342,22 +364,24 @@ export default function Sidebar() {
             `}
           >
             <FaCog />
-            {!collapsed && <span className="text-sm">الإعدادات</span>}
+            {showLabels && <span className="text-sm">{t('nav.settings')}</span>}
           </button>
 
-          {/* Logout */}
+          {/* Logout — مختصر؛ تفاصيل الحساب صارت بصفحة الإعدادات */}
           <button
-            onClick={handleLogout}
+            onClick={handleLogoutClick}
+            title={showLabels ? '' : t('nav.logout')}
             className={`
               flex items-center text-error
               hover:text-error/70 transition-all duration-300
               py-2 cursor-pointer hover:scale-[1.02]
-              ${collapsed ? 'justify-center' : 'gap-3 px-4'}
+              ${showLabels ? 'gap-3 px-4' : 'justify-center'}
             `}
           >
             <FaSignOutAlt />
-            {!collapsed && <span className="text-sm">خروج</span>}
+            {showLabels && <span className="text-sm">{t('nav.logout')}</span>}
           </button>
+        </div>
         </div>
       </div>
 
@@ -365,6 +389,11 @@ export default function Sidebar() {
         isOpen={isAddModalOpen}
         onClose={() => setIsAddModalOpen(false)}
         onSave={handleSaveNewInvoice}
+      />
+
+      <LogoutConfirmModal
+        isOpen={isLogoutModalOpen}
+        onClose={() => setIsLogoutModalOpen(false)}
       />
     </>
   );

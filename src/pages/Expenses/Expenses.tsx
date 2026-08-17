@@ -1,4 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import PageSkeleton from '../../shared/components/PageSkeleton';
+import { useNavigate } from 'react-router-dom';
+import { useLang } from '../../shared/hooks/useLang';
 import ElectricityModal from './ElectricityModal';
 import MaterialsModal from './MaterialsModal';
 import MaintenanceModal from './MaintenanceModal';
@@ -107,10 +110,21 @@ const Expenses: React.FC = () => {
   const [isMaterialsModalOpen, setIsMaterialsModalOpen] = useState(false);
   const [isMaintenanceModalOpen, setIsMaintenanceModalOpen] = useState(false);
 
+  const { t, lang, isArabic } = useLang();
+  const navigate = useNavigate();
   const [payments, setPayments] = useState<PaymentRow[]>([]);
   const [editingPayment, setEditingPayment] = useState<PaymentRow | null>(null);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [loading, setLoading] = useState(true);
+
+  // عناوين الفئات الثابتة مخزّنة بالعربي في قاعدة البيانات، فنترجمها عند العرض فقط
+  // (المواد والصبغات عنوانها اسم يكتبه المستخدم، فيُعرض كما هو)
+  const getPaymentTitle = (payment: PaymentRow) => {
+    if (payment.initial === 'Salarie') return t('expenses.cat_salaries');
+    if (payment.initial === 'Electricity') return t('expenses.cat_electricity');
+    if (payment.initial === 'Maintenance') return t('expenses.cat_maintenance');
+    return payment.title;
+  };
 
   // --- 1. جلب المصروفات الحية عند تحميل الصفحة ---
   const fetchExpenses = async () => {
@@ -183,8 +197,8 @@ const Expenses: React.FC = () => {
       .select();
 
     if (error) {
-      console.error('خطأ في إدخال المصروف:', error.message);
-      alert(`حدث خطأ أثناء حفظ المصروف: ${error.message}`);
+      console.error('Error inserting expense:', error.message);
+      alert(`${t('expenses.err_add')} ${error.message}`);
       return null;
     }
 
@@ -303,7 +317,7 @@ const Expenses: React.FC = () => {
 
     if (error) {
       console.error('Error updating payment:', error.message);
-      alert('حدث خطأ أثناء تعديل المصروف.');
+      alert(t('expenses.err_edit'));
     } else {
       setPayments((prev) =>
         prev.map((item) =>
@@ -319,7 +333,7 @@ const Expenses: React.FC = () => {
 
     if (error) {
       console.error('Error deleting payment:', error.message);
-      alert('حدث خطأ أثناء حذف المصروف.');
+      alert(t('expenses.err_delete'));
     } else {
       setPayments((prev) => prev.filter((p) => p.id !== id));
     }
@@ -331,48 +345,45 @@ const Expenses: React.FC = () => {
   }, [payments]);
 
   if (loading) {
-    return (
-      <div className="text-center p-20 font-cairo dark:text-surface flex items-center justify-center h-screen">
-        جاري تحميل سجل المصروفات المالي الموحد...
-      </div>
-    );
+    return <PageSkeleton variant="page" />;
   }
 
   return (
     <div
       className="min-h-screen bg-background dark:bg-primary font-cairo flex"
-      dir="rtl"
     >
-      <main className="flex-1 p-4 sm:p-6 lg:p-8">
+      {/* min-w-0 ضروري: بدونها الجدول العريض (min-w-[600px]) بيمدّد الصفحة أفقياً
+          بدل ما يمرّر داخل حاوية overflow-x-auto */}
+      <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8">
         {/* Header */}
         <div className="mb-6 sm:mb-8">
           <h1 className="text-xl sm:text-2xl font-black text-primary dark:text-surface">
-            المصروفات
+            {t('expenses.title')}
           </h1>
           <p className="text-xs sm:text-sm text-secondary dark:text-secondaryLight mt-1">
-            إدارة وتتبع جميع المدفوعات والمصاريف المالية للنشاط الصناعي.
+            {t('expenses.subtitle')}
           </p>
         </div>
 
         {/* Categories */}
         <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4 mb-8">
           <CategoryCard
-            title="رواتب"
+            title={t('expenses.cat_salaries')}
             icon={LuWallet}
             onClick={() => setIsSalaryModalOpen(true)}
           />
           <CategoryCard
-            title="كهرباء"
+            title={t('expenses.cat_electricity')}
             icon={LuZap}
             onClick={() => setIsElectricityModalOpen(true)}
           />
           <CategoryCard
-            title="مواد"
+            title={t('expenses.cat_materials')}
             icon={LuBox}
             onClick={() => setIsMaterialsModalOpen(true)}
           />
           <CategoryCard
-            title="صيانة"
+            title={t('expenses.cat_maintenance')}
             icon={LuWrench}
             onClick={() => setIsMaintenanceModalOpen(true)}
           />
@@ -407,7 +418,17 @@ const Expenses: React.FC = () => {
         />
         {/* Statistics Card */}
         <div
-          onClick={() => (window.location.href = '/ar/statistics')}
+          // كان: window.location.href = '/ar/statistics'
+          // مشكلتين: لغة مثبتة على العربي + إعادة تحميل كاملة للصفحة
+          onClick={() => navigate(`/${lang}/statistics`)}
+          role="link"
+          tabIndex={0}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              navigate(`/${lang}/statistics`);
+            }
+          }}
           className="relative overflow-hidden mb-8 cursor-pointer rounded-[2rem] bg-surface dark:bg-primaryDark border border-secondaryLighter dark:border-primary/40 p-6 sm:p-7 shadow-sm hover:shadow-2xl transition-all duration-500 hover:-translate-y-1 group"
         >
           <div className="absolute top-0 left-0 w-40 h-40 bg-primary/10 rounded-full blur-3xl group-hover:scale-150 transition-all duration-700"></div>
@@ -417,14 +438,13 @@ const Expenses: React.FC = () => {
             <div className="flex items-start justify-between mb-6">
               <div>
                 <p className="text-secondary text-sm font-medium mb-2">
-                  مركز الإحصائيات
+                  {t('expenses.stats_center')}
                 </p>
                 <h2 className="text-2xl sm:text-3xl font-black text-primary dark:text-surface leading-tight">
-                  تحليل كامل للمصروفات
+                  {t('expenses.full_analysis')}
                 </h2>
                 <p className="text-secondary text-sm mt-2 max-w-md leading-6">
-                  عرض المصروفات اليومية والشهرية والسنوية مع تفاصيل عمليات الدفع
-                  والإحصائيات الكاملة.
+                  {t('expenses.full_analysis_desc')}
                 </p>
               </div>
               <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-3xl bg-primary/10 dark:bg-primary/30 flex items-center justify-center text-primary dark:text-primaryLight group-hover:rotate-6 group-hover:scale-110 transition-all duration-500 shadow-lg">
@@ -434,35 +454,35 @@ const Expenses: React.FC = () => {
 
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 mb-6">
               <div className="rounded-2xl bg-background dark:bg-primary/40 p-4 border border-secondaryLighter dark:border-primary/30">
-                <p className="text-xs text-secondary mb-1">إجمالي المصروفات</p>
+                <p className="text-xs text-secondary mb-1">{t('expenses.total')}</p>
                 <h3 className="text-xl font-black text-primary dark:text-surface">
                   {totalPayments.toLocaleString()}
                 </h3>
-                <span className="text-xs text-secondary">ليرة سورية</span>
+                <span className="text-xs text-secondary">{t('expenses.currency')}</span>
               </div>
 
               <div className="rounded-2xl bg-background dark:bg-primary/40 p-4 border border-secondaryLighter dark:border-primary/30">
-                <p className="text-xs text-secondary mb-1">عمليات الدفع</p>
+                <p className="text-xs text-secondary mb-1">{t('expenses.payments_ops')}</p>
                 <h3 className="text-xl font-black text-primary dark:text-surface">
                   {payments.length}
                 </h3>
-                <span className="text-xs text-secondary">عملية مسجلة</span>
+                <span className="text-xs text-secondary">{t('expenses.ops_recorded')}</span>
               </div>
 
               <div className="rounded-2xl bg-background dark:bg-primary/40 p-4 border border-secondaryLighter dark:border-primary/30 col-span-2 sm:col-span-1">
-                <p className="text-xs text-secondary mb-1">أنواع المصروفات</p>
+                <p className="text-xs text-secondary mb-1">{t('expenses.types')}</p>
                 <div className="flex items-center gap-2 mt-2 flex-wrap">
                   <span className="px-2 py-1 rounded-lg bg-blue-500/10 text-blue-500 text-xs font-bold">
-                    كهرباء
+                    {t('expenses.cat_electricity')}
                   </span>
                   <span className="px-2 py-1 rounded-lg bg-orange-500/10 text-orange-500 text-xs font-bold">
-                    مواد
+                    {t('expenses.cat_materials')}
                   </span>
                   <span className="px-2 py-1 rounded-lg bg-green-500/10 text-green-500 text-xs font-bold">
-                    رواتب
+                    {t('expenses.cat_salaries')}
                   </span>
                   <span className="px-2 py-1 rounded-lg bg-red-500/10 text-red-500 text-xs font-bold">
-                    صيانة
+                    {t('expenses.cat_maintenance')}
                   </span>
                 </div>
               </div>
@@ -471,14 +491,22 @@ const Expenses: React.FC = () => {
             <div className="flex items-center justify-between pt-5 border-t border-secondaryLighter dark:border-primary/30">
               <div>
                 <p className="text-sm font-bold text-primary dark:text-surface">
-                  اضغط لعرض الإحصائيات الكاملة
+                  {t('expenses.tap_view_stats')}
                 </p>
                 <p className="text-xs text-secondary mt-1">
-                  رسوم بيانية وتحليلات تفصيلية
+                  {t('expenses.charts_desc')}
                 </p>
               </div>
-              <div className="w-12 h-12 rounded-2xl bg-primary text-white flex items-center justify-center group-hover:translate-x-[-5px] transition-transform duration-300">
-                →
+              {/* السهم يتبع اتجاه اللغة: لليسار بالعربي ولليمين بالإنجليزي */}
+              <div
+                aria-hidden="true"
+                className={`w-12 h-12 shrink-0 rounded-2xl bg-primary text-white flex items-center justify-center transition-transform duration-300 ${
+                  isArabic
+                    ? 'group-hover:-translate-x-1.5'
+                    : 'group-hover:translate-x-1.5'
+                }`}
+              >
+                {isArabic ? '←' : '→'}
               </div>
             </div>
           </div>
@@ -488,17 +516,17 @@ const Expenses: React.FC = () => {
         <section>
           <div className="flex items-center gap-2 mb-4 text-primary dark:text-surface">
             <LuHistory />
-            <h2 className="font-bold text-lg ">سجل المدفوعات</h2>
+            <h2 className="font-bold text-lg ">{t('expenses.ledger')}</h2>
           </div>
 
           <div className="bg-surface dark:bg-primaryDark text-primary dark:text-surface rounded-2xl border overflow-x-auto shadow-sm">
-            <table className="w-full text-right min-w-[600px]">
+            <table className="w-full text-start min-w-[600px]">
               <thead>
                 <tr>
-                  <th className="p-3">التاريخ</th>
-                  <th className="p-3">الفئة</th>
-                  <th className="p-3 text-center">المبلغ</th>
-                  <th className="p-3 text-center">الوصف</th>
+                  <th className="p-3">{t('expenses.col_date')}</th>
+                  <th className="p-3">{t('expenses.col_category')}</th>
+                  <th className="p-3 text-center">{t('expenses.col_amount')}</th>
+                  <th className="p-3 text-center">{t('expenses.col_desc')}</th>
                   <th className="p-3"></th>
                 </tr>
               </thead>
@@ -524,7 +552,7 @@ const Expenses: React.FC = () => {
                         >
                           {getTypeIcon(payment.initial)}
                         </div>
-                        <span>{payment.title}</span>
+                        <span>{getPaymentTitle(payment)}</span>
                       </div>
                     </td>
                     <td className="p-3 text-center font-bold text-primary dark:text-surface">
@@ -537,7 +565,7 @@ const Expenses: React.FC = () => {
                       <div className="flex items-center justify-center gap-2">
                         <button
                           className="w-9 h-9 flex cursor-pointer items-center justify-center rounded-full text-blue-500 hover:text-white hover:bg-blue-500 transition-all duration-200 hover:scale-110 active:scale-95"
-                          title="تعديل"
+                          title={t('common.edit')}
                           onClick={() => {
                             setEditingPayment(payment);
                             setIsEditOpen(true);
@@ -547,7 +575,7 @@ const Expenses: React.FC = () => {
                         </button>
                         <button
                           className="w-9 h-9 flex cursor-pointer items-center justify-center rounded-full text-red-500 hover:text-white hover:bg-red-500 transition-all duration-200 hover:scale-110 active:scale-95"
-                          title="حذف"
+                          title={t('common.delete')}
                           onClick={() => deletePayment(payment.id)}
                         >
                           <LuTrash2 className="text-lg" />

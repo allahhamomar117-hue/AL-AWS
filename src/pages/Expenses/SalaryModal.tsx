@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useLang } from '../../shared/hooks/useLang';
 import { LuWallet, LuX, LuUser, LuBanknote, LuCalendar } from 'react-icons/lu';
 import { FiCheckCircle } from 'react-icons/fi';
 
@@ -20,6 +21,7 @@ const SalaryModal: React.FC<SalaryModalProps> = ({
   onClose,
   onAddPayment,
 }) => {
+  const { t } = useLang();
   const [employee, setEmployee] = useState('');
   const [amount, setAmount] = useState('');
   const [date, setDate] = useState(
@@ -54,7 +56,6 @@ const SalaryModal: React.FC<SalaryModalProps> = ({
 
       <div
         className="relative w-full max-w-sm overflow-hidden rounded-2xl border border-secondaryLighter bg-surface shadow-2xl dark:border-secondary/20 dark:bg-primaryDark animate-in zoom-in-95 duration-200"
-        dir="rtl"
       >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-secondaryLighter/40 bg-primaryLight/5 p-4 dark:border-secondary/10">
@@ -65,11 +66,11 @@ const SalaryModal: React.FC<SalaryModalProps> = ({
 
             <div>
               <h3 className="text-base font-extrabold text-primary dark:text-surface">
-                إضافة دفعة رواتب
+                {t('expenses.salary_modal.title')}
               </h3>
 
               <p className="text-[11px] text-secondary dark:text-secondaryLight">
-                تسجيل دفعة جديدة
+                {t('expenses.salary_modal.subtitle')}
               </p>
             </div>
           </div>
@@ -90,7 +91,7 @@ const SalaryModal: React.FC<SalaryModalProps> = ({
               <div className="rounded-lg bg-primaryLight/10 p-1.5 text-primaryLight">
                 <LuUser size={14} />
               </div>
-              اسم الموظف
+              {t('expenses.salary_modal.employee')}
             </label>
 
             <select
@@ -98,7 +99,7 @@ const SalaryModal: React.FC<SalaryModalProps> = ({
               onChange={(e) => setEmployee(e.target.value)}
               className="w-full cursor-pointer rounded-xl border border-secondaryLighter bg-background p-3 text-sm text-primary outline-none transition focus:ring-2 focus:ring-primaryLight/40 dark:border-secondary/20 dark:bg-primary dark:text-surface"
             >
-              <option value="">اختر الموظف...</option>
+              <option value="">{t('expenses.salary.choose_employee')}</option>
               <option value="اويس عدس">اويس عدس</option>
               <option value="ابي عدس">ابي عدس</option>
               <option value="أبو عمر">أبو عمر</option>
@@ -115,7 +116,7 @@ const SalaryModal: React.FC<SalaryModalProps> = ({
               <div className="rounded-lg bg-primaryLight/10 p-1.5 text-primaryLight">
                 <LuBanknote size={14} />
               </div>
-              المبلغ المصروف
+              {t('expenses.salary_modal.amount')}
             </label>
 
             
@@ -134,7 +135,7 @@ const SalaryModal: React.FC<SalaryModalProps> = ({
               <div className="rounded-lg bg-primaryLight/10 p-1.5 text-primaryLight">
                 <LuCalendar size={14} />
               </div>
-              التاريخ
+              {t('common.date')}
             </label>
 
             <input
@@ -153,14 +154,14 @@ const SalaryModal: React.FC<SalaryModalProps> = ({
             onClick={handleSubmit}
           >
             <FiCheckCircle size={17} />
-            تأكيد العملية
+            {t('expenses.salary_modal.confirm')}
           </button>
 
           <button
             onClick={onClose}
             className="flex-1 rounded-xl border cursor-pointer border-secondaryLighter py-3 text-sm font-bold text-secondary transition hover:bg-background dark:border-secondary/20 dark:text-secondaryLight dark:hover:bg-primary"
           >
-            إلغاء
+            {t('common.cancel')}
           </button>
         </div>
       </div>

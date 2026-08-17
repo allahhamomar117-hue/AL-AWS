@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { LuCircleMinus, LuX } from 'react-icons/lu';
+import ResponsiveModal from '../../shared/components/ResponsiveModal';
+import { useLang } from '../../shared/hooks/useLang';
 
 // استيراد الـ Interface كـ type متوافق مع الإعدادات
 import type { MaterialItem } from './useInventory';
@@ -28,23 +29,22 @@ const AddMaterialModal: React.FC<AddMaterialModalProps> = ({
   const [selectedMaterial, setSelectedMaterial] = useState('');
   const [withdrawAmount, setWithdrawAmount] = useState('');
   const [error, setError] = useState('');
+  const { t } = useLang();
 
   // 3️⃣ حساب القيمة الفعلية للمادة المحددة حالياً (إما التي اختارها المستخدم أو أول مادة بالقائمة تلقائياً)
   const currentMaterial = selectedMaterial || uniqueMaterialNames[0] || '';
-
-  if (!isOpen) return null;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
 
     if (!currentMaterial) {
-      setError('الرجاء اختيار المادة المراد سحبها');
+      setError(t('inventory.withdraw_material_modal.err_choose'));
       return;
     }
 
     if (!withdrawAmount || Number(withdrawAmount) <= 0) {
-      setError('الرجاء إدخال كمية سحب صالحة أكبر من الصفر');
+      setError(t('inventory.withdraw_material_modal.err_amount'));
       return;
     }
 
@@ -54,7 +54,7 @@ const AddMaterialModal: React.FC<AddMaterialModalProps> = ({
       .reduce((acc, curr) => acc + curr.amount, 0);
 
     if (Number(withdrawAmount) > currentStock) {
-      setError(`الكمية المطلوبة أكبر من المتوفر في المخزن! (المتاح حالياً: ${currentStock} كغ)`);
+      setError(t('inventory.withdraw_material_modal.err_stock', { stock: currentStock }));
       return;
     }
 
@@ -71,31 +71,19 @@ const AddMaterialModal: React.FC<AddMaterialModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-fade-in" dir="rtl">
-      <div className="bg-surface dark:bg-primaryDark w-full max-w-md rounded-2xl shadow-2xl border border-secondaryLighter/80 overflow-hidden transform transition-all duration-300 scale-100 font-cairo">
-        
-        {/* Header */}
-        <div className="flex justify-between items-center bg-error/10 dark:bg-error/5 p-4 border-b border-secondaryLighter/40">
-          <div className="flex items-center gap-2 text-error">
-            <LuCircleMinus className="w-5 h-5" />
-            <h3 className="font-bold text-lg">إذن سحب مواد أولية</h3>
-          </div>
-          <button 
-            type="button"
-            onClick={onClose}
-            className="text-secondary hover:text-primary dark:hover:text-surface p-1 rounded-lg hover:bg-secondaryLighter/50 dark:hover:bg-primary/50 transition cursor-pointer"
-          >
-            <LuX className="w-5 h-5" />
-          </button>
-        </div>
-
+    <ResponsiveModal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={t('inventory.withdraw_material_modal.title')}
+      size="sm"
+    >
         {/* Form Body */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-5">
-          
+        <form onSubmit={handleSubmit} className="space-y-5">
+
           {/* Dropdown لـ اختيار المادة */}
           <div className="flex flex-col gap-1.5">
             <label className="text-sm font-bold text-primary dark:text-surface">
-              اختر المادة المراد سحبها:
+              {t('inventory.withdraw_material_modal.choose_label')}
             </label>
             <select
               value={currentMaterial} // نربط القيمة بالمتغير الديناميكي الذكي
@@ -113,18 +101,18 @@ const AddMaterialModal: React.FC<AddMaterialModalProps> = ({
           {/* Input لتحديد الكمية بالكيلو */}
           <div className="flex flex-col gap-1.5">
             <label className="text-sm font-bold text-primary dark:text-surface">
-              كم كيلو بدك تسحب؟
+              {t('inventory.withdraw_material_modal.amount_label')}
             </label>
             <div className="relative flex items-center">
               <input
                 type="number"
-                placeholder="أدخل الوزن المطلوب"
+                placeholder={t('inventory.withdraw_material_modal.amount_placeholder')}
                 value={withdrawAmount}
                 onChange={(e) => setWithdrawAmount(e.target.value)}
-                className="w-full p-3 pl-12 bg-secondaryLighter/40 dark:bg-primary border border-secondaryLighter rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-error text-primary dark:text-surface"
+                className="w-full p-3 pe-28 bg-secondaryLighter/40 dark:bg-primary border border-secondaryLighter rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-error text-primary dark:text-surface"
               />
-              <span className="absolute left-4 text-sm font-bold text-secondary dark:text-secondaryLight pointer-events-none">
-                كيلو جرام (kg)
+              <span className="absolute end-4 text-sm font-bold text-secondary dark:text-secondaryLight pointer-events-none">
+                {t('inventory.kg')}
               </span>
             </div>
           </div>
@@ -142,21 +130,19 @@ const AddMaterialModal: React.FC<AddMaterialModalProps> = ({
               type="submit"
               className="flex-1 bg-error text-surface py-3 rounded-xl font-bold text-sm cursor-pointer hover:bg-error/90 active:scale-[0.98] transition-all duration-200 shadow-md shadow-error/10"
             >
-              تأكيد عملية السحب
+              {t('inventory.withdraw_material_modal.confirm')}
             </button>
             <button
               type="button"
               onClick={onClose}
               className="flex-1 bg-secondaryLighter dark:bg-primary border border-secondaryLighter text-secondary dark:text-secondaryLight py-3 rounded-xl font-bold text-sm cursor-pointer hover:bg-secondaryLighter/80 dark:hover:bg-primary/80 active:scale-[0.98] transition-all"
             >
-              إلغاء
+              {t('common.cancel')}
             </button>
           </div>
 
         </form>
-
-      </div>
-    </div>
+    </ResponsiveModal>
   );
 };
 

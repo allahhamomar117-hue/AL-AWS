@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useLang } from '../../shared/hooks/useLang';
 import { FiX, FiPlusCircle } from 'react-icons/fi';
 import type { TechnicalSpecs } from './EditSpecsModal';
 
@@ -34,6 +35,7 @@ export const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
   onClose,
   onSave,
 }) => {
+  const { t } = useLang();
   // 1. تحديد نوع القالب (عام أو خاص) - الحالة الافتراضية غير محدد لتجبر المستخدم على الاختيار
   const [templateType, setTemplateType] = useState<'public' | 'private' | null>(null);
   
@@ -84,7 +86,7 @@ export const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto font-cairo" dir="rtl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto font-cairo">
       {/* Background Overlay */}
       <div className="fixed inset-0 bg-black/60 backdrop-blur-sm transition-opacity" onClick={onClose} />
 
@@ -94,8 +96,8 @@ export const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
         {/* Header */}
         <div className="p-5 border-b border-secondaryLighter dark:border-primary/20 flex justify-between items-center bg-secondaryLighter/10 dark:bg-primary/20 rounded-t-2xl">
           <div>
-            <h3 className="text-lg font-black text-primary dark:text-surface">إضافة قالب إنتاج جديد</h3>
-            <p className="text-xs text-secondary dark:text-secondaryLight mt-1">قم بتحديد تصنيف القالب وتعبئة المواصفات الفنية المطلوبة.</p>
+            <h3 className="text-lg font-black text-primary dark:text-surface">{t('molds.create.title')}</h3>
+            <p className="text-xs text-secondary dark:text-secondaryLight mt-1">{t('molds.create.subtitle')}</p>
           </div>
           <button onClick={onClose} className="p-2 rounded-xl text-secondary dark:text-secondaryLight hover:bg-secondaryLighter dark:hover:bg-primary/50 transition-colors cursor-pointer">
             <FiX size={20} />
@@ -107,7 +109,7 @@ export const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
           
           {/* الخطوة 1: تحديد نوع القالب (عام أم خاص) */}
           <div className="bg-background dark:bg-primary/40 p-4 rounded-xl border border-dashed border-secondaryLighter dark:border-primary/30">
-            <label className="block text-sm font-black text-primary dark:text-surface mb-3">تصنيف القالب الفني *</label>
+            <label className="block text-sm font-black text-primary dark:text-surface mb-3">{t('molds.create.classification')}</label>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <button
                 type="button"
@@ -118,8 +120,8 @@ export const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
                     : 'border-secondaryLighter dark:border-primary/20 hover:bg-secondaryLighter/30 dark:hover:bg-primary/20'
                 }`}
               >
-                <span className="font-bold text-primary dark:text-surface text-sm">قالب عام </span>
-                <span className="text-xs text-secondary dark:text-secondaryLight mt-1">يُتاح لجميع خطوط الإنتاج والماكينات العامة داخل المنشأة.</span>
+                <span className="font-bold text-primary dark:text-surface text-sm">{t('molds.public_mold')}</span>
+                <span className="text-xs text-secondary dark:text-secondaryLight mt-1">{t('molds.create.public_desc')}</span>
               </button>
 
               <button
@@ -131,8 +133,8 @@ export const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
                     : 'border-secondaryLighter dark:border-primary/20 hover:bg-secondaryLighter/30 dark:hover:bg-primary/20'
                 }`}
               >
-                <span className="font-bold text-primary dark:text-surface text-sm">قالب خاص </span>
-                <span className="text-xs text-secondary dark:text-secondaryLight mt-1">يخضع لعميل معين أو مواصفات سرية وحصرية لقسم التطوير.</span>
+                <span className="font-bold text-primary dark:text-surface text-sm">{t('molds.private_mold')}</span>
+                <span className="text-xs text-secondary dark:text-secondaryLight mt-1">{t('molds.create.private_desc')}</span>
               </button>
             </div>
           </div>
@@ -141,17 +143,17 @@ export const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
           {templateType && (
             <div className="space-y-4 animate-fadeIn">
               <hr className="border-secondaryLighter dark:border-primary/20" />
-              <h4 className="text-sm font-black text-primary dark:text-surface">المعلومات الأساسية والمواصفات الفنية</h4>
+              <h4 className="text-sm font-black text-primary dark:text-surface">{t('molds.create.basic_info')}</h4>
               
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {/* اسم القالب */}
                 <div>
-                  <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">اسم القالب / الطلب</label>
+                  <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">{t('molds.create.name_label')}</label>
                   <input
                     type="text"
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
-                    placeholder="مثال: قالب غطاء محرك سفلي"
+                    placeholder={t('molds.create.name_placeholder')}
                     className="w-full p-3 rounded-xl border border-secondaryLighter dark:border-primary/30 bg-background dark:bg-primary text-sm text-primary dark:text-surface focus:outline-none focus:border-primary dark:focus:border-primaryLight transition-all text-right"
                     required
                   />
@@ -159,12 +161,12 @@ export const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
 
                 {/* خط الماكينة / القسم */}
                 <div>
-                  <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">القسم الفني / الماكينة</label>
+                  <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">{t('molds.create.dept_label')}</label>
                   <input
                     type="text"
                     value={department}
                     onChange={(e) => setDepartment(e.target.value)}
-                    placeholder="مثال: ماكينة 580"
+                    placeholder={t('molds.create.dept_placeholder')}
                     className="w-full p-3 rounded-xl border border-secondaryLighter dark:border-primary/30 bg-background dark:bg-primary text-sm text-primary dark:text-surface focus:outline-none focus:border-primary dark:focus:border-primaryLight transition-all text-right"
                     required
                   />
@@ -172,7 +174,7 @@ export const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
 
                 {/* ضغط قفل القالب */}
                 <div>
-                  <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">ضغط قفل القالب</label>
+                  <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">{t('molds.specs.clamp_force')}</label>
                   <input
                     type="text"
                     name="clampForce"
@@ -185,7 +187,7 @@ export const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
 
                 {/* الحرارة */}
                 <div>
-                  <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">الحرارة (°C)</label>
+                  <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">{t('molds.specs.temperature')}</label>
                   <input
                     type="number"
                     name="temperature"
@@ -198,7 +200,7 @@ export const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
 
                 {/* سماكة القالب */}
                 <div>
-                  <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">سماكة القالب (mm)</label>
+                  <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">{t('molds.specs.thickness')}</label>
                   <input
                     type="text"
                     name="moldThickness"
@@ -211,7 +213,7 @@ export const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
 
                 {/* ضغط الحقن */}
                 <div>
-                  <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">ضغط الحقن (Bar)</label>
+                  <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">{t('molds.specs.injection_pressure')}</label>
                   <input
                     type="text"
                     name="injectionPressure"
@@ -224,13 +226,13 @@ export const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
 
                 {/* نوع المواد المستخدمة */}
                 <div>
-                  <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">نوع المواد المستخدمة</label>
+                  <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">{t('molds.specs.material_type')}</label>
                   <input
                     type="text"
                     name="materialType"
                     value={formData.materialType}
                     onChange={handleSpecsChange}
-                    placeholder="مثال: Polypropylene (PP)"
+                    placeholder={t('molds.specs.material_placeholder')}
                     className="w-full p-3 rounded-xl border border-secondaryLighter dark:border-primary/30 bg-background dark:bg-primary text-sm text-primary dark:text-surface focus:outline-none focus:border-primary dark:focus:border-primaryLight transition-all text-right"
                     required
                   />
@@ -238,7 +240,7 @@ export const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
 
                 {/* كمية المواد */}
                 <div>
-                  <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">كمية المواد</label>
+                  <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">{t('molds.specs.material_amount')}</label>
                   <input
                     type="text"
                     name="materialAmount"
@@ -251,7 +253,7 @@ export const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
 
                 {/* زمن التبريد */}
                 <div>
-                  <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">زمن التبريد (SEC)</label>
+                  <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">{t('molds.specs.cooling_time')}</label>
                   <input
                     type="text"
                     name="coolingTime"
@@ -264,7 +266,7 @@ export const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
 
                 {/* زمن الهواء */}
                 <div>
-                  <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">زمن الهواء (SEC)</label>
+                  <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">{t('molds.specs.air_time')}</label>
                   <input
                     type="text"
                     name="airTime"
@@ -277,7 +279,7 @@ export const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
 
                 {/* طول الدفاش */}
                 <div>
-                  <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">طول الدفاش (mm)</label>
+                  <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">{t('molds.specs.ejector')}</label>
                   <input
                     type="text"
                     name="ejectorStroke"
@@ -290,7 +292,7 @@ export const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
 
                 {/* تقدم العربة */}
                 <div>
-                  <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">تقدم العربة (mm)</label>
+                  <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">{t('molds.specs.carriage')}</label>
                   <input
                     type="text"
                     name="carriageStroke"
@@ -303,11 +305,11 @@ export const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
                 
                 {/* حقل الملاحظات الإضافية */}
                 <div className="sm:col-span-2">
-                  <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">ملاحظات إضافية</label>
+                  <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">{t('molds.specs.extra_notes')}</label>
                   <textarea
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
-                    placeholder="أضف أي ملاحظات أو تفاصيل أخرى هنا..."
+                    placeholder={t('molds.specs.notes_placeholder')}
                     className="w-full p-3 rounded-xl border border-secondaryLighter dark:border-primary/30 bg-background dark:bg-primary text-sm text-primary dark:text-surface focus:outline-none focus:border-primary dark:focus:border-primaryLight transition-all text-right resize-none h-24"
                   />
                 </div>
@@ -337,7 +339,7 @@ export const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
             }`}
           >
             <FiPlusCircle size={16} />
-            <span>إضافة قالب</span>
+            <span>{t('molds.add_mold')}</span>
           </button>
         </div>
 

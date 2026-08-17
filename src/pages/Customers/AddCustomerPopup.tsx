@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import ResponsiveModal from '../../shared/components/ResponsiveModal';
+import { useLang } from '../../shared/hooks/useLang';
 
 // تحديث مواصفات البيانات لتشمل رقم الموبايل والملاحظات
 export interface NewCustomerData {
@@ -23,6 +25,7 @@ const AddCustomerPopup: React.FC<AddCustomerPopupProps> = ({
   onSave,
 }) => {
   // تعريف الحالات (States) لتخزين قيم الإدخال
+  const { t } = useLang();
   const [name, setName] = useState('');
   const [initials, setInitials] = useState('');
   const [location, setLocation] = useState('');
@@ -30,12 +33,6 @@ const AddCustomerPopup: React.FC<AddCustomerPopupProps> = ({
   const [balance, setBalance] = useState('');
   const [phone, setPhone] = useState(''); // حالة رقم الموبايل
   const [notes, setNotes] = useState(''); // حالة الملاحظات
-
-  if (!isOpen) return null;
-
-  const handleContentClick = (e: React.MouseEvent) => {
-    e.stopPropagation();
-  };
 
   // دالة التعامل مع إرسال النموذج
   const handleSubmit = (e: React.FormEvent) => {
@@ -48,7 +45,7 @@ const AddCustomerPopup: React.FC<AddCustomerPopupProps> = ({
     onSave({
       name,
       initials: initials.toUpperCase() || name.substring(0, 2).toUpperCase(),
-      location: location || 'غير محدد',
+      location: location || t('customers.unspecified'),
       totalTransactions: Number(totalTransactions) || 0,
       balance: Number(balance) || 0,
       phone: phone.trim(),
@@ -69,34 +66,18 @@ const AddCustomerPopup: React.FC<AddCustomerPopupProps> = ({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm transition-opacity"
-      onClick={onClose}
+    <ResponsiveModal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={t('customers.form.add_title')}
+      size="md"
     >
-      <div
-        className="bg-surface dark:bg-primaryDark w-full max-w-lg mx-4 rounded-2xl shadow-xl border border-secondaryLighter/50 overflow-hidden font-cairo"
-        dir="rtl"
-        onClick={handleContentClick}
-      >
-        {/* رأس النافذة */}
-        <div className="p-6 border-b border-secondaryLighter dark:border-primary flex justify-between items-center">
-          <h3 className="text-xl font-black text-primary dark:text-surface">
-            إضافة عميل جديد
-          </h3>
-          <button
-            onClick={onClose}
-            className="text-secondary hover:text-error transition-colors text-2xl font-bold cursor-pointer"
-          >
-            &times;
-          </button>
-        </div>
-
         {/* محتوى النموذج */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-4">
           {/* اسم العميل */}
           <div>
             <label className="block text-sm font-bold text-secondary mb-1">
-              اسم العميل / الشركة
+              {t('customers.form.name_label')}
             </label>
             <input
               type="text"
@@ -104,7 +85,7 @@ const AddCustomerPopup: React.FC<AddCustomerPopupProps> = ({
               value={name}
               onChange={(e) => setName(e.target.value)}
               className="w-full bg-secondaryLighter/30 dark:bg-primary p-2.5 rounded-lg outline-none text-primary dark:text-surface border border-transparent focus:border-primaryLight"
-              placeholder="مثال: شركة بلاستيك الخليج"
+              placeholder={t('customers.form.name_placeholder')}
             />
           </div>
 
@@ -112,7 +93,7 @@ const AddCustomerPopup: React.FC<AddCustomerPopupProps> = ({
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-bold text-secondary mb-1">
-                رقم الموبايل
+                {t('customers.form.phone_label')}
               </label>
               <input
                 type="tel"
@@ -125,14 +106,14 @@ const AddCustomerPopup: React.FC<AddCustomerPopupProps> = ({
             </div>
             <div>
               <label className="block text-sm font-bold text-secondary mb-1">
-                الموقع / المدينة
+                {t('customers.form.location_label')}
               </label>
               <input
                 type="text"
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
                 className="w-full bg-secondaryLighter/30 dark:bg-primary p-2.5 rounded-lg outline-none text-primary dark:text-surface border border-transparent focus:border-primaryLight"
-                placeholder="الرياض، السعودية"
+                placeholder={t('customers.form.location_placeholder')}
               />
             </div>
           </div>
@@ -141,7 +122,7 @@ const AddCustomerPopup: React.FC<AddCustomerPopupProps> = ({
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-bold text-secondary mb-1">
-                الاختصار (Initials)
+                {t('customers.form.initials_label')}
               </label>
               <input
                 type="text"
@@ -158,15 +139,13 @@ const AddCustomerPopup: React.FC<AddCustomerPopupProps> = ({
 
           {/* ملاحظات */}
           <div>
-            <label className="block text-sm font-bold text-secondary mb-1">
-              ملاحظات
-            </label>
+            <label className="block text-sm font-bold text-secondary mb-1">{t('customers.form.notes_label')}</label>
             <textarea
               rows={3}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               className="w-full bg-secondaryLighter/30 dark:bg-primary p-2.5 rounded-lg outline-none text-primary dark:text-surface border border-transparent focus:border-primaryLight resize-none"
-              placeholder="أي تفاصيل أو ملاحظات إضافية عن العميل..."
+              placeholder={t('customers.form.notes_placeholder')}
             />
           </div>
 
@@ -179,19 +158,14 @@ const AddCustomerPopup: React.FC<AddCustomerPopupProps> = ({
              border border-secondaryLighter/60 dark:border-primaryLight/30
              hover:bg-secondaryLighter/40 dark:hover:bg-primary/40
              active:scale-95 transition-all duration-200 cursor-pointer font-medium"
-            >
-              إلغاء
-            </button>
+            >{t('common.cancel')}</button>
             <button
               type="submit"
               className="bg-gradient-to-r from-primary to-primaryLight text-surface px-6 py-2 rounded-xl font-bold transition-all hover:scale-105 cursor-pointer"
-            >
-              حفظ العميل
-            </button>
+            >{t('customers.form.save')}</button>
           </div>
         </form>
-      </div>
-    </div>
+    </ResponsiveModal>
   );
 };
 

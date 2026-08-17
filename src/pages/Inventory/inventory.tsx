@@ -16,13 +16,20 @@ import {
 } from './useInventory';
 
 import type { MaterialItem, DyeItem, CreateProductDto } from './useInventory';
+import { DEFAULT_MAX_MATERIAL, DEFAULT_MAX_DYE } from './stockUtils';
+import { useLang } from '../../shared/hooks/useLang';
+import PageSkeleton from '../../shared/components/PageSkeleton';
 
 const Inventory: React.FC = () => {
   const queryClient = useQueryClient();
+  const { t } = useLang();
 
-  const { data: materials = [] } = useGetMaterials();
-  const { data: dyesData = [] } = useGetDyes();
-  const { data: productsData = [] } = useGetProducts();
+  const { data: materials = [], isLoading: loadingMaterials } = useGetMaterials();
+  const { data: dyesData = [], isLoading: loadingDyes } = useGetDyes();
+  const { data: productsData = [], isLoading: loadingProducts } = useGetProducts();
+
+  // أول تحميل للصفحة: ننتظر الاستعلامات الثلاثة قبل عرض المحتوى
+  const isInitialLoading = loadingMaterials || loadingDyes || loadingProducts;
 
   const updateMaterialMutation = usePatchInventory('materials');
   const updateDyeMutation = usePatchInventory('dyes');
@@ -63,14 +70,18 @@ const Inventory: React.FC = () => {
     queryClient.invalidateQueries({ queryKey: ['products'] });
   };
 
+  if (isInitialLoading) {
+    return <PageSkeleton variant="cards" />;
+  }
+
   return (
-    <div className="min-h-screen bg-background dark:bg-primary p-4 md:p-8 transition-colors duration-300" dir="rtl">
+    <div className="min-h-screen bg-background dark:bg-primary p-4 md:p-8 transition-colors duration-300">
       <div className="w-full max-w-5xl mx-auto">
-        
+
         {/* العناوين والترويسة */}
-        <div className="mb-8">
-            <h1 className="text-2xl font-black text-primary dark:text-surface">إدارة المستودع</h1>
-            <p className="text-secondary dark:text-secondaryLight mt-1">التحكم الكامل في المواد الخام، الصباغ، والمنتجات النهائية.</p>
+        <div className="mb-6 sm:mb-8">
+            <h1 className="text-xl sm:text-2xl font-black text-primary dark:text-surface">{t('inventory.title')}</h1>
+            <p className="text-secondary dark:text-secondaryLight mt-1 text-sm sm:text-base">{t('inventory.subtitle')}</p>
         </div>
 
         {/* الموديلات */}
@@ -97,11 +108,11 @@ const Inventory: React.FC = () => {
         {/* الأقسام */}
         <div className="flex flex-col gap-6">
           <MaterialSection
-            title="المواد الأولية"
+            title={t('inventory.materials')}
             data={materials}
             icon={LuBox}
-            percentage={80}
-            addLabel="سحب مواد"
+            defaultMaxStock={DEFAULT_MAX_MATERIAL}
+            addLabel={t('inventory.withdraw_materials')}
             isWithdraw={true}
             onAdd={() => setShowModal(true)}
             queryKeyToInvalidate="materials"
@@ -109,11 +120,11 @@ const Inventory: React.FC = () => {
           />
 
           <MaterialSection
-            title="الصباغ"
+            title={t('inventory.dyes')}
             data={dyesData}
             icon={LuPaintbrush}
-            percentage={50}
-            addLabel="سحب صباغ"
+            defaultMaxStock={DEFAULT_MAX_DYE}
+            addLabel={t('inventory.withdraw_dyes')}
             isWithdraw={true}
             onAdd={() => setShowDyeModal(true)}
             queryKeyToInvalidate="dyes"
@@ -121,9 +132,9 @@ const Inventory: React.FC = () => {
           />
 
           <ProductSection
-            title="المنتجات"
+            title={t('inventory.products')}
             data={productsData}
-            addLabel="إضافة منتج"
+            addLabel={t('inventory.add_product')}
             onAdd={() => setShowProductModal(true)}
             onRefresh={handleRefreshProducts} // <--- تمرير دالة التحديث هنا
           />

@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
+import PageSkeleton from '../../shared/components/PageSkeleton';
 import { LuPrinter, LuArrowRight, LuWallet } from 'react-icons/lu';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { supabase } from '../../utils/supabaseClient';
+import { useLang } from '../../shared/hooks/useLang';
 
 interface InvoiceItem {
   id: number;
@@ -50,6 +52,7 @@ interface LocationRouterState {
 
 const InvoiceViewPage: React.FC = () => {
   const navigate = useNavigate();
+  const { t, isArabic } = useLang();
   const { id } = useParams<{ id: string }>();
   const location = useLocation();
   const routerState = location.state as LocationRouterState | null;
@@ -67,9 +70,9 @@ const InvoiceViewPage: React.FC = () => {
         const finalTotalValue = itemTotalValue - discountValue;
 
         setInvoiceData({
-          invoiceNumber: id || 'جاري التوليد',
-          clientName: routerState.clientName || 'شركة جديدة',
-          clientAddress: routerState.clientAddress || 'دمشق',
+          invoiceNumber: id || t('invoices.view.generating'),
+          clientName: routerState.clientName || t('invoices.view.new_company'),
+          clientAddress: routerState.clientAddress || t('invoices.view.default_city'),
           subTotal: itemTotalValue,
           discount: discountValue,
           finalTotal: finalTotalValue,
@@ -78,7 +81,7 @@ const InvoiceViewPage: React.FC = () => {
           items: [
             {
               id: 1,
-              title: routerState.itemTitle || 'مادة مصنعة مخصصة',
+              title: routerState.itemTitle || t('invoices.view.custom_item'),
               subTitle: routerState.itemSubTitle,
               reference: routerState.itemReference,
               materialType: routerState.itemMaterialType,
@@ -128,7 +131,7 @@ const InvoiceViewPage: React.FC = () => {
 
                   return {
                     id: item.id || index + 1,
-                    title: item.item_title || 'صنف غير معروف',
+                    title: item.item_title || t('invoices.view.unknown_item'),
                     subTitle: item.item_subtitle || undefined,
                     reference: item.item_reference || undefined,
                     materialType: item.item_material_type || undefined,
@@ -153,7 +156,7 @@ const InvoiceViewPage: React.FC = () => {
               mappedItems = [
                 {
                   id: 1,
-                  title: data.item_title || 'طلب تشغيل وحقن بلاستيك مخصص',
+                  title: data.item_title || t('invoices.view.custom_order'),
                   subTitle: data.item_subtitle || undefined,
                   reference: data.item_reference || undefined,
                   materialType: data.item_material_type || undefined,
@@ -175,8 +178,8 @@ const InvoiceViewPage: React.FC = () => {
 
             setInvoiceData({
               invoiceNumber: data.invoice_number || data.id.slice(0, 8),
-              clientName: data.client_name || 'زبون محلي',
-              clientAddress: data.client_address || 'غير محدد',
+              clientName: data.client_name || t('invoices.view.local_client'),
+              clientAddress: data.client_address || t('customers.unspecified'),
               subTotal: calculatedSubTotal,
               discount: discAmt,
               finalTotal: finalAmt,
@@ -195,7 +198,7 @@ const InvoiceViewPage: React.FC = () => {
     };
 
     fetchInvoiceDetails();
-  }, [id, routerState]);
+  }, [id, routerState, t]);
 
   const hasData = (key: keyof InvoiceItem) => {
     if (!invoiceData || !invoiceData.items) return false;
@@ -208,52 +211,52 @@ const InvoiceViewPage: React.FC = () => {
   };
 
   const columns = [
-    { id: 'title', label: 'الوصف', align: 'text-right', isAlwaysVisible: true },
+    { id: 'title', label: t('invoices.cols.description'), align: 'text-right', isAlwaysVisible: true },
     {
       id: 'materialType',
-      label: 'نوع المواد',
+      label: t('invoices.cols.material_type'),
       align: 'text-center',
       show: hasData('materialType'),
     },
     {
       id: 'materialQty',
-      label: 'كمية المواد',
+      label: t('invoices.cols.material_qty'),
       align: 'text-center',
       show: hasData('materialQty'),
     },
     {
       id: 'quantity',
-      label: 'الكمية',
+      label: t('invoices.cols.quantity'),
       align: 'text-center',
       isAlwaysVisible: true,
     },
     {
       id: 'itemWeight',
-      label: 'وزن القطعة',
+      label: t('invoices.cols.weight'),
       align: 'text-center',
       show: hasData('itemWeight'),
     },
     {
       id: 'itemTime',
-      label: 'زمن القطعة',
+      label: t('invoices.cols.time'),
       align: 'text-center',
       show: hasData('itemTime'),
     },
     {
       id: 'totalTime',
-      label: 'الزمن الكلي',
+      label: t('invoices.cols.total_time'),
       align: 'text-center',
       show: hasData('totalTime'),
     },
     {
       id: 'price',
-      label: 'السعر',
+      label: t('invoices.cols.price'),
       align: 'text-center',
       isAlwaysVisible: true,
     },
     {
       id: 'total',
-      label: 'المجموع',
+      label: t('invoices.cols.total'),
       align: 'text-left',
       isAlwaysVisible: true,
     },
@@ -264,34 +267,28 @@ const InvoiceViewPage: React.FC = () => {
   );
 
   if (loading) {
-    return (
-      <div className="min-h-screen bg-[#f3f4f6] flex items-center justify-center font-cairo text-sm text-gray-500">
-        جاري جلب تفاصيل بيانات الفاتورة من السيرفر...
-      </div>
-    );
+    return <PageSkeleton variant="document" />;
   }
 
   if (!invoiceData) {
     return (
       <div className="min-h-screen bg-[#f3f4f6] flex flex-col items-center justify-center font-cairo gap-4">
         <div className="text-sm text-gray-500">
-          عذراً، لم يتم العثور على الفاتورة المطلوبة.
-        </div>
+          {t('invoices.view.not_found')}
+                </div>
         <button
           onClick={() => navigate(-1)}
           className="bg-[#06372b] text-white text-xs px-4 py-2 rounded-lg font-bold cursor-pointer"
         >
-          العودة للوحة التحكم
-        </button>
+          {t('invoices.view.back_dashboard')}
+                </button>
       </div>
     );
   }
 
   return (
-    <div
-      className="min-h-screen bg-[#f3f4f6] p-4 font-cairo flex flex-col items-center select-none print:bg-white print:p-0"
-      dir="rtl"
-    >
+    // الاتجاه موروث من <html dir> — فالطباعة تتبع اللغة المختارة
+    <div className="min-h-screen bg-[#f3f4f6] p-4 font-cairo flex flex-col items-center select-none print:bg-white print:p-0">
       <style>{`
         @media print {
           body * {
@@ -302,7 +299,7 @@ const InvoiceViewPage: React.FC = () => {
           }
           #printable-invoice {
             position: absolute !important;
-            left: 0 !important;
+            inset-inline-start: 0 !important;
             top: 0 !important;
             width: 100% !important;
             max-width: 100% !important;
@@ -322,7 +319,7 @@ const InvoiceViewPage: React.FC = () => {
           className="flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-lg border border-gray-200 text-xs font-bold text-gray-700 hover:bg-gray-50 transition active:scale-95 shadow-sm cursor-pointer"
         >
           <LuArrowRight className="w-3.5 h-3.5" />
-          <span>الرجوع للسجل الرئيسي</span>
+          <span>{t('invoices.view.back_list')}</span>
         </button>
 
         <button
@@ -331,27 +328,27 @@ const InvoiceViewPage: React.FC = () => {
           className="flex items-center gap-1.5 bg-[#06372b] px-3 py-1.5 rounded-lg text-white text-xs font-bold hover:bg-[#04241d] transition active:scale-95 shadow-sm cursor-pointer"
         >
           <LuPrinter className="w-3.5 h-3.5" />
-          <span>طباعة الفاتورة</span>
+          <span>{t('invoices.view.print')}</span>
         </button>
       </div>
 
       <div
         id="printable-invoice"
-        className="w-full max-w-2xl bg-white rounded-xl border border-gray-100 shadow-md p-5 md:p-8 text-right text-gray-800 print:shadow-none print:border-none print:w-full"
+        className="w-full max-w-2xl bg-white rounded-xl border border-gray-100 shadow-md p-5 md:p-8 text-start text-gray-800 print:shadow-none print:border-none print:w-full"
       >
         <div className="flex flex-col sm:flex-row justify-between items-start gap-4 border-b border-gray-100 pb-4 mb-4">
-          <div className="text-right w-full sm:w-auto flex flex-col gap-0.5">
+          <div className="text-start w-full sm:w-auto flex flex-col gap-0.5">
             <h2 className="text-3xl md:text-4xl font-black text-[#06372b] mb-1 leading-none">
-              فاتورة
+              {t('invoices.view.invoice')}
             </h2>
             <p className="font-bold text-sm text-gray-900">
-              معمل الأوس (صناعة قوالب وحقن بلاستيك)
-            </p>
+              {t('invoices.view.factory')}
+                        </p>
             <p className="text-[10px] text-gray-500">
-              العنوان: القدم - قبل جسر سبينة
-            </p>
+              {t('invoices.view.address')}
+                        </p>
             <p className="text-[10px] text-gray-500">
-              الهاتف:{' '}
+              {t('invoices.view.phone')}{' '}
               <span className="font-mono text-gray-900 font-bold">
                 0944418415
               </span>
@@ -362,34 +359,34 @@ const InvoiceViewPage: React.FC = () => {
             <div className="mb-2">
               <img
                 src="/logo.png"
-                alt="شعار المعمل"
+                alt={t('invoices.view.logo_alt')}
                 className="h-12 md:h-16 w-auto object-contain"
               />
             </div>{' '}
             <div className="space-y-0.5 text-[10px] text-gray-500 mt-0.5">
               <p>
-                رقم الفاتورة:{' '}
+                {t('invoices.view.invoice_no')}{' '}
                 <span className="font-mono text-gray-900 font-bold">
                   #{invoiceData.invoiceNumber}
                 </span>
               </p>
               <p>
-                التاريخ:{' '}
+                {t('invoices.view.date')}{' '}
                 <span
                   className="text-gray-900 font-bold font-mono"
                   style={{ direction: 'ltr', display: 'inline-block' }}
                 >
-                  {new Date(invoiceData.date).toLocaleDateString('ar-SY')}
+                  {new Date(invoiceData.date).toLocaleDateString(isArabic ? 'ar-SY' : 'en-GB')}
                 </span>
               </p>
             </div>
           </div>
         </div>
 
-        <div className="border-r-4 border-[#06372b] bg-gray-50/80 rounded-l-lg p-4 mb-5">
+        <div className="border-s-4 border-[#06372b] bg-gray-50/80 rounded-e-lg p-4 mb-5">
           <span className="text-[10px] text-gray-400 font-medium block mb-0.5">
-            فاتورة إلى / العميل
-          </span>
+            {t('invoices.view.bill_to')}
+                    </span>
           <h3 className="text-base font-bold text-gray-900 mb-0.5">
             {invoiceData.clientName}
           </h3>
@@ -476,13 +473,13 @@ const InvoiceViewPage: React.FC = () => {
 
         <div className="flex flex-col items-end gap-2 mb-6">
           <div className="w-full sm:w-64 flex justify-between items-center bg-gray-50 p-2 rounded-md text-xs">
-            <span className="text-gray-500 font-medium">المجموع الفرعي</span>
+            <span className="text-gray-500 font-medium">{t('invoices.view.subtotal')}</span>
             <span className="font-bold font-mono text-gray-900">
               $ {invoiceData.subTotal.toFixed(2)}
             </span>
           </div>
           <div className="w-full sm:w-64 flex justify-between items-center bg-gray-50 p-2 rounded-md text-xs">
-            <span className="text-gray-500 font-medium">الخصم المطبق</span>
+            <span className="text-gray-500 font-medium">{t('invoices.view.discount')}</span>
             <span className="font-bold font-mono text-gray-900">
               $ {invoiceData.discount.toFixed(2)}
             </span>
@@ -491,8 +488,8 @@ const InvoiceViewPage: React.FC = () => {
             <div className="flex items-center gap-1.5">
               <LuWallet className="w-4 h-4 opacity-80" />
               <span className="text-[10px] font-bold opacity-90">
-                الإجمالي النهائي
-              </span>
+                {t('invoices.view.grand_total')}
+                            </span>
             </div>
             <span className="text-base font-black font-mono">
               $ {invoiceData.finalTotal.toFixed(2)}
@@ -503,15 +500,15 @@ const InvoiceViewPage: React.FC = () => {
         {invoiceData.notes && (
           <div className="text-right border-t border-gray-100 pt-3 mt-3 text-xs text-gray-500">
             <span className="font-bold block text-gray-700 mb-1">
-              ملاحظات الفاتورة:
-            </span>
+            {t('invoices.view.notes')}
+                      </span>
             <p>{invoiceData.notes}</p>
           </div>
         )}
 
         <div className="text-center mt-6 pt-4 border-t border-gray-50 text-[10px] text-gray-400 font-medium">
-          نشكركم على شراكتكم مع معمل الأوس لصناعة القوالب وحقن البلاستيك
-        </div>
+          {t('invoices.view.footer')}
+                </div>
       </div>
     </div>
   );

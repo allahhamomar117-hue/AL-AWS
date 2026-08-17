@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import ResponsiveModal from '../../shared/components/ResponsiveModal';
+import { useLang } from '../../shared/hooks/useLang';
 
 // تعريف مواصفات البيانات القادمة للتعديل
 export interface CustomerEditData {
@@ -23,6 +25,7 @@ const EditCustomerPopup: React.FC<EditCustomerPopupProps> = ({
   currentData,
 }) => {
   // تعريف الحالات (States) وتحديثها بناءً على العميل المختار
+  const { t } = useLang();
   const [name, setName] = useState('');
   const [initials, setInitials] = useState('');
   const [location, setLocation] = useState('');
@@ -44,12 +47,6 @@ const EditCustomerPopup: React.FC<EditCustomerPopupProps> = ({
     return () => window.clearTimeout(timer);
   }, [isOpen, currentData]);
 
-  if (!isOpen) return null;
-
-  const handleContentClick = (e: React.MouseEvent) => {
-    e.stopPropagation();
-  };
-
   // دالة التعامل مع حفظ التعديلات
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -60,7 +57,7 @@ const EditCustomerPopup: React.FC<EditCustomerPopupProps> = ({
     onSave({
       name: name.trim(),
       initials: initials.toUpperCase() || name.substring(0, 2).toUpperCase(),
-      location: location.trim() || 'غير محدد',
+      location: location.trim() || t('customers.unspecified'),
       phone: phone.trim(),
       notes: notes.trim(),
     });
@@ -70,34 +67,18 @@ const EditCustomerPopup: React.FC<EditCustomerPopupProps> = ({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm transition-opacity"
-      onClick={onClose}
+    <ResponsiveModal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={t('customers.form.edit_title')}
+      size="md"
     >
-      <div
-        className="bg-surface dark:bg-primaryDark w-full max-w-lg mx-4 rounded-2xl shadow-xl border border-secondaryLighter/50 overflow-hidden font-cairo"
-        dir="rtl"
-        onClick={handleContentClick}
-      >
-        {/* رأس النافذة */}
-        <div className="p-6 border-b border-secondaryLighter dark:border-primary flex justify-between items-center">
-          <h3 className="text-xl font-black text-primary dark:text-surface">
-            تعديل بيانات العميل
-          </h3>
-          <button
-            onClick={onClose}
-            className="text-secondary hover:text-error transition-colors text-2xl font-bold cursor-pointer"
-          >
-            &times;
-          </button>
-        </div>
-
         {/* محتوى النموذج */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-4">
           {/* اسم العميل */}
           <div>
             <label className="block text-sm font-bold text-secondary mb-1">
-              اسم العميل / الشركة
+              {t('customers.form.name_label')}
             </label>
             <input
               type="text"
@@ -105,7 +86,7 @@ const EditCustomerPopup: React.FC<EditCustomerPopupProps> = ({
               value={name}
               onChange={(e) => setName(e.target.value)}
               className="w-full bg-secondaryLighter/30 dark:bg-primary p-2.5 rounded-lg outline-none text-primary dark:text-surface border border-transparent focus:border-primaryLight"
-              placeholder="مثال: شركة بلاستيك الخليج"
+              placeholder={t('customers.form.name_placeholder')}
             />
           </div>
 
@@ -126,14 +107,14 @@ const EditCustomerPopup: React.FC<EditCustomerPopupProps> = ({
             </div>
             <div>
               <label className="block text-sm font-bold text-secondary mb-1">
-                الموقع / المدينة
+                {t('customers.form.location_label')}
               </label>
               <input
                 type="text"
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
                 className="w-full bg-secondaryLighter/30 dark:bg-primary p-2.5 rounded-lg outline-none text-primary dark:text-surface border border-transparent focus:border-primaryLight"
-                placeholder="الرياض، السعودية"
+                placeholder={t('customers.form.location_placeholder')}
               />
             </div>
           </div>
@@ -142,7 +123,7 @@ const EditCustomerPopup: React.FC<EditCustomerPopupProps> = ({
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-bold text-secondary mb-1">
-                الاختصار (Initials)
+                {t('customers.form.initials_label')}
               </label>
               <input
                 type="text"
@@ -166,7 +147,7 @@ const EditCustomerPopup: React.FC<EditCustomerPopupProps> = ({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               className="w-full bg-secondaryLighter/30 dark:bg-primary p-2.5 rounded-lg outline-none text-primary dark:text-surface border border-transparent focus:border-primaryLight resize-none"
-              placeholder="أي تفاصيل أو ملاحظات إضافية عن العميل..."
+              placeholder={t('customers.form.notes_placeholder')}
             />
           </div>
 
@@ -180,9 +161,7 @@ const EditCustomerPopup: React.FC<EditCustomerPopupProps> = ({
              border border-secondaryLighter/60 dark:border-primaryLight/30
              hover:bg-secondaryLighter/40 dark:hover:bg-primary/40
              active:scale-95 transition-all duration-200 cursor-pointer font-medium"
-            >
-              إلغاء
-            </button>
+            >{t('common.cancel')}</button>
 
             <button
               type="submit"
@@ -190,12 +169,11 @@ const EditCustomerPopup: React.FC<EditCustomerPopupProps> = ({
                          px-6 py-2.5 rounded-xl font-bold flex items-center gap-2 transition-all duration-300
                          hover:scale-105 hover:shadow-lg hover:animate-pulse"
             >
-              تعديل الحساب
+              {t('inventory.edit_product_modal.save')}
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </ResponsiveModal>
   );
 };
 

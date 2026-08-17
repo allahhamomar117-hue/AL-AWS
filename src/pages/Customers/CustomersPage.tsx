@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import PageSkeleton from '../../shared/components/PageSkeleton';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   LuSearch,
@@ -9,6 +10,7 @@ import {
   LuCreditCard,
 } from 'react-icons/lu';
 import { supabase } from '../../utils/supabaseClient'; // استدعاء عميل سوبابيز المشترك
+import { useLang } from '../../shared/hooks/useLang';
 import AddCustomerPopup from './AddCustomerPopup';
 import type { NewCustomerData } from './AddCustomerPopup';
 import AddTransactionPopup from './AddTransactionPopup';
@@ -36,7 +38,32 @@ interface CustomerRecord {
   last_payment?: string;
 }
 
+// --- Layout ---
+/**
+ * تعريف واحد لشبكة الجدول يستخدمه الرأس والصفوف معاً.
+ * أي اختلاف بالحشوة أو الفواصل بين الاثنين يزيح الأعمدة عن العناوين،
+ * فنبقيها بمكان واحد بدل تكرارها.
+ */
+// الحشوة نفسها للرأس والصفوف — أي فرق هنا يزيح الأعمدة أفقياً
+const TABLE_PADDING = 'py-4 px-4 sm:px-6';
+// الرأس مخفي تحت lg (display:none)، فلا يحتاج بادئات للأعمدة
+const TABLE_GRID_HEAD = 'hidden lg:grid grid-cols-7 gap-x-3 items-center';
+// الصفوف: بطاقة بعمودين على الجوال، ونفس شبكة الرأس من lg
+const TABLE_GRID_ROW =
+  'grid grid-cols-2 gap-y-2 gap-x-3 items-center lg:grid-cols-7';
+
 // --- Components ---
+/** حقل بعنوان يظهر على الجوال فقط (لأن رأس الجدول مخفي هناك) */
+const Field: React.FC<{ label: string; children: React.ReactNode }> = ({
+  label,
+  children,
+}) => (
+  <>
+    <span className="lg:hidden text-xs font-bold text-secondary">{label}</span>
+    {children}
+  </>
+);
+
 const CustomerRow: React.FC<CustomerRowProps & { onNavigate: () => void }> = ({
   initials,
   name,
@@ -47,16 +74,23 @@ const CustomerRow: React.FC<CustomerRowProps & { onNavigate: () => void }> = ({
   notes,
   onNavigate,
 }) => {
+  const { t, lang } = useLang();
   const isNegative = balance < 0;
 
   return (
-    <div className="grid grid-cols-7 items-center py-4 px-6 border-b border-secondaryLighter dark:border-primary hover:bg-secondaryLighter/20 transition-colors">
-      {/* العميل والشركة (2 أعمدة) */}
+    <div
+      className={`
+        ${TABLE_GRID_ROW} ${TABLE_PADDING}
+        border-b border-secondaryLighter dark:border-primary
+        hover:bg-secondaryLighter/20 transition-colors
+      `}
+    >
+      {/* العميل والشركة */}
       <div className="flex items-center gap-3 col-span-2">
-        <div className="w-10 h-10 rounded-lg bg-primaryLight/20 flex items-center justify-center font-bold text-primary dark:text-primaryLight flex-shrink-0">
+        <div className="w-10 h-10 rounded-lg bg-primaryLight/20 flex items-center justify-center font-bold text-primary dark:text-primaryLight shrink-0">
           {initials}
         </div>
-        <div className="truncate">
+        <div className="min-w-0">
           <h5 className="font-bold text-primary dark:text-surface truncate">
             {name}
           </h5>
@@ -66,44 +100,55 @@ const CustomerRow: React.FC<CustomerRowProps & { onNavigate: () => void }> = ({
         </div>
       </div>
 
-      {/* رقم الموبايل (عمود واحد) */}
-      <div
-        className="text-right text-secondary dark:text-secondaryLight text-sm"
-        dir="ltr"
-      >
-        {phone || '—'}
-      </div>
+      {/* dir="ltr" على الرقم نفسه فقط: لو وُضع على الخلية كلها لانقلب
+          معنى text-start إلى اليسار فتنزاح عن عنوانها بالعربية */}
+      <Field label={t('customers.col_phone')}>
+        <div className="text-start text-secondary dark:text-secondaryLight text-sm truncate">
+          <span dir="ltr">{phone || '—'}</span>
+        </div>
+      </Field>
 
-      {/* الرصيد الحالي (عمود واحد) */}
-      <div
-        className={`text-right font-bold dir-ltr ${isNegative ? 'text-error' : 'text-success'}`}
-      >
-        {balance.toLocaleString()} $
-      </div>
+      <Field label={t('customers.col_balance')}>
+        <div
+          className={`text-start font-bold truncate ${isNegative ? 'text-error' : 'text-success'}`}
+        >
+          <span dir="ltr">{balance.toLocaleString()} $</span>
+        </div>
+      </Field>
 
-      {/* آخر عملية دفع (عمود واحد) */}
-      <div className="text-right text-secondary dark:text-secondaryLight text-sm">
-        {lastPayment ? new Date(lastPayment).toLocaleDateString('ar-SY') : '—'}
-      </div>
+      <Field label={t('customers.col_last_payment')}>
+        <div className="text-start text-secondary dark:text-secondaryLight text-sm">
+          {lastPayment
+            ? new Date(lastPayment).toLocaleDateString(
+                lang === 'ar' ? 'ar-SY' : 'en-GB'
+              )
+            : '—'}
+        </div>
+      </Field>
 
-      {/* خانة الملاحظات (عمود واحد) */}
-      <div className="text-right text-secondary dark:text-secondaryLight text-sm truncate px-2 italic">
-        {notes || (
-          <span className="text-secondaryLighter dark:text-primaryLight">
-            لا يوجد
-          </span>
-        )}
-      </div>
+      <Field label={t('customers.col_notes')}>
+        <div className="text-start text-secondary dark:text-secondaryLight text-sm truncate italic">
+          {notes || (
+            <span className="text-secondaryLighter dark:text-primaryLight">
+              {t('common.none')}
+            </span>
+          )}
+        </div>
+      </Field>
 
-      {/* الإجراءات (عمود واحد) */}
-      <div className="flex justify-end gap-3">
+      {/* الإجراءات */}
+      <div className="flex justify-end gap-3 col-span-2 lg:col-span-1">
         <button
           onClick={onNavigate}
-          className="text-secondary hover:text-primary transition-colors cursor-pointer"
+          aria-label={t('common.edit')}
+          className="text-secondary hover:text-primary transition-colors cursor-pointer p-1"
         >
           <LuEye size={18} />
         </button>
-        <button className="text-secondary hover:text-primary transition-colors cursor-pointer">
+        <button
+          aria-label={t('common.edit')}
+          className="text-secondary hover:text-primary transition-colors cursor-pointer p-1"
+        >
           <LuPencil size={18} />
         </button>
       </div>
@@ -120,6 +165,7 @@ const CustomersPage: React.FC = () => {
 
   const navigate = useNavigate();
   const { lang } = useParams<{ lang: string }>();
+  const { t } = useLang();
 
   // جلب بيانات العملاء من السيرفر حياً
   const fetchCustomers = useCallback(async () => {
@@ -200,63 +246,64 @@ const CustomersPage: React.FC = () => {
     .filter((c) => c.balance < 0)
     .reduce((sum, c) => sum + Math.abs(c.balance), 0);
 
+  if (loading) {
+    return <PageSkeleton variant="page" />;
+  }
+
   return (
-    <div
-      className="p-6 font-cairo bg-background dark:bg-primary min-h-screen"
-      dir="rtl"
-    >
+    <div className="p-4 sm:p-6 font-cairo bg-background dark:bg-primary min-h-screen">
       {/* Page Header */}
-      <div className="flex justify-between items-start mb-6">
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-4 mb-6">
         <div>
-          <h1 className="text-2xl font-black text-primary dark:text-surface">
-            إدارة العملاء
+          <h1 className="text-xl sm:text-2xl font-black text-primary dark:text-surface">
+            {t('customers.title')}
           </h1>
-          <p className="text-secondary dark:text-secondaryLight">
-            تتبع وإدارة بيانات العملاء والشركات المتعاقدة حياً
+          <p className="text-secondary dark:text-secondaryLight text-sm sm:text-base">
+            {t('customers.subtitle')}
           </p>
         </div>
         <button
           onClick={() => setIsModalOpen(true)}
           className="bg-gradient-to-r from-primary to-primaryLight text-surface cursor-pointer
-           px-6 py-2.5 rounded-xl font-bold flex items-center gap-2 transition-all duration-300
-           hover:scale-105 hover:shadow-lg hover:animate-pulse"
+           px-6 py-2.5 rounded-xl font-bold flex items-center justify-center gap-2 transition-all duration-300
+           hover:scale-105 hover:shadow-lg w-full sm:w-auto shrink-0"
         >
-          <LuCreditCard /> إضافة عميل جديد
+          <LuCreditCard /> {t('customers.add')}
         </button>
       </div>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-2 gap-6 mb-8">
-        <div className="bg-surface dark:bg-primaryDark p-6 rounded-2xl border-r-4 border-error shadow-sm">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 mb-8">
+        <div className="bg-surface dark:bg-primaryDark p-4 sm:p-6 rounded-2xl border-s-4 border-error shadow-sm">
           <p className="text-secondary text-sm mb-1">
-            متأخرات السداد الإجمالية
+            {t('customers.total_debts')}
           </p>
-          <h2 className="text-3xl font-black text-error dir-ltr text-right">
+          <h2 className="text-2xl sm:text-3xl font-black text-error text-start" dir="ltr">
             {totalDebts.toLocaleString()} $
           </h2>
         </div>
-        <div className="bg-surface dark:bg-primaryDark p-6 rounded-2xl border-r-4 border-success shadow-sm">
-          <p className="text-secondary text-sm mb-1">إجمالي العملاء المسجلين</p>
-          <h2 className="text-3xl font-black text-primary dark:text-surface">
-            {loading ? '...' : customers.length}
+        <div className="bg-surface dark:bg-primaryDark p-4 sm:p-6 rounded-2xl border-s-4 border-success shadow-sm">
+          <p className="text-secondary text-sm mb-1">{t('customers.total_customers')}</p>
+          <h2 className="text-2xl sm:text-3xl font-black text-primary dark:text-surface">
+            {customers.length}
           </h2>
         </div>
       </div>
 
       {/* Table Section */}
       <div className="bg-surface dark:bg-primaryDark rounded-2xl shadow-sm border border-secondaryLighter overflow-hidden">
-        <div className="p-4 border-b border-secondaryLighter flex gap-2">
-          <div className="relative flex-1">
-            <LuSearch className="absolute right-3 top-3 text-secondary" />
+        <div className="p-4 border-b border-secondaryLighter flex flex-wrap gap-2">
+          <div className="relative flex-1 min-w-[180px]">
+            <LuSearch className="absolute start-3 top-3 text-secondary" />
             <input
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-secondaryLighter/30 p-2 pr-10 rounded-lg outline-none text-primary dark:text-surface text-sm"
-              placeholder="ابحث باسم العميل أو رقم الجوال..."
+              className="w-full bg-secondaryLighter/30 p-2 ps-10 rounded-lg outline-none text-primary dark:text-surface text-sm"
+              placeholder={t('customers.search_placeholder')}
             />
           </div>
           <button className="flex items-center gap-2 px-4 py-2 border border-secondaryLighter rounded-lg text-secondary text-sm cursor-pointer hover:bg-secondaryLighter/20">
-            <LuFilter /> تصفية
+            <LuFilter /> {t('customers.filter')}
           </button>
           <button
             onClick={() => window.print()}
@@ -266,24 +313,24 @@ const CustomersPage: React.FC = () => {
           </button>
         </div>
 
-        {/* Table Head */}
-        <div className="grid grid-cols-7 p-4 text-sm font-bold text-secondary bg-secondaryLighter/10">
-          <div className="col-span-2">العميل والشركة</div>
-          <div className="text-right">رقم الموبايل</div>
-          <div className="text-right">الرصيد الحالي</div>
-          <div className="text-right">آخر عملية دفع</div>
-          <div className="text-right">الملاحظات</div>
-          <div className="text-left pl-2">الإجراءات</div>
+        {/* Table Head — مخفي على الجوال لأن كل صف صار بطاقة */}
+        <div
+          className={`${TABLE_GRID_HEAD} ${TABLE_PADDING} text-sm font-bold text-secondary bg-secondaryLighter/10`}
+        >
+          <div className="col-span-2 text-start">
+            {t('customers.col_customer')}
+          </div>
+          <div className="text-start">{t('customers.col_phone')}</div>
+          <div className="text-start">{t('customers.col_balance')}</div>
+          <div className="text-start">{t('customers.col_last_payment')}</div>
+          <div className="text-start">{t('customers.col_notes')}</div>
+          <div className="text-end">{t('common.actions')}</div>
         </div>
 
         {/* Rows Container */}
-        {loading ? (
+        {filteredCustomers.length === 0 ? (
           <div className="p-10 text-center text-secondary text-sm">
-            جاري جلب قائمة العملاء بأمان...
-          </div>
-        ) : filteredCustomers.length === 0 ? (
-          <div className="p-10 text-center text-secondary text-sm">
-            لا يوجد عملاء يطابقون محددات البحث.
+            {t('customers.empty')}
           </div>
         ) : (
           filteredCustomers.map((customer) => (

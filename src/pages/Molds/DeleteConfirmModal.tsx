@@ -1,4 +1,5 @@
 import React from 'react';
+import { useLang } from '../../shared/hooks/useLang';
 import { FiAlertTriangle } from 'react-icons/fi';
 
 interface DeleteConfirmModalProps {
@@ -14,10 +15,11 @@ export const DeleteConfirmModal: React.FC<DeleteConfirmModalProps> = ({
   onConfirm,
   isDeleting = false,
 }) => {
+  const { t } = useLang();
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 font-cairo" dir="rtl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 font-cairo">
       {/* خلفية معتمة */}
       <div 
         className="fixed inset-0 bg-black/60 backdrop-blur-sm transition-opacity" 
@@ -30,7 +32,7 @@ export const DeleteConfirmModal: React.FC<DeleteConfirmModalProps> = ({
           <div className="p-3 bg-error/10 rounded-full">
             <FiAlertTriangle size={24} />
           </div>
-          <h3 className="text-lg font-black">تأكيد حذف القالب</h3>
+          <h3 className="text-lg font-black">{t('molds.delete.title')}</h3>
         </div>
         
         <p className="text-sm text-secondary dark:text-secondaryLight mb-6 leading-relaxed">
@@ -52,7 +54,7 @@ export const DeleteConfirmModal: React.FC<DeleteConfirmModalProps> = ({
               isDeleting ? 'bg-error/70 cursor-wait' : 'bg-error hover:bg-red-600 active:scale-95'
             }`}
           >
-            {isDeleting ? 'جاري الحذف...' : 'نعم، احذف القالب'}
+            {isDeleting ? t('molds.delete.deleting') : t('molds.delete.confirm')}
           </button>
         </div>
       </div>

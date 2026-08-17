@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { LuCircleMinus, LuX } from 'react-icons/lu';
+import ResponsiveModal from '../../shared/components/ResponsiveModal';
+import { useLang } from '../../shared/hooks/useLang';
 
 // استيراد الـ Interface الموحد كـ type لحل مشكلة الـ compiler
 import type { DyeItem } from './useInventory';
@@ -20,6 +21,7 @@ const AddDyeModal: React.FC<AddDyeModalProps> = ({
   const [selectedDye, setSelectedDye] = useState('');
   const [withdrawAmount, setWithdrawAmount] = useState('');
   const [error, setError] = useState('');
+  const { t } = useLang();
 
   // 1️⃣ حساب الصبغة النشطة حالياً بطريقة ذكية وآمنة فوراً أثناء الـ Render بدلاً من الـ useEffect 🚀
   const currentDyeName = selectedDye || availableDyes[0]?.name || '';
@@ -31,12 +33,12 @@ const AddDyeModal: React.FC<AddDyeModalProps> = ({
     setError('');
 
     if (!currentDyeName) {
-      setError('الرجاء اختيار نوع الصباغ');
+      setError(t('inventory.withdraw_dye_modal.err_choose'));
       return;
     }
 
     if (!withdrawAmount || Number(withdrawAmount) <= 0) {
-      setError('الرجاء إدخال كمية صالحة أكبر من الصفر');
+      setError(t('inventory.withdraw_dye_modal.err_amount'));
       return;
     }
 
@@ -45,7 +47,7 @@ const AddDyeModal: React.FC<AddDyeModalProps> = ({
     const availableAmount = targetDye ? targetDye.amount : 0;
 
     if (Number(withdrawAmount) > availableAmount) {
-      setError(`الكمية المطلوبة أكبر من المتوفر! المتاح من هذا الصباغ حالياً هو: ${availableAmount} كغ`);
+      setError(t('inventory.withdraw_dye_modal.err_stock', { amount: availableAmount }));
       return;
     }
 
@@ -62,31 +64,19 @@ const AddDyeModal: React.FC<AddDyeModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-fade-in" dir="rtl">
-      <div className="bg-surface dark:bg-primaryDark w-full max-w-md rounded-2xl shadow-2xl border border-secondaryLighter/80 overflow-hidden font-cairo">
-        
-        {/* Header */}
-        <div className="flex justify-between items-center bg-error/10 dark:bg-error/5 p-4 border-b border-secondaryLighter/40">
-          <div className="flex items-center gap-2 text-error">
-            <LuCircleMinus className="w-5 h-5" />
-            <h3 className="font-bold text-lg">إذن سحب أصباغ ومواد تلوين</h3>
-          </div>
-          <button 
-            type="button"
-            onClick={onClose}
-            className="text-secondary hover:text-primary dark:hover:text-surface p-1 rounded-lg hover:bg-secondaryLighter/50 dark:hover:bg-primary/50 transition cursor-pointer"
-          >
-            <LuX className="w-5 h-5" />
-          </button>
-        </div>
-
+    <ResponsiveModal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={t('inventory.withdraw_dye_modal.title')}
+      size="sm"
+    >
         {/* Form */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-5">
-          
+        <form onSubmit={handleSubmit} className="space-y-5">
+
           {/* Dropdown اختيار الصبغة */}
           <div className="flex flex-col gap-1.5">
             <label className="text-sm font-bold text-primary dark:text-surface">
-              اختر لون الصباغ المراد سحبه:
+              {t('inventory.withdraw_dye_modal.choose_label')}
             </label>
             <select
               value={currentDyeName} // ربط القيمة بالمتغير الديناميكي الآمن
@@ -95,7 +85,7 @@ const AddDyeModal: React.FC<AddDyeModalProps> = ({
             >
               {availableDyes.map((dye, index) => (
                 <option key={index} value={dye.name} className="bg-surface dark:bg-primaryDark">
-                  {dye.name} (المتاح: {dye.amount} كغ)
+                  {dye.name} {t('inventory.withdraw_dye_modal.available_hint', { amount: dye.amount })}
                 </option>
               ))}
             </select>
@@ -104,18 +94,18 @@ const AddDyeModal: React.FC<AddDyeModalProps> = ({
           {/* تحديد كمية السحب */}
           <div className="flex flex-col gap-1.5">
             <label className="text-sm font-bold text-primary dark:text-surface">
-              كم كيلو بدك تسحب؟
+              {t('inventory.withdraw_material_modal.amount_label')}
             </label>
             <div className="relative flex items-center">
               <input
                 type="number"
-                placeholder="أدخل الوزن المطلوب"
+                placeholder={t('inventory.withdraw_material_modal.amount_placeholder')}
                 value={withdrawAmount}
                 onChange={(e) => setWithdrawAmount(e.target.value)}
-                className="w-full p-3 pl-12 bg-secondaryLighter/40 dark:bg-primary border border-secondaryLighter rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-error text-primary dark:text-surface"
+                className="w-full p-3 pe-28 bg-secondaryLighter/40 dark:bg-primary border border-secondaryLighter rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-error text-primary dark:text-surface"
               />
-              <span className="absolute left-4 text-sm font-bold text-secondary dark:text-secondaryLight pointer-events-none">
-                كيلو جرام (kg)
+              <span className="absolute end-4 text-sm font-bold text-secondary dark:text-secondaryLight pointer-events-none">
+                {t('inventory.kg')}
               </span>
             </div>
           </div>
@@ -132,21 +122,19 @@ const AddDyeModal: React.FC<AddDyeModalProps> = ({
               type="submit"
               className="flex-1 bg-error text-surface py-3 rounded-xl font-bold text-sm cursor-pointer hover:bg-error/90 active:scale-[0.98] transition-all duration-200 shadow-md shadow-error/10"
             >
-              تأكيد سحب الصباغ
+              {t('inventory.withdraw_dye_modal.confirm')}
             </button>
             <button
               type="button"
               onClick={onClose}
               className="flex-1 bg-secondaryLighter dark:bg-primary border border-secondaryLighter text-secondary dark:text-secondaryLight py-3 rounded-xl font-bold text-sm cursor-pointer hover:bg-secondaryLighter/80"
             >
-              إلغاء
+              {t('common.cancel')}
             </button>
           </div>
 
         </form>
-
-      </div>
-    </div>
+    </ResponsiveModal>
   );
 };
 

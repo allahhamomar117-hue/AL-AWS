@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
+import ResponsiveModal from '../../shared/components/ResponsiveModal';
+import { useLang } from '../../shared/hooks/useLang';
 import {
-  LuX,
   LuFilePlus,
   LuArrowRight,
   LuTrash2,
@@ -36,7 +37,8 @@ export interface NewInvoiceFormData {
 interface AddInvoiceModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (invoiceData: NewInvoiceFormData) => void;
+  /** ترجع true عند الحفظ الناجح؛ نبقي المودال مفتوحاً إذا فشلت العملية */
+  onSave: (invoiceData: NewInvoiceFormData) => Promise<boolean> | void;
 }
 
 interface DatabaseCustomer {
@@ -58,6 +60,7 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
   onClose,
   onSave,
 }) => {
+  const { t } = useLang();
   const [dbCustomers, setDbCustomers] = useState<DatabaseCustomer[]>([]);
   const [loadingCustomers, setLoadingCustomers] = useState<boolean>(false);
 
@@ -65,6 +68,7 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
   const [loadingProducts, setLoadingProducts] = useState<boolean>(false);
 
   const [invoiceType, setInvoiceType] = useState<InvoiceType>('none');
+  const [isSaving, setIsSaving] = useState(false);
 
   const [selectedCustomerId, setSelectedCustomerId] = useState('');
   const [notes, setNotes] = useState('');
@@ -152,17 +156,19 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
     setItems(newItems);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    if (isSaving) return; // منع الإرسال المزدوج (فواتير مكررة)
 
     const client = dbCustomers.find((c) => c.id === selectedCustomerId);
     if (!client) {
-      alert('الرجاء اختيار العميل أولاً');
+      alert(t('invoices.add.err_client'));
       return;
     }
 
     if (items.length === 0) {
-      alert('الرجاء إضافة منتج واحد على الأقل للفاتورة');
+      alert(t('invoices.add.err_no_items'));
       return;
     }
 
@@ -177,7 +183,7 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
 
       if (invoiceType === 'products') {
         if (!currentItem.product_id) {
-          alert(`الرجاء اختيار المنتج للسطر رقم ${i + 1}`);
+          alert(t('invoices.add.err_pick_product', { row: i + 1 }));
           return;
         }
 
@@ -188,7 +194,7 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
 
         if (finalQuantity > product.stock) {
           alert(
-            `عذراً، الكمية المطلوبة غير متوفرة للمنتج (${product.name})! المتاح: ${product.stock} قطعة.`
+            t('invoices.add.err_stock', { name: product.name, stock: product.stock })
           );
           return;
         }
@@ -196,7 +202,7 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
         finalItems[i].item_title = product.name;
       } else {
         if (!currentItem.item_title.trim()) {
-          alert(`الرجاء إدخال اسم المادة للسطر رقم ${i + 1}`);
+          alert(t('invoices.add.err_material_name', { row: i + 1 }));
           return;
         }
       }
@@ -209,39 +215,36 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
     const finalDiscount = Number(discount) || 0;
     const finalTotalAmount = totalItemsAmount - finalDiscount;
 
-    onSave({
-      customer_id: client.id,
-      client_name: client.name,
-      client_address: client.location || 'غير محدد',
-      discount: finalDiscount,
-      notes: notes,
-      amount: finalTotalAmount,
-      items: finalItems,
-    });
+    setIsSaving(true);
+    try {
+      const saved = await onSave({
+        customer_id: client.id,
+        client_name: client.name,
+        client_address: client.location || t('customers.unspecified'),
+        discount: finalDiscount,
+        notes: notes,
+        amount: finalTotalAmount,
+        items: finalItems,
+      });
 
-    // تفريغ الحقول وإعادة التهيئة
-    setSelectedCustomerId('');
-    setDiscount('');
-    setNotes('');
-    setItems([getEmptyItem()]);
-    setInvoiceType('none');
-    onClose();
+      // عند الفشل نبقي البيانات والمودال كما هما ليعيد المستخدم المحاولة
+      if (saved === false) return;
+
+      // تفريغ الحقول وإعادة التهيئة
+      setSelectedCustomerId('');
+      setDiscount('');
+      setNotes('');
+      setItems([getEmptyItem()]);
+      setInvoiceType('none');
+      onClose();
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 font-cairo overflow-y-auto"
-      dir="rtl"
-    >
-      <div className="bg-white dark:bg-primaryDark rounded-2xl w-full max-w-2xl p-6 shadow-xl relative my-8 max-h-[90vh] overflow-y-auto">
-        <button
-          type="button"
-          onClick={handleCloseModal}
-          className="absolute top-4 left-4 text-gray-400 hover:text-gray-600 dark:hover:text-surface cursor-pointer"
-        >
-          <LuX className="w-5 h-5" />
-        </button>
-
+    <ResponsiveModal isOpen={isOpen} onClose={handleCloseModal} size="lg">
+      <div>
         {invoiceType === 'none' ? (
           <div className="py-8">
             <div className="flex flex-col items-center justify-center mb-8">
@@ -249,10 +252,10 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
                 <LuFilePlus className="w-8 h-8" />
               </div>
               <h3 className="text-xl font-black text-gray-900 dark:text-surface">
-                إنشاء فاتورة جديدة
+                {t('invoices.add.title')}
               </h3>
               <p className="text-gray-500 dark:text-gray-400 text-sm mt-2">
-                الرجاء تحديد نوع الفاتورة للمتابعة
+                {t('invoices.add.choose_type')}
               </p>
             </div>
 
@@ -262,10 +265,10 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
                 className="flex flex-col items-center justify-center gap-2 p-6 rounded-2xl border-2 border-gray-100 hover:border-primary dark:border-primary/20 dark:hover:border-primaryLight transition-all bg-gray-50 hover:bg-white dark:bg-primary/10 dark:hover:bg-primary/20 cursor-pointer"
               >
                 <span className="text-lg font-bold text-gray-800 dark:text-surface">
-                  فاتورة منتجات
+                  {t('invoices.add.products_invoice')}
                 </span>
                 <span className="text-xs text-gray-500 dark:text-gray-400 text-center">
-                  سحب منتجات من المستودع للعميل
+                  {t('invoices.add.products_invoice_desc')}
                 </span>
               </button>
 
@@ -274,10 +277,10 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
                 className="flex flex-col items-center justify-center gap-2 p-6 rounded-2xl border-2 border-gray-100 hover:border-primary dark:border-primary/20 dark:hover:border-primaryLight transition-all bg-gray-50 hover:bg-white dark:bg-primary/10 dark:hover:bg-primary/20 cursor-pointer"
               >
                 <span className="text-lg font-bold text-gray-800 dark:text-surface">
-                  فاتورة للعميل
+                  {t('invoices.add.client_invoice')}
                 </span>
                 <span className="text-xs text-gray-500 dark:text-gray-400 text-center">
-                  فاتورة تفصيلية بجميع البيانات للعميل
+                  {t('invoices.add.client_invoice_desc')}
                 </span>
               </button>
             </div>
@@ -291,8 +294,8 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
                 </div>
                 <h3 className="text-lg font-black text-gray-900 dark:text-surface">
                   {invoiceType === 'customer'
-                    ? 'إنشاء فاتورة تفصيلية'
-                    : 'إنشاء فاتورة منتجات'}
+                    ? t('invoices.add.create_detailed')
+                    : t('invoices.add.create_products')}
                 </h3>
               </div>
               <button
@@ -300,7 +303,7 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
                 className="text-xs flex items-center gap-1 text-gray-500 hover:text-primary transition-colors cursor-pointer"
               >
                 <LuArrowRight className="w-4 h-4" />
-                تغيير النوع
+                {t('invoices.add.change_type')}
               </button>
             </div>
 
@@ -309,7 +312,7 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-gray-50 dark:bg-primary/5 p-4 rounded-xl border border-gray-100 dark:border-primary/20">
                 <div className="flex flex-col gap-1.5 text-right">
                   <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">
-                    اختر الزبون *
+                    {t('invoices.add.choose_client')}
                   </label>
                   <select
                     required
@@ -318,10 +321,10 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
                     className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm text-gray-800 dark:text-surface focus:outline-none focus:ring-1 focus:ring-primary"
                   >
                     {loadingCustomers ? (
-                      <option value="">جاري التحميل...</option>
+                      <option value="">{t('invoices.add.loading')}</option>
                     ) : (
                       <>
-                        <option value="">-- اختر من زبائن المعمل --</option>
+                        <option value="">{t('invoices.add.choose_from_clients')}</option>
                         {dbCustomers.map((c) => (
                           <option key={c.id} value={c.id}>
                             {c.name}
@@ -333,7 +336,7 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
                 </div>
                 <div className="flex flex-col gap-1.5 text-right">
                   <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">
-                    قيمة الخصم الكلي ($)
+                    {t('invoices.add.discount')}
                   </label>
                   <input
                     type="number"
@@ -350,7 +353,7 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
               <div className="space-y-4">
                 <div className="flex items-center justify-between border-b border-dashed border-gray-200 dark:border-primary/20 pb-2">
                   <h4 className="text-sm font-black text-primary dark:text-primaryLight">
-                    المنتجات / الأصناف المطلوبة
+                    {t('invoices.add.items')}
                   </h4>
                 </div>
 
@@ -365,20 +368,20 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
                         type="button"
                         onClick={() => removeItem(index)}
                         className="absolute top-3 left-3 text-red-500 hover:text-red-700 hover:bg-red-50 p-1.5 rounded-lg transition-colors cursor-pointer"
-                        title="حذف هذا المنتج"
+                        title={t('invoices.add.delete_item')}
                       >
                         <LuTrash2 className="w-4 h-4" />
                       </button>
                     )}
 
                     <div className="mb-3 text-xs font-bold text-gray-400">
-                      الصنف رقم {index + 1}
+                      {t('invoices.add.item_no', { number: index + 1 })}
                     </div>
 
                     {invoiceType === 'products' && (
                       <div className="flex flex-col gap-1.5 text-right mb-4">
                         <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">
-                          اختر المنتج من المستودع *
+                          {t('invoices.add.choose_product')}
                         </label>
                         <select
                           required={invoiceType === 'products'}
@@ -393,13 +396,13 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
                           className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm text-gray-800 dark:text-surface focus:outline-none focus:ring-1 focus:ring-primary"
                         >
                           {loadingProducts ? (
-                            <option value="">جاري تحميل المنتجات...</option>
+                            <option value="">{t('invoices.add.loading_products')}</option>
                           ) : (
                             <>
-                              <option value="">-- اختر المنتج --</option>
+                              <option value="">{t('invoices.add.choose_product_short')}</option>
                               {dbProducts.map((p) => (
                                 <option key={p.id} value={p.id}>
-                                  {p.name} (المتوفر: {p.stock})
+                                  {p.name} {t('invoices.add.available', { stock: p.stock })}
                                 </option>
                               ))}
                             </>
@@ -412,12 +415,12 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
                       <div className="space-y-4 mb-4">
                         <div className="flex flex-col gap-1.5 text-right">
                           <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">
-                            الوصف / اسم المادة الأساسي *
+                            {t('invoices.add.desc_label')}
                           </label>
                           <input
                             type="text"
                             required={invoiceType === 'customer'}
-                            placeholder="مثال: بوليمر عالي الكثافة (HDPE)"
+                            placeholder={t('invoices.add.desc_placeholder')}
                             value={item.item_title}
                             onChange={(e) =>
                               handleItemChange(
@@ -433,11 +436,11 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                           <div className="flex flex-col gap-1.5 text-right">
                             <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">
-                              الاسم الفرعي / الموديل
+                              {t('invoices.add.subtitle_label')}
                             </label>
                             <input
                               type="text"
-                              placeholder="مثال: صناعي - HDPE - Grade A-88"
+                              placeholder={t('invoices.add.subtitle_placeholder')}
                               value={item.item_subtitle}
                               onChange={(e) =>
                                 handleItemChange(
@@ -451,11 +454,11 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
                           </div>
                           <div className="flex flex-col gap-1.5 text-right">
                             <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">
-                              رقم المرجع / الدفعة
+                              {t('invoices.add.ref_label')}
                             </label>
                             <input
                               type="text"
-                              placeholder="مثال: رقم الدفعة: HDPE-992-01#"
+                              placeholder={t('invoices.add.ref_placeholder')}
                               value={item.item_reference}
                               onChange={(e) =>
                                 handleItemChange(
@@ -472,11 +475,11 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                           <div className="flex flex-col gap-1.5 text-right">
                             <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">
-                              نوع المواد
+                              {t('invoices.add.material_type')}
                             </label>
                             <input
                               type="text"
-                              placeholder="بلاستيك مقوى"
+                              placeholder={t('invoices.add.material_type_placeholder')}
                               value={item.item_material_type}
                               onChange={(e) =>
                                 handleItemChange(
@@ -490,11 +493,11 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
                           </div>
                           <div className="flex flex-col gap-1.5 text-right">
                             <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">
-                              كمية المواد
+                              {t('invoices.add.material_qty')}
                             </label>
                             <input
                               type="text"
-                              placeholder="1,125 كجم"
+                              placeholder={t('invoices.add.material_qty_placeholder')}
                               value={item.item_material_qty}
                               onChange={(e) =>
                                 handleItemChange(
@@ -508,11 +511,11 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
                           </div>
                           <div className="flex flex-col gap-1.5 text-right">
                             <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">
-                              وزن القطعة
+                              {t('invoices.add.weight')}
                             </label>
                             <input
                               type="text"
-                              placeholder="0.45 كجم"
+                              placeholder={t('invoices.add.weight_placeholder')}
                               value={item.item_weight}
                               onChange={(e) =>
                                 handleItemChange(
@@ -529,11 +532,11 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                           <div className="flex flex-col gap-1.5 text-right">
                             <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">
-                              زمن القطعة
+                              {t('invoices.add.time')}
                             </label>
                             <input
                               type="text"
-                              placeholder="26 ثانية"
+                              placeholder={t('invoices.add.time_placeholder')}
                               value={item.item_time}
                               onChange={(e) =>
                                 handleItemChange(
@@ -547,11 +550,11 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
                           </div>
                           <div className="flex flex-col gap-1.5 text-right">
                             <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">
-                              الزمن الكلي
+                              {t('invoices.add.total_time')}
                             </label>
                             <input
                               type="text"
-                              placeholder="18.0 ساعة"
+                              placeholder={t('invoices.add.total_time_placeholder')}
                               value={item.item_total_time}
                               onChange={(e) =>
                                 handleItemChange(
@@ -571,7 +574,7 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-gray-100 dark:border-primary/20">
                       <div className="flex flex-col gap-1.5 text-right">
                         <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">
-                          الكمية المطلوبة *
+                          {t('invoices.add.qty_required')}
                         </label>
                         <input
                           type="number"
@@ -590,7 +593,7 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
                       </div>
                       <div className="flex flex-col gap-1.5 text-right">
                         <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">
-                          السعر الفردي ($) *
+                          {t('invoices.add.unit_price')}
                         </label>
                         <input
                           type="number"
@@ -620,21 +623,21 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
                   className="flex items-center justify-center gap-2 w-full py-3 border-2 border-dashed border-primary/40 text-primary dark:text-primaryLight rounded-xl hover:bg-primary/5 transition-colors text-sm font-bold cursor-pointer"
                 >
                   <LuPlus className="w-5 h-5" />
-                  إضافة صنف آخر للفاتورة
+                  {t('invoices.add.add_another')}
                 </button>
               </div>
 
               {/* ملاحظات الفاتورة الأساسية */}
               <div className="flex flex-col gap-1.5 text-right pt-4 border-t border-gray-100 dark:border-primary/20">
                 <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">
-                  ملاحظات الفاتورة العامة
+                  {t('invoices.add.notes')}
                 </label>
                 <textarea
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   rows={2}
                   className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm focus:outline-none"
-                  placeholder="أي شروط أو ملاحظات أخرى..."
+                  placeholder={t('invoices.add.notes_placeholder')}
                 />
               </div>
 
@@ -642,24 +645,31 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
               <div className="flex gap-3 mt-4">
                 <button
                   type="submit"
-                  disabled={loadingCustomers || dbCustomers.length === 0}
-                  className="flex-1 bg-primary dark:bg-primaryLight text-white dark:text-primaryDark font-bold text-sm py-3 rounded-xl hover:bg-primary/90 dark:hover:bg-primaryLight/90 transition shadow-sm text-center cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                  disabled={isSaving || loadingCustomers || dbCustomers.length === 0}
+                  className="flex-1 bg-primary dark:bg-primaryLight text-white dark:text-primaryDark font-bold text-sm py-3 rounded-xl hover:bg-primary/90 dark:hover:bg-primaryLight/90 transition shadow-sm text-center cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                 >
-                  حفظ وتوليد الفاتورة
+                  {isSaving && (
+                    <span
+                      aria-hidden="true"
+                      className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin"
+                    />
+                  )}
+                  {isSaving ? t('invoices.add.saving') : t('invoices.add.save')}
                 </button>
                 <button
                   type="button"
                   onClick={handleCloseModal}
-                  className="px-4 border border-gray-200 dark:border-primary/40 text-gray-500 font-bold text-sm py-3 rounded-xl hover:bg-gray-50 transition cursor-pointer"
+                  disabled={isSaving}
+                  className="px-4 border border-gray-200 dark:border-primary/40 text-gray-500 font-bold text-sm py-3 rounded-xl hover:bg-gray-50 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  إلغاء
+                  {t('common.cancel')}
                 </button>
               </div>
             </form>
           </>
         )}
       </div>
-    </div>
+    </ResponsiveModal>
   );
 };
 

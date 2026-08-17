@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
-import { LuX, LuCirclePlus, LuDollarSign, LuFileText } from 'react-icons/lu';
+import { LuCirclePlus, LuDollarSign, LuFileText } from 'react-icons/lu';
+import ResponsiveModal from '../../shared/components/ResponsiveModal';
+import { useLang } from '../../shared/hooks/useLang';
 
 // --- Types ---
 interface OpenInvoice {
@@ -28,13 +30,12 @@ const AddTransactionPopup: React.FC<AddTransactionPopupProps> = ({
   onAdd,
   openInvoices = [],
 }) => {
+  const { t } = useLang();
   const [type, setType] = useState<'purchase' | 'payment'>('purchase');
   const [title, setTitle] = useState('');
   const [amount, setAmount] = useState('');
   const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
   const [selectedInvoiceId, setSelectedInvoiceId] = useState<string>('');
-
-  if (!isOpen) return null;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -61,23 +62,16 @@ const AddTransactionPopup: React.FC<AddTransactionPopupProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center font-cairo" dir="rtl">
-      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity" onClick={onClose} />
-
-      <div className="bg-surface dark:bg-primaryDark w-full max-w-md mx-4 rounded-2xl shadow-xl border border-secondaryLighter/20 overflow-hidden transform transition-all z-10 animate-in fade-in zoom-in-95 duration-200">
-        <div className="flex justify-between items-center p-4 border-b border-secondaryLighter/10 bg-secondaryLighter/5">
-          <h3 className="text-lg font-black text-primary dark:text-surface">
-            إضافة عملية جديدة
-          </h3>
-          <button onClick={onClose} className="p-1.5 rounded-xl hover:bg-secondaryLighter/20 text-secondary hover:text-primary dark:hover:text-surface transition-colors cursor-pointer">
-            <LuX size={20} />
-          </button>
-        </div>
-
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+    <ResponsiveModal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={t('customers.transaction.add_op_title')}
+      size="sm"
+    >
+        <form onSubmit={handleSubmit} className="space-y-4">
           {/* تبديل نوع العملية */}
           <div>
-            <label className="block text-xs font-bold text-secondary mb-2">نوع العملية</label>
+            <label className="block text-xs font-bold text-secondary mb-2">{t('customers.transaction.op_type')}</label>
             <div className="grid grid-cols-2 gap-2 bg-secondaryLighter/20 dark:bg-primary p-1 rounded-xl">
               <button
                 type="button"
@@ -86,7 +80,7 @@ const AddTransactionPopup: React.FC<AddTransactionPopupProps> = ({
                   type === 'purchase' ? 'bg-[#023326] text-surface shadow-sm' : 'text-secondary hover:text-primary dark:hover:text-surface'
                 }`}
               >
-                مشتريات (فاتورة)
+                {t('customers.transaction.purchase_btn')}
               </button>
               <button
                 type="button"
@@ -95,7 +89,7 @@ const AddTransactionPopup: React.FC<AddTransactionPopupProps> = ({
                   type === 'payment' ? 'bg-error text-surface shadow-sm' : 'text-secondary hover:text-primary dark:hover:text-surface'
                 }`}
               >
-                دفعة مالية
+                {t('customers.transaction.payment')}
               </button>
             </div>
           </div>
@@ -104,7 +98,7 @@ const AddTransactionPopup: React.FC<AddTransactionPopupProps> = ({
           {type === 'payment' && (
             <div className="animate-in fade-in slide-in-from-top-2 duration-300">
               <label className="block text-xs font-bold text-secondary mb-1.5">
-                اربط الدفعة بفاتورة سابقة (اختياري)
+                {t('customers.transaction.link_invoice_label')}
               </label>
               <div className="relative">
                 <select
@@ -112,12 +106,12 @@ const AddTransactionPopup: React.FC<AddTransactionPopupProps> = ({
                   onChange={(e) => setSelectedInvoiceId(e.target.value)}
                   className="w-full px-4 py-3 bg-secondaryLighter/10 dark:bg-primary border border-secondaryLighter/20 rounded-xl text-sm font-bold text-primary dark:text-surface focus:outline-none focus:border-primary dark:focus:border-surface text-right appearance-none cursor-pointer"
                 >
-                  <option value="">-- دفعة عامة من الحساب --</option>
+                  <option value="">{t('customers.transaction.general_payment')}</option>
                   {openInvoices.map((inv) => {
                     const remaining = inv.amount - (inv.paid_amount || 0);
                     return (
                       <option key={inv.id} value={inv.id}>
-                        {inv.title} (متبقي: {remaining.toLocaleString()}$)
+                        {inv.title} {t('customers.transaction.remaining', { amount: remaining.toLocaleString() })}
                       </option>
                     );
                   })}
@@ -131,11 +125,11 @@ const AddTransactionPopup: React.FC<AddTransactionPopupProps> = ({
 
           {/* العنوان */}
           <div>
-            <label className="block text-xs font-bold text-secondary mb-1.5">بيان العملية / العنوان</label>
+            <label className="block text-xs font-bold text-secondary mb-1.5">{t('customers.transaction.title_label')}</label>
             <input
               type="text"
               required
-              placeholder={type === 'purchase' ? "مثال: فاتورة بضاعة رقم 123" : "مثال: دفعة نقداً"}
+              placeholder={type === 'purchase' ? t('customers.transaction.title_placeholder_purchase') : t('customers.transaction.title_placeholder_payment')}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               className="w-full px-4 py-3 bg-secondaryLighter/10 dark:bg-primary border border-secondaryLighter/20 rounded-xl text-sm font-bold text-primary dark:text-surface focus:outline-none focus:border-primary dark:focus:border-surface text-right"
@@ -144,7 +138,7 @@ const AddTransactionPopup: React.FC<AddTransactionPopupProps> = ({
 
           {/* المبلغ */}
           <div>
-            <label className="block text-xs font-bold text-secondary mb-1.5">المبلغ ($)</label>
+            <label className="block text-xs font-bold text-secondary mb-1.5">{t('customers.transaction.amount_label')}</label>
             <div className="relative">
               <input
                 type="number"
@@ -164,7 +158,7 @@ const AddTransactionPopup: React.FC<AddTransactionPopupProps> = ({
 
           {/* التاريخ */}
           <div>
-            <label className="block text-xs font-bold text-secondary mb-1.5">تاريخ العملية</label>
+            <label className="block text-xs font-bold text-secondary mb-1.5">{t('customers.transaction.date_label')}</label>
             <input
               type="date"
               required
@@ -180,19 +174,18 @@ const AddTransactionPopup: React.FC<AddTransactionPopupProps> = ({
               type="submit"
               className="flex-1 bg-[#023326] hover:bg-[#034433] text-surface py-3 rounded-xl font-bold flex items-center justify-center gap-2 transition-all cursor-pointer shadow-sm text-sm"
             >
-              <LuCirclePlus size={18} /> حفظ العملية
+              <LuCirclePlus size={18} /> {t('customers.transaction.save_op')}
             </button>
             <button
               type="button"
               onClick={onClose}
               className="px-5 py-2.5 rounded-xl text-secondary dark:text-secondaryLighter border border-secondaryLighter/60 dark:border-primaryLight/30 hover:bg-secondaryLighter/40 dark:hover:bg-primary/40 active:scale-95 transition-all duration-200 cursor-pointer font-medium"
             >
-              إلغاء
+              {t('common.cancel')}
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </ResponsiveModal>
   );
 };
 

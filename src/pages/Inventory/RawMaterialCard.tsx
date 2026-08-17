@@ -1,4 +1,5 @@
 import React from 'react';
+import { isLowStock } from './stockUtils';
 
 interface RawMaterialCardProps {
   name: string;
@@ -15,6 +16,12 @@ interface RawMaterialCardProps {
 const RawMaterialCard: React.FC<RawMaterialCardProps> = ({
   name, amount, unit, color, statusLabel, statusType, percentage, icon: Icon, isDye
 }) => {
+  // حماية إضافية: حتى لو وصلت نسبة غير صالحة (NaN / سالبة / أكبر من 100)
+  // يبقى الشريط ضمن حدوده بدل ما يظهر فارغاً أو يتجاوز الحاوية
+  const safePercentage = Number.isFinite(percentage)
+    ? Math.min(100, Math.max(0, percentage))
+    : 0;
+
   return (
     <div className="bg-surface dark:bg-primaryDark border border-secondaryLighter dark:border-secondaryDark rounded-2xl p-5 flex flex-col items-center text-center relative overflow-hidden transition-all duration-300 hover:shadow-lg hover:-translate-y-1">
       {statusLabel && (
@@ -39,10 +46,18 @@ const RawMaterialCard: React.FC<RawMaterialCardProps> = ({
         <span className="text-[10px] text-secondary font-bold">{unit}</span>
       </div>
 
-      <div className="w-full h-1.5 bg-gray-100 rounded-full overflow-hidden">
-        <div 
-          className={`h-full ${statusType === 'reorder' ? 'bg-error' : 'bg-primary'}`} 
-          style={{ width: `${percentage}%` }} 
+      <div className="w-full h-1.5 bg-gray-100 dark:bg-primary rounded-full overflow-hidden">
+        <div
+          className={`h-full rounded-full transition-all duration-500 ${
+            statusType === 'reorder' || isLowStock(safePercentage)
+              ? 'bg-error'
+              : 'bg-success'
+          }`}
+          style={{ width: `${safePercentage}%` }}
+          role="progressbar"
+          aria-valuenow={Math.round(safePercentage)}
+          aria-valuemin={0}
+          aria-valuemax={100}
         />
       </div>
     </div>

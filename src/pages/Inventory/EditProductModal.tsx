@@ -1,5 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { supabase } from '../../supabaseClient';
+import ResponsiveModal from '../../shared/components/ResponsiveModal';
+import { useLang } from '../../shared/hooks/useLang';
+import { PRODUCT_IMAGE_FALLBACK } from './stockUtils';
 
 interface ModalProps {
   isOpen: boolean;
@@ -16,6 +19,7 @@ const EditProductModal: React.FC<ModalProps> = ({
   productId,
   currentData,
 }) => {
+  const { t } = useLang();
   const [formData, setFormData] = useState({ name: '', stock: '', image: '' });
   const [isLoading, setIsLoading] = useState(false);
   const [addAmount, setAddAmount] = useState('');
@@ -83,7 +87,7 @@ const EditProductModal: React.FC<ModalProps> = ({
           .upload(fileName, imageFile);
 
         if (uploadError) {
-          throw new Error('فشل رفع الصورة: ' + uploadError.message);
+          throw new Error(t('inventory.edit_product_modal.err_upload') + uploadError.message);
         }
 
         // جلب الرابط العام (Public URL) للصورة المرفوعة
@@ -105,15 +109,17 @@ const EditProductModal: React.FC<ModalProps> = ({
         .eq('id', productId);
 
       if (error) {
-        alert('حدث خطأ من قاعدة البيانات: ' + error.message);
+        alert(t('inventory.edit_product_modal.err_db') + error.message);
       } else {
-        alert('تم التعديل بنجاح!');
+        alert(t('inventory.edit_product_modal.success'));
         onSuccess?.();
         onClose();
       }
     } catch (error: unknown) {
       const message =
-        error instanceof Error ? error.message : 'حدث خطأ غير متوقع.';
+        error instanceof Error
+          ? error.message
+          : t('inventory.edit_product_modal.err_unexpected');
       console.error('Error:', error);
       alert(message);
     } finally {
@@ -122,19 +128,16 @@ const EditProductModal: React.FC<ModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm px-4">
-      <div
-        className="bg-surface dark:bg-primaryDark border border-secondaryLighter dark:border-secondaryDark p-6 rounded-2xl shadow-xl w-full max-w-md"
-        dir="rtl"
-      >
-        <h3 className="text-xl font-bold mb-4 text-primary dark:text-surface">
-          تعديل المنتج
-        </h3>
-
-        <form onSubmit={handleSubmit} className="space-y-5 mb-6">
+    <ResponsiveModal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={t('inventory.edit_product_modal.title')}
+      size="sm"
+    >
+        <form onSubmit={handleSubmit} className="space-y-5">
           <div>
             <label className="block text-sm mb-1 text-gray-700 dark:text-gray-300">
-              اسم المنتج
+              {t('inventory.edit_product_modal.name_label')}
             </label>
             <input
               type="text"
@@ -149,7 +152,7 @@ const EditProductModal: React.FC<ModalProps> = ({
 
           <div className="bg-gray-50 dark:bg-gray-800/50 p-3 rounded-lg border border-gray-200 dark:border-gray-700">
             <label className="block text-sm mb-2 font-semibold text-gray-700 dark:text-gray-300">
-              الكمية الإجمالية (المخزون)
+              {t('inventory.edit_product_modal.stock_label')}
             </label>
             <input
               type="number"
@@ -161,9 +164,9 @@ const EditProductModal: React.FC<ModalProps> = ({
               className="w-full border border-gray-300 dark:border-gray-600 rounded-lg p-2 bg-white dark:bg-transparent dark:text-white mb-3"
             />
 
-            <div className="flex items-center gap-2 pt-3 border-t border-gray-200 dark:border-gray-700">
+            <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-gray-200 dark:border-gray-700">
               <span className="text-sm text-gray-600 dark:text-gray-400">
-                إضافة شحنة سريعة:
+                {t('inventory.edit_product_modal.quick_add')}
               </span>
               <input
                 type="number"
@@ -176,9 +179,9 @@ const EditProductModal: React.FC<ModalProps> = ({
                 type="button"
                 onClick={handleAddStock}
                 disabled={!addAmount || Number(addAmount) <= 0}
-                className="px-3 py-1.5 bg-green-600 text-white rounded-lg text-sm hover:bg-green-700 disabled:opacity-50"
+                className="px-3 py-1.5 bg-green-600 text-white rounded-lg text-sm hover:bg-green-700 disabled:opacity-50 cursor-pointer"
               >
-                جمع
+                {t('inventory.edit_product_modal.sum')}
               </button>
             </div>
           </div>
@@ -186,7 +189,7 @@ const EditProductModal: React.FC<ModalProps> = ({
           {/* قسم تعديل الصورة الجديد */}
           <div>
             <label className="block text-sm mb-2 text-gray-700 dark:text-gray-300">
-              صورة المنتج
+              {t('inventory.edit_product_modal.image_label')}
             </label>
 
             <div className="flex flex-col gap-3">
@@ -196,19 +199,23 @@ const EditProductModal: React.FC<ModalProps> = ({
                   <img
                     src={previewImage}
                     alt="Product Preview"
+                    onError={(e) => {
+                      // صور المنتجات القديمة قد تكون بمسار مكسور
+                      e.currentTarget.src = PRODUCT_IMAGE_FALLBACK;
+                    }}
                     className="w-full h-full object-contain"
                   />
                   <button
                     type="button"
                     onClick={handleRemoveImage}
-                    className="absolute top-2 right-2 bg-red-600 text-white p-1 rounded hover:bg-red-700 text-xs shadow"
+                    className="absolute top-2 end-2 bg-red-600 text-white p-1 rounded hover:bg-red-700 text-xs shadow cursor-pointer"
                   >
-                    حذف الصورة
+                    {t('inventory.edit_product_modal.remove_image')}
                   </button>
                 </div>
               ) : (
                 <div className="w-full h-32 flex items-center justify-center border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-800/50 text-gray-500">
-                  لا توجد صورة
+                  {t('inventory.edit_product_modal.no_image')}
                 </div>
               )}
 
@@ -218,31 +225,32 @@ const EditProductModal: React.FC<ModalProps> = ({
                 accept="image/*"
                 ref={fileInputRef}
                 onChange={handleFileChange}
-                className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 dark:file:bg-gray-700 dark:file:text-gray-200 transition"
+                className="block w-full text-sm text-gray-500 file:me-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 dark:file:bg-gray-700 dark:file:text-gray-200 transition"
               />
             </div>
           </div>
 
-          <div className="flex justify-end gap-3 mt-6 pt-4 border-t border-gray-200 dark:border-gray-700">
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-3 mt-6 pt-4 border-t border-gray-200 dark:border-gray-700">
             <button
               type="button"
               onClick={onClose}
               disabled={isLoading}
-              className="px-4 py-2 rounded-lg bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 transition"
+              className="px-4 py-2 rounded-lg bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 transition cursor-pointer disabled:opacity-50"
             >
-              إلغاء
+              {t('common.cancel')}
             </button>
             <button
               type="submit"
               disabled={isLoading}
-              className="px-4 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition"
+              className="px-4 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition cursor-pointer disabled:opacity-50"
             >
-              {isLoading ? 'جاري الحفظ...' : 'حفظ التعديلات'}
+              {isLoading
+                ? t('inventory.edit_product_modal.saving')
+                : t('inventory.edit_product_modal.save')}
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </ResponsiveModal>
   );
 };
 

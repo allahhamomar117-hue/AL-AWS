@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useLang } from '../../shared/hooks/useLang';
 import { FiX, FiCalendar, FiClock, FiFileText } from 'react-icons/fi';
 
 // 1. أرجعنا الـ duration كـ string إجباري ليتوافق مع المكون الأب تماماً
@@ -13,6 +14,7 @@ export const ActivateTemplateModal: React.FC<ActivateTemplateModalProps> = ({
   onClose,
   onSave,
 }) => {
+  const { t } = useLang();
   const [date, setDate] = useState('');
   const [duration, setDuration] = useState('');
   const [note, setNote] = useState('');
@@ -52,7 +54,7 @@ export const ActivateTemplateModal: React.FC<ActivateTemplateModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm" dir="rtl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
       <div className="w-full max-w-md bg-surface dark:bg-primaryDark rounded-2xl border border-secondaryLighter dark:border-primary/20 shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
         
         {/* رأس المودال */}
@@ -91,13 +93,16 @@ export const ActivateTemplateModal: React.FC<ActivateTemplateModalProps> = ({
           <div>
             <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5 flex items-center gap-1.5">
               <FiClock size={14} />
-              مدة الاستخدام (بالساعات) <span className="text-xs font-normal opacity-60">(اختياري)</span>
+              {t('molds.activate.duration')}{' '}
+              <span className="text-xs font-normal opacity-60">
+                {t('molds.activate.optional')}
+              </span>
             </label>
             <input
               type="number"
               min="0"
               step="0.5"
-              placeholder="أدخل عدد ساعات التشغيل"
+              placeholder={t('molds.activate.duration_placeholder')}
               value={duration}
               onChange={(e) => setDuration(e.target.value)}
               className="w-full px-4 py-3 text-sm rounded-xl border border-secondaryLighter dark:border-primary/20 bg-background dark:bg-primary text-primary dark:text-surface focus:outline-none focus:border-primary dark:focus:border-primaryLight transition-colors font-mono text-right"
@@ -112,7 +117,7 @@ export const ActivateTemplateModal: React.FC<ActivateTemplateModalProps> = ({
             </label>
             <textarea
               rows={3}
-              placeholder="اكتب ملاحظاتك عن جودة التشغيل أو حالة القالب هنا..."
+              placeholder={t('molds.activate.notes_placeholder')}
               value={note}
               onChange={(e) => setNote(e.target.value)}
               className="w-full px-4 py-3 text-sm rounded-xl border border-secondaryLighter dark:border-primary/20 bg-background dark:bg-primary text-primary dark:text-surface focus:outline-none focus:border-primary dark:focus:border-primaryLight transition-colors resize-none leading-relaxed"

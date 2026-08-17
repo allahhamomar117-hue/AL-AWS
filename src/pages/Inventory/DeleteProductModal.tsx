@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { supabase } from '../../supabaseClient';
+import ResponsiveModal from '../../shared/components/ResponsiveModal';
+import { useLang } from '../../shared/hooks/useLang';
 
 interface ModalProps {
   isOpen: boolean;
@@ -10,9 +12,8 @@ interface ModalProps {
 }
 
 const DeleteProductModal: React.FC<ModalProps> = ({ isOpen, onClose, onSuccess, productId, productName }) => {
+  const { t } = useLang();
   const [isLoading, setIsLoading] = useState(false);
-
-  if (!isOpen) return null;
 
   const handleDelete = async () => {
     setIsLoading(true);
@@ -23,9 +24,9 @@ const DeleteProductModal: React.FC<ModalProps> = ({ isOpen, onClose, onSuccess, 
         .eq('id', productId);
 
       if (error) {
-        alert('حدث خطأ من قاعدة البيانات: ' + error.message);
+        alert(t('inventory.edit_product_modal.err_db') + error.message);
       } else {
-        alert('تم الحذف بنجاح!');
+        alert(t('inventory.delete_product_modal.success'));
         onSuccess(); // تحديث البيانات في الصفحة
         onClose(); // إغلاق النافذة
       }
@@ -37,19 +38,38 @@ const DeleteProductModal: React.FC<ModalProps> = ({ isOpen, onClose, onSuccess, 
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm px-4">
-      <div className="bg-surface dark:bg-primaryDark border border-error/20 p-6 rounded-2xl shadow-xl w-full max-w-md" dir="rtl">
-        <h3 className="text-xl font-bold mb-4 text-error">حذف المنتج!</h3>
-        <p className="text-sm text-gray-500 mb-6">
-          هل أنت متأكد من أنك تريد حذف <span className="font-bold text-gray-800 dark:text-white">{productName}</span>؟ لا يمكن التراجع عن هذا الإجراء.
-        </p>
-        
-        <div className="flex justify-end gap-3">
-          <button type="button" onClick={onClose} disabled={isLoading} className="px-4 py-2 rounded-lg bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 transition">إلغاء</button>
-          <button onClick={handleDelete} disabled={isLoading} className="px-4 py-2 rounded-lg bg-error text-white hover:bg-error/90 transition">{isLoading ? 'جاري الحذف...' : 'تأكيد الحذف'}</button>
-        </div>
+    <ResponsiveModal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={t('inventory.delete_product_modal.title')}
+      size="sm"
+    >
+      <p className="text-sm text-gray-500 mb-6">
+        {t('inventory.delete_product_modal.confirm_prefix')}{' '}
+        <span className="font-bold text-gray-800 dark:text-white">{productName}</span>
+        {t('inventory.delete_product_modal.confirm_suffix')}
+      </p>
+
+      <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-3">
+        <button
+          type="button"
+          onClick={onClose}
+          disabled={isLoading}
+          className="px-4 py-2 rounded-lg bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 transition cursor-pointer disabled:opacity-50"
+        >
+          {t('common.cancel')}
+        </button>
+        <button
+          onClick={handleDelete}
+          disabled={isLoading}
+          className="px-4 py-2 rounded-lg bg-error text-white hover:bg-error/90 transition cursor-pointer disabled:opacity-50"
+        >
+          {isLoading
+            ? t('inventory.delete_product_modal.deleting')
+            : t('inventory.delete_product_modal.confirm')}
+        </button>
       </div>
-    </div>
+    </ResponsiveModal>
   );
 };
 

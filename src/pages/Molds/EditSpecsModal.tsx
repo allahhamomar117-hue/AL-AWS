@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useLang } from '../../shared/hooks/useLang';
 import { FiX, FiSave } from 'react-icons/fi';
 
 // داخل ملف EditSpecsModal.tsx
@@ -29,6 +30,7 @@ export const EditSpecsModal: React.FC<EditSpecsModalProps> = ({
   specs,
   onSave,
 }) => {
+  const { t } = useLang();
   // حالة داخلية لإدارة قيم المدخلات قبل الحفظ
   const [formData, setFormData] = useState<TechnicalSpecs>(specs);
 
@@ -57,7 +59,7 @@ export const EditSpecsModal: React.FC<EditSpecsModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto font-cairo" dir="rtl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto font-cairo">
       {/* Background Overlay */}
       <div 
         className="fixed inset-0 bg-black/60 backdrop-blur-sm transition-opacity" 
@@ -70,8 +72,8 @@ export const EditSpecsModal: React.FC<EditSpecsModalProps> = ({
         {/* Header */}
         <div className="p-5 border-b border-secondaryLighter dark:border-primary/20 flex justify-between items-center bg-secondaryLighter/10 dark:bg-primary/20 rounded-t-2xl">
           <div>
-            <h3 className="text-lg font-black text-primary dark:text-surface">تعديل البيانات الفنية</h3>
-            <p className="text-xs text-secondary dark:text-secondaryLight mt-1">تحديث مواصفات تشغيل قالب الحقن الحالي والملاحظات</p>
+            <h3 className="text-lg font-black text-primary dark:text-surface">{t('molds.edit_specs.title')}</h3>
+            <p className="text-xs text-secondary dark:text-secondaryLight mt-1">{t('molds.edit_specs.subtitle')}</p>
           </div>
           <button 
             onClick={onClose}
@@ -87,7 +89,7 @@ export const EditSpecsModal: React.FC<EditSpecsModalProps> = ({
             
             {/* ضغط قفل القالب */}
             <div>
-              <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">ضغط قفل القالب</label>
+              <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">{t('molds.specs.clamp_force')}</label>
               <input
                 type="text"
                 name="clampForce"
@@ -100,7 +102,7 @@ export const EditSpecsModal: React.FC<EditSpecsModalProps> = ({
 
             {/* الحرارة */}
             <div>
-              <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">الحرارة (°C)</label>
+              <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">{t('molds.specs.temperature')}</label>
               <input
                 type="number"
                 name="temperature"
@@ -113,7 +115,7 @@ export const EditSpecsModal: React.FC<EditSpecsModalProps> = ({
 
             {/* سماكة القالب */}
             <div>
-              <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">سماكة القالب (mm)</label>
+              <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">{t('molds.specs.thickness')}</label>
               <input
                 type="text"
                 name="moldThickness"
@@ -126,7 +128,7 @@ export const EditSpecsModal: React.FC<EditSpecsModalProps> = ({
 
             {/* ضغط الحقن */}
             <div>
-              <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">ضغط الحقن (Bar)</label>
+              <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">{t('molds.specs.injection_pressure')}</label>
               <input
                 type="text"
                 name="injectionPressure"
@@ -139,13 +141,13 @@ export const EditSpecsModal: React.FC<EditSpecsModalProps> = ({
 
             {/* نوع المواد المستخدمة */}
             <div>
-              <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">نوع المواد المستخدمة</label>
+              <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">{t('molds.specs.material_type')}</label>
               <input
                 type="text"
                 name="materialType"
                 value={formData.materialType || ''}
                 onChange={handleChange}
-                placeholder="مثال: Polypropylene (PP)"
+                placeholder={t('molds.specs.material_placeholder')}
                 className="w-full p-3 rounded-xl border border-secondaryLighter dark:border-primary/30 bg-background dark:bg-primary text-sm text-primary dark:text-surface focus:outline-none focus:border-primary dark:focus:border-primaryLight transition-all text-right"
                 required
               />
@@ -153,7 +155,7 @@ export const EditSpecsModal: React.FC<EditSpecsModalProps> = ({
 
             {/* كمية المواد */}
             <div>
-              <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">كمية المواد</label>
+              <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">{t('molds.specs.material_amount')}</label>
               <input
                 type="text"
                 name="materialAmount"
@@ -166,7 +168,7 @@ export const EditSpecsModal: React.FC<EditSpecsModalProps> = ({
 
             {/* زمن التبريد */}
             <div>
-              <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">زمن التبريد (SEC)</label>
+              <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">{t('molds.specs.cooling_time')}</label>
               <input
                 type="text"
                 name="coolingTime"
@@ -179,7 +181,7 @@ export const EditSpecsModal: React.FC<EditSpecsModalProps> = ({
 
             {/* زمن الهواء */}
             <div>
-              <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">زمن الهواء (SEC)</label>
+              <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">{t('molds.specs.air_time')}</label>
               <input
                 type="text"
                 name="airTime"
@@ -192,7 +194,7 @@ export const EditSpecsModal: React.FC<EditSpecsModalProps> = ({
 
             {/* طول الدفاش */}
             <div>
-              <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">طول الدفاش (mm)</label>
+              <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">{t('molds.specs.ejector')}</label>
               <input
                 type="text"
                 name="ejectorStroke"
@@ -205,7 +207,7 @@ export const EditSpecsModal: React.FC<EditSpecsModalProps> = ({
 
             {/* تقدم العربة */}
             <div>
-              <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">تقدم العربة (mm)</label>
+              <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">{t('molds.specs.carriage')}</label>
               <input
                 type="text"
                 name="carriageStroke"
@@ -218,12 +220,12 @@ export const EditSpecsModal: React.FC<EditSpecsModalProps> = ({
 
             {/* حقل الملاحظات (يأخذ مساحة عمودين) */}
             <div className="sm:col-span-2">
-              <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">ملاحظات إضافية</label>
+              <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">{t('molds.specs.extra_notes')}</label>
               <textarea
                 name="notes"
                 value={formData.notes || ''}
                 onChange={handleChange}
-                placeholder="أضف أي ملاحظات أو تفاصيل أخرى هنا..."
+                placeholder={t('molds.specs.notes_placeholder')}
                 className="w-full p-3 rounded-xl border border-secondaryLighter dark:border-primary/30 bg-background dark:bg-primary text-sm text-primary dark:text-surface focus:outline-none focus:border-primary dark:focus:border-primaryLight transition-all text-right resize-none h-24"
               />
             </div>
@@ -246,7 +248,7 @@ export const EditSpecsModal: React.FC<EditSpecsModalProps> = ({
             className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-primary to-primaryHover dark:from-primaryLight dark:to-primary text-white dark:text-primaryDark text-sm font-semibold shadow-md hover:shadow-lg active:scale-95 transition-all cursor-pointer"
           >
             <FiSave size={16} />
-            <span>حفظ التغييرات</span>
+            <span>{t('molds.edit_specs.save')}</span>
           </button>
         </div>
 
