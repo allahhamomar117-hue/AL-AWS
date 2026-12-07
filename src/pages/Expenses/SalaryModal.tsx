@@ -62,9 +62,7 @@ const SalaryModal: React.FC<SalaryModalProps> = ({
         onClick={onClose}
       />
 
-      <div
-        className="relative w-full max-w-sm overflow-hidden rounded-2xl border border-secondaryLighter bg-surface shadow-2xl dark:border-secondary/20 dark:bg-primaryDark animate-in zoom-in-95 duration-200"
-      >
+      <div className="relative w-full max-w-sm overflow-hidden rounded-2xl border border-secondaryLighter bg-surface shadow-2xl dark:border-secondary/20 dark:bg-primaryDark animate-in zoom-in-95 duration-200">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-secondaryLighter/40 bg-primaryLight/5 p-4 dark:border-secondary/10">
           <div className="flex items-center gap-3">
@@ -139,17 +137,16 @@ const SalaryModal: React.FC<SalaryModalProps> = ({
               {t('expenses.salary_modal.amount')}
             </label>
 
-            
-              <input
-                required
-                type="number"
-                min="0.01"
-                step="0.01"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                placeholder={currencySymbol}
-                className="w-full rounded-xl border border-secondaryLighter bg-background p-3 pr-12 text-sm font-bold text-primary outline-none transition focus:ring-2 focus:ring-primaryLight/40 dark:border-secondary/20 dark:bg-primary dark:text-surface"
-              />
+            <input
+              required
+              type="number"
+              min="0.01"
+              step="0.01"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              placeholder={currencySymbol}
+              className="w-full rounded-xl border border-secondaryLighter bg-background p-3 pr-12 text-sm font-bold text-primary outline-none transition focus:ring-2 focus:ring-primaryLight/40 dark:border-secondary/20 dark:bg-primary dark:text-surface"
+            />
           </div>
 
           {/* التاريخ */}

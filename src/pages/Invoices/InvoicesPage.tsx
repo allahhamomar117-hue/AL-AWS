@@ -9,6 +9,7 @@ import AddInvoiceModal from './AddInvoiceModal';
 import EditInvoiceItemModal from './EditInvoiceItemModal';
 import DeleteConfirmModal from './DeleteConfirmModal';
 import PriceQuotesTab from './PriceQuotesTab';
+import DeliveryNotesTab from '../../components/DeliveryNotesTab';
 import type { InvoicePrefill, NewInvoiceFormData } from './AddInvoiceModal';
 import { useTenant } from '../../shared/contexts/TenantContext';
 import {
@@ -144,7 +145,9 @@ const InvoicesPage: React.FC = () => {
   const [invoicePrefill, setInvoicePrefill] = useState<InvoicePrefill | null>(
     null
   );
-  const [activeTab, setActiveTab] = useState<'invoices' | 'quotes'>('invoices');
+  const [activeTab, setActiveTab] = useState<
+    'invoices' | 'quotes' | 'deliveries'
+  >('invoices');
   const [loading, setLoading] = useState(true);
 
   const [isEditItemModalOpen, setIsEditItemModalOpen] = useState(false);
@@ -500,7 +503,7 @@ const InvoicesPage: React.FC = () => {
       <main className="flex-1 min-w-0 overflow-y-auto">
         <nav
           aria-label="أقسام الفواتير"
-          className="mx-auto mb-4 flex max-w-4xl gap-1 rounded-xl border border-secondaryLighter bg-surface p-1 dark:border-primary/30 dark:bg-primaryDark"
+          className="mx-auto mb-4 grid max-w-5xl grid-cols-1 gap-1 rounded-xl border border-secondaryLighter bg-surface p-1 dark:border-primary/30 dark:bg-primaryDark sm:grid-cols-3"
         >
           <button
             type="button"
@@ -526,6 +529,18 @@ const InvoicesPage: React.FC = () => {
           >
             عروض الأسعار (قبل الاعتماد)
           </button>
+          <button
+            type="button"
+            aria-pressed={activeTab === 'deliveries'}
+            onClick={() => setActiveTab('deliveries')}
+            className={`min-h-10 rounded-lg px-3 text-sm font-bold transition-colors ${
+              activeTab === 'deliveries'
+                ? 'bg-primary-600 text-white'
+                : 'text-secondary hover:bg-secondaryLighter/40 dark:text-secondaryLight'
+            }`}
+          >
+            إشعارات التسليم (دفعات الشحن)
+          </button>
         </nav>
 
         {activeTab === 'quotes' ? (
@@ -536,6 +551,8 @@ const InvoicesPage: React.FC = () => {
               setIsAddModalOpen(true);
             }}
           />
+        ) : activeTab === 'deliveries' ? (
+          <DeliveryNotesTab />
         ) : (
           <>
             <section className="bg-surface dark:bg-primaryDark rounded-2xl shadow-sm border border-secondaryLight dark:border-primary/40 p-4 sm:p-6 md:p-8 mb-8 max-w-4xl mx-auto relative overflow-hidden transition-all duration-200 hover:shadow-md">

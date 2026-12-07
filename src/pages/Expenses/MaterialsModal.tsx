@@ -19,13 +19,13 @@ interface ModalProps {
   onClose: () => void;
   // تم تحديث الـ Props لاستقبال حقل الكمية وتغيير المسميات لتطابق جدول المصروفات
   onAddPayment: (
-    title: string,      // اسم المادة (لتتم المزامنة بها في المستودع)
-    amount: string,     // المبلغ المالي
-    type: string,       // الوصف والتفاصيل
-    initial: string,    // نوع الفئة (RawMaterial أو Dye)
-    date?: string,      // التاريخ
-    color?: string,     // اللون الرمزي
-    quantity?: number   // الكمية الممررة للمستودع 🌟 (الإضافة الجديدة)
+    title: string, // اسم المادة (لتتم المزامنة بها في المستودع)
+    amount: string, // المبلغ المالي
+    type: string, // الوصف والتفاصيل
+    initial: string, // نوع الفئة (RawMaterial أو Dye)
+    date?: string, // التاريخ
+    color?: string, // اللون الرمزي
+    quantity?: number // الكمية الممررة للمستودع 🌟 (الإضافة الجديدة)
   ) => void;
 }
 
@@ -73,13 +73,13 @@ const MaterialsModal: React.FC<ModalProps> = ({
     // 3. تمرير البيانات كاملة إلى الدالة المحدثة في Expenses
     // نمرر حقل اسم المادة (material) كمعامل أول ليتم البحث عنه في المستودع ومطابقته بدقة
     onAddPayment(
-      material, 
-      amount, 
-      finalDescription, 
-      initialCategory, 
-      date, 
-      color, 
-      Number(quantity) // إرسال الكمية كـ الرقم 7 مًباشرة 
+      material,
+      amount,
+      finalDescription,
+      initialCategory,
+      date,
+      color,
+      Number(quantity) // إرسال الكمية كـ الرقم 7 مًباشرة
     );
 
     // إعادة تعيين الحالة الافتراضية
@@ -103,9 +103,7 @@ const MaterialsModal: React.FC<ModalProps> = ({
       />
 
       {/* المودال */}
-      <div
-        className="relative w-full max-w-sm overflow-hidden rounded-2xl border border-secondaryLighter bg-surface shadow-2xl dark:border-secondary/20 dark:bg-primaryDark"
-      >
+      <div className="relative w-full max-w-sm overflow-hidden rounded-2xl border border-secondaryLighter bg-surface shadow-2xl dark:border-secondary/20 dark:bg-primaryDark">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-secondaryLighter/40 bg-primaryLight/5 p-4 dark:border-secondary/10">
           <div className="flex items-center gap-3">
@@ -225,7 +223,9 @@ const MaterialsModal: React.FC<ModalProps> = ({
               {showPicker && (
                 <div className="rounded-xl p-2 border bg-background dark:bg-primary">
                   <HexColorPicker color={color} onChange={setColor} />
-                  <p className="text-xs mt-2 text-center dark:text-surface">{color}</p>
+                  <p className="text-xs mt-2 text-center dark:text-surface">
+                    {color}
+                  </p>
                 </div>
               )}
             </div>

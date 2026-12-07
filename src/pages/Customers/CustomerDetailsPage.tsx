@@ -351,7 +351,8 @@ const CustomerDetailsPage: React.FC = () => {
             onClick={() => navigate(-1)}
             className="text-secondary hover:text-primary transition-colors flex items-center gap-1 text-sm font-bold cursor-pointer"
           >
-            <LuArrowRight size={18} className={isArabic ? '' : 'rotate-180'} /> {t('customers.details.back')}
+            <LuArrowRight size={18} className={isArabic ? '' : 'rotate-180'} />{' '}
+            {t('customers.details.back')}
           </button>
 
           <div className="flex items-center gap-4 min-w-0">
@@ -388,7 +389,7 @@ const CustomerDetailsPage: React.FC = () => {
             <div className="text-xs text-secondary dark:text-secondaryLight leading-relaxed">
               <span className="font-bold text-primary dark:text-surface me-1">
                 {t('customers.details.notes_label')}
-                            </span>
+              </span>
               {customerInfo.notes}
             </div>
           </div>
@@ -400,9 +401,10 @@ const CustomerDetailsPage: React.FC = () => {
         <div className="bg-surface dark:bg-primaryDark p-4 sm:p-6 rounded-2xl shadow-sm border border-secondaryLighter/20 flex flex-col justify-between h-28 sm:h-32">
           <span className="text-xs text-secondary font-bold">
             {t('customers.details.current_balance')}
-                    </span>
+          </span>
           <h2
-            dir="ltr" className={`text-2xl sm:text-3xl font-black text-start ${totalBalance < 0 ? 'text-error' : 'text-success'}`}
+            dir="ltr"
+            className={`text-2xl sm:text-3xl font-black text-start ${totalBalance < 0 ? 'text-error' : 'text-success'}`}
           >
             {totalBalance.toLocaleString()} {currencySymbol}
           </h2>
@@ -414,7 +416,9 @@ const CustomerDetailsPage: React.FC = () => {
           </span>
           <h2 className="text-2xl sm:text-3xl font-black text-primary dark:text-surface">
             {transactions.length}{' '}
-            <span className="text-sm font-normal text-secondary">{t('customers.details.op_unit')}</span>
+            <span className="text-sm font-normal text-secondary">
+              {t('customers.details.op_unit')}
+            </span>
           </h2>
         </div>
 
@@ -456,7 +460,7 @@ const CustomerDetailsPage: React.FC = () => {
         </button>
         <h3 className="text-lg font-black text-primary dark:text-surface">
           {t('customers.details.ledger')}
-                </h3>
+        </h3>
       </div>
 
       {/* قائمة العمليات السفلية */}
@@ -505,14 +509,13 @@ const CustomerDetailsPage: React.FC = () => {
                 <div className="flex flex-row-reverse justify-between items-center gap-3">
                   <div className="text-start shrink-0">
                     <span
-                      dir="ltr" className={`font-black text-base block ${isPayment ? 'text-error' : 'text-primary dark:text-surface'}`}
+                      dir="ltr"
+                      className={`font-black text-base block ${isPayment ? 'text-error' : 'text-primary dark:text-surface'}`}
                     >
                       {isPayment ? '' : '+'}
                       {Math.abs(tx.amount).toLocaleString()} {currencySymbol}
                     </span>
-                    <div className="mt-1 flex">
-                      {invoiceStatusIndicator}
-                    </div>
+                    <div className="mt-1 flex">{invoiceStatusIndicator}</div>
                   </div>
 
                   <div className="flex flex-row-reverse items-center gap-3 min-w-0">
@@ -526,7 +529,9 @@ const CustomerDetailsPage: React.FC = () => {
                         {tx.title}
                       </h4>
                       <span className="text-[11px] text-secondary block mt-0.5">
-                        {new Date(tx.date).toLocaleDateString(isArabic ? 'ar-SY' : 'en-GB')}
+                        {new Date(tx.date).toLocaleDateString(
+                          isArabic ? 'ar-SY' : 'en-GB'
+                        )}
                       </span>
                     </div>
 

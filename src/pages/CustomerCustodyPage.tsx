@@ -1,5 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { LuArrowDownToLine, LuArrowUpFromLine, LuFactory } from 'react-icons/lu';
+import {
+  LuArrowDownToLine,
+  LuArrowUpFromLine,
+  LuFactory,
+} from 'react-icons/lu';
 import { useTenant } from '../shared/contexts/TenantContext';
 import { supabase } from '../utils/supabaseClient';
 
@@ -34,6 +38,18 @@ interface ProductionRun {
   material_cost: number;
   run_date: string;
   notes: string | null;
+}
+
+interface DeliveryNote {
+  id: string;
+  customer_name: string;
+  production_run_id: string;
+  batch_number: number;
+  quantity_kg: number;
+  quantity_pieces: number;
+  driver_name: string;
+  vehicle_number: string;
+  delivery_date: string;
 }
 
 interface MaterialStock {
@@ -87,6 +103,7 @@ const CustomerCustodyPage = () => {
   const currencySymbol = appSettings.currency_symbol || '$';
   const [movements, setMovements] = useState<DepositMovement[]>([]);
   const [runs, setRuns] = useState<ProductionRun[]>([]);
+  const [deliveryNotes, setDeliveryNotes] = useState<DeliveryNote[]>([]);
   const [materials, setMaterials] = useState<MaterialStock[]>([]);
   const [products, setProducts] = useState<ProductStock[]>([]);
   const [customers, setCustomers] = useState<CustomerOption[]>([]);
@@ -108,7 +125,8 @@ const CustomerCustodyPage = () => {
   const [returnDate, setReturnDate] = useState(TODAY);
   const [returnNotes, setReturnNotes] = useState('');
 
-  const [processType, setProcessType] = useState<ProductionProcess>('own_stock');
+  const [processType, setProcessType] =
+    useState<ProductionProcess>('own_stock');
   const [runCustomer, setRunCustomer] = useState('');
   const [runMaterial, setRunMaterial] = useState('');
   const [inputKg, setInputKg] = useState('');
@@ -126,39 +144,57 @@ const CustomerCustodyPage = () => {
     let active = true;
     const loadData = async () => {
       setLoading(true);
-      const [movementResult, runResult, materialResult, productResult, customerResult, machineResult] =
-        await Promise.all([
-          supabase
-            .from('customer_material_deposits')
-            .select('id, customer_name, material_name, movement_type, quantity_kg, movement_date, notes')
-            .eq('company_id', companyId)
-            .order('movement_date', { ascending: false }),
-          supabase
-            .from('production_runs')
-            .select('id, process_type, customer_name, material_name, input_kg, product_name, produced_quantity, delivered_quantity, machine_name, machine_hours, machine_charge, material_cost, run_date, notes')
-            .eq('company_id', companyId)
-            .order('run_date', { ascending: false }),
-          supabase
-            .from('materials')
-            .select('id, name, amount, unit')
-            .eq('company_id', companyId)
-            .order('name'),
-          supabase
-            .from('products')
-            .select('id, name, stock')
-            .eq('company_id', companyId)
-            .order('name'),
-          supabase
-            .from('customers')
-            .select('name')
-            .eq('company_id', companyId)
-            .order('name'),
-          supabase
-            .from('machines')
-            .select('id, name, tonnage, default_hourly_rate')
-            .eq('company_id', companyId)
-            .order('tonnage'),
-        ]);
+      const [
+        movementResult,
+        runResult,
+        materialResult,
+        productResult,
+        customerResult,
+        deliveryResult,
+        machineResult,
+      ] = await Promise.all([
+        supabase
+          .from('customer_material_deposits')
+          .select(
+            'id, customer_name, material_name, movement_type, quantity_kg, movement_date, notes'
+          )
+          .eq('company_id', companyId)
+          .order('movement_date', { ascending: false }),
+        supabase
+          .from('production_runs')
+          .select(
+            'id, process_type, customer_name, material_name, input_kg, product_name, produced_quantity, delivered_quantity, machine_name, machine_hours, machine_charge, material_cost, run_date, notes'
+          )
+          .eq('company_id', companyId)
+          .order('run_date', { ascending: false }),
+        supabase
+          .from('materials')
+          .select('id, name, amount, unit')
+          .eq('company_id', companyId)
+          .order('name'),
+        supabase
+          .from('products')
+          .select('id, name, stock')
+          .eq('company_id', companyId)
+          .order('name'),
+        supabase
+          .from('customers')
+          .select('name')
+          .eq('company_id', companyId)
+          .order('name'),
+        supabase
+          .from('delivery_notes')
+          .select(
+            'id, customer_name, production_run_id, batch_number, quantity_kg, quantity_pieces, driver_name, vehicle_number, delivery_date'
+          )
+          .eq('company_id', companyId)
+          .order('delivery_date', { ascending: false }),
+        supabase
+          .from('machines')
+          .select('id, name, tonnage, default_hourly_rate')
+          .eq('company_id', companyId)
+          .order('tonnage'),
+      ]);
       if (!active) return;
       const loadError =
         movementResult.error ??
@@ -166,6 +202,7 @@ const CustomerCustodyPage = () => {
         materialResult.error ??
         productResult.error ??
         customerResult.error ??
+        deliveryResult.error ??
         machineResult.error;
       if (loadError) setError(loadError.message);
       setMovements((movementResult.data ?? []) as unknown as DepositMovement[]);
@@ -173,6 +210,7 @@ const CustomerCustodyPage = () => {
       setMaterials((materialResult.data ?? []) as unknown as MaterialStock[]);
       setProducts((productResult.data ?? []) as unknown as ProductStock[]);
       setCustomers((customerResult.data ?? []) as unknown as CustomerOption[]);
+      setDeliveryNotes((deliveryResult.data ?? []) as unknown as DeliveryNote[]);
       setMachines((machineResult.data ?? []) as unknown as MachineOption[]);
       setLoading(false);
     };
@@ -203,6 +241,38 @@ const CustomerCustodyPage = () => {
   const balances = [...balanceMap.values()].filter(
     (balance) => balance.received > 0
   );
+  const productionRunById = new Map(runs.map((run) => [run.id, run]));
+  const customerNames = [
+    ...new Set([
+      ...customers.map((customer) => customer.name),
+      ...balances.map((balance) => balance.customerName),
+      ...runs
+        .filter((run) => run.process_type !== 'own_stock' && run.customer_name)
+        .map((run) => run.customer_name as string),
+      ...deliveryNotes.map((note) => note.customer_name),
+    ]),
+  ].sort((left, right) => left.localeCompare(right, 'ar'));
+  const customerCards = customerNames.map((customerName) => {
+    const customerRuns = runs.filter(
+      (run) => run.process_type !== 'own_stock' && run.customer_name === customerName
+    );
+    const customerNotes = deliveryNotes
+      .filter((note) => note.customer_name === customerName)
+      .sort((left, right) => right.delivery_date.localeCompare(left.delivery_date));
+    return {
+      customerName,
+      deposits: balances.filter((balance) => balance.customerName === customerName),
+      produced: customerRuns.reduce(
+        (total, run) => total + Number(run.produced_quantity),
+        0
+      ),
+      deliveredByBatches: customerNotes.reduce(
+        (total, note) => total + Number(note.quantity_pieces),
+        0
+      ),
+      notes: customerNotes.slice(0, 4),
+    };
+  });
   const totalCustody = balances.reduce(
     (total, balance) => total + Math.max(balance.remaining, 0),
     0
@@ -341,7 +411,9 @@ const CustomerCustodyPage = () => {
         .filter((balance) => balance.materialName === runMaterial)
         .reduce((total, balance) => total + balance.remaining, 0);
       if (inputQuantity > available) {
-        setError(`الرصيد المتاح من أمانة هذا الزبون ${formatNumber(available, 3)} كغ فقط.`);
+        setError(
+          `الرصيد المتاح من أمانة هذا الزبون ${formatNumber(available, 3)} كغ فقط.`
+        );
         return;
       }
     }
@@ -405,27 +477,39 @@ const CustomerCustodyPage = () => {
         </header>
 
         {error && (
-          <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm text-rose-700">
+          <p
+            role="alert"
+            className="rounded-lg bg-rose-50 p-3 text-sm text-rose-700"
+          >
             {error}
           </p>
         )}
         {notice && (
-          <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700">
+          <p
+            role="status"
+            className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700"
+          >
             {notice}
           </p>
         )}
 
         <section className="grid gap-3 sm:grid-cols-2">
           <article className="rounded-xl border border-slate-200 bg-white p-4">
-            <p className="text-sm font-bold text-slate-500">أمانات المواد الموجودة للغير</p>
+            <p className="text-sm font-bold text-slate-500">
+              أمانات المواد الموجودة للغير
+            </p>
             <p className="mt-1 text-2xl font-black text-primary-800">
-              {formatNumber(totalCustody, 3)} <span className="text-sm">كغ</span>
+              {formatNumber(totalCustody, 3)}{' '}
+              <span className="text-sm">كغ</span>
             </p>
           </article>
           <article className="rounded-xl border border-slate-200 bg-white p-4">
-            <p className="text-sm font-bold text-slate-500">القطع قيد التسليم للزبائن</p>
+            <p className="text-sm font-bold text-slate-500">
+              القطع قيد التسليم للزبائن
+            </p>
             <p className="mt-1 text-2xl font-black text-amber-700">
-              {formatNumber(pendingDelivery, 0)} <span className="text-sm">قطعة</span>
+              {formatNumber(pendingDelivery, 0)}{' '}
+              <span className="text-sm">قطعة</span>
             </p>
           </article>
         </section>
@@ -434,36 +518,76 @@ const CustomerCustodyPage = () => {
           <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
             <div className="mb-4 flex items-center gap-2">
               <LuArrowDownToLine className="text-primary-700" />
-              <h2 className="text-lg font-black text-slate-800">استلام مواد خام من زبون</h2>
+              <h2 className="text-lg font-black text-slate-800">
+                استلام مواد خام من زبون
+              </h2>
             </div>
             <datalist id="custody-customers">
               {customers.map((customer, index) => (
-                <option key={`${customer.name}-${index}`} value={customer.name} />
+                <option
+                  key={`${customer.name}-${index}`}
+                  value={customer.name}
+                />
               ))}
             </datalist>
-            <form onSubmit={registerDeposit} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            <form
+              onSubmit={registerDeposit}
+              className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5"
+            >
               <label className="text-xs font-bold text-slate-600">
                 اسم الزبون
-                <input required list="custody-customers" value={depositCustomer} onChange={(event) => setDepositCustomer(event.target.value)} className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal" />
+                <input
+                  required
+                  list="custody-customers"
+                  value={depositCustomer}
+                  onChange={(event) => setDepositCustomer(event.target.value)}
+                  className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal"
+                />
               </label>
               <label className="text-xs font-bold text-slate-600">
                 نوع المادة
-                <input required value={depositMaterial} onChange={(event) => setDepositMaterial(event.target.value)} className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal" />
+                <input
+                  required
+                  value={depositMaterial}
+                  onChange={(event) => setDepositMaterial(event.target.value)}
+                  className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal"
+                />
               </label>
               <label className="text-xs font-bold text-slate-600">
                 الكمية الواردة (كغ)
-                <input required type="number" min="0.001" step="0.001" value={depositKg} onChange={(event) => setDepositKg(event.target.value)} className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal" />
+                <input
+                  required
+                  type="number"
+                  min="0.001"
+                  step="0.001"
+                  value={depositKg}
+                  onChange={(event) => setDepositKg(event.target.value)}
+                  className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal"
+                />
               </label>
               <label className="text-xs font-bold text-slate-600">
                 التاريخ
-                <input required type="date" value={depositDate} onChange={(event) => setDepositDate(event.target.value)} className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal" />
+                <input
+                  required
+                  type="date"
+                  value={depositDate}
+                  onChange={(event) => setDepositDate(event.target.value)}
+                  className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal"
+                />
               </label>
               <label className="text-xs font-bold text-slate-600">
                 ملاحظات
-                <input value={depositNotes} onChange={(event) => setDepositNotes(event.target.value)} className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal" />
+                <input
+                  value={depositNotes}
+                  onChange={(event) => setDepositNotes(event.target.value)}
+                  className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal"
+                />
               </label>
               <div className="sm:col-span-2 lg:col-span-5 flex justify-end">
-                <button disabled={saving} className="h-10 rounded-lg bg-primary-700 px-4 text-sm font-bold text-white disabled:opacity-50">
+                <button
+                  disabled={saving}
+                  className="h-10 rounded-lg bg-primary-700 px-4 text-sm font-bold text-white disabled:opacity-50"
+                >
                   {saving ? 'جارٍ الحفظ...' : 'تسجيل الاستلام'}
                 </button>
               </div>
@@ -473,12 +597,16 @@ const CustomerCustodyPage = () => {
 
         <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
           <div className="border-b border-slate-200 px-4 py-3">
-            <h2 className="font-black text-slate-800">أرصدة أمانات المواد الخام</h2>
+            <h2 className="font-black text-slate-800">
+              أرصدة أمانات المواد الخام
+            </h2>
           </div>
           {loading ? (
             <p className="p-4 text-sm text-slate-500">جارٍ تحميل الأرصدة...</p>
           ) : balances.length === 0 ? (
-            <p className="p-4 text-sm text-slate-500">لا توجد أمانات مواد مسجلة.</p>
+            <p className="p-4 text-sm text-slate-500">
+              لا توجد أمانات مواد مسجلة.
+            </p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-212.5 text-start text-sm">
@@ -496,12 +624,22 @@ const CustomerCustodyPage = () => {
                 <tbody className="divide-y divide-slate-100">
                   {balances.map((balance) => (
                     <tr key={`${balance.customerName}-${balance.materialName}`}>
-                      <td className="px-3 py-3 font-bold">{balance.customerName}</td>
+                      <td className="px-3 py-3 font-bold">
+                        {balance.customerName}
+                      </td>
                       <td className="px-3 py-3">{balance.materialName}</td>
-                      <td className="px-3 py-3">{formatNumber(balance.received, 3)} كغ</td>
-                      <td className="px-3 py-3">{formatNumber(balance.consumed, 3)} كغ</td>
-                      <td className="px-3 py-3">{formatNumber(balance.returned, 3)} كغ</td>
-                      <td className="px-3 py-3 font-black text-emerald-700">{formatNumber(balance.remaining, 3)} كغ</td>
+                      <td className="px-3 py-3">
+                        {formatNumber(balance.received, 3)} كغ
+                      </td>
+                      <td className="px-3 py-3">
+                        {formatNumber(balance.consumed, 3)} كغ
+                      </td>
+                      <td className="px-3 py-3">
+                        {formatNumber(balance.returned, 3)} كغ
+                      </td>
+                      <td className="px-3 py-3 font-black text-emerald-700">
+                        {formatNumber(balance.remaining, 3)} كغ
+                      </td>
                       {!isDemoGuest && (
                         <td className="px-3 py-3">
                           {balance.remaining > 0 && (
@@ -526,20 +664,181 @@ const CustomerCustodyPage = () => {
           )}
         </section>
 
+        <section className="space-y-3">
+          <div>
+            <h2 className="text-lg font-black text-slate-800">
+              ملخص الأمانات والإنتاج حسب الزبون
+            </h2>
+            <p className="mt-1 text-xs text-slate-500">
+              المواد والتشغيل ودفعات التسليم معروضة لكل زبون بشكل مستقل.
+            </p>
+          </div>
+          {customerCards.length === 0 ? (
+            <p className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-500">
+              لا توجد بيانات زبائن لعرضها.
+            </p>
+          ) : (
+            <div className="grid gap-3 lg:grid-cols-2">
+              {customerCards.map((customer) => {
+                const customerRuns = runs.filter(
+                  (run) =>
+                    run.process_type !== 'own_stock' &&
+                    run.customer_name === customer.customerName
+                );
+                const remainingForDelivery = customerRuns.reduce(
+                  (total, run) =>
+                    total +
+                    Math.max(
+                      Number(run.produced_quantity) -
+                        Number(run.delivered_quantity),
+                      0
+                    ),
+                  0
+                );
+                return (
+                  <article
+                    key={customer.customerName}
+                    className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
+                  >
+                    <h3 className="border-b border-slate-200 pb-3 text-base font-black text-primary-800">
+                      {customer.customerName}
+                    </h3>
+                    <div className="mt-3">
+                      <h4 className="text-sm font-bold text-slate-800">
+                        المواد المودعة
+                      </h4>
+                      {customer.deposits.length === 0 ? (
+                        <p className="mt-2 text-xs text-slate-500">
+                          لا توجد مواد مودعة.
+                        </p>
+                      ) : (
+                        <div className="mt-2 space-y-2">
+                          {customer.deposits.map((deposit) => (
+                            <div
+                              key={`${deposit.customerName}-${deposit.materialName}`}
+                              className="rounded-lg bg-slate-50 p-3"
+                            >
+                              <p className="mb-2 text-xs font-black text-slate-700">
+                                {deposit.materialName}
+                              </p>
+                              <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
+                                <p>الوارد: <strong>{formatNumber(deposit.received, 3)} كغ</strong></p>
+                                <p>المستهلك: <strong>{formatNumber(deposit.consumed, 3)} كغ</strong></p>
+                                <p>المُعاد: <strong>{formatNumber(deposit.returned, 3)} كغ</strong></p>
+                                <p className="text-emerald-800">المتبقي: <strong>{formatNumber(deposit.remaining, 3)} كغ</strong></p>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                    <div className="mt-4 border-t border-slate-100 pt-3">
+                      <h4 className="text-sm font-bold text-slate-800">
+                        البضاعة المنتجة له
+                      </h4>
+                      <div className="mt-2 grid grid-cols-3 gap-2 text-xs">
+                        <p>المنتج: <strong>{formatNumber(customer.produced, 0)} قطعة</strong></p>
+                        <p>المسلّم بالدفعات: <strong>{formatNumber(customer.deliveredByBatches, 0)} قطعة</strong></p>
+                        <p className="text-amber-800">المتبقي للتسليم: <strong>{formatNumber(remainingForDelivery, 0)} قطعة</strong></p>
+                      </div>
+                      {customerRuns.length === 0 && (
+                        <p className="mt-2 text-xs text-slate-500">
+                          لا توجد تشغيلات إنتاج مسجلة لهذا الزبون.
+                        </p>
+                      )}
+                    </div>
+                    <div className="mt-4 border-t border-slate-100 pt-3">
+                      <h4 className="text-sm font-bold text-slate-800">
+                        آخر إشعارات التسليم
+                      </h4>
+                      {customer.notes.length === 0 ? (
+                        <p className="mt-2 text-xs text-slate-500">
+                          لا توجد دفعات تسليم مسجلة.
+                        </p>
+                      ) : (
+                        <ul className="mt-2 divide-y divide-slate-100 text-xs">
+                          {customer.notes.map((note) => (
+                            <li key={note.id} className="flex flex-wrap justify-between gap-2 py-2">
+                              <span className="font-bold text-slate-700">
+                                الدفعة {note.batch_number} ·{' '}
+                                {productionRunById.get(note.production_run_id)?.product_name ?? 'صنف'}
+                              </span>
+                              <span className="text-slate-500">
+                                {formatNumber(note.quantity_kg, 3)} كغ ·{' '}
+                                {formatNumber(note.quantity_pieces, 0)} قطعة ·{' '}
+                                {note.delivery_date}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </section>
+
         {returnTarget && !isDemoGuest && (
           <section className="rounded-xl border border-primary-200 bg-primary-50/50 p-4">
             <div className="mb-3 flex items-center justify-between gap-3">
               <h3 className="font-black text-slate-800">
-                إعادة فائض: {returnTarget.customerName} · {returnTarget.materialName}
+                إعادة فائض: {returnTarget.customerName} ·{' '}
+                {returnTarget.materialName}
               </h3>
-              <button type="button" onClick={() => setReturnTarget(null)} className="text-sm font-bold text-slate-500">إلغاء</button>
+              <button
+                type="button"
+                onClick={() => setReturnTarget(null)}
+                className="text-sm font-bold text-slate-500"
+              >
+                إلغاء
+              </button>
             </div>
-            <p className="mb-3 text-xs text-slate-600">الرصيد المتاح: {formatNumber(returnTarget.remaining, 3)} كغ</p>
-            <form onSubmit={registerReturn} className="grid gap-3 sm:grid-cols-4">
-              <label className="text-xs font-bold text-slate-600">الكمية المعادة (كغ)<input required type="number" min="0.001" max={returnTarget.remaining} step="0.001" value={returnKg} onChange={(event) => setReturnKg(event.target.value)} className="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal" /></label>
-              <label className="text-xs font-bold text-slate-600">التاريخ<input required type="date" value={returnDate} onChange={(event) => setReturnDate(event.target.value)} className="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal" /></label>
-              <label className="text-xs font-bold text-slate-600">ملاحظات<input value={returnNotes} onChange={(event) => setReturnNotes(event.target.value)} className="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal" /></label>
-              <button disabled={saving} className="mt-auto h-10 rounded-lg bg-primary-700 px-4 text-sm font-bold text-white disabled:opacity-50">تسجيل الإعادة</button>
+            <p className="mb-3 text-xs text-slate-600">
+              الرصيد المتاح: {formatNumber(returnTarget.remaining, 3)} كغ
+            </p>
+            <form
+              onSubmit={registerReturn}
+              className="grid gap-3 sm:grid-cols-4"
+            >
+              <label className="text-xs font-bold text-slate-600">
+                الكمية المعادة (كغ)
+                <input
+                  required
+                  type="number"
+                  min="0.001"
+                  max={returnTarget.remaining}
+                  step="0.001"
+                  value={returnKg}
+                  onChange={(event) => setReturnKg(event.target.value)}
+                  className="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal"
+                />
+              </label>
+              <label className="text-xs font-bold text-slate-600">
+                التاريخ
+                <input
+                  required
+                  type="date"
+                  value={returnDate}
+                  onChange={(event) => setReturnDate(event.target.value)}
+                  className="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal"
+                />
+              </label>
+              <label className="text-xs font-bold text-slate-600">
+                ملاحظات
+                <input
+                  value={returnNotes}
+                  onChange={(event) => setReturnNotes(event.target.value)}
+                  className="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal"
+                />
+              </label>
+              <button
+                disabled={saving}
+                className="mt-auto h-10 rounded-lg bg-primary-700 px-4 text-sm font-bold text-white disabled:opacity-50"
+              >
+                تسجيل الإعادة
+              </button>
             </form>
           </section>
         )}
@@ -548,14 +847,24 @@ const CustomerCustodyPage = () => {
           <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
             <div className="mb-4 flex items-center gap-2">
               <LuFactory className="text-primary-700" />
-              <h2 className="text-lg font-black text-slate-800">تسجيل أمر تشغيل / دق</h2>
+              <h2 className="text-lg font-black text-slate-800">
+                تسجيل أمر تشغيل / دق
+              </h2>
             </div>
             <form onSubmit={registerRun} className="space-y-4">
               <label className="block max-w-2xl text-xs font-bold text-slate-600">
                 نوع العملية
-                <select value={processType} onChange={(event) => setProcessType(event.target.value as ProductionProcess)} className="mt-1 h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-bold text-slate-800">
+                <select
+                  value={processType}
+                  onChange={(event) =>
+                    setProcessType(event.target.value as ProductionProcess)
+                  }
+                  className="mt-1 h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-bold text-slate-800"
+                >
                   {Object.entries(PROCESS_LABELS).map(([value, label]) => (
-                    <option key={value} value={value}>{label}</option>
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
                   ))}
                 </select>
               </label>
@@ -563,26 +872,47 @@ const CustomerCustodyPage = () => {
                 {processType !== 'own_stock' && (
                   <label className="text-xs font-bold text-slate-600">
                     اسم الزبون
-                    <input required list="custody-customers" value={runCustomer} onChange={(event) => setRunCustomer(event.target.value)} className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal" />
+                    <input
+                      required
+                      list="custody-customers"
+                      value={runCustomer}
+                      onChange={(event) => setRunCustomer(event.target.value)}
+                      className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal"
+                    />
                   </label>
                 )}
                 <label className="text-xs font-bold text-slate-600">
                   المادة الخام
                   {processType === 'customer_material' ? (
                     <>
-                      <input required list="customer-deposit-materials" value={runMaterial} onChange={(event) => setRunMaterial(event.target.value)} className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal" />
+                      <input
+                        required
+                        list="customer-deposit-materials"
+                        value={runMaterial}
+                        onChange={(event) => setRunMaterial(event.target.value)}
+                        className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal"
+                      />
                       <datalist id="customer-deposit-materials">
                         {currentCustomerDeposits.map((balance) => (
-                          <option key={balance.materialName} value={balance.materialName} />
+                          <option
+                            key={balance.materialName}
+                            value={balance.materialName}
+                          />
                         ))}
                       </datalist>
                     </>
                   ) : (
-                    <select required value={runMaterial} onChange={(event) => setRunMaterial(event.target.value)} className="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal">
+                    <select
+                      required
+                      value={runMaterial}
+                      onChange={(event) => setRunMaterial(event.target.value)}
+                      className="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal"
+                    >
                       <option value="">اختر مادة من مخزون المعمل</option>
                       {materials.map((material) => (
                         <option key={material.id} value={material.name}>
-                          {material.name} · {formatNumber(material.amount, 3)} {material.unit}
+                          {material.name} · {formatNumber(material.amount, 3)}{' '}
+                          {material.unit}
                         </option>
                       ))}
                     </select>
@@ -591,78 +921,175 @@ const CustomerCustodyPage = () => {
                 {processType === 'own_stock' ? (
                   <label className="text-xs font-bold text-slate-600">
                     المنتج المضاف للمخزون
-                    <select required value={productName} onChange={(event) => setProductName(event.target.value)} className="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal">
+                    <select
+                      required
+                      value={productName}
+                      onChange={(event) => setProductName(event.target.value)}
+                      className="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal"
+                    >
                       <option value="">اختر منتجاً موجوداً</option>
                       {products.map((product) => (
-                        <option key={product.id} value={product.name}>{product.name} · المخزون {product.stock}</option>
+                        <option key={product.id} value={product.name}>
+                          {product.name} · المخزون {product.stock}
+                        </option>
                       ))}
                     </select>
                   </label>
                 ) : (
                   <label className="text-xs font-bold text-slate-600">
                     اسم القطعة المنتجة
-                    <input required value={productName} onChange={(event) => setProductName(event.target.value)} className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal" />
+                    <input
+                      required
+                      value={productName}
+                      onChange={(event) => setProductName(event.target.value)}
+                      className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal"
+                    />
                   </label>
                 )}
                 <label className="text-xs font-bold text-slate-600">
                   كمية المادة المستهلكة (كغ)
-                  <input required type="number" min="0.001" step="0.001" value={inputKg} onChange={(event) => setInputKg(event.target.value)} className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal" />
+                  <input
+                    required
+                    type="number"
+                    min="0.001"
+                    step="0.001"
+                    value={inputKg}
+                    onChange={(event) => setInputKg(event.target.value)}
+                    className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal"
+                  />
                 </label>
                 <label className="text-xs font-bold text-slate-600">
                   القطع المنتجة
-                  <input required type="number" min="1" step="1" value={producedQuantity} onChange={(event) => setProducedQuantity(event.target.value)} className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal" />
+                  <input
+                    required
+                    type="number"
+                    min="1"
+                    step="1"
+                    value={producedQuantity}
+                    onChange={(event) =>
+                      setProducedQuantity(event.target.value)
+                    }
+                    className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal"
+                  />
                 </label>
                 {processType !== 'own_stock' && (
                   <label className="text-xs font-bold text-slate-600">
                     القطع المسلّمة للزبون
-                    <input type="number" min="0" step="1" value={deliveredQuantity} onChange={(event) => setDeliveredQuantity(event.target.value)} placeholder="يساوي المنتج إن ترك فارغاً" className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal" />
+                    <input
+                      type="number"
+                      min="0"
+                      step="1"
+                      value={deliveredQuantity}
+                      onChange={(event) =>
+                        setDeliveredQuantity(event.target.value)
+                      }
+                      placeholder="يساوي المنتج إن ترك فارغاً"
+                      className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal"
+                    />
                   </label>
                 )}
                 <label className="text-xs font-bold text-slate-600">
                   الماكينة
-                  <select required value={machineId} onChange={(event) => {
-                    const nextId = event.target.value;
-                    setMachineId(nextId);
-                    const machine = machines.find((entry) => entry.id === nextId);
-                    if (machine) setMachineCharge(String(machine.default_hourly_rate * (Number(machineHours) || 0)));
-                  }} className="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal">
+                  <select
+                    required
+                    value={machineId}
+                    onChange={(event) => {
+                      const nextId = event.target.value;
+                      setMachineId(nextId);
+                      const machine = machines.find(
+                        (entry) => entry.id === nextId
+                      );
+                      if (machine)
+                        setMachineCharge(
+                          String(
+                            machine.default_hourly_rate *
+                              (Number(machineHours) || 0)
+                          )
+                        );
+                    }}
+                    className="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal"
+                  >
                     <option value="">اختر ماكينة</option>
                     {machines.map((machine) => (
-                      <option key={machine.id} value={machine.id}>{machine.name} · {machine.tonnage} طن</option>
+                      <option key={machine.id} value={machine.id}>
+                        {machine.name} · {machine.tonnage} طن
+                      </option>
                     ))}
                   </select>
                 </label>
                 <label className="text-xs font-bold text-slate-600">
                   ساعات التشغيل
-                  <input type="number" min="0" step="0.01" value={machineHours} onChange={(event) => setMachineHours(event.target.value)} className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal" />
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={machineHours}
+                    onChange={(event) => setMachineHours(event.target.value)}
+                    className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal"
+                  />
                 </label>
                 <label className="text-xs font-bold text-slate-600">
                   أجرة الماكينة ({currencySymbol})
-                  <input type="number" min="0" step="0.01" value={machineCharge} onChange={(event) => setMachineCharge(event.target.value)} className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal" />
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={machineCharge}
+                    onChange={(event) => setMachineCharge(event.target.value)}
+                    className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal"
+                  />
                 </label>
                 {processType === 'factory_material_for_client' && (
                   <label className="text-xs font-bold text-slate-600">
                     تكلفة المواد على الزبون ({currencySymbol})
-                    <input type="number" min="0" step="0.01" value={materialCost} onChange={(event) => setMaterialCost(event.target.value)} className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal" />
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={materialCost}
+                      onChange={(event) => setMaterialCost(event.target.value)}
+                      className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal"
+                    />
                   </label>
                 )}
                 <label className="text-xs font-bold text-slate-600">
                   تاريخ التشغيل
-                  <input required type="date" value={runDate} onChange={(event) => setRunDate(event.target.value)} className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal" />
+                  <input
+                    required
+                    type="date"
+                    value={runDate}
+                    onChange={(event) => setRunDate(event.target.value)}
+                    className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal"
+                  />
                 </label>
                 <label className="text-xs font-bold text-slate-600">
                   ملاحظات
-                  <input value={runNotes} onChange={(event) => setRunNotes(event.target.value)} className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal" />
+                  <input
+                    value={runNotes}
+                    onChange={(event) => setRunNotes(event.target.value)}
+                    className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal"
+                  />
                 </label>
               </div>
-              {processType === 'customer_material' && runCustomer && runMaterial && (
-                <p className="text-xs font-bold text-slate-600">
-                  رصيد أمانة {runCustomer} من {runMaterial}:{' '}
-                  {formatNumber(currentCustomerDeposits.find((balance) => balance.materialName === runMaterial)?.remaining ?? 0, 3)} كغ
-                </p>
-              )}
+              {processType === 'customer_material' &&
+                runCustomer &&
+                runMaterial && (
+                  <p className="text-xs font-bold text-slate-600">
+                    رصيد أمانة {runCustomer} من {runMaterial}:{' '}
+                    {formatNumber(
+                      currentCustomerDeposits.find(
+                        (balance) => balance.materialName === runMaterial
+                      )?.remaining ?? 0,
+                      3
+                    )}{' '}
+                    كغ
+                  </p>
+                )}
               <div className="flex justify-end">
-                <button disabled={saving || machines.length === 0} className="h-10 rounded-lg bg-primary-700 px-4 text-sm font-bold text-white disabled:opacity-50">
+                <button
+                  disabled={saving || machines.length === 0}
+                  className="h-10 rounded-lg bg-primary-700 px-4 text-sm font-bold text-white disabled:opacity-50"
+                >
                   {saving ? 'جارٍ تسجيل التشغيل...' : 'حفظ أمر التشغيل'}
                 </button>
               </div>
@@ -675,9 +1102,13 @@ const CustomerCustodyPage = () => {
             <h2 className="font-black text-slate-800">سجل أوامر التشغيل</h2>
           </div>
           {loading ? (
-            <p className="p-4 text-sm text-slate-500">جارٍ تحميل أوامر التشغيل...</p>
+            <p className="p-4 text-sm text-slate-500">
+              جارٍ تحميل أوامر التشغيل...
+            </p>
           ) : runs.length === 0 ? (
-            <p className="p-4 text-sm text-slate-500">لا توجد أوامر تشغيل مسجلة.</p>
+            <p className="p-4 text-sm text-slate-500">
+              لا توجد أوامر تشغيل مسجلة.
+            </p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-275 text-start text-sm">
@@ -698,15 +1129,33 @@ const CustomerCustodyPage = () => {
                     <tr key={run.id}>
                       <td className="px-3 py-3">
                         <p>{run.run_date}</p>
-                        <p className="mt-1 max-w-56 text-xs text-slate-500">{PROCESS_LABELS[run.process_type]}</p>
+                        <p className="mt-1 max-w-56 text-xs text-slate-500">
+                          {PROCESS_LABELS[run.process_type]}
+                        </p>
                       </td>
-                      <td className="px-3 py-3">{run.customer_name || 'المعمل'}</td>
-                      <td className="px-3 py-3">{run.material_name}<br />{formatNumber(run.input_kg, 3)} كغ</td>
+                      <td className="px-3 py-3">
+                        {run.customer_name || 'المعمل'}
+                      </td>
+                      <td className="px-3 py-3">
+                        {run.material_name}
+                        <br />
+                        {formatNumber(run.input_kg, 3)} كغ
+                      </td>
                       <td className="px-3 py-3">{run.product_name}</td>
-                      <td className="px-3 py-3">{run.produced_quantity} / {run.delivered_quantity}</td>
-                      <td className="px-3 py-3">{run.machine_name}<br />{formatNumber(run.machine_hours, 2)} ساعة</td>
-                      <td className="px-3 py-3">{formatNumber(run.machine_charge)} {currencySymbol}</td>
-                      <td className="px-3 py-3">{formatNumber(run.material_cost)} {currencySymbol}</td>
+                      <td className="px-3 py-3">
+                        {run.produced_quantity} / {run.delivered_quantity}
+                      </td>
+                      <td className="px-3 py-3">
+                        {run.machine_name}
+                        <br />
+                        {formatNumber(run.machine_hours, 2)} ساعة
+                      </td>
+                      <td className="px-3 py-3">
+                        {formatNumber(run.machine_charge)} {currencySymbol}
+                      </td>
+                      <td className="px-3 py-3">
+                        {formatNumber(run.material_cost)} {currencySymbol}
+                      </td>
                     </tr>
                   ))}
                 </tbody>

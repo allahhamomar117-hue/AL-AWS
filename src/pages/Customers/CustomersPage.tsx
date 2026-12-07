@@ -115,7 +115,9 @@ const CustomerRow: React.FC<CustomerRowProps & { onNavigate: () => void }> = ({
         <div
           className={`text-start font-bold truncate ${isNegative ? 'text-error' : 'text-success'}`}
         >
-          <span dir="ltr">{balance.toLocaleString()} {currencySymbol}</span>
+          <span dir="ltr">
+            {balance.toLocaleString()} {currencySymbol}
+          </span>
         </div>
       </Field>
 
@@ -284,12 +286,17 @@ const CustomersPage: React.FC = () => {
           <p className="text-secondary text-sm mb-1">
             {t('customers.total_debts')}
           </p>
-          <h2 className="text-2xl sm:text-3xl font-black text-error text-start" dir="ltr">
+          <h2
+            className="text-2xl sm:text-3xl font-black text-error text-start"
+            dir="ltr"
+          >
             {totalDebts.toLocaleString()} {currencySymbol}
           </h2>
         </div>
         <div className="bg-surface dark:bg-primaryDark p-4 sm:p-6 rounded-2xl border-s-4 border-success shadow-sm">
-          <p className="text-secondary text-sm mb-1">{t('customers.total_customers')}</p>
+          <p className="text-secondary text-sm mb-1">
+            {t('customers.total_customers')}
+          </p>
           <h2 className="text-2xl sm:text-3xl font-black text-primary dark:text-surface">
             {customers.length}
           </h2>

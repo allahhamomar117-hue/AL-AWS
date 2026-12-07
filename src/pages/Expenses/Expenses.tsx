@@ -5,8 +5,6 @@ import { useLang } from '../../shared/hooks/useLang';
 import ElectricityModal from './ElectricityModal';
 import MaterialsModal from './MaterialsModal';
 import MaintenanceModal from './MaintenanceModal';
-import SalaryModal from './SalaryModal';
-import type { SalaryEmployee } from './SalaryModal';
 import EditPaymentModal from './EditPaymentModal';
 import { supabase } from '../../utils/supabaseClient';
 import {
@@ -81,7 +79,6 @@ interface InventoryInsertData {
 // --- Helper Functions (خارج المكون لمنع إعادة التعريف) ---
 const getTypeIcon = (initial: string) => {
   if (initial === 'Electricity') return <LuZap size={14} />;
-  if (initial === 'Salarie') return <FaMoneyBillWave size={14} />;
   if (initial === 'RawMaterial' || initial === 'Dye')
     return <LuBox size={14} />;
   if (initial === 'Maintenance') return <LuWrench size={14} />;
@@ -109,7 +106,6 @@ const CategoryCard: React.FC<CategoryCardProps> = ({
 
 const Expenses: React.FC = () => {
   const { companyId } = useTenant();
-  const [isSalaryModalOpen, setIsSalaryModalOpen] = useState(false);
   const [isElectricityModalOpen, setIsElectricityModalOpen] = useState(false);
   const [isMaterialsModalOpen, setIsMaterialsModalOpen] = useState(false);
   const [isMaintenanceModalOpen, setIsMaintenanceModalOpen] = useState(false);
@@ -117,7 +113,6 @@ const Expenses: React.FC = () => {
   const { t, lang, isArabic } = useLang();
   const navigate = useNavigate();
   const [payments, setPayments] = useState<PaymentRow[]>([]);
-  const [salaryEmployees, setSalaryEmployees] = useState<SalaryEmployee[]>([]);
   const [editingPayment, setEditingPayment] = useState<PaymentRow | null>(null);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -128,7 +123,6 @@ const Expenses: React.FC = () => {
   // عناوين الفئات الثابتة مخزّنة بالعربي في قاعدة البيانات، فنترجمها عند العرض فقط
   // (المواد والصبغات عنوانها اسم يكتبه المستخدم، فيُعرض كما هو)
   const getPaymentTitle = (payment: PaymentRow) => {
-    if (payment.initial === 'Salarie') return t('expenses.cat_salaries');
     if (payment.initial === 'Electricity') return t('expenses.cat_electricity');
     if (payment.initial === 'Maintenance') return t('expenses.cat_maintenance');
     return payment.title;
@@ -146,7 +140,9 @@ const Expenses: React.FC = () => {
       if (error) throw error;
 
       if (data) {
-        const formatted = data.map((item: ExpenseRecord) => ({
+        const formatted = data
+          .filter((item: ExpenseRecord) => item.initial !== 'Salarie')
+          .map((item: ExpenseRecord) => ({
           id: item.id,
           date: item.date,
           title: item.title,
@@ -154,7 +150,7 @@ const Expenses: React.FC = () => {
           type: item.type,
           initial: item.initial,
           color: item.color || undefined,
-        }));
+          }));
         setPayments(formatted);
       }
     } catch (error: unknown) {
@@ -177,7 +173,8 @@ const Expenses: React.FC = () => {
       if (Array.isArray(data?.expense_categories)) {
         setExpenseCategories(
           data.expense_categories.filter(
-            (item): item is string => typeof item === 'string'
+            (item): item is string =>
+              typeof item === 'string' && item !== 'رواتب وأجور'
           )
         );
       }
@@ -190,31 +187,6 @@ const Expenses: React.FC = () => {
       }
     };
     void fetchLists();
-  }, [companyId]);
-
-  useEffect(() => {
-    let active = true;
-    const fetchEmployees = async () => {
-      const { data, error } = await supabase
-        .from('employees')
-        .select('id, full_name')
-        .eq('company_id', companyId)
-        .eq('is_active', true)
-        .order('full_name');
-
-      if (!active) return;
-      if (error) {
-        console.error('Error fetching active employees:', error.message);
-        setSalaryEmployees([]);
-        return;
-      }
-      setSalaryEmployees((data ?? []) as unknown as SalaryEmployee[]);
-    };
-
-    void fetchEmployees();
-    return () => {
-      active = false;
-    };
   }, [companyId]);
 
   // --- 2. إضافة دفعة ومزامنتها مع السيرفر ---
@@ -274,58 +246,6 @@ const Expenses: React.FC = () => {
       return newPayment;
     }
     return null;
-  };
-
-  const addEmployeePayment = async (
-    employeeId: string,
-    amount: string,
-    transactionType: 'salary' | 'advance',
-    date: string
-  ): Promise<boolean> => {
-    const employee = salaryEmployees.find((item) => item.id === employeeId);
-    if (!employee) return false;
-
-    const savedExpense = await addPayment(
-      'راتب',
-      amount,
-      employee.full_name,
-      'Salarie',
-      date
-    );
-    if (!savedExpense) return false;
-
-    const { error } = await supabase.from('employee_transactions').insert({
-      company_id: companyId,
-      employee_id: employee.id,
-      type: transactionType,
-      amount: Number(amount),
-      transaction_date: date,
-      note:
-        transactionType === 'salary'
-          ? 'دفعة راتب من صفحة المصاريف'
-          : 'سلفة موظف من صفحة المصاريف',
-    });
-
-    if (error) {
-      const { error: rollbackError } = await supabase
-        .from('expenses')
-        .delete()
-        .eq('id', savedExpense.id)
-        .eq('company_id', companyId);
-      if (!rollbackError) {
-        setPayments((current) =>
-          current.filter((payment) => payment.id !== savedExpense.id)
-        );
-        alert(`تعذر تسجيل حركة الموظف؛ تم إلغاء المصروف. ${error.message}`);
-      } else {
-        alert(
-          `تعذر تسجيل حركة الموظف وإلغاء المصروف. ${error.message} ${rollbackError.message}`
-        );
-      }
-      return false;
-    }
-
-    return true;
   };
 
   // --- 3. دالة مزامنة المواد والصبغات مع المستودع تلقائياً ---
@@ -474,12 +394,7 @@ const Expenses: React.FC = () => {
         </div>
 
         {/* Categories */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4 mb-8">
-          <CategoryCard
-            title={t('expenses.cat_salaries')}
-            icon={LuWallet}
-            onClick={() => setIsSalaryModalOpen(true)}
-          />
+        <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4 mb-8">
           <CategoryCard
             title={t('expenses.cat_electricity')}
             icon={LuZap}
@@ -498,12 +413,6 @@ const Expenses: React.FC = () => {
         </div>
 
         {/* Modals */}
-        <SalaryModal
-          isOpen={isSalaryModalOpen}
-          onClose={() => setIsSalaryModalOpen(false)}
-          employees={salaryEmployees}
-          onAddPayment={addEmployeePayment}
-        />
         <ElectricityModal
           isOpen={isElectricityModalOpen}
           onClose={() => setIsElectricityModalOpen(false)}
@@ -596,9 +505,6 @@ const Expenses: React.FC = () => {
                   </span>
                   <span className="px-2 py-1 rounded-lg bg-orange-500/10 text-orange-500 text-xs font-bold">
                     {t('expenses.cat_materials')}
-                  </span>
-                  <span className="px-2 py-1 rounded-lg bg-green-500/10 text-green-500 text-xs font-bold">
-                    {t('expenses.cat_salaries')}
                   </span>
                   <span className="px-2 py-1 rounded-lg bg-red-500/10 text-red-500 text-xs font-bold">
                     {t('expenses.cat_maintenance')}

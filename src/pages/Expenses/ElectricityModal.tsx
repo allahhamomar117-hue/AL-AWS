@@ -70,9 +70,7 @@ const ElectricityModal: React.FC<ModalProps> = ({
       />
 
       {/* المودال */}
-      <div
-        className="relative w-full max-w-sm overflow-hidden rounded-2xl border border-secondaryLighter bg-surface shadow-2xl dark:border-secondary/20 dark:bg-primaryDark animate-in zoom-in-95 duration-200"
-      >
+      <div className="relative w-full max-w-sm overflow-hidden rounded-2xl border border-secondaryLighter bg-surface shadow-2xl dark:border-secondary/20 dark:bg-primaryDark animate-in zoom-in-95 duration-200">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-secondaryLighter/40 bg-warning/5 p-4 dark:border-secondary/10">
           <div className="flex items-center gap-3">
@@ -108,14 +106,13 @@ const ElectricityModal: React.FC<ModalProps> = ({
               </div>
               {t('expenses.electricity_modal.amount')}
             </label>
-                <input
-                type="number"
-                 placeholder={currencySymbol}
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                className="w-full rounded-xl border border-secondaryLighter bg-background p-3 text-sm font-bold text-primary outline-none transition focus:ring-2 focus:ring-warning/30 dark:border-secondary/20 dark:bg-primary dark:text-surface"
-              />
-           
+            <input
+              type="number"
+              placeholder={currencySymbol}
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              className="w-full rounded-xl border border-secondaryLighter bg-background p-3 text-sm font-bold text-primary outline-none transition focus:ring-2 focus:ring-warning/30 dark:border-secondary/20 dark:bg-primary dark:text-surface"
+            />
           </div>
 
           {/* الشهر */}

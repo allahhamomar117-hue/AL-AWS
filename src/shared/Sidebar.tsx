@@ -5,7 +5,6 @@ import {
   FaClipboardList,
   FaPlus,
   FaCog,
-  FaSignOutAlt,
   FaChevronRight,
   FaCubes,
   FaTimes,
@@ -16,7 +15,6 @@ import { useState, useEffect } from 'react';
 // استيراد عميل السوبابيس (تأكد من صحة المسار النسبي بحسب مجلد الـ Sidebar لديك)
 import { supabase } from '../utils/supabaseClient';
 import AddInvoiceModal from '../pages/Invoices/AddInvoiceModal';
-import LogoutConfirmModal from './components/LogoutConfirmModal';
 import {
   getNextInvoiceNumber,
   syncInvoiceCounter,
@@ -48,7 +46,6 @@ export default function Sidebar({
 
   const [collapsed, setCollapsed] = useState(false);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-  const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
   const [processedLogoSrc, setProcessedLogoSrc] = useState(logoSrc);
 
   useEffect(() => {
@@ -125,7 +122,11 @@ export default function Sidebar({
   const menu = [
     { name: t('nav.molds'), icon: FaCubes, path: 'molds' },
     { name: t('nav.inventory'), icon: FaBox, path: 'inventory' },
-    { name: 'أمانات الزبائن والتشغيل', icon: FaCubes, path: 'customer-custody' },
+    {
+      name: 'أمانات الزبائن والتشغيل',
+      icon: FaCubes,
+      path: 'customer-custody',
+    },
     { name: t('nav.expenses'), icon: FaMoneyBill, path: 'expenses' },
     { name: t('nav.customers'), icon: FaUsers, path: 'customers' },
     { name: 'الموظفين والرواتب', icon: FaUserTie, path: 'employees' },
@@ -256,13 +257,6 @@ export default function Sidebar({
       console.error('حدث خطأ غير متوقع في القائمة الجانبية:', err);
       return false;
     }
-  };
-
-  // تسجيل الخروج لم يعد فورياً: نفتح مودال التأكيد أولاً
-  // (منطق signOut نفسه صار داخل LogoutConfirmModal ليُستخدم من أكثر من مكان)
-  const handleLogoutClick = () => {
-    setIsLogoutModalOpen(true);
-    onMobileClose?.();
   };
 
   return (
@@ -464,24 +458,6 @@ export default function Sidebar({
               )}
             </button>
 
-            {/* Logout — مختصر؛ تفاصيل الحساب صارت بصفحة الإعدادات */}
-            {!isDemoGuest && (
-              <button
-                onClick={handleLogoutClick}
-                title={showLabels ? '' : t('nav.logout')}
-                className={`
-              flex items-center text-error
-              hover:text-error/70 transition-all duration-300
-              py-2 cursor-pointer hover:scale-[1.02]
-              ${showLabels ? 'gap-3 px-4' : 'justify-center'}
-            `}
-              >
-                <FaSignOutAlt />
-                {showLabels && (
-                  <span className="text-sm">{t('nav.logout')}</span>
-                )}
-              </button>
-            )}
           </div>
         </div>
       </div>
@@ -492,10 +468,6 @@ export default function Sidebar({
         onSave={handleSaveNewInvoice}
       />
 
-      <LogoutConfirmModal
-        isOpen={isLogoutModalOpen}
-        onClose={() => setIsLogoutModalOpen(false)}
-      />
     </>
   );
 }

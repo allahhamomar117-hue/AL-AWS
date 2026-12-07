@@ -680,7 +680,8 @@ const PriceQuotesTab = ({ onConvertToInvoice }: PriceQuotesTabProps) => {
                       </strong>
                     </p>
                     <p className="font-bold text-emerald-800">
-                      تكلفة الكيلو: {formatNumber(calculations.costPerKg)} {currencySymbol}
+                      تكلفة الكيلو: {formatNumber(calculations.costPerKg)}{' '}
+                      {currencySymbol}
                     </p>
                   </div>
                 </article>

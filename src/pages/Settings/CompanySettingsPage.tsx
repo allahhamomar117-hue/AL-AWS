@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { FaSignOutAlt, FaUser } from 'react-icons/fa';
+import { FaSignOutAlt } from 'react-icons/fa';
 import { LuLanguages, LuMoon, LuSun } from 'react-icons/lu';
 import { useLang } from '../../shared/hooks/useLang';
 import { useAuthUser } from '../../shared/hooks/useAuthUser';
@@ -43,7 +43,6 @@ const CompanySettingsPage = () => {
   const { t, isArabic, toggleLang } = useLang();
   const {
     email: userEmail,
-    initial: userInitial,
     isLoading: isLoadingUser,
   } = useAuthUser();
   const canManage =
@@ -461,49 +460,6 @@ const CompanySettingsPage = () => {
 
         <div className="grid gap-4">
           <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-            <h2 className="mb-4 text-lg font-bold text-slate-800">
-              {t('settings.account_title')}
-            </h2>
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-              <div className="flex min-w-0 flex-1 items-center gap-3">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary-100 font-black text-primary-700">
-                  {isLoadingUser ? (
-                    <span className="h-5 w-5 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                  ) : userEmail ? (
-                    userInitial
-                  ) : (
-                    <FaUser className="h-5 w-5" />
-                  )}
-                </div>
-                <div className="min-w-0 flex-1 text-start">
-                  <p className="text-xs text-slate-500">
-                    {t('settings.signed_in_as')}
-                  </p>
-                  <p
-                    dir="ltr"
-                    title={userEmail || undefined}
-                    className={`truncate text-sm font-bold text-slate-800 ${
-                      isArabic ? 'text-right' : 'text-left'
-                    }`}
-                  >
-                    {isLoadingUser
-                      ? t('common.loading')
-                      : userEmail || t('settings.no_email')}
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsLogoutModalOpen(true)}
-                className="flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 text-sm font-bold text-white hover:bg-rose-700"
-              >
-                <FaSignOutAlt />
-                {t('settings.logout')}
-              </button>
-            </div>
-          </section>
-
-          <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
             <h2 className="mb-3 text-lg font-bold text-slate-800">
               {t('settings.preferences_title')}
             </h2>
@@ -901,7 +857,8 @@ const CompanySettingsPage = () => {
                                 {machine.name} · {machine.tonnage} طن
                               </span>
                               <span className="ms-2 text-xs text-slate-500">
-                                أجرة الساعة: {machine.default_hourly_rate} {currency}
+                                أجرة الساعة: {machine.default_hourly_rate}{' '}
+                                {currency}
                               </span>
                             </div>
                             <div className="flex gap-1">
@@ -912,7 +869,9 @@ const CompanySettingsPage = () => {
                                   setEditingMachine({
                                     name: machine.name,
                                     tonnage: String(machine.tonnage),
-                                    hourlyRate: String(machine.default_hourly_rate),
+                                    hourlyRate: String(
+                                      machine.default_hourly_rate
+                                    ),
                                   });
                                 }}
                                 className="h-8 rounded-lg px-3 text-xs font-bold text-primary-700 hover:bg-primary-50"
@@ -990,6 +949,38 @@ const CompanySettingsPage = () => {
             </form>
           )}
         </div>
+        <section className="mt-5 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 className="text-lg font-bold text-slate-800">
+                الحساب والجلسة
+              </h2>
+              <p className="mt-1 text-xs text-slate-500">
+                {t('settings.signed_in_as')}
+              </p>
+              <p
+                dir="ltr"
+                className={`mt-1 text-sm font-bold text-slate-800 ${
+                  isArabic ? 'text-right' : 'text-left'
+                }`}
+              >
+                {isLoadingUser
+                  ? t('common.loading')
+                  : userEmail || t('settings.no_email')}
+              </p>
+            </div>
+            {!isDemoGuest && (
+              <button
+                type="button"
+                onClick={() => setIsLogoutModalOpen(true)}
+                className="flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-rose-600 px-4 text-sm font-bold text-white hover:bg-rose-700"
+              >
+                <FaSignOutAlt />
+                تسجيل الخروج
+              </button>
+            )}
+          </div>
+        </section>
       </div>
       <LogoutConfirmModal
         isOpen={isLogoutModalOpen}

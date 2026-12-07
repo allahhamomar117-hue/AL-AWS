@@ -39,11 +39,13 @@ interface EmployeeFormData {
   is_active: boolean;
 }
 
+type EmployeeActionTab = 'salary' | 'advance' | 'repayment';
+
 const EMPTY_EMPLOYEE_FORM: EmployeeFormData = {
   full_name: '',
   phone: '',
   base_salary: '',
-  hire_date: new Date().toISOString().slice(0, 10),
+  hire_date: '',
   is_active: true,
 };
 
@@ -99,13 +101,15 @@ const EmployeesPage = () => {
     null
   );
   const [isEmployeeFormOpen, setIsEmployeeFormOpen] = useState(false);
-  const [transactionType, setTransactionType] =
-    useState<TransactionType>('salary');
+  const [actionTab, setActionTab] = useState<EmployeeActionTab>('salary');
   const [transactionAmount, setTransactionAmount] = useState('');
+  const [salaryAddition, setSalaryAddition] = useState('');
+  const [salaryDeduction, setSalaryDeduction] = useState('');
   const [transactionDate, setTransactionDate] = useState(
     new Date().toISOString().slice(0, 10)
   );
   const [transactionNote, setTransactionNote] = useState('');
+  const [employeeSearch, setEmployeeSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [savingEmployee, setSavingEmployee] = useState(false);
   const [savingTransaction, setSavingTransaction] = useState(false);
@@ -189,9 +193,24 @@ const EmployeesPage = () => {
   const lastSalary = selectedTransactions.find(
     (transaction) => transaction.type === 'salary'
   );
+  const currentMonth = new Date().toISOString().slice(0, 7);
+  const isSalaryPaidThisMonth = (employeeId: string): boolean =>
+    transactions.some(
+      (transaction) =>
+        transaction.employee_id === employeeId &&
+        transaction.type === 'salary' &&
+        transaction.transaction_date.startsWith(currentMonth)
+    );
+  const filteredEmployees = employees.filter((employee) =>
+    employee.full_name.toLocaleLowerCase('ar').includes(employeeSearch.trim().toLocaleLowerCase('ar'))
+  );
   const selectedBalance = selectedEmployee
     ? Math.max(0, getEmployeeBalance(selectedEmployee.id, transactions))
     : 0;
+  const netSalary =
+    Number(selectedEmployee?.base_salary ?? 0) +
+    Number(salaryAddition || 0) -
+    Number(salaryDeduction || 0);
 
   const startCreateEmployee = () => {
     setEmployeeForm({ ...EMPTY_EMPLOYEE_FORM });
@@ -206,7 +225,7 @@ const EmployeesPage = () => {
       full_name: employee.full_name,
       phone: employee.phone ?? '',
       base_salary: String(employee.base_salary),
-      hire_date: employee.hire_date ?? new Date().toISOString().slice(0, 10),
+      hire_date: employee.hire_date ?? '',
       is_active: employee.is_active,
     });
     setEditingEmployeeId(employee.id);
@@ -274,10 +293,9 @@ const EmployeesPage = () => {
     const payload = {
       company_id: companyId,
       full_name: employeeForm.full_name.trim(),
-      phone: employeeForm.phone.trim(),
+      phone: employeeForm.phone.trim() || null,
       base_salary: salary,
-      hire_date:
-        employeeForm.hire_date || new Date().toISOString().slice(0, 10),
+      hire_date: employeeForm.hire_date || null,
       is_active: employeeForm.is_active,
     };
 
@@ -326,10 +344,55 @@ const EmployeesPage = () => {
   const saveTransaction = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (isDemoGuest || !selectedEmployee) return;
-    const amount = Number(transactionAmount);
-    if (!Number.isFinite(amount) || amount <= 0) {
-      setError('أدخل مبلغاً أكبر من صفر.');
-      return;
+    const entries: Array<{
+      type: TransactionType;
+      amount: number;
+      note: string | null;
+    }> = [];
+
+    if (actionTab === 'salary') {
+      const baseSalary = Number(selectedEmployee.base_salary);
+      const addition = Number(salaryAddition || 0);
+      const deduction = Number(salaryDeduction || 0);
+      if (
+        !Number.isFinite(baseSalary) ||
+        baseSalary < 0 ||
+        !Number.isFinite(addition) ||
+        addition < 0 ||
+        !Number.isFinite(deduction) ||
+        deduction < 0 ||
+        deduction > baseSalary + addition
+      ) {
+        setError('تحقق من الراتب والإضافة والخصم؛ الصافي لا يمكن أن يكون سالباً.');
+        return;
+      }
+      const netAmount = baseSalary + addition - deduction;
+      if (netAmount > 0) {
+        entries.push({
+          type: 'salary',
+          amount: netAmount,
+          note: 'تم تسليم الراتب الشهري',
+        });
+      }
+      if (entries.length === 0) {
+        setError('أدخل راتباً أو إضافة أو خصماً لتسجيل حركة الشهر.');
+        return;
+      }
+    } else {
+      const amount = Number(transactionAmount);
+      if (!Number.isFinite(amount) || amount <= 0) {
+        setError('أدخل مبلغاً أكبر من صفر.');
+        return;
+      }
+      if (actionTab === 'repayment' && amount > selectedBalance) {
+        setError('مبلغ التسديد أكبر من رصيد السلفة المستحق.');
+        return;
+      }
+      entries.push({
+        type: actionTab,
+        amount,
+        note: transactionNote.trim() || null,
+      });
     }
 
     setSavingTransaction(true);
@@ -338,23 +401,33 @@ const EmployeesPage = () => {
     try {
       const { data, error: insertError } = await supabase
         .from('employee_transactions')
-        .insert({
-          company_id: companyId,
-          employee_id: selectedEmployee.id,
-          type: transactionType,
-          amount,
-          transaction_date: transactionDate,
-          note: transactionNote.trim() || null,
-        })
-        .select(TRANSACTION_COLUMNS)
-        .single();
+        .insert(
+          entries.map((entry) => ({
+            company_id: companyId,
+            employee_id: selectedEmployee.id,
+            type: entry.type,
+            amount: entry.amount,
+            transaction_date:
+              actionTab === 'salary'
+                ? new Date().toISOString().slice(0, 10)
+                : transactionDate,
+            note: entry.note,
+          }))
+        )
+        .select(TRANSACTION_COLUMNS);
       if (insertError) throw new Error(insertError.message);
 
-      const createdTransaction = data as unknown as EmployeeTransaction;
-      setTransactions((current) => [createdTransaction, ...current]);
+      const createdTransactions = (data ?? []) as unknown as EmployeeTransaction[];
+      setTransactions((current) => [...createdTransactions, ...current]);
       setTransactionAmount('');
+      setSalaryAddition('');
+      setSalaryDeduction('');
       setTransactionNote('');
-      setNotice('تم تسجيل الحركة المالية وتحديث الرصيد.');
+      setNotice(
+        actionTab === 'salary'
+          ? 'تم تسجيل تسليم راتب الشهر وتحديث الرصيد.'
+          : 'تم تسجيل الحركة المالية وتحديث الرصيد.'
+      );
     } catch (caught: unknown) {
       setError(
         caught instanceof Error ? caught.message : 'تعذر تسجيل الحركة المالية.'
@@ -412,28 +485,28 @@ const EmployeesPage = () => {
           </p>
         )}
 
-        <section className="mb-6 grid gap-4 sm:grid-cols-3">
-          <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <section className="mb-5 grid gap-3 sm:grid-cols-3">
+          <article className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
             <p className="text-sm font-bold text-slate-500">الموظفون النشطون</p>
-            <p className="mt-3 text-2xl font-black text-slate-900">
+            <p className="mt-1 text-xl font-black text-slate-900">
               {loading ? '...' : activeEmployees.length}
             </p>
             <p className="mt-1 text-xs text-slate-500">موظف نشط</p>
           </article>
-          <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <article className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
             <p className="text-sm font-bold text-slate-500">
               إجمالي الرواتب الشهرية
             </p>
-            <p className="mt-3 text-2xl font-black text-slate-900">
+            <p className="mt-1 text-xl font-black text-slate-900">
               {loading ? '...' : formatAmount(monthlyPayroll, currencySymbol)}
             </p>
             <p className="mt-1 text-xs text-slate-500">للموظفين النشطين</p>
           </article>
-          <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <article className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
             <p className="text-sm font-bold text-slate-500">
               الديون والسلف المتبقية
             </p>
-            <p className="mt-3 text-2xl font-black text-rose-700">
+            <p className="mt-1 text-xl font-black text-rose-700">
               {loading ? '...' : formatAmount(totalOutstanding, currencySymbol)}
             </p>
             <p className="mt-1 text-xs text-slate-500">على جميع الموظفين</p>
@@ -441,14 +514,24 @@ const EmployeesPage = () => {
         </section>
 
         {isEmployeeFormOpen && (
-          <form
-            onSubmit={saveEmployee}
-            className="mb-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/45 p-4"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget)
+                setIsEmployeeFormOpen(false);
+            }}
           >
-            <h2 className="mb-5 text-lg font-black text-slate-800">
+            <form
+              onSubmit={saveEmployee}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="employee-form-title"
+              className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl border border-slate-200 bg-white p-5 shadow-xl"
+            >
+            <h2 id="employee-form-title" className="mb-5 text-lg font-black text-slate-800">
               {editingEmployeeId ? 'تعديل بيانات الموظف' : 'إضافة موظف جديد'}
             </h2>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-4 sm:grid-cols-2">
               <label className="text-sm font-bold text-slate-700">
                 الاسم الكامل
                 <input
@@ -507,22 +590,6 @@ const EmployeesPage = () => {
                   className="mt-1 h-10 w-full rounded-xl border border-slate-300 px-3 text-sm font-normal"
                 />
               </label>
-              <label className="text-sm font-bold text-slate-700">
-                حالة الموظف
-                <select
-                  value={employeeForm.is_active ? 'active' : 'inactive'}
-                  onChange={(event) =>
-                    setEmployeeForm({
-                      ...employeeForm,
-                      is_active: event.target.value === 'active',
-                    })
-                  }
-                  className="mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-normal"
-                >
-                  <option value="active">نشط</option>
-                  <option value="inactive">موقوف</option>
-                </select>
-              </label>
             </div>
             <div className="mt-5 flex justify-end gap-3">
               <button
@@ -540,19 +607,28 @@ const EmployeesPage = () => {
                 {savingEmployee ? 'جارٍ الحفظ...' : 'حفظ الموظف'}
               </button>
             </div>
-          </form>
+            </form>
+          </div>
         )}
 
-        <div className="grid items-start gap-6 lg:grid-cols-[minmax(280px,0.8fr)_minmax(0,1.7fr)]">
-          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
+          <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm lg:col-span-4">
             <div className="mb-4 flex items-center justify-between gap-3">
               <h2 className="text-lg font-black text-slate-800">
                 قائمة الموظفين
               </h2>
-              <span className="text-xs text-slate-500">
-                {employees.length} موظف
-              </span>
+              <span className="text-xs text-slate-500">{employees.length} موظف</span>
             </div>
+            <label className="mb-3 block text-xs font-bold text-slate-600">
+              بحث سريع
+              <input
+                type="search"
+                value={employeeSearch}
+                onChange={(event) => setEmployeeSearch(event.target.value)}
+                placeholder="ابحث بالاسم"
+                className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal"
+              />
+            </label>
             {loading ? (
               <p className="py-8 text-center text-sm text-slate-500">
                 جارٍ تحميل الموظفين...
@@ -566,7 +642,12 @@ const EmployeesPage = () => {
               </div>
             ) : (
               <div className="max-h-[70vh] space-y-2 overflow-y-auto">
-                {employees.map((employee) => {
+                {filteredEmployees.length === 0 && (
+                  <p className="py-6 text-center text-sm text-slate-500">
+                    لا توجد نتائج مطابقة للبحث.
+                  </p>
+                )}
+                {filteredEmployees.map((employee) => {
                   const balance = Math.max(
                     0,
                     getEmployeeBalance(employee.id, transactions)
@@ -589,20 +670,16 @@ const EmployeesPage = () => {
                         <span className="block truncate font-bold text-slate-800">
                           {employee.full_name}
                         </span>
-                        <span className="mt-1 block truncate text-xs text-slate-500">
-                          {employee.phone || 'بدون رقم هاتف'}
+                        <span className="mt-1 block text-xs font-bold text-slate-600">
+                          الراتب الثابت: {formatAmount(Number(employee.base_salary), currencySymbol)}
                         </span>
-                        <span
-                          className={`mt-2 inline-flex rounded-full px-2 py-0.5 text-xs font-bold ${
-                            balance > 0
-                              ? 'bg-rose-50 text-rose-700'
-                              : 'bg-emerald-50 text-emerald-700'
-                          }`}
-                        >
-                          {balance > 0
-                            ? `عليه ${formatAmount(balance, currencySymbol)}`
-                            : 'خالص'}
+                        <span className={`mt-2 inline-flex rounded-full px-2 py-1 text-[11px] font-bold ${isSalaryPaidThisMonth(employee.id) ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'}`}>
+                          {isSalaryPaidThisMonth(employee.id) ? 'تم تسليم راتب الشهر' : 'بانتظار التسليم'}
                         </span>
+                        <span className={`ms-1 inline-flex rounded-full px-2 py-1 text-[11px] font-bold ${balance > 0 ? 'bg-rose-50 text-rose-700' : 'bg-slate-100 text-slate-600'}`}>
+                          {balance > 0 ? `عليه سلفة: ${formatAmount(balance, currencySymbol)}` : 'خالص'}
+                        </span>
+                        {employee.phone && <span className="mt-1 block text-xs text-slate-500">{employee.phone}</span>}
                       </button>
                       <span
                         className={`shrink-0 rounded-full px-2 py-1 text-[11px] font-bold ${
@@ -643,7 +720,7 @@ const EmployeesPage = () => {
             )}
           </section>
 
-          <section className="min-w-0 space-y-6">
+          <section className="min-w-0 space-y-4 lg:col-span-8">
             {!selectedEmployee ? (
               <div className="rounded-2xl border border-slate-200 bg-white p-4 text-center text-slate-500 shadow-sm">
                 اختر موظفاً لعرض التفاصيل والحركات المالية.
@@ -703,7 +780,10 @@ const EmployeesPage = () => {
                         الراتب الشهري الأساسي
                       </p>
                       <p className="mt-2 font-black text-slate-900">
-                        {formatAmount(Number(selectedEmployee.base_salary), currencySymbol)}
+                        {formatAmount(
+                          Number(selectedEmployee.base_salary),
+                          currencySymbol
+                        )}
                       </p>
                     </div>
                     <div className="rounded-xl bg-slate-50 p-4">
@@ -735,87 +815,131 @@ const EmployeesPage = () => {
                   </div>
                 </article>
 
-                {!isDemoGuest && (
-                  <form
-                    onSubmit={saveTransaction}
-                    className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
-                  >
-                    <h2 className="text-lg font-black text-slate-800">
-                      تسجيل راتب أو سلفة (دين)
-                    </h2>
-                    <p className="mb-4 mt-1 text-xs leading-5 text-slate-500">
-                      اختر «سلفة / دين» لتسجيل مبلغ على الموظف، أو «تسديد دين»
-                      لخصمه، أو «قبض راتب» لتوثيق الراتب
-                    </p>
-                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                      <label className="text-sm font-bold text-slate-700 sm:col-span-2 lg:col-span-1">
-                        نوع الحركة
-                        <select
-                          value={transactionType}
-                          onChange={(event) =>
-                            setTransactionType(
-                              event.target.value as TransactionType
-                            )
-                          }
-                          className="mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-normal"
-                        >
-                          {Object.entries(TRANSACTION_LABELS).map(
-                            ([type, label]) => (
-                              <option key={type} value={type}>
-                                {label}
-                              </option>
-                            )
-                          )}
-                        </select>
-                      </label>
-                      <label className="text-sm font-bold text-slate-700">
-                        المبلغ
-                        <input
-                          required
-                          type="number"
-                          min="0.01"
-                          step="0.01"
-                          value={transactionAmount}
-                          onChange={(event) =>
-                            setTransactionAmount(event.target.value)
-                          }
-                          className="mt-1 h-10 w-full rounded-xl border border-slate-300 px-3 text-sm font-normal"
-                        />
-                      </label>
-                      <label className="text-sm font-bold text-slate-700">
-                        التاريخ
-                        <input
-                          required
-                          type="date"
-                          value={transactionDate}
-                          onChange={(event) =>
-                            setTransactionDate(event.target.value)
-                          }
-                          className="mt-1 h-10 w-full rounded-xl border border-slate-300 px-3 text-sm font-normal"
-                        />
-                      </label>
-                      <label className="text-sm font-bold text-slate-700 sm:col-span-2 lg:col-span-4">
-                        ملاحظة
-                        <input
-                          value={transactionNote}
-                          onChange={(event) =>
-                            setTransactionNote(event.target.value)
-                          }
-                          className="mt-1 h-10 w-full rounded-xl border border-slate-300 px-3 text-sm font-normal"
-                        />
-                      </label>
-                    </div>
-                    <div className="mt-5 flex justify-end">
+                <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+                  <div className="border-b border-slate-200 px-4 py-3">
+                    <h2 className="font-black text-slate-800">إجراءات سريعة</h2>
+                  </div>
+                  <div className="grid grid-cols-1 border-b border-slate-200 sm:grid-cols-3">
+                    {([
+                      ['salary', 'تسليم راتب الشهر'],
+                      ['advance', 'تسجيل سلفة / دين'],
+                      ['repayment', 'تسديد من السلفة'],
+                    ] as const).map(([tab, label]) => (
                       <button
-                        type="submit"
-                        disabled={savingTransaction}
-                        className="h-10 rounded-xl bg-primary-600 px-5 text-sm font-bold text-white hover:bg-primary-700 disabled:opacity-50"
+                        key={tab}
+                        type="button"
+                        aria-pressed={actionTab === tab}
+                        onClick={() => {
+                          setActionTab(tab);
+                          setError('');
+                        }}
+                        className={`min-h-11 border-b-2 px-3 py-2 text-sm font-bold transition-colors ${actionTab === tab ? 'border-primary-600 bg-primary-50 text-primary-800' : 'border-transparent text-slate-500 hover:bg-slate-50'}`}
                       >
-                        {savingTransaction ? 'جارٍ التسجيل...' : 'تسجيل الحركة'}
+                        {label}
                       </button>
-                    </div>
-                  </form>
-                )}
+                    ))}
+                  </div>
+                  {isDemoGuest ? (
+                    <p className="p-4 text-sm text-slate-500">
+                      إجراءات الرواتب والسلف متاحة في النسخة الكاملة.
+                    </p>
+                  ) : (
+                    <form onSubmit={saveTransaction} className="space-y-4 p-4">
+                      {actionTab === 'salary' ? (
+                        <>
+                          <div className="grid gap-3 sm:grid-cols-2">
+                            <div className="rounded-lg bg-slate-50 p-3">
+                              <p className="text-xs font-bold text-slate-500">الراتب المثبّت</p>
+                              <p className="mt-1 font-black text-slate-900">
+                                {formatAmount(Number(selectedEmployee.base_salary), currencySymbol)}
+                              </p>
+                            </div>
+                            <div className="rounded-lg bg-emerald-50 p-3">
+                              <p className="text-xs font-bold text-emerald-700">صافي المستحق</p>
+                              <p className="mt-1 font-black text-emerald-800">
+                                {formatAmount(Math.max(netSalary, 0), currencySymbol)}
+                              </p>
+                            </div>
+                            <label className="text-sm font-bold text-slate-700">
+                              إضافة اختيارية
+                              <input
+                                type="number"
+                                min="0"
+                                step="0.01"
+                                value={salaryAddition}
+                                onChange={(event) => setSalaryAddition(event.target.value)}
+                                className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal"
+                              />
+                            </label>
+                            <label className="text-sm font-bold text-slate-700">
+                              خصم اختياري
+                              <input
+                                type="number"
+                                min="0"
+                                step="0.01"
+                                value={salaryDeduction}
+                                onChange={(event) => setSalaryDeduction(event.target.value)}
+                                className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal"
+                              />
+                            </label>
+                          </div>
+                          <p className="text-xs text-slate-500">
+                            تاريخ التسجيل: {formatDate(new Date().toISOString().slice(0, 10))}
+                          </p>
+                        </>
+                      ) : (
+                        <div className="grid gap-3 sm:grid-cols-2">
+                          <label className="text-sm font-bold text-slate-700">
+                            المبلغ
+                            <input
+                              required
+                              type="number"
+                              min="0.01"
+                              max={actionTab === 'repayment' ? selectedBalance : undefined}
+                              step="0.01"
+                              value={transactionAmount}
+                              onChange={(event) => setTransactionAmount(event.target.value)}
+                              className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal"
+                            />
+                          </label>
+                          <label className="text-sm font-bold text-slate-700">
+                            التاريخ
+                            <input
+                              required
+                              type="date"
+                              value={transactionDate}
+                              onChange={(event) => setTransactionDate(event.target.value)}
+                              className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal"
+                            />
+                          </label>
+                          <label className="text-sm font-bold text-slate-700 sm:col-span-2">
+                            ملاحظة
+                            <input
+                              value={transactionNote}
+                              onChange={(event) => setTransactionNote(event.target.value)}
+                              className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal"
+                            />
+                          </label>
+                        </div>
+                      )}
+                      <div className="flex justify-end">
+                        <button
+                          type="submit"
+                          disabled={savingTransaction || (actionTab === 'repayment' && selectedBalance <= 0)}
+                          className="h-10 rounded-lg bg-primary-600 px-5 text-sm font-bold text-white hover:bg-primary-700 disabled:opacity-50"
+                        >
+                          {savingTransaction
+                            ? 'جارٍ التسجيل...'
+                            : actionTab === 'salary'
+                              ? 'تأكيد تسليم الراتب'
+                              : actionTab === 'advance'
+                                ? 'تسجيل السلفة'
+                                : 'تسجيل التسديد'}
+                        </button>
+                      </div>
+                    </form>
+                  )}
+                </section>
 
                 <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
                   <div className="mb-4 flex items-center justify-between gap-3">
@@ -855,7 +979,10 @@ const EmployeesPage = () => {
                                   transaction.type}
                               </td>
                               <td className="whitespace-nowrap px-3 py-3 font-bold text-slate-800">
-                                {formatAmount(Number(transaction.amount), currencySymbol)}
+                                {formatAmount(
+                                  Number(transaction.amount),
+                                  currencySymbol
+                                )}
                               </td>
                               <td className="max-w-55 truncate px-3 py-3 text-slate-500">
                                 {transaction.note || '—'}

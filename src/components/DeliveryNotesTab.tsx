@@ -1,0 +1,485 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import { LuPrinter } from 'react-icons/lu';
+import { useTenant } from '../shared/contexts/TenantContext';
+import { supabase } from '../utils/supabaseClient';
+
+interface CustomerOption {
+  name: string;
+}
+
+interface ProductionRun {
+  id: string;
+  customer_name: string;
+  product_name: string;
+  produced_quantity: number;
+  delivered_quantity: number;
+  run_date: string;
+}
+
+interface DeliveryNote {
+  id: string;
+  company_id: string;
+  customer_name: string;
+  production_run_id: string;
+  batch_number: number;
+  quantity_kg: number;
+  quantity_pieces: number;
+  driver_name: string;
+  vehicle_number: string;
+  delivery_date: string;
+}
+
+const TODAY = new Date().toISOString().slice(0, 10);
+
+const formatNumber = (value: number, digits = 2): string =>
+  new Intl.NumberFormat('ar-SY', { maximumFractionDigits: digits }).format(
+    Number(value) || 0
+  );
+
+const DeliveryNotesTab = () => {
+  const { companyId, company, appSettings, isDemoGuest, notifyDemoBlocked } =
+    useTenant();
+  const [customers, setCustomers] = useState<CustomerOption[]>([]);
+  const [customerName, setCustomerName] = useState('');
+  const [runs, setRuns] = useState<ProductionRun[]>([]);
+  const [notes, setNotes] = useState<DeliveryNote[]>([]);
+  const [selectedRunId, setSelectedRunId] = useState('');
+  const [batchNumber, setBatchNumber] = useState('1');
+  const [quantityKg, setQuantityKg] = useState('');
+  const [quantityPieces, setQuantityPieces] = useState('');
+  const [driverName, setDriverName] = useState('');
+  const [vehicleNumber, setVehicleNumber] = useState('');
+  const [deliveryDate, setDeliveryDate] = useState(TODAY);
+  const [printingNoteId, setPrintingNoteId] = useState<string | null>(null);
+  const [loadingCustomers, setLoadingCustomers] = useState(true);
+  const [loadingCustomerData, setLoadingCustomerData] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+
+  const selectedRun = runs.find((run) => run.id === selectedRunId);
+  const noteBeingPrinted = notes.find((note) => note.id === printingNoteId);
+  const runById = new Map(runs.map((run) => [run.id, run]));
+
+  useEffect(() => {
+    let active = true;
+    const loadCustomers = async () => {
+      const { data, error: loadError } = await supabase
+        .from('customers')
+        .select('name')
+        .eq('company_id', companyId)
+        .order('name');
+      if (!active) return;
+      if (loadError) setError(loadError.message);
+      const loaded = (data ?? []) as unknown as CustomerOption[];
+      setCustomers(loaded);
+      setCustomerName((current) => current || loaded[0]?.name || '');
+      setLoadingCustomers(false);
+    };
+    void loadCustomers();
+    return () => {
+      active = false;
+    };
+  }, [companyId]);
+
+  useEffect(() => {
+    if (!customerName) return;
+    let active = true;
+    const loadCustomerData = async () => {
+      setLoadingCustomerData(true);
+      setError('');
+      const [runResult, noteResult] = await Promise.all([
+        supabase
+          .from('production_runs')
+          .select(
+            'id, customer_name, product_name, produced_quantity, delivered_quantity, run_date'
+          )
+          .eq('company_id', companyId)
+          .eq('customer_name', customerName)
+          .neq('process_type', 'own_stock')
+          .order('run_date', { ascending: false }),
+        supabase
+          .from('delivery_notes')
+          .select(
+            'id, company_id, customer_name, production_run_id, batch_number, quantity_kg, quantity_pieces, driver_name, vehicle_number, delivery_date'
+          )
+          .eq('company_id', companyId)
+          .eq('customer_name', customerName)
+          .order('batch_number', { ascending: false }),
+      ]);
+      if (!active) return;
+      if (runResult.error || noteResult.error) {
+        setError(
+          runResult.error?.message ??
+            noteResult.error?.message ??
+            'تعذر تحميل بيانات التسليم.'
+        );
+      }
+      const loadedRuns = (runResult.data ?? []) as unknown as ProductionRun[];
+      const loadedNotes = (noteResult.data ?? []) as unknown as DeliveryNote[];
+      setRuns(loadedRuns);
+      setNotes(loadedNotes);
+      setSelectedRunId((current) =>
+        loadedRuns.some(
+          (run) =>
+            run.id === current &&
+            run.produced_quantity > run.delivered_quantity
+        )
+          ? current
+          : (loadedRuns.find(
+              (run) => run.produced_quantity > run.delivered_quantity
+            )?.id ?? '')
+      );
+      setBatchNumber(String((loadedNotes[0]?.batch_number ?? 0) + 1));
+      setLoadingCustomerData(false);
+    };
+    void loadCustomerData();
+    return () => {
+      active = false;
+    };
+  }, [companyId, customerName, refreshKey]);
+
+  const printDeliveryNote = (noteId: string) => {
+    setPrintingNoteId(noteId);
+    window.requestAnimationFrame(() => {
+      window.print();
+      setPrintingNoteId(null);
+    });
+  };
+
+  const saveDeliveryNote = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (isDemoGuest) {
+      notifyDemoBlocked();
+      return;
+    }
+    const kg = Number(quantityKg);
+    const pieces = Number(quantityPieces);
+    const batch = Number(batchNumber);
+    if (
+      !customerName ||
+      !selectedRun ||
+      !Number.isFinite(batch) ||
+      !Number.isInteger(batch) ||
+      batch < 1 ||
+      !Number.isFinite(kg) ||
+      kg <= 0 ||
+      !Number.isInteger(pieces) ||
+      pieces <= 0 ||
+      pieces > selectedRun.produced_quantity - selectedRun.delivered_quantity ||
+      !driverName.trim() ||
+      !vehicleNumber.trim()
+    ) {
+      setError('تحقق من الدفعة والتشغيل والكميات وبيانات السائق والسيارة.');
+      return;
+    }
+
+    setSaving(true);
+    setError('');
+    setNotice('');
+    const { error: saveError } = await supabase.rpc(
+      'create_delivery_note_and_sync',
+      {
+        p_company_id: companyId,
+        p_customer_name: customerName,
+        p_production_run_id: selectedRun.id,
+        p_batch_number: batch,
+        p_quantity_kg: kg,
+        p_quantity_pieces: pieces,
+        p_driver_name: driverName.trim(),
+        p_vehicle_number: vehicleNumber.trim(),
+        p_delivery_date: deliveryDate,
+      }
+    );
+    if (saveError) {
+      setError(saveError.message);
+    } else {
+      setQuantityKg('');
+      setQuantityPieces('');
+      setDriverName('');
+      setVehicleNumber('');
+      setDeliveryDate(TODAY);
+      setNotice('تم حفظ إشعار التسليم وتحديث رصيد التشغيل.');
+      setRefreshKey((current) => current + 1);
+    }
+    setSaving(false);
+  };
+
+  return (
+    <section className="mx-auto max-w-6xl space-y-4 font-cairo">
+      <style>{`
+        @page { size: A5 portrait; margin: 10mm; }
+        @media print {
+          body * { visibility: hidden !important; }
+          .delivery-note-print, .delivery-note-print * { visibility: visible !important; }
+          .delivery-note-print { display: block !important; position: fixed; inset: 0; width: 100%; min-height: 100%; padding: 8mm; color: #111827; background: #fff; }
+        }
+      `}</style>
+
+      {error && (
+        <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm text-rose-700">
+          {error}
+        </p>
+      )}
+      {notice && (
+        <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700">
+          {notice}
+        </p>
+      )}
+
+      {isDemoGuest && (
+        <span className="inline-flex rounded-lg bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-800">
+          وضع المعاينة للقراءة فقط
+        </span>
+      )}
+
+      {!isDemoGuest && (
+        <form
+          onSubmit={saveDeliveryNote}
+          className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
+        >
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-black text-slate-900">إشعار تسليم جديد</h2>
+              <p className="mt-1 text-xs text-slate-500">
+                الدفعات مرتبطة بتشغيل الزبون المختار فقط.
+              </p>
+            </div>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <label className="text-xs font-bold text-slate-600">
+              اسم الزبون
+              <select
+                required
+                value={customerName}
+                onChange={(event) => {
+                  const nextCustomer = event.target.value;
+                  setCustomerName(nextCustomer);
+                  if (!nextCustomer) {
+                    setRuns([]);
+                    setNotes([]);
+                    setSelectedRunId('');
+                    setBatchNumber('1');
+                  }
+                }}
+                disabled={loadingCustomers}
+                className="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal"
+              >
+                <option value="">اختر زبوناً</option>
+                {customers.map((customer, index) => (
+                  <option key={`${customer.name}-${index}`} value={customer.name}>
+                    {customer.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="text-xs font-bold text-slate-600">
+              رقم الدفعة
+              <input
+                required
+                type="number"
+                min="1"
+                step="1"
+                value={batchNumber}
+                onChange={(event) => setBatchNumber(event.target.value)}
+                className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal"
+              />
+            </label>
+            <label className="text-xs font-bold text-slate-600 sm:col-span-2">
+              الصنف الجاري
+              <select
+                required
+                value={selectedRunId}
+                onChange={(event) => setSelectedRunId(event.target.value)}
+                disabled={loadingCustomerData || runs.length === 0}
+                className="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal"
+              >
+                <option value="">اختر تشغيلًا قيد التسليم</option>
+                {runs
+                  .filter((run) => run.produced_quantity > run.delivered_quantity)
+                  .map((run) => (
+                    <option key={run.id} value={run.id}>
+                      {run.product_name} · متبقي{' '}
+                      {run.produced_quantity - run.delivered_quantity} قطعة · {run.run_date}
+                    </option>
+                  ))}
+              </select>
+            </label>
+            <label className="text-xs font-bold text-slate-600">
+              الكمية بالكغ
+              <input
+                required
+                type="number"
+                min="0.001"
+                step="0.001"
+                value={quantityKg}
+                onChange={(event) => setQuantityKg(event.target.value)}
+                className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal"
+              />
+            </label>
+            <label className="text-xs font-bold text-slate-600">
+              العدد بالقطعة
+              <input
+                required
+                type="number"
+                min="1"
+                max={selectedRun ? selectedRun.produced_quantity - selectedRun.delivered_quantity : undefined}
+                step="1"
+                value={quantityPieces}
+                onChange={(event) => setQuantityPieces(event.target.value)}
+                className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal"
+              />
+            </label>
+            <label className="text-xs font-bold text-slate-600">
+              اسم السائق
+              <input
+                required
+                value={driverName}
+                onChange={(event) => setDriverName(event.target.value)}
+                className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal"
+              />
+            </label>
+            <label className="text-xs font-bold text-slate-600">
+              رقم السيارة
+              <input
+                required
+                value={vehicleNumber}
+                onChange={(event) => setVehicleNumber(event.target.value)}
+                className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal"
+              />
+            </label>
+            <label className="text-xs font-bold text-slate-600">
+              التاريخ
+              <input
+                required
+                type="date"
+                value={deliveryDate}
+                onChange={(event) => setDeliveryDate(event.target.value)}
+                className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal"
+              />
+            </label>
+          </div>
+          {customerName && (
+            <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3">
+              <p className="text-sm font-bold text-amber-900">
+                التشغيل الجاري للزبون {customerName}
+              </p>
+              <div className="mt-2 space-y-1 text-xs text-amber-900">
+                {runs.filter((run) => run.produced_quantity > run.delivered_quantity).length === 0 ? (
+                  <p>لا توجد أصناف متبقية للتسليم.</p>
+                ) : (
+                  runs
+                    .filter((run) => run.produced_quantity > run.delivered_quantity)
+                    .map((run) => (
+                      <p key={run.id}>
+                        {run.product_name}: منتج {formatNumber(run.produced_quantity, 0)}،
+                        سُلّم {formatNumber(run.delivered_quantity, 0)}، متبقي{' '}
+                        {formatNumber(run.produced_quantity - run.delivered_quantity, 0)} قطعة
+                      </p>
+                    ))
+                )}
+              </div>
+            </div>
+          )}
+          <div className="mt-4 flex justify-end">
+            <button
+              type="submit"
+              disabled={saving || !selectedRun}
+              className="h-10 rounded-lg bg-primary-700 px-5 text-sm font-bold text-white hover:bg-primary-800 disabled:opacity-50"
+            >
+              {saving ? 'جارٍ حفظ الإشعار...' : 'حفظ إشعار التسليم'}
+            </button>
+          </div>
+        </form>
+      )}
+
+      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+        <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
+          <h2 className="font-black text-slate-800">
+            إشعارات التسليم {customerName ? `· ${customerName}` : ''}
+          </h2>
+          <span className="text-xs text-slate-500">{notes.length} دفعة</span>
+        </div>
+        {loadingCustomerData ? (
+          <p className="p-4 text-sm text-slate-500">جارٍ تحميل الإشعارات...</p>
+        ) : notes.length === 0 ? (
+          <p className="p-4 text-sm text-slate-500">لا توجد دفعات تسليم لهذا الزبون.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-180 text-start text-sm">
+              <thead className="bg-slate-50 text-xs text-slate-500">
+                <tr>
+                  <th className="px-3 py-3">الدفعة</th>
+                  <th className="px-3 py-3">الصنف</th>
+                  <th className="px-3 py-3">الكمية</th>
+                  <th className="px-3 py-3">السائق والسيارة</th>
+                  <th className="px-3 py-3">التاريخ</th>
+                  <th className="px-3 py-3">طباعة</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {notes.map((note) => (
+                  <tr key={note.id}>
+                    <td className="px-3 py-3 font-bold">الدفعة رقم {note.batch_number}</td>
+                    <td className="px-3 py-3">{runById.get(note.production_run_id)?.product_name ?? '—'}</td>
+                    <td className="px-3 py-3">
+                      {formatNumber(note.quantity_kg, 3)} كغ · {formatNumber(note.quantity_pieces, 0)} قطعة
+                    </td>
+                    <td className="px-3 py-3">{note.driver_name} · {note.vehicle_number}</td>
+                    <td className="px-3 py-3">{note.delivery_date}</td>
+                    <td className="px-3 py-3">
+                      <button
+                        type="button"
+                        onClick={() => printDeliveryNote(note.id)}
+                        title="طباعة إشعار التسليم"
+                        aria-label={`طباعة إشعار الدفعة رقم ${note.batch_number}`}
+                        className="inline-flex h-9 items-center gap-2 rounded-lg border border-slate-300 px-3 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                      >
+                        <LuPrinter /> طباعة إشعار التسليم
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      {noteBeingPrinted && (
+        <article className="delivery-note-print hidden">
+          <header className="flex items-center justify-between border-b-2 border-slate-800 pb-4">
+            <div>
+              <h1 className="text-2xl font-black">إشعار تسليم</h1>
+              <p className="mt-1 text-sm">{company?.name ?? 'المعمل'}</p>
+            </div>
+            <img
+              src={company?.logo_url || appSettings.logo_url || '/logo.png'}
+              alt="شعار المعمل"
+              className="h-16 max-w-32 object-contain"
+            />
+          </header>
+          <div className="mt-5 flex items-center justify-between rounded-lg border border-slate-300 px-4 py-3">
+            <strong>الدفعة رقم {noteBeingPrinted.batch_number}</strong>
+            <span>التاريخ: {noteBeingPrinted.delivery_date}</span>
+          </div>
+          <div className="mt-5 grid grid-cols-2 gap-3 text-sm">
+            <p><strong>الزبون:</strong> {noteBeingPrinted.customer_name}</p>
+            <p><strong>الصنف:</strong> {runById.get(noteBeingPrinted.production_run_id)?.product_name ?? '—'}</p>
+            <p><strong>الكمية بالكغ:</strong> {formatNumber(noteBeingPrinted.quantity_kg, 3)}</p>
+            <p><strong>العدد بالقطعة:</strong> {formatNumber(noteBeingPrinted.quantity_pieces, 0)}</p>
+            <p><strong>اسم السائق:</strong> {noteBeingPrinted.driver_name}</p>
+            <p><strong>رقم السيارة:</strong> {noteBeingPrinted.vehicle_number}</p>
+          </div>
+          <footer className="mt-16 grid grid-cols-2 gap-8 text-center text-sm">
+            <p className="border-t border-slate-500 pt-2">أمين المستودع</p>
+            <p className="border-t border-slate-500 pt-2">السائق المستلم</p>
+          </footer>
+        </article>
+      )}
+    </section>
+  );
+};
+
+export default DeliveryNotesTab;

@@ -72,25 +72,26 @@ export function TenantProvider({
   const refreshTenant = async () => {
     const targetCompanyId = tenant?.companyId;
     if (!targetCompanyId) throw new Error('تعذر تحديد الشركة الحالية.');
-    const [companyResult, appSettingsResult, invoiceSettingsResult] = await Promise.all([
-      supabase
-        .from('companies')
-        .select('name, logo_url')
-        .eq('id', targetCompanyId)
-        .maybeSingle(),
-      supabase
-        .from('app_settings')
-        .select('logo_url, currency_symbol')
-        .eq('id', 1)
-        .eq('company_id', targetCompanyId)
-        .maybeSingle(),
-      supabase
-        .from('invoice_settings')
-        .select('address, phone')
-        .eq('id', 1)
-        .eq('company_id', targetCompanyId)
-        .maybeSingle(),
-    ]);
+    const [companyResult, appSettingsResult, invoiceSettingsResult] =
+      await Promise.all([
+        supabase
+          .from('companies')
+          .select('name, logo_url')
+          .eq('id', targetCompanyId)
+          .maybeSingle(),
+        supabase
+          .from('app_settings')
+          .select('logo_url, currency_symbol')
+          .eq('id', 1)
+          .eq('company_id', targetCompanyId)
+          .maybeSingle(),
+        supabase
+          .from('invoice_settings')
+          .select('address, phone')
+          .eq('id', 1)
+          .eq('company_id', targetCompanyId)
+          .maybeSingle(),
+      ]);
     if (companyResult.error) throw new Error(companyResult.error.message);
     if (appSettingsResult.error)
       throw new Error(appSettingsResult.error.message);

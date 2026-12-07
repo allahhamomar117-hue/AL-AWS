@@ -209,7 +209,8 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
 
     if (isSaving) return; // منع الإرسال المزدوج (فواتير مكررة)
 
-    const client = dbCustomers.find((c) => c.id === selectedCustomerId) ??
+    const client =
+      dbCustomers.find((c) => c.id === selectedCustomerId) ??
       (selectedCustomerId === '__quote_customer__' && unlistedCustomerName
         ? { id: '', name: unlistedCustomerName, location: null }
         : undefined);
