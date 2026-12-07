@@ -1,0 +1,299 @@
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from 'react';
+import LoadingSpinner from '../components/LoadingSpinner';
+import { supabase } from '../../utils/supabaseClient';
+
+export type CompanyRole = 'SUPER_ADMIN' | 'ADMIN' | 'STAFF' | 'DEMO_VIEWER';
+
+export interface Company {
+  id: string;
+  name: string;
+  slug: string;
+  logo_url: string | null;
+  is_active: boolean;
+  is_demo: boolean;
+  created_at: string;
+}
+
+export interface CompanyMembership {
+  user_id: string;
+  company_id: string | null;
+  role: CompanyRole;
+  full_name: string;
+  email: string;
+  is_active: boolean;
+}
+
+interface JoinedMembership extends CompanyMembership {
+  companies: Company | Company[] | null;
+}
+
+interface TenantContextValue {
+  membership: CompanyMembership;
+  company: Company | null;
+  companyId: string;
+  isDemoGuest: boolean;
+  notifyDemoBlocked: () => void;
+  updateCompany: (updates: Partial<Pick<Company, 'name' | 'logo_url'>>) => void;
+}
+
+const TenantContext = createContext<TenantContextValue | null>(null);
+
+interface TenantProviderProps {
+  userId: string;
+  isDemoGuest?: boolean;
+  children: ReactNode;
+}
+
+export function TenantProvider({
+  userId,
+  isDemoGuest = false,
+  children,
+}: TenantProviderProps) {
+  const [tenant, setTenant] = useState<TenantContextValue | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const updateCompany = (
+    updates: Partial<Pick<Company, 'name' | 'logo_url'>>
+  ) => {
+    setTenant((current) =>
+      current && current.company
+        ? { ...current, company: { ...current.company, ...updates } }
+        : current
+    );
+  };
+
+  useEffect(() => {
+    let active = true;
+
+    if (isDemoGuest) {
+      const loadDemoCompany = async () => {
+        setTenant(null);
+        setError(null);
+        const { data, error: queryError } = await supabase
+          .from('companies')
+          .select('id, name, slug, logo_url, is_active, is_demo, created_at')
+          .eq('slug', 'demo-factory')
+          .eq('is_demo', true)
+          .maybeSingle();
+
+        if (!active) return;
+        if (queryError || !data) {
+          setError(queryError?.message ?? 'شركة العرض غير موجودة.');
+          return;
+        }
+
+        const demoCompany = data as unknown as Company;
+        if (!demoCompany.is_active) {
+          setError('معاينة الشركة متوقفة حالياً.');
+          return;
+        }
+        const { data: appSettings } = await supabase
+          .from('app_settings')
+          .select('logo_url')
+          .eq('id', 1)
+          .eq('company_id', demoCompany.id)
+          .maybeSingle();
+        const companyWithLogo = {
+          ...demoCompany,
+          logo_url: demoCompany.logo_url ?? appSettings?.logo_url ?? null,
+        };
+
+        setTenant({
+          membership: {
+            user_id: 'demo-guest',
+            company_id: companyWithLogo.id,
+            role: 'DEMO_VIEWER',
+            full_name: 'زائر تجريبي',
+            email: '',
+            is_active: true,
+          },
+          company: companyWithLogo,
+          companyId: companyWithLogo.id,
+          isDemoGuest: true,
+          notifyDemoBlocked: () =>
+            window.dispatchEvent(new Event('demo-action-blocked')),
+          updateCompany,
+        });
+      };
+
+      void loadDemoCompany();
+      return () => {
+        active = false;
+      };
+    }
+
+    const loadMembership = async () => {
+      setTenant(null);
+      setError(null);
+
+      const { data: superAdminData } = await supabase
+        .from('company_users')
+        .select('user_id, company_id, role, full_name, email, is_active')
+        .eq('user_id', userId)
+        .eq('role', 'SUPER_ADMIN')
+        .eq('is_active', true)
+        .limit(1)
+        .maybeSingle();
+
+      if (!active) return;
+      if (superAdminData) {
+        const superAdmin = superAdminData as unknown as CompanyMembership;
+        const requestedCompanyId = sessionStorage.getItem(
+          'super-admin-company'
+        );
+        let companyQuery = supabase
+          .from('companies')
+          .select('id, name, slug, logo_url, is_active, is_demo, created_at');
+        if (requestedCompanyId) {
+          companyQuery = companyQuery.eq('id', requestedCompanyId);
+        } else {
+          companyQuery = companyQuery.eq('slug', 'al-aws');
+        }
+        let { data: selectedCompany } = await companyQuery.maybeSingle();
+        if (!selectedCompany) {
+          const fallback = await supabase
+            .from('companies')
+            .select('id, name, slug, logo_url, is_active, is_demo, created_at')
+            .eq('slug', 'al-aws')
+            .maybeSingle();
+          selectedCompany = fallback.data;
+          sessionStorage.removeItem('super-admin-company');
+        }
+        if (!selectedCompany) {
+          setError('لا توجد شركة متاحة لهذا الحساب.');
+          return;
+        }
+        const company = selectedCompany as unknown as Company;
+        if (!company.is_active) {
+          setError('اشتراك هذه الشركة متوقف حالياً.');
+          return;
+        }
+        if (superAdmin.company_id !== company.id) {
+          const { error: switchError } = await supabase
+            .from('company_users')
+            .update({ company_id: company.id })
+            .eq('user_id', userId)
+            .eq('role', 'SUPER_ADMIN');
+          if (switchError) {
+            setError(switchError.message);
+            return;
+          }
+        }
+        setTenant({
+          membership: { ...superAdmin, company_id: company.id },
+          company,
+          companyId: company.id,
+          isDemoGuest: false,
+          notifyDemoBlocked: () =>
+            window.dispatchEvent(new Event('demo-action-blocked')),
+          updateCompany,
+        });
+        return;
+      }
+
+      const { data, error: queryError } = await supabase
+        .from('company_users')
+        .select(
+          'user_id, company_id, role, full_name, email, is_active, companies (id, name, slug, logo_url, is_active, is_demo, created_at)'
+        )
+        .eq('user_id', userId)
+        .eq('is_active', true)
+        .not('company_id', 'is', null)
+        .order('created_at', { ascending: true })
+        .limit(1)
+        .maybeSingle();
+
+      if (!active) return;
+      if (queryError) {
+        setError(queryError.message);
+        return;
+      }
+
+      const joined = data as unknown as JoinedMembership | null;
+      if (!joined) {
+        setError(
+          'لا توجد عضوية نشطة لهذا الحساب. يرجى التواصل مع مدير النظام.'
+        );
+        return;
+      }
+      if (!joined.company_id) {
+        setError('هذا الحساب غير مرتبط بشركة تشغيلية.');
+        return;
+      }
+
+      const joinedCompany = Array.isArray(joined.companies)
+        ? (joined.companies[0] ?? null)
+        : joined.companies;
+      if (joined.company_id && (!joinedCompany || !joinedCompany.is_active)) {
+        setError('الشركة المرتبطة بهذا الحساب غير متاحة حالياً.');
+        return;
+      }
+
+      const { data: appSettings } = await supabase
+        .from('app_settings')
+        .select('logo_url')
+        .eq('id', 1)
+        .eq('company_id', joined.company_id)
+        .maybeSingle();
+      const companyWithLogo = joinedCompany
+        ? {
+            ...joinedCompany,
+            logo_url: joinedCompany.logo_url ?? appSettings?.logo_url ?? null,
+          }
+        : null;
+
+      setTenant({
+        membership: {
+          user_id: joined.user_id,
+          company_id: joined.company_id,
+          role: joined.role,
+          full_name: joined.full_name,
+          email: joined.email,
+          is_active: joined.is_active,
+        },
+        company: companyWithLogo,
+        companyId: joined.company_id,
+        isDemoGuest: false,
+        notifyDemoBlocked: () =>
+          window.dispatchEvent(new Event('demo-action-blocked')),
+        updateCompany,
+      });
+    };
+
+    void loadMembership();
+    return () => {
+      active = false;
+    };
+  }, [userId, isDemoGuest]);
+
+  if (error) {
+    return (
+      <main className="flex min-h-screen items-center justify-center p-6 text-center">
+        <p role="alert" className="max-w-lg text-red-700 dark:text-red-300">
+          تعذر تحميل بيانات الشركة: {error}
+        </p>
+      </main>
+    );
+  }
+
+  if (!tenant) return <LoadingSpinner fullScreen />;
+
+  return (
+    <TenantContext.Provider value={tenant}>{children}</TenantContext.Provider>
+  );
+}
+
+export function useTenant(): TenantContextValue {
+  const tenant = useContext(TenantContext);
+  if (!tenant) {
+    throw new Error(
+      'useTenant must be used within an authenticated TenantProvider'
+    );
+  }
+  return tenant;
+}

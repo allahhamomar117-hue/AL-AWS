@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { getSupabaseClient, isEnvReady } from '../../utils/supabaseClient';
 import { applyDirection, isLang, type Lang } from '../../i18n';
 import { setAppEnv, type AppEnv } from '../../utils/appEnv';
+import { useNavigate } from 'react-router-dom';
 
 /**
  * ترتيب محاولات الدخول: الحقيقية أولاً ثم التجريبية.
@@ -24,6 +25,7 @@ const isInvalidCredentialsError = (error: {
 };
 
 const Login: React.FC = () => {
+  const navigate = useNavigate();
   const { t, i18n } = useTranslation();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -88,8 +90,16 @@ const Login: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 font-cairo px-4 py-8">
+    <div className="min-h-screen flex items-center justify-center bg-background font-cairo px-4 py-8">
       <div className="w-full max-w-md bg-white p-6 sm:p-8 rounded-xl shadow-lg border border-gray-100">
+        <img
+          src="/logo.png"
+          alt="AL AWS"
+          onError={(event) => {
+            event.currentTarget.src = '/logo.png';
+          }}
+          className="mx-auto mb-5 h-16 w-auto object-contain"
+        />
         <div className="flex justify-end mb-2">
           <button
             type="button"
@@ -148,11 +158,18 @@ const Login: React.FC = () => {
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-blue-600 text-white font-bold py-2 px-4 rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed mt-4 cursor-pointer"
+            className="w-full bg-primary-600 text-white font-bold py-2 px-4 rounded-lg hover:bg-primary-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed mt-4 cursor-pointer"
           >
             {loading ? t('auth.logging_in') : t('auth.login')}
           </button>
         </form>
+        <button
+          type="button"
+          onClick={() => navigate('/demo')}
+          className="mt-3 w-full rounded-lg border border-primary-100 bg-primary-50 px-4 py-2.5 font-bold text-primary-700 transition hover:bg-primary-100"
+        >
+          دخول مباشر للتجربة (بدون كلمة سر)
+        </button>
       </div>
     </div>
   );

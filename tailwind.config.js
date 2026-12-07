@@ -13,19 +13,26 @@ module.exports = {
         cairo: ['Cairo', 'sans-serif'],
       },
       colors: {
-        // 🔹 Primary (Green)
-        primary: '#002821',
-        primaryLight: '#66B3A6',
-        primaryLighter: '#B3D9D2',
-        primaryDark: '#01332A',
-        primaryDarker: '#001A15',
-        primaryHover: '#064e3b',
+        primary: {
+          50: '#EBF3FC',
+          100: '#D6E6F9',
+          500: '#0055C4',
+          600: '#00449E',
+          700: '#00337A',
+          800: '#002457',
+          900: '#001738',
+          DEFAULT: '#00449E',
+        },
+        primaryLight: '#D6E6F9',
+        primaryLighter: '#EBF3FC',
+        primaryDark: '#00337A',
+        primaryDarker: '#001738',
+        primaryHover: '#0055C4',
 
-        // 🔹 Secondary (Gray/Blue)
-        secondary: '#566B8D',
-        secondaryLight: '#AAB4C8',
-        secondaryLighter: '#E1E6EF',
-        secondaryDark: '#3E4F6B',
+        secondary: '#64748B',
+        secondaryLight: '#9FA1A4',
+        secondaryLighter: '#E2E8F0',
+        secondaryDark: '#475569',
 
         // 🔹 Status Colors
         success: '#32DA46',
@@ -33,7 +40,7 @@ module.exports = {
 
         // 🔹 Neutral / UI
         surface: '#FFFFFF',
-        background: '#F4F6F8',
+        background: '#F8FAFC',
       },
     },
   },

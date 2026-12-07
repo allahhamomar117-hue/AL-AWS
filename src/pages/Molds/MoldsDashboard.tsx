@@ -7,6 +7,7 @@ import { CreateTemplateModal } from './CreateTemplateModal';
 import { DeleteConfirmModal } from './DeleteConfirmModal'; // تأكد من إنشاء هذا الملف كما ذكرنا سابقاً
 import { supabase } from '../../utils/supabaseClient';
 import type { TemplateCardProps } from './types';
+import { useTenant } from '../../shared/contexts/TenantContext';
 
 type LocalStatusType = 'ready' | 'maintenance' | 'waiting';
 
@@ -26,6 +27,7 @@ interface CleanTemplateProps extends Omit<
 }
 
 const MoldsDashboard: React.FC = () => {
+  const { companyId } = useTenant();
   const { t } = useLang();
   const navigate = useNavigate();
   const { lang } = useParams<{ lang: string }>();
@@ -150,6 +152,7 @@ const MoldsDashboard: React.FC = () => {
     };
   }) => {
     const moldDataForDB = {
+      company_id: companyId,
       type: newTemplate.type,
       title: newTemplate.title,
       department: newTemplate.department,

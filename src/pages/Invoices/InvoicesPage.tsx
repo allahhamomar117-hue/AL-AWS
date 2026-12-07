@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import PageSkeleton from '../../shared/components/PageSkeleton';
 import { LuHistory, LuEye, LuPencil, LuTrash2 } from 'react-icons/lu';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { supabase } from '../../utils/supabaseClient';
 import { useLang } from '../../shared/hooks/useLang';
 import EditInvoiceModal from './EditInvoiceModal';
@@ -9,6 +9,7 @@ import AddInvoiceModal from './AddInvoiceModal';
 import EditInvoiceItemModal from './EditInvoiceItemModal';
 import DeleteConfirmModal from './DeleteConfirmModal';
 import type { NewInvoiceFormData } from './AddInvoiceModal';
+import { useTenant } from '../../shared/contexts/TenantContext';
 import {
   formatInvoiceNumber,
   getNextInvoiceNumber,
@@ -22,6 +23,8 @@ interface InvoiceRowProps {
   client: string;
   date: string;
   amount: number;
+  currencySymbol?: string;
+  invoicePrefix?: string;
   onView: () => void;
   onEdit?: () => void;
   onDelete?: () => void;
@@ -46,6 +49,8 @@ const InvoiceHistoryRow: React.FC<InvoiceRowProps> = ({
   client,
   date,
   amount,
+  currencySymbol = '$',
+  invoicePrefix = '',
   onView,
   onEdit,
   onDelete,
@@ -53,76 +58,84 @@ const InvoiceHistoryRow: React.FC<InvoiceRowProps> = ({
   const { t } = useLang();
 
   return (
-  <div className="grid grid-cols-2 gap-y-2 gap-x-3 lg:grid-cols-5 items-center p-4 border-b border-secondaryLighter dark:border-primary/20 hover:bg-secondaryLighter/10 dark:hover:bg-primary/30 transition-colors text-start text-xs md:text-sm text-secondary dark:text-secondaryLight font-medium">
-    <div
-      className="flex items-center justify-start lg:justify-end gap-1 font-mono font-bold text-gray-900 dark:text-surface"
-      dir="ltr"
-    >
-      <span>$</span>
-      <span className="select-all">
-        {amount.toLocaleString(undefined, {
-          minimumFractionDigits: 2,
-          maximumFractionDigits: 2,
-        })}
-      </span>
-    </div>
-
-    <div
-      className="text-secondary/80 dark:text-secondaryLight/80 font-mono text-center"
-      dir="ltr"
-    >
-      {new Date(date).toLocaleDateString('en-GB')}
-    </div>
-
-    <div className="text-primary dark:text-surface font-bold truncate px-2 text-center">
-      {client}
-    </div>
-
-    <div className="text-secondary/60 dark:text-secondaryLight/50 font-mono text-center">
-      {formatInvoiceNumber(invoiceNumber, id)}
-    </div>
-
-    <div className="col-span-2 lg:col-span-1 flex items-center justify-end gap-1.5">
-      <button
-        onClick={(e) => {
-          e.stopPropagation();
-          onView();
-        }}
-        title={t('invoices.list.view')}
-        className="p-1.5 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 dark:bg-blue-950/40 dark:text-blue-400 transition active:scale-95 cursor-pointer"
+    <div className="grid grid-cols-2 gap-y-2 gap-x-3 lg:grid-cols-5 items-center p-4 border-b border-secondaryLighter dark:border-primary/20 hover:bg-secondaryLighter/10 dark:hover:bg-primary/30 transition-colors text-start text-xs md:text-sm text-secondary dark:text-secondaryLight font-medium">
+      <div
+        className="flex items-center justify-start lg:justify-end gap-1 font-mono font-bold text-gray-900 dark:text-surface"
+        dir="ltr"
       >
-        <LuEye className="w-4 h-4" />
-      </button>
+        <span>{currencySymbol}</span>
+        <span className="select-all">
+          {amount.toLocaleString(undefined, {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+          })}
+        </span>
+      </div>
 
-      <button
-        onClick={(e) => {
-          e.stopPropagation();
-          onEdit?.();
-        }}
-        title={t('invoices.list.edit')}
-        className="p-1.5 rounded-lg bg-amber-50 text-amber-600 hover:bg-amber-100 dark:bg-amber-950/40 dark:text-amber-400 transition active:scale-95 cursor-pointer"
+      <div
+        className="text-secondary/80 dark:text-secondaryLight/80 font-mono text-center"
+        dir="ltr"
       >
-        <LuPencil className="w-4 h-4" />
-      </button>
+        {new Date(date).toLocaleDateString('en-GB')}
+      </div>
 
-      <button
-        onClick={(e) => {
-          e.stopPropagation();
-          onDelete?.();
-        }}
-        title={t('invoices.list.delete')}
-        className="p-1.5 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-400 transition active:scale-95 cursor-pointer"
-      >
-        <LuTrash2 className="w-4 h-4" />
-      </button>
+      <div className="text-primary dark:text-surface font-bold truncate px-2 text-center">
+        {client}
+      </div>
+
+      <div className="text-secondary/60 dark:text-secondaryLight/50 font-mono text-center">
+        {formatInvoiceNumber(invoiceNumber, id).replace(
+          /^#/,
+          `#${invoicePrefix}`
+        )}
+      </div>
+
+      <div className="col-span-2 lg:col-span-1 flex items-center justify-end gap-1.5">
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            onView();
+          }}
+          title={t('invoices.list.view')}
+          className="p-1.5 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 dark:bg-blue-950/40 dark:text-blue-400 transition active:scale-95 cursor-pointer"
+        >
+          <LuEye className="w-4 h-4" />
+        </button>
+
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            onEdit?.();
+          }}
+          title={t('invoices.list.edit')}
+          className="p-1.5 rounded-lg bg-amber-50 text-amber-600 hover:bg-amber-100 dark:bg-amber-950/40 dark:text-amber-400 transition active:scale-95 cursor-pointer"
+        >
+          <LuPencil className="w-4 h-4" />
+        </button>
+
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            onDelete?.();
+          }}
+          title={t('invoices.list.delete')}
+          className="p-1.5 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-400 transition active:scale-95 cursor-pointer"
+        >
+          <LuTrash2 className="w-4 h-4" />
+        </button>
+      </div>
     </div>
-  </div>
   );
 };
 
 const InvoicesPage: React.FC = () => {
+  const { companyId, company, isDemoGuest, notifyDemoBlocked } = useTenant();
   const navigate = useNavigate();
+  const location = useLocation();
   const { lang } = useParams<{ lang: string }>();
+  const routePrefix = location.pathname.startsWith('/demo')
+    ? `/demo/${lang || 'ar'}`
+    : `/${lang || 'ar'}`;
   const { t } = useLang();
 
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -146,13 +159,15 @@ const InvoicesPage: React.FC = () => {
 
   const [invoiceHeader, setInvoiceHeader] = useState({
     title: 'فاتورة',
-    factoryName: 'معمل الأوس (صناعة قوالب وحقن بلاستيك)',
+    factoryName: company?.name ?? '',
     address: 'العنوان: القدم - قبل جسر سبينة',
     phone: '0944418415',
     invoiceNumber: '1',
   });
 
   const [recentInvoices, setRecentInvoices] = useState<InvoiceRowProps[]>([]);
+  const [currencySymbol, setCurrencySymbol] = useState('ل.س');
+  const [invoicePrefix, setInvoicePrefix] = useState('');
 
   const currentDate = new Date().toLocaleDateString('en-US', {
     year: 'numeric',
@@ -168,6 +183,14 @@ const InvoicesPage: React.FC = () => {
         .select('*')
         .eq('id', 1)
         .single();
+      const { data: appSettings } = await supabase
+        .from('app_settings')
+        .select('currency_symbol')
+        .eq('id', 1)
+        .eq('company_id', companyId)
+        .maybeSingle();
+      if (appSettings?.currency_symbol)
+        setCurrencySymbol(appSettings.currency_symbol);
 
       // الأحدث أولاً: التاريخ ثم رقم الفاتورة (created_at قد لا يكون موجوداً بكل النسخ،
       // فنرتب به لاحقاً على العميل إذا رجع ضمن الصف)
@@ -179,6 +202,7 @@ const InvoicesPage: React.FC = () => {
         .limit(10);
 
       if (settingsData) {
+        setInvoicePrefix(settingsData.invoice_prefix ?? '');
         // الرقم القادم يُحسب من الفواتير نفسها لا من العداد،
         // حتى لا يظهر رقم قديم إذا كان العداد غير متزامن
         const upcomingNumber = await getNextInvoiceNumber();
@@ -188,7 +212,7 @@ const InvoicesPage: React.FC = () => {
           factoryName: settingsData.factory_name,
           address: settingsData.address,
           phone: settingsData.phone,
-          invoiceNumber: String(upcomingNumber),
+          invoiceNumber: `${settingsData.invoice_prefix ?? ''}${upcomingNumber}`,
         });
       }
 
@@ -200,7 +224,8 @@ const InvoicesPage: React.FC = () => {
           client: inv.client_name,
           date: inv.date,
           amount: Number(inv.amount),
-          onView: () => navigate(`/${lang || 'ar'}/invoices/${inv.id}`),
+          currencySymbol,
+          onView: () => navigate(`${routePrefix}/invoices/${inv.id}`),
         }));
         setRecentInvoices(mappedInvoices.sort(sortNewestFirst));
       }
@@ -212,7 +237,7 @@ const InvoicesPage: React.FC = () => {
 
   useEffect(() => {
     fetchInvoicesPageData();
-  }, [lang]);
+  }, [lang, companyId, company?.name]);
 
   // الفواتير المُنشأة من القائمة الجانبية تُطلق هذا الحدث، فنعيد الجلب لتظهر فوراً
   useEffect(() => {
@@ -301,6 +326,7 @@ const InvoicesPage: React.FC = () => {
 
       // تجهيز بيانات الفاتورة الأساسية (بدون customer_id لأنه يسبب خطأ في جدول invoices)
       const payloadToSave = {
+        company_id: companyId,
         ...mainInvoiceData,
         invoice_number: nextInvoiceNumber,
         date: new Date().toISOString().split('T')[0], // تمرير التاريخ الحالي
@@ -325,12 +351,13 @@ const InvoicesPage: React.FC = () => {
       );
       setInvoiceHeader((prev) => ({
         ...prev,
-        invoiceNumber: String(upcomingNumber),
+        invoiceNumber: `${invoicePrefix}${upcomingNumber}`,
       }));
 
       // 3. إدخال المنتجات المرفقة في جدول التفاصيل (invoice_items)
       if (items && items.length > 0) {
         const itemsToInsert = items.map((item) => ({
+          company_id: companyId,
           ...item,
           invoice_id: insertedInvoice.id, // ربط كل صنف برقم الفاتورة الجديدة
         }));
@@ -341,9 +368,7 @@ const InvoicesPage: React.FC = () => {
 
         if (itemsError) {
           console.error('خطأ في حفظ منتجات الفاتورة:', itemsError);
-          alert(
-            t('invoices.list.err_items')
-                    );
+          alert(t('invoices.list.err_items'));
         }
 
         // 4. خصم الكميات من المستودع لكل منتج تم اختياره
@@ -372,9 +397,12 @@ const InvoicesPage: React.FC = () => {
           .from('customer_transactions')
           .insert([
             {
+              company_id: companyId,
               customer_id: customer_id,
               type: 'purchase',
-              title: t('invoices.list.sales_invoice_no', { number: insertedInvoice.invoice_number }),
+              title: t('invoices.list.sales_invoice_no', {
+                number: insertedInvoice.invoice_number,
+              }),
               amount: Math.abs(invoiceData.amount),
               date: new Date().toISOString().split('T')[0],
               status: 'completed',
@@ -409,13 +437,12 @@ const InvoicesPage: React.FC = () => {
             {
               id: insertedInvoice.id,
               invoiceNumber: insertedInvoice.invoice_number,
-              createdAt:
-                insertedInvoice.created_at ?? new Date().toISOString(),
+              createdAt: insertedInvoice.created_at ?? new Date().toISOString(),
               client: insertedInvoice.client_name,
               date: insertedInvoice.date,
               amount: Number(insertedInvoice.amount),
               onView: () =>
-                navigate(`/${lang || 'ar'}/invoices/${insertedInvoice.id}`),
+                navigate(`${routePrefix}/invoices/${insertedInvoice.id}`),
             },
             ...prev,
           ]
@@ -424,7 +451,7 @@ const InvoicesPage: React.FC = () => {
         );
 
         setIsAddModalOpen(false);
-        navigate(`/${lang || 'ar'}/invoices/${insertedInvoice.id}`);
+        navigate(`${routePrefix}/invoices/${insertedInvoice.id}`);
         return true;
       }
 
@@ -442,12 +469,13 @@ const InvoicesPage: React.FC = () => {
         .from('invoice_settings')
         .update({
           title: newData.title,
-          factory_name: newData.factoryName,
+          factory_name: company?.name ?? newData.factoryName,
           address: newData.address,
           phone: newData.phone,
           invoice_counter: Number(newData.invoiceNumber),
         })
-        .eq('id', 1);
+        .eq('id', 1)
+        .eq('company_id', companyId);
 
       if (!error) {
         setInvoiceHeader(newData);
@@ -468,11 +496,11 @@ const InvoicesPage: React.FC = () => {
         <section className="bg-surface dark:bg-primaryDark rounded-2xl shadow-sm border border-secondaryLight dark:border-primary/40 p-4 sm:p-6 md:p-8 mb-8 max-w-4xl mx-auto relative overflow-hidden transition-all duration-200 hover:shadow-md">
           <div className="flex flex-col sm:flex-row justify-between items-start gap-4 border-b border-gray-100 dark:border-primary/20 pb-6 mb-6">
             <div className="text-start w-full sm:w-auto flex flex-col gap-1">
-              <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-[#06372b] dark:text-surface mb-2 leading-none">
+              <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-primary-700 dark:text-surface mb-2 leading-none">
                 {invoiceHeader.title}
               </h2>
               <p className="font-bold text-base text-gray-900 dark:text-secondaryLight">
-                {invoiceHeader.factoryName}
+                {company?.name || invoiceHeader.factoryName}
               </p>
               <p className="text-xs text-gray-500 dark:text-secondaryLight/70">
                 {invoiceHeader.address}
@@ -488,7 +516,10 @@ const InvoicesPage: React.FC = () => {
             <div className="w-full sm:w-auto flex flex-col items-start sm:items-end gap-2">
               <div className="mb-2">
                 <img
-                  src="/logo.png"
+                  src={company?.logo_url || '/logo.png'}
+                  onError={(event) => {
+                    event.currentTarget.src = '/logo.png';
+                  }}
                   alt={t('invoices.view.logo_alt')}
                   className="h-12 md:h-16 w-auto object-contain"
                 />
@@ -514,8 +545,10 @@ const InvoicesPage: React.FC = () => {
           <div className="flex flex-col sm:flex-row justify-start items-stretch gap-4">
             <button
               type="button"
-              onClick={() => setIsAddModalOpen(true)}
-              className="bg-primary dark:bg-primaryLight text-white dark:text-primaryDark font-bold text-xs px-5 py-3 rounded-xl flex items-center justify-center gap-2 hover:bg-primary/90 dark:hover:bg-primaryLight/90 transition active:scale-95 shadow-sm cursor-pointer"
+              onClick={() =>
+                isDemoGuest ? notifyDemoBlocked() : setIsAddModalOpen(true)
+              }
+              className="bg-primary-600 dark:bg-primary-500 text-white font-bold text-xs px-5 py-3 rounded-xl flex items-center justify-center gap-2 hover:bg-primary-700 transition active:scale-95 shadow-sm cursor-pointer"
             >
               <span>{t('invoices.list.add_invoice')}</span>
             </button>
@@ -536,7 +569,7 @@ const InvoicesPage: React.FC = () => {
               <LuHistory className="w-4 h-4 text-secondary dark:text-secondaryLight" />
               <h3 className="font-black text-base">
                 {t('invoices.list.recent')}
-                            </h3>
+              </h3>
             </div>
           </div>
 
@@ -552,7 +585,7 @@ const InvoicesPage: React.FC = () => {
             {recentInvoices.length === 0 ? (
               <div className="p-8 text-center text-sm text-secondary">
                 {t('invoices.list.empty')}
-                            </div>
+              </div>
             ) : (
               recentInvoices.map((inv) => (
                 <InvoiceHistoryRow
@@ -562,6 +595,8 @@ const InvoicesPage: React.FC = () => {
                   client={inv.client}
                   date={inv.date}
                   amount={inv.amount}
+                  currencySymbol={currencySymbol}
+                  invoicePrefix={invoicePrefix}
                   onView={inv.onView}
                   onEdit={() => {
                     setSelectedInvoiceToEdit({

@@ -1,14 +1,24 @@
-@import url("https://fonts.googleapis.com/css2?family=Cairo:wght@200..1000&family=Rubik:ital,wght@0,300..900;1,300..900&family=Tajawal:wght@200;300;400;500;700;800;900&display=swap");
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@200..1000&family=Rubik:ital,wght@0,300..900;1,300..900&family=Tajawal:wght@200;300;400;500;700;800;900&display=swap');
 
-@import "tailwindcss";
+@import 'tailwindcss';
 @plugin "tailwindcss-animate";
 
 @custom-variant dark (&:is(.dark *));
 
 @config "../tailwind.config.js";
 
+:root {
+  --brand-primary: #00449e;
+  --brand-primary-hover: #0055c4;
+  --brand-steel: #9fa1a4;
+  --brand-slate: #64748b;
+  --app-background: #f8fafc;
+  --app-surface: #ffffff;
+}
+
 body {
-  font-family: "Rubik", "Tajawal", sans-serif;
+  font-family: 'Rubik', 'Tajawal', sans-serif;
+  background-color: var(--app-background);
 }
 
 /* درج القائمة الجانبية على الجوال:

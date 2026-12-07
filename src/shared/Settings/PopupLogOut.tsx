@@ -1,6 +1,6 @@
-import React from "react";
-import ReactDOM from "react-dom";
-import { useTranslation } from "react-i18next";
+import React from 'react';
+import ReactDOM from 'react-dom';
+import { useTranslation } from 'react-i18next';
 
 interface PopupLogOutProps {
   openPopupLogOut: boolean;
@@ -20,7 +20,7 @@ function PopupLogOut({
       <div className="bg-white dark:bg-dark-light rounded-2xl shadow-lg p-6 max-w-sm w-full mx-4 transition-colors duration-300">
         {/* العنوان */}
         <div className="text-xl font-bold text-black dark:text-white text-center">
-          {t("settings.confirm_logout")}
+          {t('settings.confirm_logout')}
         </div>
 
         {/* الأزرار */}
@@ -29,17 +29,17 @@ function PopupLogOut({
             className="bg-gray-400 dark:bg-gray-600 hover:bg-gray-500 dark:hover:bg-gray-700 text-white rounded px-4 py-2 transition-colors"
             onClick={() => setOpenPopupLogOut(false)}
           >
-            {t("settings.cancel")}
+            {t('settings.cancel')}
           </button>
           <button
-            className="bg-green-500 dark:bg-green-600 hover:bg-green-600 dark:hover:bg-green-700 text-white rounded px-4 py-2 transition-colors"
+            className="bg-primary-600 hover:bg-primary-700 text-white rounded px-4 py-2 transition-colors"
             onClick={() => {
               localStorage.clear();
               setOpenPopupLogOut(false);
-              window.location.href = "/LogInEnter";
+              window.location.href = '/LogInEnter';
             }}
           >
-            {t("settings.confirm")}
+            {t('settings.confirm')}
           </button>
         </div>
       </div>

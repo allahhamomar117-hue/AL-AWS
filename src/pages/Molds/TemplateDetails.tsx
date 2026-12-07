@@ -3,6 +3,7 @@ import PageSkeleton from '../../shared/components/PageSkeleton';
 import { useLang } from '../../shared/hooks/useLang';
 import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '../../utils/supabaseClient';
+import { useTenant } from '../../shared/contexts/TenantContext';
 import {
   FiArrowRight,
   FiPrinter,
@@ -71,6 +72,7 @@ const SpecCard: React.FC<SpecCardProps> = ({
 );
 
 export const TemplateDetails: React.FC = () => {
+  const { companyId } = useTenant();
   const { t } = useLang();
   const { id, lang } = useParams();
   const navigate = useNavigate();
@@ -201,6 +203,7 @@ export const TemplateDetails: React.FC = () => {
         .from('molds_activation_logs')
         .insert([
           {
+            company_id: companyId,
             mold_id: id,
             date: newLogItem.date,
             duration: newLogItem.duration,

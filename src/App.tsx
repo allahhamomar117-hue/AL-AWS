@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { BrowserRouter } from 'react-router-dom';
+import { BrowserRouter, useLocation } from 'react-router-dom';
 import MainRoutes from './MainRoutes.tsx';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import ScrollToTop from './ScrollToTop.tsx';
@@ -7,11 +7,15 @@ import type { Session } from '@supabase/supabase-js';
 import { supabase } from './utils/supabaseClient';
 import Login from './pages/Temp/Login.tsx';
 import LoadingSpinner from './shared/components/LoadingSpinner';
+import { TenantProvider } from './shared/contexts/TenantContext';
 const queryClient = new QueryClient();
 
-function App() {
+function AppContent() {
   const [session, setSession] = useState<Session | null>(null);
   const [isInitializing, setIsInitializing] = useState(true);
+  const location = useLocation();
+  const isDemoGuest =
+    location.pathname === '/demo' || location.pathname.startsWith('/demo/');
 
   // تطبيق الوضع الليلي المحفوظ عند الإقلاع.
   // (كان يتم داخل Sidebar، وانتقل هنا بعد نقل التفضيلات لصفحة الإعدادات
@@ -44,17 +48,31 @@ function App() {
     return <LoadingSpinner fullScreen />;
   }
 
-  // 2. إذا لم يكن هناك مستخدم مسجل الدخول، اعرض شاشة تسجيل الدخول فقط
-  if (!session) {
-    return <Login />;
-  }
+  if (!session && !isDemoGuest) return <Login />;
 
-  // 3. إذا كان المستخدم مسجلاً، اعرض تطبيقك بالكامل مع المحافظة على بنيتك
+  const app = (
+    <>
+      <ScrollToTop />
+      <MainRoutes />
+    </>
+  );
+
+  return isDemoGuest ? (
+    <TenantProvider key="public-demo" userId="" isDemoGuest>
+      {app}
+    </TenantProvider>
+  ) : (
+    <TenantProvider key={session?.user.id} userId={session?.user.id ?? ''}>
+      {app}
+    </TenantProvider>
+  );
+}
+
+function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
-        <ScrollToTop />
-        <MainRoutes />
+        <AppContent />
       </BrowserRouter>
     </QueryClientProvider>
   );

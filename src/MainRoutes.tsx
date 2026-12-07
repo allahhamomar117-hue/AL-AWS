@@ -12,6 +12,8 @@ import InvoiceViewPage from './pages/Invoices/InvoiceViewPage';
 import TemplateDetails from './pages/Molds/TemplateDetails';
 import CustomerDetailsPage from './pages/Customers/CustomerDetailsPage';
 import SettingsPage from './pages/Settings/SettingsPage';
+import CompaniesPage from './pages/Settings/CompaniesPage';
+import CompanySettingsPage from './pages/Settings/CompanySettingsPage';
 
 // 1. استيراد صفحة تسجيل الدخول (تأكد من مسار الملف إذا كان مختلفاً لديك)
 import Login from './pages/Temp/Login';
@@ -30,6 +32,25 @@ const MainRoutes = () => {
 
       {/* 2. المسار الجديد المستقل لصفحة تسجيل الدخول (خارج MainLayout) */}
       <Route path="/:lang/login" element={<Login />} />
+      <Route
+        path="/demo"
+        element={<Navigate to={`/demo/${resolveLang()}`} replace />}
+      />
+      <Route path="/demo/:lang" element={<MainLayout />}>
+        <Route index element={<Dashboard />} />
+        <Route path="Molds" element={<MoldsDashboard />} />
+        <Route path="Molds/:id" element={<TemplateDetails />} />
+        <Route path="inventory" element={<Inventory />} />
+        <Route path="expenses" element={<Expenses />} />
+        <Route path="statistics" element={<Statistics />} />
+        <Route path="customers" element={<CustomersPage />} />
+        <Route path="customers/:id" element={<CustomerDetailsPage />} />
+        <Route path="invoices" element={<InvoicesPage />} />
+        <Route path="invoices/:id" element={<InvoiceViewPage />} />
+        <Route path="settings" element={<SettingsPage />} />
+        <Route path="companies" element={<CompaniesPage />} />
+        <Route path="company-settings" element={<CompanySettingsPage />} />
+      </Route>
 
       {/* باقي صفحات النظام المحمية بداخل Layout الداشبورد (لم تتأثر أبداً) */}
       <Route path="/:lang" element={<MainLayout />}>
@@ -44,6 +65,8 @@ const MainRoutes = () => {
         <Route path="invoices" element={<InvoicesPage />} />
         <Route path="invoices/:id" element={<InvoiceViewPage />} />
         <Route path="settings" element={<SettingsPage />} />
+        <Route path="companies" element={<CompaniesPage />} />
+        <Route path="company-settings" element={<CompanySettingsPage />} />
       </Route>
     </Routes>
   );

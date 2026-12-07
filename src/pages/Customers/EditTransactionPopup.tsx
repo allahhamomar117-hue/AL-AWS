@@ -67,62 +67,62 @@ const EditTransactionPopup: React.FC<EditTransactionPopupProps> = ({
       })}
       size="sm"
     >
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-xs font-bold text-secondary mb-1.5">
-              {t('customers.transaction.title_label')}
-            </label>
-            <input
-              type="text"
-              required
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              className="w-full px-4 py-3 bg-secondaryLighter/10 dark:bg-primary border border-secondaryLighter/20 rounded-xl text-sm font-bold text-primary dark:text-surface focus:outline-none focus:border-primary dark:focus:border-surface text-right"
-            />
-          </div>
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div>
+          <label className="block text-xs font-bold text-secondary mb-1.5">
+            {t('customers.transaction.title_label')}
+          </label>
+          <input
+            type="text"
+            required
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            className="w-full px-4 py-3 bg-secondaryLighter/10 dark:bg-primary border border-secondaryLighter/20 rounded-xl text-sm font-bold text-primary dark:text-surface focus:outline-none focus:border-primary dark:focus:border-surface text-right"
+          />
+        </div>
 
-          <div>
-            <label className="block text-xs font-bold text-secondary mb-1.5">
-              {t('customers.transaction.amount_label')}
-            </label>
-            <div className="relative">
-              <input
-                type="number"
-                required
-                min="0"
-                step="any"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                className="w-full pl-4 pr-10 py-3 bg-secondaryLighter/10 dark:bg-primary border border-secondaryLighter/20 rounded-xl text-sm font-black text-primary dark:text-surface focus:outline-none focus:border-primary dark:focus:border-surface text-right"
-              />
-              <div className="absolute inset-y-0 right-0 pr-3 flex items-center text-secondary">
-                <LuDollarSign size={16} />
-              </div>
+        <div>
+          <label className="block text-xs font-bold text-secondary mb-1.5">
+            {t('customers.transaction.amount_label')}
+          </label>
+          <div className="relative">
+            <input
+              type="number"
+              required
+              min="0"
+              step="0.01"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              className="w-full pl-4 pr-10 py-3 bg-secondaryLighter/10 dark:bg-primary border border-secondaryLighter/20 rounded-xl text-sm font-black text-primary dark:text-surface focus:outline-none focus:border-primary dark:focus:border-surface text-right"
+            />
+            <div className="absolute inset-y-0 right-0 pr-3 flex items-center text-secondary">
+              <LuDollarSign size={16} />
             </div>
           </div>
+        </div>
 
-          <div>
-            <label className="block text-xs font-bold text-secondary mb-1.5">
-              {t('customers.transaction.date_label')}
-            </label>
-            <input
-              type="date"
-              required
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              className="w-full px-4 py-3 bg-secondaryLighter/10 dark:bg-primary border border-secondaryLighter/20 rounded-xl text-sm font-bold text-primary dark:text-surface focus:outline-none focus:border-primary dark:focus:border-surface text-right"
-            />
-          </div>
+        <div>
+          <label className="block text-xs font-bold text-secondary mb-1.5">
+            {t('customers.transaction.date_label')}
+          </label>
+          <input
+            type="date"
+            required
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+            className="w-full px-4 py-3 bg-secondaryLighter/10 dark:bg-primary border border-secondaryLighter/20 rounded-xl text-sm font-bold text-primary dark:text-surface focus:outline-none focus:border-primary dark:focus:border-surface text-right"
+          />
+        </div>
 
-          <div className="pt-2">
-            <button
-              type="submit"
-              className="w-full bg-[#023326] hover:bg-[#034433] text-surface py-3 rounded-xl font-bold flex items-center justify-center gap-2 transition-all shadow-sm text-sm"
-            >
-              <LuSave size={18} /> {t('inventory.edit_product_modal.save')}
-            </button>
-          </div>
-        </form>
+        <div className="pt-2">
+          <button
+            type="submit"
+            className="w-full bg-[#023326] hover:bg-[#034433] text-surface py-3 rounded-xl font-bold flex items-center justify-center gap-2 transition-all shadow-sm text-sm"
+          >
+            <LuSave size={18} /> {t('inventory.edit_product_modal.save')}
+          </button>
+        </div>
+      </form>
     </ResponsiveModal>
   );
 };

@@ -18,6 +18,7 @@ import {
   LuHistory,
 } from 'react-icons/lu';
 import { FaMoneyBillWave } from 'react-icons/fa';
+import { useTenant } from '../../shared/contexts/TenantContext';
 
 // --- Types ---
 interface PaymentRow {
@@ -69,6 +70,7 @@ interface InventoryUpdateData {
 }
 
 interface InventoryInsertData {
+  company_id: string;
   name: string;
   amount: number;
   unit: string;
@@ -105,6 +107,7 @@ const CategoryCard: React.FC<CategoryCardProps> = ({
 );
 
 const Expenses: React.FC = () => {
+  const { companyId } = useTenant();
   const [isSalaryModalOpen, setIsSalaryModalOpen] = useState(false);
   const [isElectricityModalOpen, setIsElectricityModalOpen] = useState(false);
   const [isMaterialsModalOpen, setIsMaterialsModalOpen] = useState(false);
@@ -116,6 +119,9 @@ const Expenses: React.FC = () => {
   const [editingPayment, setEditingPayment] = useState<PaymentRow | null>(null);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [expenseCategories, setExpenseCategories] = useState<string[]>([]);
+  const [paymentMethods, setPaymentMethods] = useState<string[]>([]);
+  const [selectedExpenseType, setSelectedExpenseType] = useState('');
 
   // عناوين الفئات الثابتة مخزّنة بالعربي في قاعدة البيانات، فنترجمها عند العرض فقط
   // (المواد والصبغات عنوانها اسم يكتبه المستخدم، فيُعرض كما هو)
@@ -159,7 +165,30 @@ const Expenses: React.FC = () => {
 
   useEffect(() => {
     fetchExpenses();
-  }, []);
+    const fetchLists = async () => {
+      const { data } = await supabase
+        .from('app_settings')
+        .select('expense_categories, payment_methods')
+        .eq('id', 1)
+        .eq('company_id', companyId)
+        .maybeSingle();
+      if (Array.isArray(data?.expense_categories)) {
+        setExpenseCategories(
+          data.expense_categories.filter(
+            (item): item is string => typeof item === 'string'
+          )
+        );
+      }
+      if (Array.isArray(data?.payment_methods)) {
+        setPaymentMethods(
+          data.payment_methods.filter(
+            (item): item is string => typeof item === 'string'
+          )
+        );
+      }
+    };
+    void fetchLists();
+  }, [companyId]);
 
   // --- 2. إضافة دفعة ومزامنتها مع السيرفر ---
   const addPayment = async (
@@ -183,6 +212,7 @@ const Expenses: React.FC = () => {
         : supplierOrPayload;
 
     const moldDataForDB = {
+      company_id: companyId,
       title: payload.title,
       amount: Number(payload.amount),
       type: payload.type,
@@ -251,6 +281,7 @@ const Expenses: React.FC = () => {
       if (error) console.error('Error updating inventory:', error.message);
     } else {
       const insertData: InventoryInsertData = {
+        company_id: companyId,
         name: item.name,
         amount: Number(item.qty),
         unit: item.unit.toLowerCase(),
@@ -349,9 +380,7 @@ const Expenses: React.FC = () => {
   }
 
   return (
-    <div
-      className="min-h-screen bg-background dark:bg-primary font-cairo flex"
-    >
+    <div className="min-h-screen bg-background dark:bg-primary font-cairo flex">
       {/* min-w-0 ضروري: بدونها الجدول العريض (min-w-[600px]) بيمدّد الصفحة أفقياً
           بدل ما يمرّر داخل حاوية overflow-x-auto */}
       <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8">
@@ -454,23 +483,33 @@ const Expenses: React.FC = () => {
 
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 mb-6">
               <div className="rounded-2xl bg-background dark:bg-primary/40 p-4 border border-secondaryLighter dark:border-primary/30">
-                <p className="text-xs text-secondary mb-1">{t('expenses.total')}</p>
+                <p className="text-xs text-secondary mb-1">
+                  {t('expenses.total')}
+                </p>
                 <h3 className="text-xl font-black text-primary dark:text-surface">
                   {totalPayments.toLocaleString()}
                 </h3>
-                <span className="text-xs text-secondary">{t('expenses.currency')}</span>
+                <span className="text-xs text-secondary">
+                  {t('expenses.currency')}
+                </span>
               </div>
 
               <div className="rounded-2xl bg-background dark:bg-primary/40 p-4 border border-secondaryLighter dark:border-primary/30">
-                <p className="text-xs text-secondary mb-1">{t('expenses.payments_ops')}</p>
+                <p className="text-xs text-secondary mb-1">
+                  {t('expenses.payments_ops')}
+                </p>
                 <h3 className="text-xl font-black text-primary dark:text-surface">
                   {payments.length}
                 </h3>
-                <span className="text-xs text-secondary">{t('expenses.ops_recorded')}</span>
+                <span className="text-xs text-secondary">
+                  {t('expenses.ops_recorded')}
+                </span>
               </div>
 
               <div className="rounded-2xl bg-background dark:bg-primary/40 p-4 border border-secondaryLighter dark:border-primary/30 col-span-2 sm:col-span-1">
-                <p className="text-xs text-secondary mb-1">{t('expenses.types')}</p>
+                <p className="text-xs text-secondary mb-1">
+                  {t('expenses.types')}
+                </p>
                 <div className="flex items-center gap-2 mt-2 flex-wrap">
                   <span className="px-2 py-1 rounded-lg bg-blue-500/10 text-blue-500 text-xs font-bold">
                     {t('expenses.cat_electricity')}
@@ -519,71 +558,108 @@ const Expenses: React.FC = () => {
             <h2 className="font-bold text-lg ">{t('expenses.ledger')}</h2>
           </div>
 
+          <label className="mb-3 block max-w-sm text-sm font-bold text-secondary">
+            تصفية حسب التصنيف أو طريقة الدفع
+            <select
+              value={selectedExpenseType}
+              onChange={(event) => setSelectedExpenseType(event.target.value)}
+              className="mt-1 w-full rounded-lg border border-secondaryLighter bg-surface px-3 py-2 text-primary"
+            >
+              <option value="">كل الحركات</option>
+              {expenseCategories.length > 0 && (
+                <optgroup label="تصنيفات المصاريف">
+                  {expenseCategories.map((item) => (
+                    <option key={`category-${item}`} value={item}>
+                      {item}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
+              {paymentMethods.length > 0 && (
+                <optgroup label="طرق الدفع">
+                  {paymentMethods.map((item) => (
+                    <option key={`method-${item}`} value={item}>
+                      {item}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
+            </select>
+          </label>
           <div className="bg-surface dark:bg-primaryDark text-primary dark:text-surface rounded-2xl border overflow-x-auto shadow-sm">
             <table className="w-full text-start min-w-[600px]">
               <thead>
                 <tr>
                   <th className="p-3">{t('expenses.col_date')}</th>
                   <th className="p-3">{t('expenses.col_category')}</th>
-                  <th className="p-3 text-center">{t('expenses.col_amount')}</th>
+                  <th className="p-3 text-center">
+                    {t('expenses.col_amount')}
+                  </th>
                   <th className="p-3 text-center">{t('expenses.col_desc')}</th>
                   <th className="p-3"></th>
                 </tr>
               </thead>
               <tbody>
-                {payments.map((payment) => (
-                  <tr
-                    key={payment.id}
-                    className="border-t hover:bg-gray-50 dark:hover:bg-primary/60 transition-colors"
-                  >
-                    <td className="p-3">{payment.date}</td>
-                    <td className="p-3">
-                      <div className="flex items-center gap-2">
-                        <div
-                          className="w-8 h-8 flex items-center justify-center rounded-xl bg-secondaryLighter dark:bg-primary"
-                          style={{
-                            backgroundColor: payment.color
-                              ? payment.color + '33'
-                              : undefined,
-                            border: payment.color
-                              ? `2px solid ${payment.color}`
-                              : undefined,
-                          }}
-                        >
-                          {getTypeIcon(payment.initial)}
+                {payments
+                  .filter(
+                    (payment) =>
+                      !selectedExpenseType ||
+                      payment.type.includes(selectedExpenseType) ||
+                      payment.title.includes(selectedExpenseType)
+                  )
+                  .map((payment) => (
+                    <tr
+                      key={payment.id}
+                      className="border-t hover:bg-gray-50 dark:hover:bg-primary/60 transition-colors"
+                    >
+                      <td className="p-3">{payment.date}</td>
+                      <td className="p-3">
+                        <div className="flex items-center gap-2">
+                          <div
+                            className="w-8 h-8 flex items-center justify-center rounded-xl bg-secondaryLighter dark:bg-primary"
+                            style={{
+                              backgroundColor: payment.color
+                                ? payment.color + '33'
+                                : undefined,
+                              border: payment.color
+                                ? `2px solid ${payment.color}`
+                                : undefined,
+                            }}
+                          >
+                            {getTypeIcon(payment.initial)}
+                          </div>
+                          <span>{getPaymentTitle(payment)}</span>
                         </div>
-                        <span>{getPaymentTitle(payment)}</span>
-                      </div>
-                    </td>
-                    <td className="p-3 text-center font-bold text-primary dark:text-surface">
-                      {Number(payment.amount).toLocaleString()}
-                    </td>
-                    <td className="p-3 text-center text-secondary">
-                      {payment.type}
-                    </td>
-                    <td className="p-3 text-center">
-                      <div className="flex items-center justify-center gap-2">
-                        <button
-                          className="w-9 h-9 flex cursor-pointer items-center justify-center rounded-full text-blue-500 hover:text-white hover:bg-blue-500 transition-all duration-200 hover:scale-110 active:scale-95"
-                          title={t('common.edit')}
-                          onClick={() => {
-                            setEditingPayment(payment);
-                            setIsEditOpen(true);
-                          }}
-                        >
-                          <LuPencil className="text-lg" />
-                        </button>
-                        <button
-                          className="w-9 h-9 flex cursor-pointer items-center justify-center rounded-full text-red-500 hover:text-white hover:bg-red-500 transition-all duration-200 hover:scale-110 active:scale-95"
-                          title={t('common.delete')}
-                          onClick={() => deletePayment(payment.id)}
-                        >
-                          <LuTrash2 className="text-lg" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+                      </td>
+                      <td className="p-3 text-center font-bold text-primary dark:text-surface">
+                        {Number(payment.amount).toLocaleString()}
+                      </td>
+                      <td className="p-3 text-center text-secondary">
+                        {payment.type}
+                      </td>
+                      <td className="p-3 text-center">
+                        <div className="flex items-center justify-center gap-2">
+                          <button
+                            className="w-9 h-9 flex cursor-pointer items-center justify-center rounded-full text-blue-500 hover:text-white hover:bg-blue-500 transition-all duration-200 hover:scale-110 active:scale-95"
+                            title={t('common.edit')}
+                            onClick={() => {
+                              setEditingPayment(payment);
+                              setIsEditOpen(true);
+                            }}
+                          >
+                            <LuPencil className="text-lg" />
+                          </button>
+                          <button
+                            className="w-9 h-9 flex cursor-pointer items-center justify-center rounded-full text-red-500 hover:text-white hover:bg-red-500 transition-all duration-200 hover:scale-110 active:scale-95"
+                            title={t('common.delete')}
+                            onClick={() => deletePayment(payment.id)}
+                          >
+                            <LuTrash2 className="text-lg" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
               </tbody>
             </table>
           </div>

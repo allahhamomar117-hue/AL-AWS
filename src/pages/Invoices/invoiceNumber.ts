@@ -6,9 +6,7 @@ export const FIRST_INVOICE_NUMBER = 1;
 /**
  * يحسب رقم الفاتورة التسلسلي التالي: أكبر رقم مستخدم + 1، وأقلها 1.
  *
- * المصدر الوحيد للحقيقة هو جدول الفواتير نفسه وليس invoice_counter،
- * لأن العداد قد يحمل قيمة قديمة (كان يبدأ من 1001) فيقفز بالترقيم بعيداً
- * عن التسلسل البسيط المطلوب. العداد يبقى محدّثاً للعرض فقط.
+ * يراعي أعلى رقم مستخدم والرقم الابتدائي المضبوط في إعدادات الشركة.
  */
 export const getNextInvoiceNumber = async (): Promise<number> => {
   const { data, error } = await supabase
@@ -22,12 +20,21 @@ export const getNextInvoiceNumber = async (): Promise<number> => {
   if (error) console.error('Error reading last invoice number:', error.message);
 
   const maxUsed = Number(data?.invoice_number) || 0;
+  const { data: settings } = await supabase
+    .from('invoice_settings')
+    .select('invoice_counter')
+    .eq('id', 1)
+    .maybeSingle();
+  const configuredNext =
+    Number(settings?.invoice_counter) || FIRST_INVOICE_NUMBER;
 
-  return Math.max(maxUsed + 1, FIRST_INVOICE_NUMBER);
+  return Math.max(maxUsed + 1, configuredNext, FIRST_INVOICE_NUMBER);
 };
 
 /** يقدّم العداد ليشير إلى الفاتورة القادمة بعد استخدام رقم معيّن */
-export const syncInvoiceCounter = async (usedNumber: number): Promise<number> => {
+export const syncInvoiceCounter = async (
+  usedNumber: number
+): Promise<number> => {
   const next = usedNumber + 1;
 
   const { error } = await supabase

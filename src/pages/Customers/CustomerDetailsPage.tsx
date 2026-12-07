@@ -25,6 +25,7 @@ import EditCustomerPopup from './EditCustomerPopup';
 import EditTransactionPopup from './EditTransactionPopup';
 import DeleteTransactionPopup from './DeleteTransactionPopup';
 import type { CustomerEditData } from './EditCustomerPopup';
+import { useTenant } from '../../shared/contexts/TenantContext';
 
 // --- Types ---
 interface Transaction {
@@ -59,6 +60,7 @@ interface CustomerTransactionRecord {
 }
 
 const CustomerDetailsPage: React.FC = () => {
+  const { companyId } = useTenant();
   const { id: customerId } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { t, isArabic } = useLang();
@@ -158,6 +160,7 @@ const CustomerDetailsPage: React.FC = () => {
         .from('customer_transactions')
         .insert([
           {
+            company_id: companyId,
             customer_id: customerId,
             type: newTx.type,
             title: newTx.title,

@@ -21,6 +21,7 @@ import {
   syncInvoiceCounter,
 } from '../pages/Invoices/invoiceNumber';
 import { useLang } from './hooks/useLang';
+import { useTenant } from './contexts/TenantContext';
 
 type SidebarProps = {
   mobileOpen?: boolean;
@@ -34,6 +35,8 @@ export default function Sidebar({
   const navigate = useNavigate();
   const location = useLocation();
   const { t, isArabic } = useLang();
+  const { companyId, company, membership, isDemoGuest, notifyDemoBlocked } =
+    useTenant();
 
   const [collapsed, setCollapsed] = useState(false);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -41,8 +44,15 @@ export default function Sidebar({
 
   // حل مشكلة /ar/ وطريقة استخراج اللغة الحالية من الرابط
   const segments = location.pathname.split('/').filter(Boolean);
-  const currentLang =
-    segments[0] === 'en' || segments[0] === 'ar' ? segments[0] : 'ar';
+  const isDemoPath = segments[0] === 'demo';
+  const currentLang = isDemoPath
+    ? segments[1] === 'en' || segments[1] === 'ar'
+      ? segments[1]
+      : 'ar'
+    : segments[0] === 'en' || segments[0] === 'ar'
+      ? segments[0]
+      : 'ar';
+  const routePrefix = isDemoPath ? `/demo/${currentLang}` : `/${currentLang}`;
 
   const isActiveRoute = (path: string) => {
     const lastSegment = segments[segments.length - 1];
@@ -62,7 +72,9 @@ export default function Sidebar({
 
   // نفس نقطة توقف lg بتيلويند (64rem) — نستخدم matchMedia حتى تبقى متطابقة
   const [isMobile, setIsMobile] = useState(
-    () => typeof window !== 'undefined' && !window.matchMedia('(width >= 64rem)').matches
+    () =>
+      typeof window !== 'undefined' &&
+      !window.matchMedia('(width >= 64rem)').matches
   );
 
   useEffect(() => {
@@ -88,14 +100,14 @@ export default function Sidebar({
 
   // إغلاق الدرج بعد الانتقال لصفحة جديدة
   const go = (path: string) => {
-    navigate(`/${currentLang}/${path}`);
+    navigate(`${routePrefix}/${path}`);
     onMobileClose?.();
   };
 
   // الرجوع للرئيسية مع الحفاظ على اللغة الحالية.
   // navigate('/') كان بيوقع على تحويل الجذر الثابت لـ /ar فيرجّع الواجهة للعربي.
   const goHome = () => {
-    navigate(`/${currentLang}`);
+    navigate(routePrefix);
     onMobileClose?.();
   };
 
@@ -126,6 +138,7 @@ export default function Sidebar({
         .from('invoices')
         .insert([
           {
+            company_id: companyId,
             invoice_number: currentCounter,
             client_name: formData.client_name,
             client_address: formData.client_address,
@@ -167,10 +180,10 @@ export default function Sidebar({
 
       // 6. التوجيه الفوري والمباشر إلى الفاتورة التي تم إنشاؤها لتعرض معلوماتها دغري
       if (insertedInvoice && insertedInvoice.id) {
-        navigate(`/${currentLang}/invoices/${insertedInvoice.id}`);
+        navigate(`${routePrefix}/invoices/${insertedInvoice.id}`);
       } else {
         // في حال عدم توفر معرف فرعي مخصص للمعاينة، يوجهك لجدول الفواتير العام
-        navigate(`/${currentLang}/invoices`);
+        navigate(`${routePrefix}/invoices`);
       }
 
       return true;
@@ -263,30 +276,36 @@ export default function Sidebar({
 
         {/* حاوية التمرير الداخلية */}
         <div className="h-full overflow-y-auto flex flex-col justify-between p-4">
-        {/* TOP */}
-        <div>
-          {showLabels && (
-            <button
-              type="button"
-              onClick={goHome}
-              aria-label={t('nav.dashboard')}
-              className="
+          {/* TOP */}
+          <div>
+            {showLabels && (
+              <button
+                type="button"
+                onClick={goHome}
+                aria-label={t('nav.dashboard')}
+                className="
                 mb-8 flex justify-center items-center w-full
                 transition-transform cursor-pointer duration-200
                 hover:scale-105 max-w-[160px] md:max-w-[180px] mx-auto
               "
-            >
-              <img
-                src="/logo.png"
-                alt="Al-Aws Logo"
-                className="w-22 h-auto object-contain block"
-              />
-            </button>
-          )}
+              >
+                <img
+                  src={company?.logo_url || '/logo.png'}
+                  onError={(event) => {
+                    event.currentTarget.src = '/logo.png';
+                  }}
+                  alt={`${company?.name || 'AL AWS'} Logo`}
+                  className="w-22 h-auto object-contain block"
+                />
+                <span className="mt-2 max-w-full truncate text-xs font-bold text-white">
+                  {company?.name || 'AL AWS'}
+                </span>
+              </button>
+            )}
 
-          {/* MENU */}
-          <div className="flex flex-col gap-2">
-            {menu.map((item, i) => {
+            {/* MENU */}
+            <div className="flex flex-col gap-2">
+              {menu.map((item, i) => {
                 const Icon = item.icon;
                 const isActive = isActiveRoute(item.path);
 
@@ -324,15 +343,17 @@ export default function Sidebar({
                   </button>
                 );
               })}
+            </div>
           </div>
-        </div>
 
-        {/* BOTTOM */}
-        <div className="flex flex-col gap-3 border-t border-secondaryLighter pt-4">
-          {/* Add invoice */}
-          <button
-            onClick={() => setIsAddModalOpen(true)}
-            className="
+          {/* BOTTOM */}
+          <div className="flex flex-col gap-3 border-t border-secondaryLighter pt-4">
+            {/* Add invoice */}
+            <button
+              onClick={() =>
+                isDemoGuest ? notifyDemoBlocked() : setIsAddModalOpen(true)
+              }
+              className="
               bg-primaryLight text-primaryDarker
               py-3 rounded-xl flex items-center justify-center
               font-bold text-sm cursor-pointer
@@ -342,16 +363,39 @@ export default function Sidebar({
               hover:brightness-110
               active:scale-95
             "
-          >
-            <FaPlus />
-            {showLabels && <span className="ms-2">{t('nav.add_invoice')}</span>}
-          </button>
+            >
+              <FaPlus />
+              {showLabels && (
+                <span className="ms-2">{t('nav.add_invoice')}</span>
+              )}
+            </button>
 
-          {/* Settings — صار صفحة مستقلة تحتوي الحساب والتفضيلات */}
-          <button
-            onClick={() => go('settings')}
-            title={showLabels ? '' : t('nav.settings')}
-            className={`
+            {membership.role === 'SUPER_ADMIN' && (
+              <button
+                onClick={() => go('companies')}
+                className="flex items-center gap-3 px-4 py-2 text-sm text-secondaryLight hover:text-white"
+              >
+                <FaUsers />
+                {showLabels && <span>إدارة الشركات والمعامل</span>}
+              </button>
+            )}
+            {(membership.role === 'ADMIN' ||
+              membership.role === 'SUPER_ADMIN') &&
+              !isDemoGuest && (
+                <button
+                  onClick={() => go('company-settings')}
+                  className="flex items-center gap-3 px-4 py-2 text-sm text-secondaryLight hover:text-white"
+                >
+                  <FaCog />
+                  {showLabels && <span>إعدادات الشركة</span>}
+                </button>
+              )}
+
+            {/* Settings — صار صفحة مستقلة تحتوي الحساب والتفضيلات */}
+            <button
+              onClick={() => go('settings')}
+              title={showLabels ? '' : t('nav.settings')}
+              className={`
               flex items-center py-2 cursor-pointer
               transition-all duration-300
               ${showLabels ? 'gap-3 px-4' : 'justify-center'}
@@ -362,26 +406,32 @@ export default function Sidebar({
               }
               hover:scale-[1.02]
             `}
-          >
-            <FaCog />
-            {showLabels && <span className="text-sm">{t('nav.settings')}</span>}
-          </button>
+            >
+              <FaCog />
+              {showLabels && (
+                <span className="text-sm">{t('nav.settings')}</span>
+              )}
+            </button>
 
-          {/* Logout — مختصر؛ تفاصيل الحساب صارت بصفحة الإعدادات */}
-          <button
-            onClick={handleLogoutClick}
-            title={showLabels ? '' : t('nav.logout')}
-            className={`
+            {/* Logout — مختصر؛ تفاصيل الحساب صارت بصفحة الإعدادات */}
+            {!isDemoGuest && (
+              <button
+                onClick={handleLogoutClick}
+                title={showLabels ? '' : t('nav.logout')}
+                className={`
               flex items-center text-error
               hover:text-error/70 transition-all duration-300
               py-2 cursor-pointer hover:scale-[1.02]
               ${showLabels ? 'gap-3 px-4' : 'justify-center'}
             `}
-          >
-            <FaSignOutAlt />
-            {showLabels && <span className="text-sm">{t('nav.logout')}</span>}
-          </button>
-        </div>
+              >
+                <FaSignOutAlt />
+                {showLabels && (
+                  <span className="text-sm">{t('nav.logout')}</span>
+                )}
+              </button>
+            )}
+          </div>
         </div>
       </div>
 

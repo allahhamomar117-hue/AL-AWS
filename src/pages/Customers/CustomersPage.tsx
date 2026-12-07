@@ -14,6 +14,7 @@ import { useLang } from '../../shared/hooks/useLang';
 import AddCustomerPopup from './AddCustomerPopup';
 import type { NewCustomerData } from './AddCustomerPopup';
 import AddTransactionPopup from './AddTransactionPopup';
+import { useTenant } from '../../shared/contexts/TenantContext';
 
 // --- Types ---
 interface CustomerRowProps {
@@ -157,6 +158,7 @@ const CustomerRow: React.FC<CustomerRowProps & { onNavigate: () => void }> = ({
 };
 
 const CustomersPage: React.FC = () => {
+  const { companyId } = useTenant();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isTransactionOpen, setIsTransactionOpen] = useState(false);
   const [customers, setCustomers] = useState<CustomerRowProps[]>([]);
@@ -206,6 +208,7 @@ const CustomersPage: React.FC = () => {
         .from('customers')
         .insert([
           {
+            company_id: companyId,
             name: newCustomer.name,
             initials:
               newCustomer.initials ||

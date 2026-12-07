@@ -15,7 +15,10 @@ interface EditInvoiceItemModalProps {
     amount: number;
     date: string;
   } | null;
-  onSave: (id: string, updatedData: { client: string; amount: number; date: string }) => Promise<void>;
+  onSave: (
+    id: string,
+    updatedData: { client: string; amount: number; date: string }
+  ) => Promise<void>;
 }
 
 // واجهة لتمثيل هيكلية بيانات العميل القادم من الداتابيز
@@ -100,76 +103,88 @@ const EditInvoiceItemModal: React.FC<EditInvoiceItemModalProps> = ({
       )}`}
       size="sm"
     >
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {/* حقل اختيار العميل المربوط بالـ API */}
-          <div>
-            <label className="block text-xs font-bold text-gray-700 dark:text-secondaryLight mb-1.5">{t('invoices.modals.client_label')}</label>
-            <select
-              required
-              value={client}
-              onChange={(e) => setClient(e.target.value)}
-              className="w-full text-xs p-3 border border-secondaryLight dark:border-primary/40 rounded-xl bg-gray-50 dark:bg-primary text-gray-900 dark:text-surface focus:outline-none focus:border-primary dark:focus:border-primaryLight transition font-medium"
-            >
-              {loadingCustomers ? (
-                <option value="">{t('invoices.modals.loading_clients')}</option>
-              ) : (
-                <>
-                  <option value="" disabled>{t('invoices.modals.choose_client')}</option>
-                  {dbCustomers.map((c) => (
-                    // نستخدم الاسم كـ value ليتوافق مع حقل client_name النصي المخزن بالفاتورة
-                    <option key={c.id} value={c.name}>
-                      {c.name}
-                    </option>
-                  ))}
-                </>
-              )}
-            </select>
-          </div>
+      <form onSubmit={handleSubmit} className="space-y-4">
+        {/* حقل اختيار العميل المربوط بالـ API */}
+        <div>
+          <label className="block text-xs font-bold text-gray-700 dark:text-secondaryLight mb-1.5">
+            {t('invoices.modals.client_label')}
+          </label>
+          <select
+            required
+            value={client}
+            onChange={(e) => setClient(e.target.value)}
+            className="w-full text-xs p-3 border border-secondaryLight dark:border-primary/40 rounded-xl bg-gray-50 dark:bg-primary text-gray-900 dark:text-surface focus:outline-none focus:border-primary dark:focus:border-primaryLight transition font-medium"
+          >
+            {loadingCustomers ? (
+              <option value="">{t('invoices.modals.loading_clients')}</option>
+            ) : (
+              <>
+                <option value="" disabled>
+                  {t('invoices.modals.choose_client')}
+                </option>
+                {dbCustomers.map((c) => (
+                  // نستخدم الاسم كـ value ليتوافق مع حقل client_name النصي المخزن بالفاتورة
+                  <option key={c.id} value={c.name}>
+                    {c.name}
+                  </option>
+                ))}
+              </>
+            )}
+          </select>
+        </div>
 
-          {/* حقل تعديل التاريخ */}
-          <div>
-            <label className="block text-xs font-bold text-gray-700 dark:text-secondaryLight mb-1.5">{t('invoices.modals.invoice_date')}</label>
-            <input
-              type="date"
-              required
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              className="w-full text-xs p-3 border border-secondaryLight dark:border-primary/40 rounded-xl bg-gray-50 dark:bg-primary text-gray-900 dark:text-surface focus:outline-none focus:border-primary dark:focus:border-primaryLight transition font-medium"
-            />
-          </div>
+        {/* حقل تعديل التاريخ */}
+        <div>
+          <label className="block text-xs font-bold text-gray-700 dark:text-secondaryLight mb-1.5">
+            {t('invoices.modals.invoice_date')}
+          </label>
+          <input
+            type="date"
+            required
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+            className="w-full text-xs p-3 border border-secondaryLight dark:border-primary/40 rounded-xl bg-gray-50 dark:bg-primary text-gray-900 dark:text-surface focus:outline-none focus:border-primary dark:focus:border-primaryLight transition font-medium"
+          />
+        </div>
 
-          {/* حقل المبلغ الإجمالي */}
-          <div>
-            <label className="block text-xs font-bold text-gray-700 dark:text-secondaryLight mb-1.5">{t('invoices.modals.total_amount')}</label>
-            <input
-              type="number"
-              step="0.01"
-              required
-              value={amount || ''}
-              onChange={(e) => setAmount(Number(e.target.value))}
-              className="w-full text-xs p-3 border border-secondaryLight dark:border-primary/40 rounded-xl bg-gray-50 dark:bg-primary text-gray-900 dark:text-surface focus:outline-none focus:border-primary dark:focus:border-primaryLight transition font-mono font-bold"
-            />
-          </div>
+        {/* حقل المبلغ الإجمالي */}
+        <div>
+          <label className="block text-xs font-bold text-gray-700 dark:text-secondaryLight mb-1.5">
+            {t('invoices.modals.total_amount')}
+          </label>
+          <input
+            type="number"
+            step="0.01"
+            required
+            value={amount || ''}
+            onChange={(e) => setAmount(Number(e.target.value))}
+            className="w-full text-xs p-3 border border-secondaryLight dark:border-primary/40 rounded-xl bg-gray-50 dark:bg-primary text-gray-900 dark:text-surface focus:outline-none focus:border-primary dark:focus:border-primaryLight transition font-mono font-bold"
+          />
+        </div>
 
-          {/* أزرار التحكم */}
-          <div className="flex justify-end gap-2 border-t border-gray-100 dark:border-primary/10 pt-4 mt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2.5 rounded-xl border border-gray-200 dark:border-primary/40 text-xs font-bold text-gray-500 dark:text-secondaryLight hover:bg-gray-50 dark:hover:bg-primary/50 transition cursor-pointer"
-            >
-              {t('common.cancel')}
-                        </button>
-            <button
-              type="submit"
-              disabled={isSubmitting || loadingCustomers}
-              className="px-4 py-2.5 rounded-xl bg-[#06372b] dark:bg-primaryLight text-white dark:text-primaryDark text-xs font-bold flex items-center gap-1.5 hover:opacity-90 transition disabled:opacity-50 cursor-pointer"
-            >
-              <LuSave className="w-4 h-4" />
-              <span>{isSubmitting ? t('invoices.modals.saving') : t('invoices.modals.save')}</span>
-            </button>
-          </div>
-        </form>
+        {/* أزرار التحكم */}
+        <div className="flex justify-end gap-2 border-t border-gray-100 dark:border-primary/10 pt-4 mt-2">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 py-2.5 rounded-xl border border-gray-200 dark:border-primary/40 text-xs font-bold text-gray-500 dark:text-secondaryLight hover:bg-gray-50 dark:hover:bg-primary/50 transition cursor-pointer"
+          >
+            {t('common.cancel')}
+          </button>
+          <button
+            type="submit"
+            disabled={isSubmitting || loadingCustomers}
+            className="px-4 py-2.5 rounded-xl bg-primary-600 text-white text-xs font-bold flex items-center gap-1.5 hover:bg-primary-700 transition disabled:opacity-50 cursor-pointer"
+          >
+            <LuSave className="w-4 h-4" />
+            <span>
+              {isSubmitting
+                ? t('invoices.modals.saving')
+                : t('invoices.modals.save')}
+            </span>
+          </button>
+        </div>
+      </form>
     </ResponsiveModal>
   );
 };

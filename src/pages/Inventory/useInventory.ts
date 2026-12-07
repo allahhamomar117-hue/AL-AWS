@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '../../utils/supabaseClient';
+import { useTenant } from '../../shared/contexts/TenantContext';
 
 // --- Interfaces ---
 // max_stock اختياري: العمود غير موجود حالياً بقاعدة البيانات،
@@ -71,6 +72,7 @@ export const useGetProducts = () => {
 // --- Mutations ---
 export const useAddProduct = () => {
   const queryClient = useQueryClient();
+  const { companyId } = useTenant();
 
   return useMutation({
     mutationFn: async (newProduct: CreateProductDto) => {
@@ -104,6 +106,7 @@ export const useAddProduct = () => {
       const { data, error } = await supabase
         .from('products')
         .insert({
+          company_id: companyId,
           name: newProduct.name,
           stock: newProduct.stock,
           image: imageUrl, // الرابط الذي حصلنا عليه من الـ Storage

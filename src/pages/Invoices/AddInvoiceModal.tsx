@@ -1,13 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import ResponsiveModal from '../../shared/components/ResponsiveModal';
 import { useLang } from '../../shared/hooks/useLang';
-import {
-  LuFilePlus,
-  LuArrowRight,
-  LuTrash2,
-  LuPlus,
-} from 'react-icons/lu';
+import { LuFilePlus, LuArrowRight, LuTrash2, LuPlus } from 'react-icons/lu';
 import { supabase } from '../../utils/supabaseClient';
+import { useTenant } from '../../shared/contexts/TenantContext';
 
 // تحديث الواجهة لتدعم مصفوفة من المنتجات بدلاً من منتج واحد
 export interface InvoiceItem {
@@ -31,6 +27,7 @@ export interface NewInvoiceFormData {
   discount: number;
   notes: string;
   amount: number;
+  payment_method: string;
   items: InvoiceItem[]; // تحويل المنتجات إلى مصفوفة
 }
 
@@ -61,6 +58,13 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
   onSave,
 }) => {
   const { t } = useLang();
+  const { companyId } = useTenant();
+  const [paymentMethods, setPaymentMethods] = useState<string[]>([
+    'نقدي',
+    'تحويل بنكي',
+    'آجل / ذمم',
+  ]);
+  const [paymentMethod, setPaymentMethod] = useState('نقدي');
   const [dbCustomers, setDbCustomers] = useState<DatabaseCustomer[]>([]);
   const [loadingCustomers, setLoadingCustomers] = useState<boolean>(false);
 
@@ -100,6 +104,24 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
       setLoadingProducts(true);
 
       try {
+        const { data: appSettings } = await supabase
+          .from('app_settings')
+          .select('payment_methods')
+          .eq('id', 1)
+          .eq('company_id', companyId)
+          .maybeSingle();
+        if (Array.isArray(appSettings?.payment_methods)) {
+          const methods = appSettings.payment_methods.filter(
+            (item): item is string => typeof item === 'string'
+          );
+          if (methods.length > 0) {
+            setPaymentMethods(methods);
+            setPaymentMethod((current) =>
+              methods.includes(current) ? current : methods[0]
+            );
+          }
+        }
+
         const { data: customersData, error: customersError } = await supabase
           .from('customers')
           .select('id, name, location')
@@ -126,7 +148,7 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
     };
 
     fetchData();
-  }, [isOpen]);
+  }, [isOpen, companyId]);
 
   if (!isOpen) return null;
 
@@ -194,7 +216,10 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
 
         if (finalQuantity > product.stock) {
           alert(
-            t('invoices.add.err_stock', { name: product.name, stock: product.stock })
+            t('invoices.add.err_stock', {
+              name: product.name,
+              stock: product.stock,
+            })
           );
           return;
         }
@@ -224,6 +249,7 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
         discount: finalDiscount,
         notes: notes,
         amount: finalTotalAmount,
+        payment_method: paymentMethod,
         items: finalItems,
       });
 
@@ -324,7 +350,9 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
                       <option value="">{t('invoices.add.loading')}</option>
                     ) : (
                       <>
-                        <option value="">{t('invoices.add.choose_from_clients')}</option>
+                        <option value="">
+                          {t('invoices.add.choose_from_clients')}
+                        </option>
                         {dbCustomers.map((c) => (
                           <option key={c.id} value={c.id}>
                             {c.name}
@@ -346,6 +374,22 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
                     placeholder="0"
                     className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm font-mono focus:outline-none"
                   />
+                </div>
+                <div className="flex flex-col gap-1.5 text-right sm:col-span-2">
+                  <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">
+                    طريقة الدفع
+                  </label>
+                  <select
+                    value={paymentMethod}
+                    onChange={(event) => setPaymentMethod(event.target.value)}
+                    className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-800 dark:border-primary/40 dark:bg-primary dark:text-surface"
+                  >
+                    {paymentMethods.map((method) => (
+                      <option key={method} value={method}>
+                        {method}
+                      </option>
+                    ))}
+                  </select>
                 </div>
               </div>
 
@@ -396,13 +440,20 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
                           className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm text-gray-800 dark:text-surface focus:outline-none focus:ring-1 focus:ring-primary"
                         >
                           {loadingProducts ? (
-                            <option value="">{t('invoices.add.loading_products')}</option>
+                            <option value="">
+                              {t('invoices.add.loading_products')}
+                            </option>
                           ) : (
                             <>
-                              <option value="">{t('invoices.add.choose_product_short')}</option>
+                              <option value="">
+                                {t('invoices.add.choose_product_short')}
+                              </option>
                               {dbProducts.map((p) => (
                                 <option key={p.id} value={p.id}>
-                                  {p.name} {t('invoices.add.available', { stock: p.stock })}
+                                  {p.name}{' '}
+                                  {t('invoices.add.available', {
+                                    stock: p.stock,
+                                  })}
                                 </option>
                               ))}
                             </>
@@ -440,7 +491,9 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
                             </label>
                             <input
                               type="text"
-                              placeholder={t('invoices.add.subtitle_placeholder')}
+                              placeholder={t(
+                                'invoices.add.subtitle_placeholder'
+                              )}
                               value={item.item_subtitle}
                               onChange={(e) =>
                                 handleItemChange(
@@ -479,7 +532,9 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
                             </label>
                             <input
                               type="text"
-                              placeholder={t('invoices.add.material_type_placeholder')}
+                              placeholder={t(
+                                'invoices.add.material_type_placeholder'
+                              )}
                               value={item.item_material_type}
                               onChange={(e) =>
                                 handleItemChange(
@@ -497,7 +552,9 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
                             </label>
                             <input
                               type="text"
-                              placeholder={t('invoices.add.material_qty_placeholder')}
+                              placeholder={t(
+                                'invoices.add.material_qty_placeholder'
+                              )}
                               value={item.item_material_qty}
                               onChange={(e) =>
                                 handleItemChange(
@@ -554,7 +611,9 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
                             </label>
                             <input
                               type="text"
-                              placeholder={t('invoices.add.total_time_placeholder')}
+                              placeholder={t(
+                                'invoices.add.total_time_placeholder'
+                              )}
                               value={item.item_total_time}
                               onChange={(e) =>
                                 handleItemChange(
@@ -645,7 +704,9 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
               <div className="flex gap-3 mt-4">
                 <button
                   type="submit"
-                  disabled={isSaving || loadingCustomers || dbCustomers.length === 0}
+                  disabled={
+                    isSaving || loadingCustomers || dbCustomers.length === 0
+                  }
                   className="flex-1 bg-primary dark:bg-primaryLight text-white dark:text-primaryDark font-bold text-sm py-3 rounded-xl hover:bg-primary/90 dark:hover:bg-primaryLight/90 transition shadow-sm text-center cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                 >
                   {isSaving && (
