@@ -1,7 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { LuPlus, LuPrinter, LuTrash2 } from 'react-icons/lu';
+import { LuCheck, LuPlus, LuPrinter, LuTrash2 } from 'react-icons/lu';
 import { useTenant } from '../../shared/contexts/TenantContext';
 import { supabase } from '../../utils/supabaseClient';
+import type { InvoicePrefill } from './AddInvoiceModal';
 
 interface QuoteMachine {
   id: string;
@@ -48,7 +49,7 @@ interface CustomerOption {
 
 const TODAY = new Date().toISOString().slice(0, 10);
 const DEFAULT_INTRO =
-  'نقدّم لكم تفاصيل أجرة التصنيع لكل كيلوغرام، بالدولار الأمريكي.';
+  'نقدّم لكم تفاصيل أجرة التصنيع لكل كيلوغرام وفق العملة المعتمدة.';
 
 const createDraftItem = (): QuoteItemDraft => ({
   draftId: crypto.randomUUID(),
@@ -87,8 +88,20 @@ const getCalculations = (item: {
   };
 };
 
-const PriceQuotesTab = () => {
-  const { companyId, isDemoGuest, notifyDemoBlocked } = useTenant();
+interface PriceQuotesTabProps {
+  onConvertToInvoice: (draft: InvoicePrefill) => void;
+}
+
+const PriceQuotesTab = ({ onConvertToInvoice }: PriceQuotesTabProps) => {
+  const {
+    companyId,
+    company,
+    appSettings,
+    invoiceSettings,
+    isDemoGuest,
+    notifyDemoBlocked,
+  } = useTenant();
+  const currencySymbol = appSettings.currency_symbol || '$';
   const [quotes, setQuotes] = useState<PriceQuote[]>([]);
   const [quoteItems, setQuoteItems] = useState<PriceQuoteItem[]>([]);
   const [machines, setMachines] = useState<QuoteMachine[]>([]);
@@ -161,6 +174,32 @@ const PriceQuotesTab = () => {
   const selectedItems = selectedQuote
     ? quoteItems.filter((item) => item.price_quote_id === selectedQuote.id)
     : [];
+
+  const convertQuoteToInvoice = (quote: PriceQuote) => {
+    const items = quoteItems
+      .filter((item) => item.price_quote_id === quote.id)
+      .map((item) => {
+        const costPerKg = getCalculations(item).costPerKg;
+        return {
+          product_id: null,
+          item_title: item.item_name,
+          item_subtitle: item.machine_name,
+          item_reference: '',
+          item_material_type: '',
+          item_material_qty: `${item.total_kg} كغ`,
+          item_weight: `${item.total_kg} كغ`,
+          item_time: `${item.production_hours} ساعة`,
+          item_total_time: `${item.production_hours} ساعة`,
+          item_quantity: Number(item.total_kg),
+          item_price: costPerKg,
+        };
+      });
+    if (items.length === 0) {
+      setError('لا يحتوي عرض السعر على بنود قابلة للتحويل.');
+      return;
+    }
+    onConvertToInvoice({ customerName: quote.customer_name, items });
+  };
 
   const updateDraftItem = (
     draftId: string,
@@ -266,7 +305,7 @@ const PriceQuotesTab = () => {
           onClick={() => window.print()}
           className="flex h-10 items-center gap-2 rounded-lg bg-primary-600 px-4 text-sm font-bold text-white"
         >
-          <LuPrinter /> طباعة الورقة
+          <LuPrinter /> طباعة / حفظ PDF
         </button>
         <button
           type="button"
@@ -281,24 +320,46 @@ const PriceQuotesTab = () => {
         dir="rtl"
       >
         <div className="-mx-6 -mt-6 mb-8 h-2 bg-primary-700 sm:-mx-12 sm:-mt-12" />
-        <header className="flex items-start justify-between gap-6 border-b border-slate-200 pb-5">
-          <div>
-            <p className="mb-2 text-xs font-bold tracking-wide text-primary-700">
-              عرض سعر قبل الاعتماد
-            </p>
-            <h1 className="text-3xl font-black leading-tight">{quote.title}</h1>
-            <p className="mt-2 text-sm text-slate-600">
-              الزبون:{' '}
-              <span className="font-bold text-slate-900">
-                {quote.customer_name}
-              </span>
-            </p>
+        <header className="mb-8 flex items-center justify-between gap-5 border-b-2 border-primary-700 pb-5">
+          <div className="flex min-w-0 items-center gap-4">
+            <img
+              src={company?.logo_url || appSettings.logo_url || '/logo.png'}
+              alt="شعار الشركة"
+              className="h-20 w-24 shrink-0 object-contain"
+            />
+            <div className="min-w-0">
+              <p className="text-xl font-black text-slate-900">
+                {company?.name || 'الشركة'}
+              </p>
+              {invoiceSettings.address && (
+                <p className="mt-1 text-xs text-slate-600">
+                  {invoiceSettings.address}
+                </p>
+              )}
+              {invoiceSettings.phone && (
+                <p className="mt-1 text-xs text-slate-600" dir="ltr">
+                  {invoiceSettings.phone}
+                </p>
+              )}
+            </div>
           </div>
           <div className="shrink-0 text-left text-sm text-slate-600" dir="ltr">
             <span className="font-bold">التاريخ</span>
             <p className="mt-1 font-mono text-slate-900">{quote.quote_date}</p>
           </div>
         </header>
+        <div className="mb-6 border-b border-slate-200 pb-5 text-center">
+          <p className="mb-1 text-xs font-bold text-primary-700">
+            عرض سعر قبل الاعتماد
+          </p>
+          <h1 className="text-3xl font-black leading-tight">{quote.title}</h1>
+          <p className="mt-2 text-sm text-slate-600">
+            الزبون:{' '}
+            <span className="font-bold text-slate-900">
+              {quote.customer_name}
+            </span>
+          </p>
+        </div>
         <p className="my-6 whitespace-pre-wrap text-sm leading-7 text-slate-700">
           {quote.intro_text}
         </p>
@@ -340,12 +401,12 @@ const PriceQuotesTab = () => {
                     </p>
                     <p className="mt-1 text-sm font-bold">
                       {item.machine_name} لمدة {formatNumber(hours)} ساعة →{' '}
-                      {formatNumber(rent)} دولار
+                      {formatNumber(rent)} {currencySymbol}
                     </p>
                   </div>
                   <div className="rounded-lg border border-slate-200 p-3">
                     <p className="text-xs font-bold text-slate-500">
-                      أجرة الساعة بالدولار
+                      أجرة الساعة ({currencySymbol})
                     </p>
                     <p className="mt-1 text-sm font-bold">
                       {formatNumber(rent)} ÷ {formatNumber(hours)} ={' '}
@@ -354,12 +415,12 @@ const PriceQuotesTab = () => {
                   </div>
                   <div className="col-span-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 sm:col-span-2">
                     <p className="text-xs font-bold text-emerald-800">
-                      أجرة تصنيع الكيلو بالدولار
+                      أجرة تصنيع الكيلو ({currencySymbol})
                     </p>
                     <p className="mt-1 text-base font-black text-emerald-950">
                       {formatNumber(values.hourlyRate)} ÷{' '}
                       {formatNumber(values.kgPerHour)} ≈{' '}
-                      {formatNumber(values.costPerKg)} دولار / كغ
+                      {formatNumber(values.costPerKg)} {currencySymbol} / كغ
                     </p>
                   </div>
                 </div>
@@ -372,8 +433,8 @@ const PriceQuotesTab = () => {
             );
           })}
         </div>
-        <footer className="mt-10 border-t border-slate-200 pt-4 text-center text-xs text-slate-500">
-          انتهى عرض السعر
+        <footer className="mt-10 border-t border-slate-300 pt-4 text-center text-xs text-slate-500">
+          مع التقدير، {company?.name || 'إدارة الشركة'}
         </footer>
       </article>
     </div>
@@ -524,11 +585,23 @@ const PriceQuotesTab = () => {
                         required
                         list="quote-machines"
                         value={item.machine_name}
-                        onChange={(event) =>
+                        onChange={(event) => {
+                          const machineName = event.target.value;
+                          const machine = machines.find(
+                            (entry) => getMachineLabel(entry) === machineName
+                          );
                           updateDraftItem(item.draftId, {
-                            machine_name: event.target.value,
-                          })
-                        }
+                            machine_name: machineName,
+                            ...(machine
+                              ? {
+                                  machine_rent: String(
+                                    Number(machine.default_hourly_rate) *
+                                      (Number(item.production_hours) || 0)
+                                  ),
+                                }
+                              : {}),
+                          });
+                        }}
                         className="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal"
                       />
                     </label>
@@ -565,7 +638,7 @@ const PriceQuotesTab = () => {
                       />
                     </label>
                     <label className="text-xs font-bold text-slate-600">
-                      إيجار الماكينة للمدة (دولار)
+                      إيجار الماكينة للمدة ({currencySymbol})
                       <input
                         required
                         type="number"
@@ -603,11 +676,11 @@ const PriceQuotesTab = () => {
                     <p className="text-slate-600">
                       أجرة الساعة:{' '}
                       <strong className="text-slate-900">
-                        {formatNumber(calculations.hourlyRate)} $
+                        {formatNumber(calculations.hourlyRate)} {currencySymbol}
                       </strong>
                     </p>
                     <p className="font-bold text-emerald-800">
-                      تكلفة الكيلو: {formatNumber(calculations.costPerKg)} $
+                      تكلفة الكيلو: {formatNumber(calculations.costPerKg)} {currencySymbol}
                     </p>
                   </div>
                 </article>
@@ -650,13 +723,23 @@ const PriceQuotesTab = () => {
                     {quote.customer_name} · {quote.quote_date}
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setSelectedQuoteId(quote.id)}
-                  className="flex h-9 items-center gap-2 rounded-lg border border-primary-200 px-3 text-sm font-bold text-primary-700 hover:bg-primary-50"
-                >
-                  <LuPrinter /> معاينة / طباعة الورقة
-                </button>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedQuoteId(quote.id)}
+                    className="flex h-9 items-center gap-2 rounded-lg border border-primary-200 px-3 text-sm font-bold text-primary-700 hover:bg-primary-50"
+                  >
+                    <LuPrinter /> معاينة / طباعة الورقة
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => convertQuoteToInvoice(quote)}
+                    disabled={isDemoGuest}
+                    className="flex h-9 items-center gap-2 rounded-lg bg-emerald-700 px-3 text-sm font-bold text-white hover:bg-emerald-800 disabled:opacity-50"
+                  >
+                    <LuCheck /> اعتماد وتحويل لفاتورة
+                  </button>
+                </div>
               </div>
             ))}
           </div>

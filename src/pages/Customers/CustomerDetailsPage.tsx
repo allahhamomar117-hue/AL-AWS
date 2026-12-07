@@ -60,7 +60,8 @@ interface CustomerTransactionRecord {
 }
 
 const CustomerDetailsPage: React.FC = () => {
-  const { companyId } = useTenant();
+  const { companyId, appSettings } = useTenant();
+  const currencySymbol = appSettings.currency_symbol || '$';
   const { id: customerId } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { t, isArabic } = useLang();
@@ -403,7 +404,7 @@ const CustomerDetailsPage: React.FC = () => {
           <h2
             dir="ltr" className={`text-2xl sm:text-3xl font-black text-start ${totalBalance < 0 ? 'text-error' : 'text-success'}`}
           >
-            {totalBalance.toLocaleString()} $
+            {totalBalance.toLocaleString()} {currencySymbol}
           </h2>
         </div>
 
@@ -507,7 +508,7 @@ const CustomerDetailsPage: React.FC = () => {
                       dir="ltr" className={`font-black text-base block ${isPayment ? 'text-error' : 'text-primary dark:text-surface'}`}
                     >
                       {isPayment ? '' : '+'}
-                      {Math.abs(tx.amount).toLocaleString()} $
+                      {Math.abs(tx.amount).toLocaleString()} {currencySymbol}
                     </span>
                     <div className="mt-1 flex">
                       {invoiceStatusIndicator}

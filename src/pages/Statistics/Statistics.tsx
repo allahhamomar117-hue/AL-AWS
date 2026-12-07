@@ -25,7 +25,7 @@ interface RecentPaymentItem {
 function Statistics() {
   const { t } = useLang();
   const { appSettings } = useTenant();
-  const currencySymbol = appSettings.currency_symbol || 'ل.س';
+  const currencySymbol = appSettings.currency_symbol || '$';
   const [payments, setPayments] = useState<DBExpense[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
 

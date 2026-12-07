@@ -1,0 +1,722 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import { LuArrowDownToLine, LuArrowUpFromLine, LuFactory } from 'react-icons/lu';
+import { useTenant } from '../shared/contexts/TenantContext';
+import { supabase } from '../utils/supabaseClient';
+
+type DepositMovementType = 'received' | 'consumed' | 'returned';
+type ProductionProcess =
+  | 'own_stock'
+  | 'customer_material'
+  | 'factory_material_for_client';
+
+interface DepositMovement {
+  id: string;
+  customer_name: string;
+  material_name: string;
+  movement_type: DepositMovementType;
+  quantity_kg: number;
+  movement_date: string;
+  notes: string | null;
+}
+
+interface ProductionRun {
+  id: string;
+  process_type: ProductionProcess;
+  customer_name: string | null;
+  material_name: string;
+  input_kg: number;
+  product_name: string;
+  produced_quantity: number;
+  delivered_quantity: number;
+  machine_name: string;
+  machine_hours: number;
+  machine_charge: number;
+  material_cost: number;
+  run_date: string;
+  notes: string | null;
+}
+
+interface MaterialStock {
+  id: string | number;
+  name: string;
+  amount: number;
+  unit: string;
+}
+
+interface ProductStock {
+  id: string | number;
+  name: string;
+  stock: number;
+}
+
+interface CustomerOption {
+  name: string;
+}
+
+interface MachineOption {
+  id: string;
+  name: string;
+  tonnage: number;
+  default_hourly_rate: number;
+}
+
+interface DepositBalance {
+  customerName: string;
+  materialName: string;
+  received: number;
+  consumed: number;
+  returned: number;
+  remaining: number;
+}
+
+const TODAY = new Date().toISOString().slice(0, 10);
+const PROCESS_LABELS: Record<ProductionProcess, string> = {
+  own_stock: 'إنتاج خاص للمعمل (مواد المعمل ← مخزون المعمل للبيع)',
+  customer_material: 'دق للغير بمواد الزبون (أجرة مكنة فقط)',
+  factory_material_for_client: 'دق للغير بمواد من المعمل (شراء مواد + أجرة دق)',
+};
+
+const formatNumber = (value: number, digits = 2): string =>
+  new Intl.NumberFormat('ar-SY', { maximumFractionDigits: digits }).format(
+    Number(value) || 0
+  );
+
+const CustomerCustodyPage = () => {
+  const { companyId, appSettings, isDemoGuest, notifyDemoBlocked } =
+    useTenant();
+  const currencySymbol = appSettings.currency_symbol || '$';
+  const [movements, setMovements] = useState<DepositMovement[]>([]);
+  const [runs, setRuns] = useState<ProductionRun[]>([]);
+  const [materials, setMaterials] = useState<MaterialStock[]>([]);
+  const [products, setProducts] = useState<ProductStock[]>([]);
+  const [customers, setCustomers] = useState<CustomerOption[]>([]);
+  const [machines, setMachines] = useState<MachineOption[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  const [depositCustomer, setDepositCustomer] = useState('');
+  const [depositMaterial, setDepositMaterial] = useState('');
+  const [depositKg, setDepositKg] = useState('');
+  const [depositDate, setDepositDate] = useState(TODAY);
+  const [depositNotes, setDepositNotes] = useState('');
+
+  const [returnTarget, setReturnTarget] = useState<DepositBalance | null>(null);
+  const [returnKg, setReturnKg] = useState('');
+  const [returnDate, setReturnDate] = useState(TODAY);
+  const [returnNotes, setReturnNotes] = useState('');
+
+  const [processType, setProcessType] = useState<ProductionProcess>('own_stock');
+  const [runCustomer, setRunCustomer] = useState('');
+  const [runMaterial, setRunMaterial] = useState('');
+  const [inputKg, setInputKg] = useState('');
+  const [productName, setProductName] = useState('');
+  const [producedQuantity, setProducedQuantity] = useState('');
+  const [deliveredQuantity, setDeliveredQuantity] = useState('');
+  const [machineId, setMachineId] = useState('');
+  const [machineHours, setMachineHours] = useState('');
+  const [machineCharge, setMachineCharge] = useState('');
+  const [materialCost, setMaterialCost] = useState('');
+  const [runDate, setRunDate] = useState(TODAY);
+  const [runNotes, setRunNotes] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    const loadData = async () => {
+      setLoading(true);
+      const [movementResult, runResult, materialResult, productResult, customerResult, machineResult] =
+        await Promise.all([
+          supabase
+            .from('customer_material_deposits')
+            .select('id, customer_name, material_name, movement_type, quantity_kg, movement_date, notes')
+            .eq('company_id', companyId)
+            .order('movement_date', { ascending: false }),
+          supabase
+            .from('production_runs')
+            .select('id, process_type, customer_name, material_name, input_kg, product_name, produced_quantity, delivered_quantity, machine_name, machine_hours, machine_charge, material_cost, run_date, notes')
+            .eq('company_id', companyId)
+            .order('run_date', { ascending: false }),
+          supabase
+            .from('materials')
+            .select('id, name, amount, unit')
+            .eq('company_id', companyId)
+            .order('name'),
+          supabase
+            .from('products')
+            .select('id, name, stock')
+            .eq('company_id', companyId)
+            .order('name'),
+          supabase
+            .from('customers')
+            .select('name')
+            .eq('company_id', companyId)
+            .order('name'),
+          supabase
+            .from('machines')
+            .select('id, name, tonnage, default_hourly_rate')
+            .eq('company_id', companyId)
+            .order('tonnage'),
+        ]);
+      if (!active) return;
+      const loadError =
+        movementResult.error ??
+        runResult.error ??
+        materialResult.error ??
+        productResult.error ??
+        customerResult.error ??
+        machineResult.error;
+      if (loadError) setError(loadError.message);
+      setMovements((movementResult.data ?? []) as unknown as DepositMovement[]);
+      setRuns((runResult.data ?? []) as unknown as ProductionRun[]);
+      setMaterials((materialResult.data ?? []) as unknown as MaterialStock[]);
+      setProducts((productResult.data ?? []) as unknown as ProductStock[]);
+      setCustomers((customerResult.data ?? []) as unknown as CustomerOption[]);
+      setMachines((machineResult.data ?? []) as unknown as MachineOption[]);
+      setLoading(false);
+    };
+    void loadData();
+    return () => {
+      active = false;
+    };
+  }, [companyId, refreshKey]);
+
+  const balanceMap = new Map<string, DepositBalance>();
+  for (const movement of movements) {
+    const key = `${movement.customer_name}\u0000${movement.material_name}`;
+    const current = balanceMap.get(key) ?? {
+      customerName: movement.customer_name,
+      materialName: movement.material_name,
+      received: 0,
+      consumed: 0,
+      returned: 0,
+      remaining: 0,
+    };
+    const quantity = Number(movement.quantity_kg) || 0;
+    if (movement.movement_type === 'received') current.received += quantity;
+    if (movement.movement_type === 'consumed') current.consumed += quantity;
+    if (movement.movement_type === 'returned') current.returned += quantity;
+    current.remaining = current.received - current.consumed - current.returned;
+    balanceMap.set(key, current);
+  }
+  const balances = [...balanceMap.values()].filter(
+    (balance) => balance.received > 0
+  );
+  const totalCustody = balances.reduce(
+    (total, balance) => total + Math.max(balance.remaining, 0),
+    0
+  );
+  const pendingDelivery = runs.reduce(
+    (total, run) =>
+      run.process_type === 'own_stock'
+        ? total
+        : total + Math.max(run.produced_quantity - run.delivered_quantity, 0),
+    0
+  );
+  const currentCustomerDeposits = balances.filter(
+    (balance) => balance.customerName === runCustomer
+  );
+  const selectedMachine = machines.find((machine) => machine.id === machineId);
+
+  const registerDeposit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (isDemoGuest) {
+      notifyDemoBlocked();
+      return;
+    }
+    const quantity = Number(depositKg);
+    if (
+      !depositCustomer.trim() ||
+      !depositMaterial.trim() ||
+      !Number.isFinite(quantity) ||
+      quantity <= 0
+    ) {
+      setError('أدخل اسم الزبون ونوع المادة وكمية صحيحة أكبر من صفر.');
+      return;
+    }
+    setSaving(true);
+    setError('');
+    setNotice('');
+    const { error: insertError } = await supabase
+      .from('customer_material_deposits')
+      .insert({
+        company_id: companyId,
+        customer_name: depositCustomer.trim(),
+        material_name: depositMaterial.trim(),
+        movement_type: 'received',
+        quantity_kg: quantity,
+        movement_date: depositDate,
+        notes: depositNotes.trim() || null,
+      });
+    if (insertError) {
+      setError(insertError.message);
+    } else {
+      setDepositCustomer('');
+      setDepositMaterial('');
+      setDepositKg('');
+      setDepositDate(TODAY);
+      setDepositNotes('');
+      setNotice('تم تسجيل استلام أمانة المواد.');
+      setRefreshKey((current) => current + 1);
+    }
+    setSaving(false);
+  };
+
+  const registerReturn = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!returnTarget) return;
+    if (isDemoGuest) {
+      notifyDemoBlocked();
+      return;
+    }
+    const quantity = Number(returnKg);
+    if (!Number.isFinite(quantity) || quantity <= 0) {
+      setError('أدخل كمية إعادة صحيحة أكبر من صفر.');
+      return;
+    }
+    setSaving(true);
+    setError('');
+    setNotice('');
+    const { error: returnError } = await supabase.rpc(
+      'record_customer_material_return',
+      {
+        p_company_id: companyId,
+        p_customer_name: returnTarget.customerName,
+        p_material_name: returnTarget.materialName,
+        p_quantity_kg: quantity,
+        p_movement_date: returnDate,
+        p_notes: returnNotes.trim() || null,
+      }
+    );
+    if (returnError) {
+      setError(returnError.message);
+    } else {
+      setReturnTarget(null);
+      setReturnKg('');
+      setReturnDate(TODAY);
+      setReturnNotes('');
+      setNotice('تم تسجيل إعادة فائض المواد للزبون.');
+      setRefreshKey((current) => current + 1);
+    }
+    setSaving(false);
+  };
+
+  const registerRun = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (isDemoGuest) {
+      notifyDemoBlocked();
+      return;
+    }
+    const inputQuantity = Number(inputKg);
+    const produced = Number(producedQuantity);
+    const delivered = Number(deliveredQuantity || producedQuantity);
+    const hours = Number(machineHours || 0);
+    const charge = Number(machineCharge || 0);
+    const materialAmount = Number(materialCost || 0);
+    if (
+      !runMaterial.trim() ||
+      !productName.trim() ||
+      !Number.isFinite(inputQuantity) ||
+      inputQuantity <= 0 ||
+      !Number.isInteger(produced) ||
+      produced <= 0 ||
+      !Number.isInteger(delivered) ||
+      delivered < 0 ||
+      delivered > produced ||
+      !selectedMachine ||
+      !Number.isFinite(hours) ||
+      hours < 0 ||
+      !Number.isFinite(charge) ||
+      charge < 0 ||
+      !Number.isFinite(materialAmount) ||
+      materialAmount < 0 ||
+      (processType !== 'own_stock' && !runCustomer.trim())
+    ) {
+      setError('تحقق من الزبون والمواد والماكينة والكميات المدخلة.');
+      return;
+    }
+    if (processType === 'customer_material') {
+      const available = currentCustomerDeposits
+        .filter((balance) => balance.materialName === runMaterial)
+        .reduce((total, balance) => total + balance.remaining, 0);
+      if (inputQuantity > available) {
+        setError(`الرصيد المتاح من أمانة هذا الزبون ${formatNumber(available, 3)} كغ فقط.`);
+        return;
+      }
+    }
+
+    setSaving(true);
+    setError('');
+    setNotice('');
+    const { error: runError } = await supabase.rpc('create_production_run', {
+      p_company_id: companyId,
+      p_process_type: processType,
+      p_customer_name: runCustomer.trim() || null,
+      p_material_name: runMaterial.trim(),
+      p_input_kg: inputQuantity,
+      p_product_name: productName.trim(),
+      p_produced_quantity: produced,
+      p_delivered_quantity: processType === 'own_stock' ? 0 : delivered,
+      p_machine_name: `${selectedMachine.name} ${selectedMachine.tonnage} طن`,
+      p_machine_hours: hours,
+      p_machine_charge: charge,
+      p_material_cost: materialAmount,
+      p_run_date: runDate,
+      p_notes: runNotes.trim() || null,
+    });
+    if (runError) {
+      setError(runError.message);
+    } else {
+      setRunCustomer('');
+      setRunMaterial('');
+      setInputKg('');
+      setProductName('');
+      setProducedQuantity('');
+      setDeliveredQuantity('');
+      setMachineHours('');
+      setMachineCharge('');
+      setMaterialCost('');
+      setRunDate(TODAY);
+      setRunNotes('');
+      setNotice('تم تسجيل أمر التشغيل وتحديث الأمانة/المخزون.');
+      setRefreshKey((current) => current + 1);
+    }
+    setSaving(false);
+  };
+
+  return (
+    <main className="min-h-screen bg-background p-4 font-cairo sm:p-6">
+      <div className="mx-auto max-w-7xl space-y-5">
+        <header className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h1 className="text-2xl font-black text-primary-800">
+              أمانات الزبائن والتشغيل
+            </h1>
+            <p className="mt-1 text-sm text-slate-500">
+              أرصدة المواد المودعة وأوامر الإنتاج والدق.
+            </p>
+          </div>
+          {isDemoGuest && (
+            <span className="rounded-lg bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-800">
+              وضع المعاينة للقراءة فقط
+            </span>
+          )}
+        </header>
+
+        {error && (
+          <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm text-rose-700">
+            {error}
+          </p>
+        )}
+        {notice && (
+          <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700">
+            {notice}
+          </p>
+        )}
+
+        <section className="grid gap-3 sm:grid-cols-2">
+          <article className="rounded-xl border border-slate-200 bg-white p-4">
+            <p className="text-sm font-bold text-slate-500">أمانات المواد الموجودة للغير</p>
+            <p className="mt-1 text-2xl font-black text-primary-800">
+              {formatNumber(totalCustody, 3)} <span className="text-sm">كغ</span>
+            </p>
+          </article>
+          <article className="rounded-xl border border-slate-200 bg-white p-4">
+            <p className="text-sm font-bold text-slate-500">القطع قيد التسليم للزبائن</p>
+            <p className="mt-1 text-2xl font-black text-amber-700">
+              {formatNumber(pendingDelivery, 0)} <span className="text-sm">قطعة</span>
+            </p>
+          </article>
+        </section>
+
+        {!isDemoGuest && (
+          <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+            <div className="mb-4 flex items-center gap-2">
+              <LuArrowDownToLine className="text-primary-700" />
+              <h2 className="text-lg font-black text-slate-800">استلام مواد خام من زبون</h2>
+            </div>
+            <datalist id="custody-customers">
+              {customers.map((customer, index) => (
+                <option key={`${customer.name}-${index}`} value={customer.name} />
+              ))}
+            </datalist>
+            <form onSubmit={registerDeposit} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+              <label className="text-xs font-bold text-slate-600">
+                اسم الزبون
+                <input required list="custody-customers" value={depositCustomer} onChange={(event) => setDepositCustomer(event.target.value)} className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal" />
+              </label>
+              <label className="text-xs font-bold text-slate-600">
+                نوع المادة
+                <input required value={depositMaterial} onChange={(event) => setDepositMaterial(event.target.value)} className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal" />
+              </label>
+              <label className="text-xs font-bold text-slate-600">
+                الكمية الواردة (كغ)
+                <input required type="number" min="0.001" step="0.001" value={depositKg} onChange={(event) => setDepositKg(event.target.value)} className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal" />
+              </label>
+              <label className="text-xs font-bold text-slate-600">
+                التاريخ
+                <input required type="date" value={depositDate} onChange={(event) => setDepositDate(event.target.value)} className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal" />
+              </label>
+              <label className="text-xs font-bold text-slate-600">
+                ملاحظات
+                <input value={depositNotes} onChange={(event) => setDepositNotes(event.target.value)} className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal" />
+              </label>
+              <div className="sm:col-span-2 lg:col-span-5 flex justify-end">
+                <button disabled={saving} className="h-10 rounded-lg bg-primary-700 px-4 text-sm font-bold text-white disabled:opacity-50">
+                  {saving ? 'جارٍ الحفظ...' : 'تسجيل الاستلام'}
+                </button>
+              </div>
+            </form>
+          </section>
+        )}
+
+        <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+          <div className="border-b border-slate-200 px-4 py-3">
+            <h2 className="font-black text-slate-800">أرصدة أمانات المواد الخام</h2>
+          </div>
+          {loading ? (
+            <p className="p-4 text-sm text-slate-500">جارٍ تحميل الأرصدة...</p>
+          ) : balances.length === 0 ? (
+            <p className="p-4 text-sm text-slate-500">لا توجد أمانات مواد مسجلة.</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-212.5 text-start text-sm">
+                <thead className="bg-slate-50 text-xs text-slate-500">
+                  <tr>
+                    <th className="px-3 py-3">الزبون</th>
+                    <th className="px-3 py-3">المادة</th>
+                    <th className="px-3 py-3">الكمية الواردة</th>
+                    <th className="px-3 py-3">المستهلكة بالدق</th>
+                    <th className="px-3 py-3">المعادة للزبون</th>
+                    <th className="px-3 py-3">المتبقي أمانة</th>
+                    {!isDemoGuest && <th className="px-3 py-3">إجراء</th>}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {balances.map((balance) => (
+                    <tr key={`${balance.customerName}-${balance.materialName}`}>
+                      <td className="px-3 py-3 font-bold">{balance.customerName}</td>
+                      <td className="px-3 py-3">{balance.materialName}</td>
+                      <td className="px-3 py-3">{formatNumber(balance.received, 3)} كغ</td>
+                      <td className="px-3 py-3">{formatNumber(balance.consumed, 3)} كغ</td>
+                      <td className="px-3 py-3">{formatNumber(balance.returned, 3)} كغ</td>
+                      <td className="px-3 py-3 font-black text-emerald-700">{formatNumber(balance.remaining, 3)} كغ</td>
+                      {!isDemoGuest && (
+                        <td className="px-3 py-3">
+                          {balance.remaining > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setReturnTarget(balance);
+                                setReturnKg('');
+                              }}
+                              className="flex h-8 items-center gap-1 rounded-lg border border-primary-200 px-2 text-xs font-bold text-primary-700 hover:bg-primary-50"
+                            >
+                              <LuArrowUpFromLine /> إعادة فائض
+                            </button>
+                          )}
+                        </td>
+                      )}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+
+        {returnTarget && !isDemoGuest && (
+          <section className="rounded-xl border border-primary-200 bg-primary-50/50 p-4">
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <h3 className="font-black text-slate-800">
+                إعادة فائض: {returnTarget.customerName} · {returnTarget.materialName}
+              </h3>
+              <button type="button" onClick={() => setReturnTarget(null)} className="text-sm font-bold text-slate-500">إلغاء</button>
+            </div>
+            <p className="mb-3 text-xs text-slate-600">الرصيد المتاح: {formatNumber(returnTarget.remaining, 3)} كغ</p>
+            <form onSubmit={registerReturn} className="grid gap-3 sm:grid-cols-4">
+              <label className="text-xs font-bold text-slate-600">الكمية المعادة (كغ)<input required type="number" min="0.001" max={returnTarget.remaining} step="0.001" value={returnKg} onChange={(event) => setReturnKg(event.target.value)} className="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal" /></label>
+              <label className="text-xs font-bold text-slate-600">التاريخ<input required type="date" value={returnDate} onChange={(event) => setReturnDate(event.target.value)} className="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal" /></label>
+              <label className="text-xs font-bold text-slate-600">ملاحظات<input value={returnNotes} onChange={(event) => setReturnNotes(event.target.value)} className="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal" /></label>
+              <button disabled={saving} className="mt-auto h-10 rounded-lg bg-primary-700 px-4 text-sm font-bold text-white disabled:opacity-50">تسجيل الإعادة</button>
+            </form>
+          </section>
+        )}
+
+        {!isDemoGuest && (
+          <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+            <div className="mb-4 flex items-center gap-2">
+              <LuFactory className="text-primary-700" />
+              <h2 className="text-lg font-black text-slate-800">تسجيل أمر تشغيل / دق</h2>
+            </div>
+            <form onSubmit={registerRun} className="space-y-4">
+              <label className="block max-w-2xl text-xs font-bold text-slate-600">
+                نوع العملية
+                <select value={processType} onChange={(event) => setProcessType(event.target.value as ProductionProcess)} className="mt-1 h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-bold text-slate-800">
+                  {Object.entries(PROCESS_LABELS).map(([value, label]) => (
+                    <option key={value} value={value}>{label}</option>
+                  ))}
+                </select>
+              </label>
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                {processType !== 'own_stock' && (
+                  <label className="text-xs font-bold text-slate-600">
+                    اسم الزبون
+                    <input required list="custody-customers" value={runCustomer} onChange={(event) => setRunCustomer(event.target.value)} className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal" />
+                  </label>
+                )}
+                <label className="text-xs font-bold text-slate-600">
+                  المادة الخام
+                  {processType === 'customer_material' ? (
+                    <>
+                      <input required list="customer-deposit-materials" value={runMaterial} onChange={(event) => setRunMaterial(event.target.value)} className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal" />
+                      <datalist id="customer-deposit-materials">
+                        {currentCustomerDeposits.map((balance) => (
+                          <option key={balance.materialName} value={balance.materialName} />
+                        ))}
+                      </datalist>
+                    </>
+                  ) : (
+                    <select required value={runMaterial} onChange={(event) => setRunMaterial(event.target.value)} className="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal">
+                      <option value="">اختر مادة من مخزون المعمل</option>
+                      {materials.map((material) => (
+                        <option key={material.id} value={material.name}>
+                          {material.name} · {formatNumber(material.amount, 3)} {material.unit}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </label>
+                {processType === 'own_stock' ? (
+                  <label className="text-xs font-bold text-slate-600">
+                    المنتج المضاف للمخزون
+                    <select required value={productName} onChange={(event) => setProductName(event.target.value)} className="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal">
+                      <option value="">اختر منتجاً موجوداً</option>
+                      {products.map((product) => (
+                        <option key={product.id} value={product.name}>{product.name} · المخزون {product.stock}</option>
+                      ))}
+                    </select>
+                  </label>
+                ) : (
+                  <label className="text-xs font-bold text-slate-600">
+                    اسم القطعة المنتجة
+                    <input required value={productName} onChange={(event) => setProductName(event.target.value)} className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal" />
+                  </label>
+                )}
+                <label className="text-xs font-bold text-slate-600">
+                  كمية المادة المستهلكة (كغ)
+                  <input required type="number" min="0.001" step="0.001" value={inputKg} onChange={(event) => setInputKg(event.target.value)} className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal" />
+                </label>
+                <label className="text-xs font-bold text-slate-600">
+                  القطع المنتجة
+                  <input required type="number" min="1" step="1" value={producedQuantity} onChange={(event) => setProducedQuantity(event.target.value)} className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal" />
+                </label>
+                {processType !== 'own_stock' && (
+                  <label className="text-xs font-bold text-slate-600">
+                    القطع المسلّمة للزبون
+                    <input type="number" min="0" step="1" value={deliveredQuantity} onChange={(event) => setDeliveredQuantity(event.target.value)} placeholder="يساوي المنتج إن ترك فارغاً" className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal" />
+                  </label>
+                )}
+                <label className="text-xs font-bold text-slate-600">
+                  الماكينة
+                  <select required value={machineId} onChange={(event) => {
+                    const nextId = event.target.value;
+                    setMachineId(nextId);
+                    const machine = machines.find((entry) => entry.id === nextId);
+                    if (machine) setMachineCharge(String(machine.default_hourly_rate * (Number(machineHours) || 0)));
+                  }} className="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal">
+                    <option value="">اختر ماكينة</option>
+                    {machines.map((machine) => (
+                      <option key={machine.id} value={machine.id}>{machine.name} · {machine.tonnage} طن</option>
+                    ))}
+                  </select>
+                </label>
+                <label className="text-xs font-bold text-slate-600">
+                  ساعات التشغيل
+                  <input type="number" min="0" step="0.01" value={machineHours} onChange={(event) => setMachineHours(event.target.value)} className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal" />
+                </label>
+                <label className="text-xs font-bold text-slate-600">
+                  أجرة الماكينة ({currencySymbol})
+                  <input type="number" min="0" step="0.01" value={machineCharge} onChange={(event) => setMachineCharge(event.target.value)} className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal" />
+                </label>
+                {processType === 'factory_material_for_client' && (
+                  <label className="text-xs font-bold text-slate-600">
+                    تكلفة المواد على الزبون ({currencySymbol})
+                    <input type="number" min="0" step="0.01" value={materialCost} onChange={(event) => setMaterialCost(event.target.value)} className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal" />
+                  </label>
+                )}
+                <label className="text-xs font-bold text-slate-600">
+                  تاريخ التشغيل
+                  <input required type="date" value={runDate} onChange={(event) => setRunDate(event.target.value)} className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal" />
+                </label>
+                <label className="text-xs font-bold text-slate-600">
+                  ملاحظات
+                  <input value={runNotes} onChange={(event) => setRunNotes(event.target.value)} className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal" />
+                </label>
+              </div>
+              {processType === 'customer_material' && runCustomer && runMaterial && (
+                <p className="text-xs font-bold text-slate-600">
+                  رصيد أمانة {runCustomer} من {runMaterial}:{' '}
+                  {formatNumber(currentCustomerDeposits.find((balance) => balance.materialName === runMaterial)?.remaining ?? 0, 3)} كغ
+                </p>
+              )}
+              <div className="flex justify-end">
+                <button disabled={saving || machines.length === 0} className="h-10 rounded-lg bg-primary-700 px-4 text-sm font-bold text-white disabled:opacity-50">
+                  {saving ? 'جارٍ تسجيل التشغيل...' : 'حفظ أمر التشغيل'}
+                </button>
+              </div>
+            </form>
+          </section>
+        )}
+
+        <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+          <div className="border-b border-slate-200 px-4 py-3">
+            <h2 className="font-black text-slate-800">سجل أوامر التشغيل</h2>
+          </div>
+          {loading ? (
+            <p className="p-4 text-sm text-slate-500">جارٍ تحميل أوامر التشغيل...</p>
+          ) : runs.length === 0 ? (
+            <p className="p-4 text-sm text-slate-500">لا توجد أوامر تشغيل مسجلة.</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-275 text-start text-sm">
+                <thead className="bg-slate-50 text-xs text-slate-500">
+                  <tr>
+                    <th className="px-3 py-3">التاريخ / العملية</th>
+                    <th className="px-3 py-3">الزبون</th>
+                    <th className="px-3 py-3">المادة والكمية</th>
+                    <th className="px-3 py-3">القطعة</th>
+                    <th className="px-3 py-3">منتج / تسليم</th>
+                    <th className="px-3 py-3">الماكينة</th>
+                    <th className="px-3 py-3">أجرة الماكينة</th>
+                    <th className="px-3 py-3">تكلفة المواد</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {runs.map((run) => (
+                    <tr key={run.id}>
+                      <td className="px-3 py-3">
+                        <p>{run.run_date}</p>
+                        <p className="mt-1 max-w-56 text-xs text-slate-500">{PROCESS_LABELS[run.process_type]}</p>
+                      </td>
+                      <td className="px-3 py-3">{run.customer_name || 'المعمل'}</td>
+                      <td className="px-3 py-3">{run.material_name}<br />{formatNumber(run.input_kg, 3)} كغ</td>
+                      <td className="px-3 py-3">{run.product_name}</td>
+                      <td className="px-3 py-3">{run.produced_quantity} / {run.delivered_quantity}</td>
+                      <td className="px-3 py-3">{run.machine_name}<br />{formatNumber(run.machine_hours, 2)} ساعة</td>
+                      <td className="px-3 py-3">{formatNumber(run.machine_charge)} {currencySymbol}</td>
+                      <td className="px-3 py-3">{formatNumber(run.material_cost)} {currencySymbol}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      </div>
+    </main>
+  );
+};
+
+export default CustomerCustodyPage;

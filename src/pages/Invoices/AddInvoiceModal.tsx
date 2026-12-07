@@ -31,9 +31,15 @@ export interface NewInvoiceFormData {
   items: InvoiceItem[]; // تحويل المنتجات إلى مصفوفة
 }
 
+export interface InvoicePrefill {
+  customerName: string;
+  items: InvoiceItem[];
+}
+
 interface AddInvoiceModalProps {
   isOpen: boolean;
   onClose: () => void;
+  initialData?: InvoicePrefill | null;
   /** ترجع true عند الحفظ الناجح؛ نبقي المودال مفتوحاً إذا فشلت العملية */
   onSave: (invoiceData: NewInvoiceFormData) => Promise<boolean> | void;
 }
@@ -55,6 +61,7 @@ type InvoiceType = 'none' | 'products' | 'customer';
 const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
   isOpen,
   onClose,
+  initialData,
   onSave,
 }) => {
   const { t } = useLang();
@@ -75,6 +82,7 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
   const [isSaving, setIsSaving] = useState(false);
 
   const [selectedCustomerId, setSelectedCustomerId] = useState('');
+  const [unlistedCustomerName, setUnlistedCustomerName] = useState('');
   const [notes, setNotes] = useState('');
   const [discount, setDiscount] = useState<string | number>('');
 
@@ -150,11 +158,29 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
     fetchData();
   }, [isOpen, companyId]);
 
+  useEffect(() => {
+    if (!isOpen || !initialData || loadingCustomers) return;
+    const matchedCustomer = dbCustomers.find(
+      (customer) =>
+        customer.name.trim().toLocaleLowerCase() ===
+        initialData.customerName.trim().toLocaleLowerCase()
+    );
+    setSelectedCustomerId(matchedCustomer?.id ?? '__quote_customer__');
+    setUnlistedCustomerName(
+      matchedCustomer ? '' : initialData.customerName.trim()
+    );
+    setInvoiceType('customer');
+    setItems(initialData.items.map((item) => ({ ...item })));
+    setDiscount('');
+    setNotes('');
+  }, [isOpen, initialData, loadingCustomers, dbCustomers]);
+
   if (!isOpen) return null;
 
   const handleCloseModal = () => {
     setInvoiceType('none');
     setItems([getEmptyItem()]); // إعادة التهيئة عند الإغلاق
+    setUnlistedCustomerName('');
     onClose();
   };
 
@@ -183,7 +209,10 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
 
     if (isSaving) return; // منع الإرسال المزدوج (فواتير مكررة)
 
-    const client = dbCustomers.find((c) => c.id === selectedCustomerId);
+    const client = dbCustomers.find((c) => c.id === selectedCustomerId) ??
+      (selectedCustomerId === '__quote_customer__' && unlistedCustomerName
+        ? { id: '', name: unlistedCustomerName, location: null }
+        : undefined);
     if (!client) {
       alert(t('invoices.add.err_client'));
       return;
@@ -258,6 +287,7 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
 
       // تفريغ الحقول وإعادة التهيئة
       setSelectedCustomerId('');
+      setUnlistedCustomerName('');
       setDiscount('');
       setNotes('');
       setItems([getEmptyItem()]);
@@ -353,6 +383,11 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
                         <option value="">
                           {t('invoices.add.choose_from_clients')}
                         </option>
+                        {selectedCustomerId === '__quote_customer__' && (
+                          <option value="__quote_customer__">
+                            {unlistedCustomerName}
+                          </option>
+                        )}
                         {dbCustomers.map((c) => (
                           <option key={c.id} value={c.id}>
                             {c.name}
@@ -638,7 +673,7 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
                         <input
                           type="number"
                           required
-                          min="1"
+                          min={initialData ? '0.001' : '1'}
                           value={item.item_quantity}
                           onChange={(e) =>
                             handleItemChange(

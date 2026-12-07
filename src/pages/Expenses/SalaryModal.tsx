@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useLang } from '../../shared/hooks/useLang';
+import { useTenant } from '../../shared/contexts/TenantContext';
 import { LuWallet, LuX, LuUser, LuBanknote, LuCalendar } from 'react-icons/lu';
 import { FiCheckCircle } from 'react-icons/fi';
 
@@ -29,6 +30,8 @@ const SalaryModal: React.FC<SalaryModalProps> = ({
   onAddPayment,
 }) => {
   const { t } = useLang();
+  const { appSettings } = useTenant();
+  const currencySymbol = appSettings.currency_symbol || '$';
   const [employeeId, setEmployeeId] = useState('');
   const [transactionType, setTransactionType] =
     useState<SalaryTransactionType>('salary');
@@ -144,7 +147,7 @@ const SalaryModal: React.FC<SalaryModalProps> = ({
                 step="0.01"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
-                placeholder="$"
+                placeholder={currencySymbol}
                 className="w-full rounded-xl border border-secondaryLighter bg-background p-3 pr-12 text-sm font-bold text-primary outline-none transition focus:ring-2 focus:ring-primaryLight/40 dark:border-secondary/20 dark:bg-primary dark:text-surface"
               />
           </div>

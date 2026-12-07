@@ -14,6 +14,7 @@ import CustomerDetailsPage from './pages/Customers/CustomerDetailsPage';
 import EmployeesPage from './pages/EmployeesPage';
 import CompaniesPage from './pages/Settings/CompaniesPage';
 import CompanySettingsPage from './pages/Settings/CompanySettingsPage';
+import CustomerCustodyPage from './pages/CustomerCustodyPage';
 
 // 1. استيراد صفحة تسجيل الدخول (تأكد من مسار الملف إذا كان مختلفاً لديك)
 import Login from './pages/Temp/Login';
@@ -41,6 +42,7 @@ const MainRoutes = () => {
         <Route path="Molds" element={<MoldsDashboard />} />
         <Route path="Molds/:id" element={<TemplateDetails />} />
         <Route path="inventory" element={<Inventory />} />
+        <Route path="customer-custody" element={<CustomerCustodyPage />} />
         <Route path="expenses" element={<Expenses />} />
         <Route path="statistics" element={<Statistics />} />
         <Route path="customers" element={<CustomersPage />} />
@@ -62,6 +64,7 @@ const MainRoutes = () => {
         <Route path="Molds" element={<MoldsDashboard />} />
         <Route path="Molds/:id" element={<TemplateDetails />} />
         <Route path="inventory" element={<Inventory />} />
+        <Route path="customer-custody" element={<CustomerCustodyPage />} />
         <Route path="expenses" element={<Expenses />} />
         <Route path="statistics" element={<Statistics />} />
         <Route path="customers" element={<CustomersPage />} />

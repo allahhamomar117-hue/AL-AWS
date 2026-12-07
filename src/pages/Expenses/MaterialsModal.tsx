@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useLang } from '../../shared/hooks/useLang';
+import { useTenant } from '../../shared/contexts/TenantContext';
 import { HexColorPicker } from 'react-colorful';
 import {
   LuBox,
@@ -43,6 +44,8 @@ const MaterialsModal: React.FC<ModalProps> = ({
   onAddPayment,
 }) => {
   const { t } = useLang();
+  const { appSettings } = useTenant();
+  const currencySymbol = appSettings.currency_symbol || '$';
   const [type, setType] = useState('');
   const [material, setMaterial] = useState('');
   const [quantity, setQuantity] = useState('');
@@ -241,7 +244,7 @@ const MaterialsModal: React.FC<ModalProps> = ({
               type="number"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
-              placeholder="$"
+              placeholder={currencySymbol}
               className="w-full rounded-xl border border-secondaryLighter bg-background p-3 text-sm dark:bg-primary dark:text-surface"
             />
           </div>

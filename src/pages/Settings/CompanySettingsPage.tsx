@@ -53,7 +53,7 @@ const CompanySettingsPage = () => {
   const [phone, setPhone] = useState('');
   const [invoicePrefix, setInvoicePrefix] = useState('');
   const [invoiceCounter, setInvoiceCounter] = useState('1');
-  const [currency, setCurrency] = useState('ل.س');
+  const [currency, setCurrency] = useState('$');
   const [expenseCategories, setExpenseCategories] = useState<string[]>([]);
   const [paymentMethods, setPaymentMethods] = useState<string[]>([]);
   const [newCategory, setNewCategory] = useState('');
@@ -63,6 +63,12 @@ const CompanySettingsPage = () => {
   const [newMachineName, setNewMachineName] = useState('ماكينة');
   const [newMachineTonnage, setNewMachineTonnage] = useState('');
   const [newMachineHourlyRate, setNewMachineHourlyRate] = useState('');
+  const [editingMachineId, setEditingMachineId] = useState<string | null>(null);
+  const [editingMachine, setEditingMachine] = useState({
+    name: '',
+    tonnage: '',
+    hourlyRate: '',
+  });
   const [savingMachine, setSavingMachine] = useState(false);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
@@ -147,7 +153,7 @@ const CompanySettingsPage = () => {
       setCurrency(
         typeof appData?.currency_symbol === 'string'
           ? appData.currency_symbol
-          : 'ل.س'
+          : '$'
       );
       setAddress(
         typeof invoiceData?.address === 'string' ? invoiceData.address : ''
@@ -382,6 +388,47 @@ const CompanySettingsPage = () => {
       );
       setNotice('تم حذف الماكينة.');
     }
+  };
+
+  const saveMachineEdit = async (machine: MachineRow) => {
+    if (!canManage || isDemoGuest) return;
+    const tonnage = Number(editingMachine.tonnage);
+    const hourlyRate = Number(editingMachine.hourlyRate);
+    if (
+      !editingMachine.name.trim() ||
+      !Number.isFinite(tonnage) ||
+      tonnage <= 0 ||
+      !Number.isFinite(hourlyRate) ||
+      hourlyRate < 0
+    ) {
+      setError('أدخل اسم الماكينة وحمولة صحيحة وأجرة ساعة غير سالبة.');
+      return;
+    }
+    setSavingMachine(true);
+    setError('');
+    const { data, error: updateError } = await supabase
+      .from('machines')
+      .update({
+        name: editingMachine.name.trim(),
+        tonnage,
+        default_hourly_rate: hourlyRate,
+      })
+      .eq('id', machine.id)
+      .eq('company_id', companyId)
+      .select('id, company_id, name, tonnage, default_hourly_rate')
+      .single();
+    if (updateError) {
+      setError(updateError.message);
+    } else if (data) {
+      setMachines((current) =>
+        current
+          .map((item) => (item.id === machine.id ? (data as MachineRow) : item))
+          .sort((left, right) => left.tonnage - right.tonnage)
+      );
+      setEditingMachineId(null);
+      setNotice('تم تحديث بيانات الماكينة.');
+    }
+    setSavingMachine(false);
   };
 
   return (
@@ -789,26 +836,100 @@ const CompanySettingsPage = () => {
                 ) : (
                   <ul className="mt-4 divide-y divide-slate-100">
                     {machines.map((machine) => (
-                      <li
-                        key={machine.id}
-                        className="flex flex-wrap items-center justify-between gap-3 py-2"
-                      >
-                        <div className="text-sm">
-                          <span className="font-bold text-slate-800">
-                            {machine.name} · {machine.tonnage} طن
-                          </span>
-                          <span className="ms-2 text-xs text-slate-500">
-                            أجرة الساعة: {machine.default_hourly_rate} $
-                          </span>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => void deleteMachine(machine)}
-                          aria-label={`حذف ${machine.name} ${machine.tonnage} طن`}
-                          className="h-8 rounded-lg px-3 text-xs font-bold text-rose-700 hover:bg-rose-50"
-                        >
-                          حذف
-                        </button>
+                      <li key={machine.id} className="py-2">
+                        {editingMachineId === machine.id ? (
+                          <div className="grid gap-2 sm:grid-cols-[1fr_130px_150px_auto_auto]">
+                            <input
+                              aria-label="اسم الماكينة"
+                              value={editingMachine.name}
+                              onChange={(event) =>
+                                setEditingMachine((current) => ({
+                                  ...current,
+                                  name: event.target.value,
+                                }))
+                              }
+                              className="h-9 rounded-lg border border-slate-300 px-2 text-sm"
+                            />
+                            <input
+                              aria-label="الحمولة بالطن"
+                              type="number"
+                              min="0.01"
+                              step="0.01"
+                              value={editingMachine.tonnage}
+                              onChange={(event) =>
+                                setEditingMachine((current) => ({
+                                  ...current,
+                                  tonnage: event.target.value,
+                                }))
+                              }
+                              className="h-9 rounded-lg border border-slate-300 px-2 text-sm"
+                            />
+                            <input
+                              aria-label={`أجرة الساعة ${currency}`}
+                              type="number"
+                              min="0"
+                              step="0.01"
+                              value={editingMachine.hourlyRate}
+                              onChange={(event) =>
+                                setEditingMachine((current) => ({
+                                  ...current,
+                                  hourlyRate: event.target.value,
+                                }))
+                              }
+                              className="h-9 rounded-lg border border-slate-300 px-2 text-sm"
+                            />
+                            <button
+                              type="button"
+                              disabled={savingMachine}
+                              onClick={() => void saveMachineEdit(machine)}
+                              className="h-9 rounded-lg bg-primary-600 px-3 text-xs font-bold text-white disabled:opacity-50"
+                            >
+                              حفظ
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setEditingMachineId(null)}
+                              className="h-9 rounded-lg px-3 text-xs font-bold text-slate-600 hover:bg-slate-100"
+                            >
+                              إلغاء
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="flex flex-wrap items-center justify-between gap-3">
+                            <div className="text-sm">
+                              <span className="font-bold text-slate-800">
+                                {machine.name} · {machine.tonnage} طن
+                              </span>
+                              <span className="ms-2 text-xs text-slate-500">
+                                أجرة الساعة: {machine.default_hourly_rate} {currency}
+                              </span>
+                            </div>
+                            <div className="flex gap-1">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingMachineId(machine.id);
+                                  setEditingMachine({
+                                    name: machine.name,
+                                    tonnage: String(machine.tonnage),
+                                    hourlyRate: String(machine.default_hourly_rate),
+                                  });
+                                }}
+                                className="h-8 rounded-lg px-3 text-xs font-bold text-primary-700 hover:bg-primary-50"
+                              >
+                                تعديل
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => void deleteMachine(machine)}
+                                aria-label={`حذف ${machine.name} ${machine.tonnage} طن`}
+                                className="h-8 rounded-lg px-3 text-xs font-bold text-rose-700 hover:bg-rose-50"
+                              >
+                                حذف
+                              </button>
+                            </div>
+                          </div>
+                        )}
                       </li>
                     ))}
                   </ul>

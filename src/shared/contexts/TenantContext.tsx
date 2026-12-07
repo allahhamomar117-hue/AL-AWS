@@ -36,7 +36,8 @@ interface JoinedMembership extends CompanyMembership {
 interface TenantContextValue {
   membership: CompanyMembership;
   company: Company | null;
-  appSettings: { logo_url: string | null; currency_symbol: string | null };
+  appSettings: { logo_url: string | null; currency_symbol: string };
+  invoiceSettings: { address: string | null; phone: string | null };
   companyId: string;
   isDemoGuest: boolean;
   notifyDemoBlocked: () => void;
@@ -71,7 +72,7 @@ export function TenantProvider({
   const refreshTenant = async () => {
     const targetCompanyId = tenant?.companyId;
     if (!targetCompanyId) throw new Error('تعذر تحديد الشركة الحالية.');
-    const [companyResult, appSettingsResult] = await Promise.all([
+    const [companyResult, appSettingsResult, invoiceSettingsResult] = await Promise.all([
       supabase
         .from('companies')
         .select('name, logo_url')
@@ -83,10 +84,18 @@ export function TenantProvider({
         .eq('id', 1)
         .eq('company_id', targetCompanyId)
         .maybeSingle(),
+      supabase
+        .from('invoice_settings')
+        .select('address, phone')
+        .eq('id', 1)
+        .eq('company_id', targetCompanyId)
+        .maybeSingle(),
     ]);
     if (companyResult.error) throw new Error(companyResult.error.message);
     if (appSettingsResult.error)
       throw new Error(appSettingsResult.error.message);
+    if (invoiceSettingsResult.error)
+      throw new Error(invoiceSettingsResult.error.message);
     if (!companyResult.data) throw new Error('تعذر تحديث بيانات الشركة.');
     const refreshedCompany = companyResult.data;
 
@@ -103,7 +112,11 @@ export function TenantProvider({
               : current.company,
             appSettings: {
               logo_url: appSettingsResult.data?.logo_url ?? null,
-              currency_symbol: appSettingsResult.data?.currency_symbol ?? null,
+              currency_symbol: appSettingsResult.data?.currency_symbol ?? '$',
+            },
+            invoiceSettings: {
+              address: invoiceSettingsResult.data?.address ?? null,
+              phone: invoiceSettingsResult.data?.phone ?? null,
             },
           }
         : current
@@ -141,6 +154,12 @@ export function TenantProvider({
           .eq('id', 1)
           .eq('company_id', demoCompany.id)
           .maybeSingle();
+        const { data: invoiceSettings } = await supabase
+          .from('invoice_settings')
+          .select('address, phone')
+          .eq('id', 1)
+          .eq('company_id', demoCompany.id)
+          .maybeSingle();
         const companyWithLogo = {
           ...demoCompany,
           logo_url: demoCompany.logo_url ?? appSettings?.logo_url ?? null,
@@ -158,7 +177,11 @@ export function TenantProvider({
           company: companyWithLogo,
           appSettings: {
             logo_url: appSettings?.logo_url ?? null,
-            currency_symbol: appSettings?.currency_symbol ?? null,
+            currency_symbol: appSettings?.currency_symbol ?? '$',
+          },
+          invoiceSettings: {
+            address: invoiceSettings?.address ?? null,
+            phone: invoiceSettings?.phone ?? null,
           },
           companyId: companyWithLogo.id,
           isDemoGuest: true,
@@ -238,12 +261,22 @@ export function TenantProvider({
           .eq('id', 1)
           .eq('company_id', company.id)
           .maybeSingle();
+        const { data: invoiceSettings } = await supabase
+          .from('invoice_settings')
+          .select('address, phone')
+          .eq('id', 1)
+          .eq('company_id', company.id)
+          .maybeSingle();
         setTenant({
           membership: { ...superAdmin, company_id: company.id },
           company,
           appSettings: {
             logo_url: appSettings?.logo_url ?? null,
-            currency_symbol: appSettings?.currency_symbol ?? null,
+            currency_symbol: appSettings?.currency_symbol ?? '$',
+          },
+          invoiceSettings: {
+            address: invoiceSettings?.address ?? null,
+            phone: invoiceSettings?.phone ?? null,
           },
           companyId: company.id,
           isDemoGuest: false,
@@ -299,6 +332,12 @@ export function TenantProvider({
         .eq('id', 1)
         .eq('company_id', joined.company_id)
         .maybeSingle();
+      const { data: invoiceSettings } = await supabase
+        .from('invoice_settings')
+        .select('address, phone')
+        .eq('id', 1)
+        .eq('company_id', joined.company_id)
+        .maybeSingle();
       const companyWithLogo = joinedCompany
         ? {
             ...joinedCompany,
@@ -318,7 +357,11 @@ export function TenantProvider({
         company: companyWithLogo,
         appSettings: {
           logo_url: appSettings?.logo_url ?? null,
-          currency_symbol: appSettings?.currency_symbol ?? null,
+          currency_symbol: appSettings?.currency_symbol ?? '$',
+        },
+        invoiceSettings: {
+          address: invoiceSettings?.address ?? null,
+          phone: invoiceSettings?.phone ?? null,
         },
         companyId: joined.company_id,
         isDemoGuest: false,

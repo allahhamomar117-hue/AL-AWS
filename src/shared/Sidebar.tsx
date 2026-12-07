@@ -125,6 +125,7 @@ export default function Sidebar({
   const menu = [
     { name: t('nav.molds'), icon: FaCubes, path: 'molds' },
     { name: t('nav.inventory'), icon: FaBox, path: 'inventory' },
+    { name: 'أمانات الزبائن والتشغيل', icon: FaCubes, path: 'customer-custody' },
     { name: t('nav.expenses'), icon: FaMoneyBill, path: 'expenses' },
     { name: t('nav.customers'), icon: FaUsers, path: 'customers' },
     { name: 'الموظفين والرواتب', icon: FaUserTie, path: 'employees' },

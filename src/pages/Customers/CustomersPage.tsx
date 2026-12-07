@@ -76,6 +76,8 @@ const CustomerRow: React.FC<CustomerRowProps & { onNavigate: () => void }> = ({
   onNavigate,
 }) => {
   const { t, lang } = useLang();
+  const { appSettings } = useTenant();
+  const currencySymbol = appSettings.currency_symbol || '$';
   const isNegative = balance < 0;
 
   return (
@@ -113,7 +115,7 @@ const CustomerRow: React.FC<CustomerRowProps & { onNavigate: () => void }> = ({
         <div
           className={`text-start font-bold truncate ${isNegative ? 'text-error' : 'text-success'}`}
         >
-          <span dir="ltr">{balance.toLocaleString()} $</span>
+          <span dir="ltr">{balance.toLocaleString()} {currencySymbol}</span>
         </div>
       </Field>
 
@@ -158,7 +160,8 @@ const CustomerRow: React.FC<CustomerRowProps & { onNavigate: () => void }> = ({
 };
 
 const CustomersPage: React.FC = () => {
-  const { companyId } = useTenant();
+  const { companyId, appSettings } = useTenant();
+  const currencySymbol = appSettings.currency_symbol || '$';
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isTransactionOpen, setIsTransactionOpen] = useState(false);
   const [customers, setCustomers] = useState<CustomerRowProps[]>([]);
@@ -282,7 +285,7 @@ const CustomersPage: React.FC = () => {
             {t('customers.total_debts')}
           </p>
           <h2 className="text-2xl sm:text-3xl font-black text-error text-start" dir="ltr">
-            {totalDebts.toLocaleString()} $
+            {totalDebts.toLocaleString()} {currencySymbol}
           </h2>
         </div>
         <div className="bg-surface dark:bg-primaryDark p-4 sm:p-6 rounded-2xl border-s-4 border-success shadow-sm">

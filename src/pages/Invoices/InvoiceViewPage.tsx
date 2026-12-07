@@ -66,7 +66,7 @@ const InvoiceViewPage: React.FC = () => {
     address: '',
     phone: '',
   });
-  const [currencySymbol, setCurrencySymbol] = useState('ل.س');
+  const [currencySymbol, setCurrencySymbol] = useState('$');
   const [invoicePrefix, setInvoicePrefix] = useState('');
 
   useEffect(() => {

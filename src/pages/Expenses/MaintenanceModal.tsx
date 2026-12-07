@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useLang } from '../../shared/hooks/useLang';
+import { useTenant } from '../../shared/contexts/TenantContext';
 import {
   LuWrench,
   LuX,
@@ -29,6 +30,8 @@ const MaintenanceModal: React.FC<ModalProps> = ({
   onAddPayment,
 }) => {
   const { t } = useLang();
+  const { appSettings } = useTenant();
+  const currencySymbol = appSettings.currency_symbol || '$';
   const [machine, setMachine] = useState('');
   const [description, setDescription] = useState('');
   const [amount, setAmount] = useState('');
@@ -145,7 +148,7 @@ const MaintenanceModal: React.FC<ModalProps> = ({
 
             <input
               type="number"
-               placeholder="$"
+               placeholder={currencySymbol}
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
               className="w-full rounded-xl border border-secondaryLighter bg-background p-3 text-sm font-bold text-primary outline-none transition focus:ring-2 focus:ring-primaryLight/40 dark:border-secondary/20 dark:bg-primary dark:text-surface"

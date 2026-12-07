@@ -7,6 +7,7 @@ interface TrialMachine {
   id: string;
   name: string;
   tonnage: number;
+  default_hourly_rate: number;
 }
 
 interface TrialCustomer {
@@ -62,7 +63,7 @@ const MoldTrialsSection = () => {
           .order('trial_date', { ascending: false }),
         supabase
           .from('machines')
-          .select('id, name, tonnage')
+          .select('id, name, tonnage, default_hourly_rate')
           .eq('company_id', companyId)
           .order('tonnage'),
         supabase
@@ -298,7 +299,14 @@ const MoldTrialsSection = () => {
               <select
                 required
                 value={machineId}
-                onChange={(event) => setMachineId(event.target.value)}
+                onChange={(event) => {
+                  const nextMachineId = event.target.value;
+                  setMachineId(nextMachineId);
+                  const machine = machines.find(
+                    (entry) => entry.id === nextMachineId
+                  );
+                  if (machine) setAmount(String(machine.default_hourly_rate));
+                }}
                 disabled={machines.length === 0}
                 className="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal disabled:bg-slate-100"
               >

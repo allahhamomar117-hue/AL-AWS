@@ -60,8 +60,8 @@ const EMPLOYEE_COLUMNS =
 const TRANSACTION_COLUMNS =
   'id, company_id, employee_id, type, amount, transaction_date, note, created_at';
 
-const formatAmount = (amount: number): string =>
-  `${new Intl.NumberFormat('ar-SY', { maximumFractionDigits: 2 }).format(amount)} ل.س`;
+const formatAmount = (amount: number, currencySymbol: string): string =>
+  `${new Intl.NumberFormat('ar-SY', { maximumFractionDigits: 2 }).format(amount)} ${currencySymbol}`;
 
 const formatDate = (date: string): string => {
   if (!date) return 'غير مسجل';
@@ -86,7 +86,8 @@ const getEmployeeBalance = (
   }, 0);
 
 const EmployeesPage = () => {
-  const { companyId, isDemoGuest } = useTenant();
+  const { companyId, isDemoGuest, appSettings } = useTenant();
+  const currencySymbol = appSettings.currency_symbol || '$';
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [transactions, setTransactions] = useState<EmployeeTransaction[]>([]);
   const [selectedEmployeeId, setSelectedEmployeeId] = useState<string | null>(
@@ -424,7 +425,7 @@ const EmployeesPage = () => {
               إجمالي الرواتب الشهرية
             </p>
             <p className="mt-3 text-2xl font-black text-slate-900">
-              {loading ? '...' : formatAmount(monthlyPayroll)}
+              {loading ? '...' : formatAmount(monthlyPayroll, currencySymbol)}
             </p>
             <p className="mt-1 text-xs text-slate-500">للموظفين النشطين</p>
           </article>
@@ -433,7 +434,7 @@ const EmployeesPage = () => {
               الديون والسلف المتبقية
             </p>
             <p className="mt-3 text-2xl font-black text-rose-700">
-              {loading ? '...' : formatAmount(totalOutstanding)}
+              {loading ? '...' : formatAmount(totalOutstanding, currencySymbol)}
             </p>
             <p className="mt-1 text-xs text-slate-500">على جميع الموظفين</p>
           </article>
@@ -599,7 +600,7 @@ const EmployeesPage = () => {
                           }`}
                         >
                           {balance > 0
-                            ? `عليه ${formatAmount(balance)}`
+                            ? `عليه ${formatAmount(balance, currencySymbol)}`
                             : 'خالص'}
                         </span>
                       </button>
@@ -702,7 +703,7 @@ const EmployeesPage = () => {
                         الراتب الشهري الأساسي
                       </p>
                       <p className="mt-2 font-black text-slate-900">
-                        {formatAmount(Number(selectedEmployee.base_salary))}
+                        {formatAmount(Number(selectedEmployee.base_salary), currencySymbol)}
                       </p>
                     </div>
                     <div className="rounded-xl bg-slate-50 p-4">
@@ -727,7 +728,7 @@ const EmployeesPage = () => {
                         }`}
                       >
                         {selectedBalance > 0
-                          ? `عليه دين بقيمة ${formatAmount(selectedBalance)}`
+                          ? `عليه دين بقيمة ${formatAmount(selectedBalance, currencySymbol)}`
                           : 'خالص'}
                       </p>
                     </div>
@@ -854,7 +855,7 @@ const EmployeesPage = () => {
                                   transaction.type}
                               </td>
                               <td className="whitespace-nowrap px-3 py-3 font-bold text-slate-800">
-                                {formatAmount(Number(transaction.amount))}
+                                {formatAmount(Number(transaction.amount), currencySymbol)}
                               </td>
                               <td className="max-w-55 truncate px-3 py-3 text-slate-500">
                                 {transaction.note || '—'}

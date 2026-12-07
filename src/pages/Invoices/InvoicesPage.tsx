@@ -9,7 +9,7 @@ import AddInvoiceModal from './AddInvoiceModal';
 import EditInvoiceItemModal from './EditInvoiceItemModal';
 import DeleteConfirmModal from './DeleteConfirmModal';
 import PriceQuotesTab from './PriceQuotesTab';
-import type { NewInvoiceFormData } from './AddInvoiceModal';
+import type { InvoicePrefill, NewInvoiceFormData } from './AddInvoiceModal';
 import { useTenant } from '../../shared/contexts/TenantContext';
 import {
   formatInvoiceNumber,
@@ -141,6 +141,9 @@ const InvoicesPage: React.FC = () => {
 
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [invoicePrefill, setInvoicePrefill] = useState<InvoicePrefill | null>(
+    null
+  );
   const [activeTab, setActiveTab] = useState<'invoices' | 'quotes'>('invoices');
   const [loading, setLoading] = useState(true);
 
@@ -168,7 +171,7 @@ const InvoicesPage: React.FC = () => {
   });
 
   const [recentInvoices, setRecentInvoices] = useState<InvoiceRowProps[]>([]);
-  const [currencySymbol, setCurrencySymbol] = useState('ل.س');
+  const [currencySymbol, setCurrencySymbol] = useState('$');
   const [invoicePrefix, setInvoicePrefix] = useState('');
 
   const currentDate = new Date().toLocaleDateString('en-US', {
@@ -526,7 +529,13 @@ const InvoicesPage: React.FC = () => {
         </nav>
 
         {activeTab === 'quotes' ? (
-          <PriceQuotesTab />
+          <PriceQuotesTab
+            onConvertToInvoice={(draft) => {
+              setInvoicePrefill(draft);
+              setActiveTab('invoices');
+              setIsAddModalOpen(true);
+            }}
+          />
         ) : (
           <>
             <section className="bg-surface dark:bg-primaryDark rounded-2xl shadow-sm border border-secondaryLight dark:border-primary/40 p-4 sm:p-6 md:p-8 mb-8 max-w-4xl mx-auto relative overflow-hidden transition-all duration-200 hover:shadow-md">
@@ -581,9 +590,14 @@ const InvoicesPage: React.FC = () => {
               <div className="flex flex-col sm:flex-row justify-start items-stretch gap-4">
                 <button
                   type="button"
-                  onClick={() =>
-                    isDemoGuest ? notifyDemoBlocked() : setIsAddModalOpen(true)
-                  }
+                  onClick={() => {
+                    if (isDemoGuest) {
+                      notifyDemoBlocked();
+                      return;
+                    }
+                    setInvoicePrefill(null);
+                    setIsAddModalOpen(true);
+                  }}
                   className="bg-primary-600 dark:bg-primary-500 text-white font-bold text-xs px-5 py-3 rounded-xl flex items-center justify-center gap-2 hover:bg-primary-700 transition active:scale-95 shadow-sm cursor-pointer"
                 >
                   <span>{t('invoices.list.add_invoice')}</span>
@@ -671,7 +685,11 @@ const InvoicesPage: React.FC = () => {
 
       <AddInvoiceModal
         isOpen={isAddModalOpen}
-        onClose={() => setIsAddModalOpen(false)}
+        initialData={invoicePrefill}
+        onClose={() => {
+          setIsAddModalOpen(false);
+          setInvoicePrefill(null);
+        }}
         onSave={handleSaveNewInvoice}
       />
 

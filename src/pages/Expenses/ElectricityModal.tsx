@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useLang } from '../../shared/hooks/useLang';
+import { useTenant } from '../../shared/contexts/TenantContext';
 import {
   LuZap,
   LuX,
@@ -26,6 +27,8 @@ const ElectricityModal: React.FC<ModalProps> = ({
   onAddPayment,
 }) => {
   const { t } = useLang();
+  const { appSettings } = useTenant();
+  const currencySymbol = appSettings.currency_symbol || '$';
   const getCurrentMonth = () => {
     const date = new Date();
     const year = date.getFullYear();
@@ -107,7 +110,7 @@ const ElectricityModal: React.FC<ModalProps> = ({
             </label>
                 <input
                 type="number"
-                 placeholder="$"
+                 placeholder={currencySymbol}
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 className="w-full rounded-xl border border-secondaryLighter bg-background p-3 text-sm font-bold text-primary outline-none transition focus:ring-2 focus:ring-warning/30 dark:border-secondary/20 dark:bg-primary dark:text-surface"
