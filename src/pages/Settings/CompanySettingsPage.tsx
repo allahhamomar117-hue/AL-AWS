@@ -17,6 +17,14 @@ interface MemberRow {
   is_active: boolean;
 }
 
+interface MachineRow {
+  id: string;
+  company_id: string;
+  name: string;
+  tonnage: number;
+  default_hourly_rate: number;
+}
+
 const readStringList = (value: unknown, fallback: string[]): string[] =>
   Array.isArray(value) && value.every((item) => typeof item === 'string')
     ? value
@@ -51,6 +59,11 @@ const CompanySettingsPage = () => {
   const [newCategory, setNewCategory] = useState('');
   const [newMethod, setNewMethod] = useState('');
   const [members, setMembers] = useState<MemberRow[]>([]);
+  const [machines, setMachines] = useState<MachineRow[]>([]);
+  const [newMachineName, setNewMachineName] = useState('ماكينة');
+  const [newMachineTonnage, setNewMachineTonnage] = useState('');
+  const [newMachineHourlyRate, setNewMachineHourlyRate] = useState('');
+  const [savingMachine, setSavingMachine] = useState(false);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -70,31 +83,45 @@ const CompanySettingsPage = () => {
   useEffect(() => {
     if (!canManage || isDemoGuest) return;
     const loadSettings = async () => {
-      const [appResult, invoiceResult, memberResult] = await Promise.all([
-        supabase
-          .from('app_settings')
-          .select('*')
-          .eq('id', 1)
-          .eq('company_id', companyId)
-          .maybeSingle(),
-        supabase
-          .from('invoice_settings')
-          .select('*')
-          .eq('id', 1)
-          .eq('company_id', companyId)
-          .maybeSingle(),
-        supabase
-          .from('company_users')
-          .select('id, user_id, company_id, role, full_name, email, is_active')
-          .eq('company_id', companyId)
-          .neq('role', 'SUPER_ADMIN')
-          .order('created_at'),
-      ]);
-      if (appResult.error || invoiceResult.error || memberResult.error) {
+      const [appResult, invoiceResult, memberResult, machineResult] =
+        await Promise.all([
+          supabase
+            .from('app_settings')
+            .select('*')
+            .eq('id', 1)
+            .eq('company_id', companyId)
+            .maybeSingle(),
+          supabase
+            .from('invoice_settings')
+            .select('*')
+            .eq('id', 1)
+            .eq('company_id', companyId)
+            .maybeSingle(),
+          supabase
+            .from('company_users')
+            .select(
+              'id, user_id, company_id, role, full_name, email, is_active'
+            )
+            .eq('company_id', companyId)
+            .neq('role', 'SUPER_ADMIN')
+            .order('created_at'),
+          supabase
+            .from('machines')
+            .select('id, company_id, name, tonnage, default_hourly_rate')
+            .eq('company_id', companyId)
+            .order('tonnage'),
+        ]);
+      if (
+        appResult.error ||
+        invoiceResult.error ||
+        memberResult.error ||
+        machineResult.error
+      ) {
         setError(
           appResult.error?.message ??
             invoiceResult.error?.message ??
             memberResult.error?.message ??
+            machineResult.error?.message ??
             'تعذر تحميل الإعدادات.'
         );
         return;
@@ -133,6 +160,7 @@ const CompanySettingsPage = () => {
       );
       setInvoiceCounter(String(invoiceData?.invoice_counter ?? 1));
       setMembers((memberResult.data ?? []) as unknown as MemberRow[]);
+      setMachines((machineResult.data ?? []) as unknown as MachineRow[]);
     };
     void loadSettings();
   }, [canManage, companyId, isDemoGuest]);
@@ -176,6 +204,7 @@ const CompanySettingsPage = () => {
       const failed = results.find((result) => result.error);
       if (failed?.error) throw new Error(failed.error.message);
       updateCompany({ name: name.trim(), logo_url: logoUrl });
+      await refreshTenant();
       setNotice('تم حفظ إعدادات الشركة بنجاح.');
       window.dispatchEvent(new Event('company-settings-updated'));
     } catch (caught: unknown) {
@@ -291,8 +320,72 @@ const CompanySettingsPage = () => {
     setValue('');
   };
 
+  const addMachine = async () => {
+    if (!canManage || isDemoGuest) return;
+    const tonnage = Number(newMachineTonnage);
+    const hourlyRate = Number(newMachineHourlyRate || 0);
+    if (
+      !newMachineName.trim() ||
+      !Number.isFinite(tonnage) ||
+      tonnage <= 0 ||
+      !Number.isFinite(hourlyRate) ||
+      hourlyRate < 0
+    ) {
+      setError('أدخل اسم الماكينة وحمولة صحيحة وأجرة ساعة غير سالبة.');
+      return;
+    }
+
+    setSavingMachine(true);
+    setError('');
+    setNotice('');
+    const { data, error: insertError } = await supabase
+      .from('machines')
+      .insert({
+        company_id: companyId,
+        name: newMachineName.trim(),
+        tonnage,
+        default_hourly_rate: hourlyRate,
+      })
+      .select('id, company_id, name, tonnage, default_hourly_rate')
+      .single();
+    if (insertError) {
+      setError(insertError.message);
+    } else if (data) {
+      setMachines((current) =>
+        [...current, data as unknown as MachineRow].sort(
+          (left, right) => left.tonnage - right.tonnage
+        )
+      );
+      setNewMachineTonnage('');
+      setNewMachineHourlyRate('');
+      setNotice('تمت إضافة الماكينة.');
+    }
+    setSavingMachine(false);
+  };
+
+  const deleteMachine = async (machine: MachineRow) => {
+    if (
+      !canManage ||
+      isDemoGuest ||
+      !window.confirm(`هل تريد حذف «${machine.name} ${machine.tonnage} طن»؟`)
+    )
+      return;
+    const { error: deleteError } = await supabase
+      .from('machines')
+      .delete()
+      .eq('id', machine.id)
+      .eq('company_id', companyId);
+    if (deleteError) setError(deleteError.message);
+    else {
+      setMachines((current) =>
+        current.filter((item) => item.id !== machine.id)
+      );
+      setNotice('تم حذف الماكينة.');
+    }
+  };
+
   return (
-    <main className="min-h-screen bg-background p-4 font-cairo sm:p-8">
+    <main className="min-h-screen bg-background p-4 font-cairo sm:p-5">
       <div className="mx-auto max-w-5xl">
         <header className="mb-6">
           <h1 className="text-2xl font-black text-primary-800">
@@ -319,8 +412,8 @@ const CompanySettingsPage = () => {
           </p>
         )}
 
-        <div className="grid gap-6">
-          <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="grid gap-4">
+          <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
             <h2 className="mb-4 text-lg font-bold text-slate-800">
               {t('settings.account_title')}
             </h2>
@@ -355,7 +448,7 @@ const CompanySettingsPage = () => {
               <button
                 type="button"
                 onClick={() => setIsLogoutModalOpen(true)}
-                className="flex shrink-0 items-center justify-center gap-2 rounded-xl bg-rose-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-rose-700"
+                className="flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 text-sm font-bold text-white hover:bg-rose-700"
               >
                 <FaSignOutAlt />
                 {t('settings.logout')}
@@ -363,7 +456,7 @@ const CompanySettingsPage = () => {
             </div>
           </section>
 
-          <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
             <h2 className="mb-3 text-lg font-bold text-slate-800">
               {t('settings.preferences_title')}
             </h2>
@@ -402,8 +495,8 @@ const CompanySettingsPage = () => {
           </section>
 
           {canManage && !isDemoGuest && (
-            <form onSubmit={saveSettings} className="grid gap-6">
-              <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+            <form onSubmit={saveSettings} className="grid gap-4">
+              <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
                 <h2 className="mb-5 text-lg font-bold text-slate-800">
                   هوية الشركة والفواتير
                 </h2>
@@ -414,7 +507,7 @@ const CompanySettingsPage = () => {
                       value={name}
                       onChange={(event) => setName(event.target.value)}
                       required
-                      className="mt-1 h-11 w-full rounded-xl border border-slate-300 bg-white px-3 font-normal"
+                      className="mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-normal"
                     />
                   </label>
                   <label className="text-sm font-bold text-slate-700">
@@ -422,7 +515,7 @@ const CompanySettingsPage = () => {
                     <input
                       value={address}
                       onChange={(event) => setAddress(event.target.value)}
-                      className="mt-1 h-11 w-full rounded-xl border border-slate-300 bg-white px-3 font-normal"
+                      className="mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-normal"
                     />
                   </label>
                   <label className="text-sm font-bold text-slate-700">
@@ -431,7 +524,7 @@ const CompanySettingsPage = () => {
                       value={phone}
                       onChange={(event) => setPhone(event.target.value)}
                       dir="ltr"
-                      className="mt-1 h-11 w-full rounded-xl border border-slate-300 bg-white px-3 font-normal"
+                      className="mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-normal"
                     />
                   </label>
                   <label className="text-sm font-bold text-slate-700">
@@ -440,7 +533,7 @@ const CompanySettingsPage = () => {
                       value={invoicePrefix}
                       onChange={(event) => setInvoicePrefix(event.target.value)}
                       dir="ltr"
-                      className="mt-1 h-11 w-full rounded-xl border border-slate-300 bg-white px-3 font-normal"
+                      className="mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-normal"
                     />
                   </label>
                   <label className="text-sm font-bold text-slate-700">
@@ -452,7 +545,7 @@ const CompanySettingsPage = () => {
                       onChange={(event) =>
                         setInvoiceCounter(event.target.value)
                       }
-                      className="mt-1 h-11 w-full rounded-xl border border-slate-300 bg-white px-3 font-normal"
+                      className="mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-normal"
                     />
                   </label>
                   <label className="text-sm font-bold text-slate-700">
@@ -460,7 +553,7 @@ const CompanySettingsPage = () => {
                     <input
                       value={currency}
                       onChange={(event) => setCurrency(event.target.value)}
-                      className="mt-1 h-11 w-full rounded-xl border border-slate-300 bg-white px-3 font-normal"
+                      className="mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-normal"
                     />
                   </label>
                   <div className="sm:col-span-2">
@@ -491,7 +584,7 @@ const CompanySettingsPage = () => {
                         type="button"
                         disabled={logoBusy}
                         onClick={() => logoInputRef.current?.click()}
-                        className="h-11 rounded-xl border border-primary-200 bg-primary-50 px-5 font-bold text-primary-700 hover:bg-primary-100 disabled:opacity-50"
+                        className="h-10 rounded-xl border border-primary-200 bg-primary-50 px-4 text-sm font-bold text-primary-700 hover:bg-primary-100 disabled:opacity-50"
                       >
                         {logoBusy ? 'جارٍ رفع الشعار...' : 'تغيير اللوغو'}
                       </button>
@@ -502,15 +595,15 @@ const CompanySettingsPage = () => {
                   <button
                     type="submit"
                     disabled={busy}
-                    className="rounded-xl bg-primary-600 px-5 py-3 font-bold text-white hover:bg-primary-700 disabled:opacity-50"
+                    className="h-10 rounded-xl bg-primary-600 px-5 text-sm font-bold text-white hover:bg-primary-700 disabled:opacity-50"
                   >
                     {busy ? 'جارٍ الحفظ...' : 'حفظ الإعدادات'}
                   </button>
                 </div>
               </section>
 
-              <div className="grid gap-6 md:grid-cols-2">
-                <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+              <div className="grid gap-4 md:grid-cols-2">
+                <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
                   <h2 className="mb-4 text-lg font-bold text-slate-800">
                     تصنيفات المصاريف
                   </h2>
@@ -519,7 +612,7 @@ const CompanySettingsPage = () => {
                       value={newCategory}
                       onChange={(event) => setNewCategory(event.target.value)}
                       aria-label="تصنيف مصروف جديد"
-                      className="h-11 min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3"
+                      className="h-10 min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 text-sm"
                     />
                     <button
                       type="button"
@@ -531,7 +624,7 @@ const CompanySettingsPage = () => {
                           setExpenseCategories
                         )
                       }
-                      className="h-11 shrink-0 rounded-xl bg-primary-600 px-5 font-medium text-white hover:bg-primary-700"
+                      className="h-10 shrink-0 rounded-xl bg-primary-600 px-4 text-sm font-medium text-white hover:bg-primary-700"
                     >
                       إضافة
                     </button>
@@ -564,14 +657,14 @@ const CompanySettingsPage = () => {
                     <button
                       type="submit"
                       disabled={busy}
-                      className="rounded-xl bg-primary-600 px-5 py-3 font-bold text-white hover:bg-primary-700 disabled:opacity-50"
+                      className="h-10 rounded-xl bg-primary-600 px-5 text-sm font-bold text-white hover:bg-primary-700 disabled:opacity-50"
                     >
                       {busy ? 'جارٍ الحفظ...' : 'حفظ الإعدادات'}
                     </button>
                   </div>
                 </section>
 
-                <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+                <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
                   <h2 className="mb-4 text-lg font-bold text-slate-800">
                     طرق الدفع
                   </h2>
@@ -580,7 +673,7 @@ const CompanySettingsPage = () => {
                       value={newMethod}
                       onChange={(event) => setNewMethod(event.target.value)}
                       aria-label="طريقة دفع جديدة"
-                      className="h-11 min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3"
+                      className="h-10 min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 text-sm"
                     />
                     <button
                       type="button"
@@ -592,7 +685,7 @@ const CompanySettingsPage = () => {
                           setPaymentMethods
                         )
                       }
-                      className="h-11 shrink-0 rounded-xl bg-primary-600 px-5 font-medium text-white hover:bg-primary-700"
+                      className="h-10 shrink-0 rounded-xl bg-primary-600 px-4 text-sm font-medium text-white hover:bg-primary-700"
                     >
                       إضافة
                     </button>
@@ -623,7 +716,7 @@ const CompanySettingsPage = () => {
                     <button
                       type="submit"
                       disabled={busy}
-                      className="rounded-xl bg-primary-600 px-5 py-3 font-bold text-white hover:bg-primary-700 disabled:opacity-50"
+                      className="h-10 rounded-xl bg-primary-600 px-5 text-sm font-bold text-white hover:bg-primary-700 disabled:opacity-50"
                     >
                       {busy ? 'جارٍ الحفظ...' : 'حفظ الإعدادات'}
                     </button>
@@ -631,7 +724,98 @@ const CompanySettingsPage = () => {
                 </section>
               </div>
 
-              <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+              <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                <div className="mb-4">
+                  <h2 className="text-lg font-bold text-slate-800">
+                    ماكينات المعمل
+                  </h2>
+                  <p className="mt-1 text-xs text-slate-500">
+                    سجّل الحمولة وأجرة الساعة الافتراضية لاستخدامها في عروض
+                    الأسعار وتجارب القوالب.
+                  </p>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-4">
+                  <label className="text-xs font-bold text-slate-600">
+                    اسم الماكينة
+                    <input
+                      required
+                      value={newMachineName}
+                      onChange={(event) =>
+                        setNewMachineName(event.target.value)
+                      }
+                      className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal"
+                    />
+                  </label>
+                  <label className="text-xs font-bold text-slate-600">
+                    الحمولة (طن)
+                    <input
+                      required
+                      type="number"
+                      min="0.01"
+                      step="0.01"
+                      value={newMachineTonnage}
+                      onChange={(event) =>
+                        setNewMachineTonnage(event.target.value)
+                      }
+                      className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal"
+                    />
+                  </label>
+                  <label className="text-xs font-bold text-slate-600">
+                    أجرة الساعة الافتراضية
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={newMachineHourlyRate}
+                      onChange={(event) =>
+                        setNewMachineHourlyRate(event.target.value)
+                      }
+                      className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal"
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => void addMachine()}
+                    disabled={savingMachine}
+                    className="mt-auto h-10 rounded-lg bg-primary-600 px-4 text-sm font-bold text-white hover:bg-primary-700 disabled:opacity-50"
+                  >
+                    {savingMachine ? 'جارٍ الإضافة...' : 'إضافة ماكينة'}
+                  </button>
+                </div>
+                {machines.length === 0 ? (
+                  <p className="mt-4 rounded-lg bg-slate-50 p-3 text-sm text-slate-500">
+                    لا توجد ماكينات مسجلة حتى الآن.
+                  </p>
+                ) : (
+                  <ul className="mt-4 divide-y divide-slate-100">
+                    {machines.map((machine) => (
+                      <li
+                        key={machine.id}
+                        className="flex flex-wrap items-center justify-between gap-3 py-2"
+                      >
+                        <div className="text-sm">
+                          <span className="font-bold text-slate-800">
+                            {machine.name} · {machine.tonnage} طن
+                          </span>
+                          <span className="ms-2 text-xs text-slate-500">
+                            أجرة الساعة: {machine.default_hourly_rate} $
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => void deleteMachine(machine)}
+                          aria-label={`حذف ${machine.name} ${machine.tonnage} طن`}
+                          className="h-8 rounded-lg px-3 text-xs font-bold text-rose-700 hover:bg-rose-50"
+                        >
+                          حذف
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+
+              <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
                 <h2 className="mb-3 text-lg font-bold text-slate-800">
                   موظفو الشركة
                 </h2>

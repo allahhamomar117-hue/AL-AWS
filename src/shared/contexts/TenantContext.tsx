@@ -36,7 +36,7 @@ interface JoinedMembership extends CompanyMembership {
 interface TenantContextValue {
   membership: CompanyMembership;
   company: Company | null;
-  appSettings: { logo_url: string | null };
+  appSettings: { logo_url: string | null; currency_symbol: string | null };
   companyId: string;
   isDemoGuest: boolean;
   notifyDemoBlocked: () => void;
@@ -79,7 +79,7 @@ export function TenantProvider({
         .maybeSingle(),
       supabase
         .from('app_settings')
-        .select('logo_url')
+        .select('logo_url, currency_symbol')
         .eq('id', 1)
         .eq('company_id', targetCompanyId)
         .maybeSingle(),
@@ -103,6 +103,7 @@ export function TenantProvider({
               : current.company,
             appSettings: {
               logo_url: appSettingsResult.data?.logo_url ?? null,
+              currency_symbol: appSettingsResult.data?.currency_symbol ?? null,
             },
           }
         : current
@@ -136,7 +137,7 @@ export function TenantProvider({
         }
         const { data: appSettings } = await supabase
           .from('app_settings')
-          .select('logo_url')
+          .select('logo_url, currency_symbol')
           .eq('id', 1)
           .eq('company_id', demoCompany.id)
           .maybeSingle();
@@ -155,7 +156,10 @@ export function TenantProvider({
             is_active: true,
           },
           company: companyWithLogo,
-          appSettings: { logo_url: appSettings?.logo_url ?? null },
+          appSettings: {
+            logo_url: appSettings?.logo_url ?? null,
+            currency_symbol: appSettings?.currency_symbol ?? null,
+          },
           companyId: companyWithLogo.id,
           isDemoGuest: true,
           notifyDemoBlocked: () =>
@@ -230,14 +234,17 @@ export function TenantProvider({
         }
         const { data: appSettings } = await supabase
           .from('app_settings')
-          .select('logo_url')
+          .select('logo_url, currency_symbol')
           .eq('id', 1)
           .eq('company_id', company.id)
           .maybeSingle();
         setTenant({
           membership: { ...superAdmin, company_id: company.id },
           company,
-          appSettings: { logo_url: appSettings?.logo_url ?? null },
+          appSettings: {
+            logo_url: appSettings?.logo_url ?? null,
+            currency_symbol: appSettings?.currency_symbol ?? null,
+          },
           companyId: company.id,
           isDemoGuest: false,
           notifyDemoBlocked: () =>
@@ -288,7 +295,7 @@ export function TenantProvider({
 
       const { data: appSettings } = await supabase
         .from('app_settings')
-        .select('logo_url')
+        .select('logo_url, currency_symbol')
         .eq('id', 1)
         .eq('company_id', joined.company_id)
         .maybeSingle();
@@ -309,7 +316,10 @@ export function TenantProvider({
           is_active: joined.is_active,
         },
         company: companyWithLogo,
-        appSettings: { logo_url: appSettings?.logo_url ?? null },
+        appSettings: {
+          logo_url: appSettings?.logo_url ?? null,
+          currency_symbol: appSettings?.currency_symbol ?? null,
+        },
         companyId: joined.company_id,
         isDemoGuest: false,
         notifyDemoBlocked: () =>

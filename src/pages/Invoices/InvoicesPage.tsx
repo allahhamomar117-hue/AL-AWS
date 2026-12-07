@@ -8,6 +8,7 @@ import EditInvoiceModal from './EditInvoiceModal';
 import AddInvoiceModal from './AddInvoiceModal';
 import EditInvoiceItemModal from './EditInvoiceItemModal';
 import DeleteConfirmModal from './DeleteConfirmModal';
+import PriceQuotesTab from './PriceQuotesTab';
 import type { NewInvoiceFormData } from './AddInvoiceModal';
 import { useTenant } from '../../shared/contexts/TenantContext';
 import {
@@ -140,6 +141,7 @@ const InvoicesPage: React.FC = () => {
 
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState<'invoices' | 'quotes'>('invoices');
   const [loading, setLoading] = useState(true);
 
   const [isEditItemModalOpen, setIsEditItemModalOpen] = useState(false);
@@ -493,129 +495,171 @@ const InvoicesPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-background dark:bg-primary p-4 md:p-6 font-cairo flex transition-colors duration-300">
       <main className="flex-1 min-w-0 overflow-y-auto">
-        <section className="bg-surface dark:bg-primaryDark rounded-2xl shadow-sm border border-secondaryLight dark:border-primary/40 p-4 sm:p-6 md:p-8 mb-8 max-w-4xl mx-auto relative overflow-hidden transition-all duration-200 hover:shadow-md">
-          <div className="flex flex-col sm:flex-row justify-between items-start gap-4 border-b border-gray-100 dark:border-primary/20 pb-6 mb-6">
-            <div className="text-start w-full sm:w-auto flex flex-col gap-1">
-              <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-primary-700 dark:text-surface mb-2 leading-none">
-                {invoiceHeader.title}
-              </h2>
-              <p className="font-bold text-base text-gray-900 dark:text-secondaryLight">
-                {company?.name || invoiceHeader.factoryName}
-              </p>
-              <p className="text-xs text-gray-500 dark:text-secondaryLight/70">
-                {invoiceHeader.address}
-              </p>
-              <p className="text-xs text-gray-500 dark:text-secondaryLight/70">
-                {t('invoices.view.phone')}{' '}
-                <span className="font-mono text-gray-900 dark:text-surface font-bold">
-                  {invoiceHeader.phone}
-                </span>
-              </p>
-            </div>
+        <nav
+          aria-label="أقسام الفواتير"
+          className="mx-auto mb-4 flex max-w-4xl gap-1 rounded-xl border border-secondaryLighter bg-surface p-1 dark:border-primary/30 dark:bg-primaryDark"
+        >
+          <button
+            type="button"
+            aria-pressed={activeTab === 'invoices'}
+            onClick={() => setActiveTab('invoices')}
+            className={`min-h-10 flex-1 rounded-lg px-3 text-sm font-bold transition-colors ${
+              activeTab === 'invoices'
+                ? 'bg-primary-600 text-white'
+                : 'text-secondary hover:bg-secondaryLighter/40 dark:text-secondaryLight'
+            }`}
+          >
+            الفواتير المعتمدة
+          </button>
+          <button
+            type="button"
+            aria-pressed={activeTab === 'quotes'}
+            onClick={() => setActiveTab('quotes')}
+            className={`min-h-10 flex-1 rounded-lg px-3 text-sm font-bold transition-colors ${
+              activeTab === 'quotes'
+                ? 'bg-primary-600 text-white'
+                : 'text-secondary hover:bg-secondaryLighter/40 dark:text-secondaryLight'
+            }`}
+          >
+            عروض الأسعار (قبل الاعتماد)
+          </button>
+        </nav>
 
-            <div className="w-full sm:w-auto flex flex-col items-start sm:items-end gap-2">
-              <div className="mb-2">
-                <img
-                  src={company?.logo_url || '/logo.png'}
-                  onError={(event) => {
-                    event.currentTarget.src = '/logo.png';
-                  }}
-                  alt={t('invoices.view.logo_alt')}
-                  className="h-12 md:h-16 w-auto object-contain"
-                />
+        {activeTab === 'quotes' ? (
+          <PriceQuotesTab />
+        ) : (
+          <>
+            <section className="bg-surface dark:bg-primaryDark rounded-2xl shadow-sm border border-secondaryLight dark:border-primary/40 p-4 sm:p-6 md:p-8 mb-8 max-w-4xl mx-auto relative overflow-hidden transition-all duration-200 hover:shadow-md">
+              <div className="flex flex-col sm:flex-row justify-between items-start gap-4 border-b border-gray-100 dark:border-primary/20 pb-6 mb-6">
+                <div className="text-start w-full sm:w-auto flex flex-col gap-1">
+                  <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-primary-700 dark:text-surface mb-2 leading-none">
+                    {invoiceHeader.title}
+                  </h2>
+                  <p className="font-bold text-base text-gray-900 dark:text-secondaryLight">
+                    {company?.name || invoiceHeader.factoryName}
+                  </p>
+                  <p className="text-xs text-gray-500 dark:text-secondaryLight/70">
+                    {invoiceHeader.address}
+                  </p>
+                  <p className="text-xs text-gray-500 dark:text-secondaryLight/70">
+                    {t('invoices.view.phone')}{' '}
+                    <span className="font-mono text-gray-900 dark:text-surface font-bold">
+                      {invoiceHeader.phone}
+                    </span>
+                  </p>
+                </div>
+
+                <div className="w-full sm:w-auto flex flex-col items-start sm:items-end gap-2">
+                  <div className="mb-2">
+                    <img
+                      src={company?.logo_url || '/logo.png'}
+                      onError={(event) => {
+                        event.currentTarget.src = '/logo.png';
+                      }}
+                      alt={t('invoices.view.logo_alt')}
+                      className="h-12 md:h-16 w-auto object-contain"
+                    />
+                  </div>
+
+                  <div className="space-y-0.5 text-xs text-gray-500 dark:text-secondaryLight/70 mt-1">
+                    <p>
+                      {t('invoices.list.next_invoice_no')}{' '}
+                      <span className="font-mono text-gray-900 dark:text-surface font-bold">
+                        #{invoiceHeader.invoiceNumber}
+                      </span>
+                    </p>
+                    <p>
+                      {t('invoices.list.current_date')}{' '}
+                      <span className="text-gray-900 dark:text-surface font-bold font-mono inline-block dir-ltr">
+                        {currentDate}
+                      </span>
+                    </p>
+                  </div>
+                </div>
               </div>
 
-              <div className="space-y-0.5 text-xs text-gray-500 dark:text-secondaryLight/70 mt-1">
-                <p>
-                  {t('invoices.list.next_invoice_no')}{' '}
-                  <span className="font-mono text-gray-900 dark:text-surface font-bold">
-                    #{invoiceHeader.invoiceNumber}
-                  </span>
-                </p>
-                <p>
-                  {t('invoices.list.current_date')}{' '}
-                  <span className="text-gray-900 dark:text-surface font-bold font-mono inline-block dir-ltr">
-                    {currentDate}
-                  </span>
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex flex-col sm:flex-row justify-start items-stretch gap-4">
-            <button
-              type="button"
-              onClick={() =>
-                isDemoGuest ? notifyDemoBlocked() : setIsAddModalOpen(true)
-              }
-              className="bg-primary-600 dark:bg-primary-500 text-white font-bold text-xs px-5 py-3 rounded-xl flex items-center justify-center gap-2 hover:bg-primary-700 transition active:scale-95 shadow-sm cursor-pointer"
-            >
-              <span>{t('invoices.list.add_invoice')}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setIsEditModalOpen(true)}
-              className="border border-secondaryLighter dark:border-primary/40 text-primary dark:text-primaryLight font-bold text-xs px-5 py-3 rounded-xl flex items-center justify-center gap-2 hover:bg-primaryLight/20 dark:hover:bg-primary/50 transition active:scale-95 shadow-sm cursor-pointer"
-            >
-              <span>{t('invoices.list.edit_factory')}</span>
-            </button>
-          </div>
-        </section>
-
-        <section className="bg-surface dark:bg-primaryDark rounded-2xl shadow-sm border border-secondaryLighter dark:border-primary/20 p-6 max-w-4xl mx-auto transition-all duration-200 hover:shadow-md">
-          <div className="flex justify-between items-center mb-4">
-            <div className="flex items-center gap-2 text-primary dark:text-surface">
-              <LuHistory className="w-4 h-4 text-secondary dark:text-secondaryLight" />
-              <h3 className="font-black text-base">
-                {t('invoices.list.recent')}
-              </h3>
-            </div>
-          </div>
-
-          <div className="hidden lg:grid grid-cols-5 bg-secondaryLighter dark:bg-primary p-3 rounded-xl text-xs font-bold text-secondary dark:text-secondaryLight tracking-wider">
-            <div className="text-start">{t('invoices.list.col_amount')}</div>
-            <div className="text-center">{t('invoices.list.col_date')}</div>
-            <div className="text-center">{t('invoices.list.col_client')}</div>
-            <div className="text-center">{t('invoices.list.col_number')}</div>
-            <div className="text-end">{t('invoices.list.col_actions')}</div>
-          </div>
-
-          <div className="divide-y divide-secondaryLighter/40 dark:divide-primary/10">
-            {recentInvoices.length === 0 ? (
-              <div className="p-8 text-center text-sm text-secondary">
-                {t('invoices.list.empty')}
-              </div>
-            ) : (
-              recentInvoices.map((inv) => (
-                <InvoiceHistoryRow
-                  key={inv.id}
-                  id={inv.id}
-                  invoiceNumber={inv.invoiceNumber}
-                  client={inv.client}
-                  date={inv.date}
-                  amount={inv.amount}
-                  currencySymbol={currencySymbol}
-                  invoicePrefix={invoicePrefix}
-                  onView={inv.onView}
-                  onEdit={() => {
-                    setSelectedInvoiceToEdit({
-                      id: inv.id,
-                      invoiceNumber: inv.invoiceNumber,
-                      client: inv.client,
-                      amount: inv.amount,
-                      date: inv.date,
-                    });
-                    setIsEditItemModalOpen(true);
-                  }}
-                  onDelete={() =>
-                    openDeleteConfirmation(inv.id, inv.invoiceNumber)
+              <div className="flex flex-col sm:flex-row justify-start items-stretch gap-4">
+                <button
+                  type="button"
+                  onClick={() =>
+                    isDemoGuest ? notifyDemoBlocked() : setIsAddModalOpen(true)
                   }
-                />
-              ))
-            )}
-          </div>
-        </section>
+                  className="bg-primary-600 dark:bg-primary-500 text-white font-bold text-xs px-5 py-3 rounded-xl flex items-center justify-center gap-2 hover:bg-primary-700 transition active:scale-95 shadow-sm cursor-pointer"
+                >
+                  <span>{t('invoices.list.add_invoice')}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setIsEditModalOpen(true)}
+                  className="border border-secondaryLighter dark:border-primary/40 text-primary dark:text-primaryLight font-bold text-xs px-5 py-3 rounded-xl flex items-center justify-center gap-2 hover:bg-primaryLight/20 dark:hover:bg-primary/50 transition active:scale-95 shadow-sm cursor-pointer"
+                >
+                  <span>{t('invoices.list.edit_factory')}</span>
+                </button>
+              </div>
+            </section>
+
+            <section className="bg-surface dark:bg-primaryDark rounded-2xl shadow-sm border border-secondaryLighter dark:border-primary/20 p-6 max-w-4xl mx-auto transition-all duration-200 hover:shadow-md">
+              <div className="flex justify-between items-center mb-4">
+                <div className="flex items-center gap-2 text-primary dark:text-surface">
+                  <LuHistory className="w-4 h-4 text-secondary dark:text-secondaryLight" />
+                  <h3 className="font-black text-base">
+                    {t('invoices.list.recent')}
+                  </h3>
+                </div>
+              </div>
+
+              <div className="hidden lg:grid grid-cols-5 bg-secondaryLighter dark:bg-primary p-3 rounded-xl text-xs font-bold text-secondary dark:text-secondaryLight tracking-wider">
+                <div className="text-start">
+                  {t('invoices.list.col_amount')}
+                </div>
+                <div className="text-center">{t('invoices.list.col_date')}</div>
+                <div className="text-center">
+                  {t('invoices.list.col_client')}
+                </div>
+                <div className="text-center">
+                  {t('invoices.list.col_number')}
+                </div>
+                <div className="text-end">{t('invoices.list.col_actions')}</div>
+              </div>
+
+              <div className="divide-y divide-secondaryLighter/40 dark:divide-primary/10">
+                {recentInvoices.length === 0 ? (
+                  <div className="p-8 text-center text-sm text-secondary">
+                    {t('invoices.list.empty')}
+                  </div>
+                ) : (
+                  recentInvoices.map((inv) => (
+                    <InvoiceHistoryRow
+                      key={inv.id}
+                      id={inv.id}
+                      invoiceNumber={inv.invoiceNumber}
+                      client={inv.client}
+                      date={inv.date}
+                      amount={inv.amount}
+                      currencySymbol={currencySymbol}
+                      invoicePrefix={invoicePrefix}
+                      onView={inv.onView}
+                      onEdit={() => {
+                        setSelectedInvoiceToEdit({
+                          id: inv.id,
+                          invoiceNumber: inv.invoiceNumber,
+                          client: inv.client,
+                          amount: inv.amount,
+                          date: inv.date,
+                        });
+                        setIsEditItemModalOpen(true);
+                      }}
+                      onDelete={() =>
+                        openDeleteConfirmation(inv.id, inv.invoiceNumber)
+                      }
+                    />
+                  ))
+                )}
+              </div>
+            </section>
+          </>
+        )}
       </main>
 
       <EditInvoiceModal

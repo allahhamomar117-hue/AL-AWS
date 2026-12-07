@@ -8,6 +8,7 @@ import { DeleteConfirmModal } from './DeleteConfirmModal'; // تأكد من إن
 import { supabase } from '../../utils/supabaseClient';
 import type { TemplateCardProps } from './types';
 import { useTenant } from '../../shared/contexts/TenantContext';
+import MoldTrialsSection from './MoldTrialsSection';
 
 type LocalStatusType = 'ready' | 'maintenance' | 'waiting';
 
@@ -96,7 +97,9 @@ const MoldsDashboard: React.FC = () => {
             return {
               id,
               title:
-                typeof item.title === 'string' ? item.title : t('molds.untitled'),
+                typeof item.title === 'string'
+                  ? item.title
+                  : t('molds.untitled'),
               status: safeStatus,
               infoLabel: t('molds.last_use'),
               infoValue: t('molds.today'),
@@ -230,9 +233,7 @@ const MoldsDashboard: React.FC = () => {
   }
 
   return (
-    <div
-      className="flex min-h-screen bg-background dark:bg-primary font-cairo transition-colors duration-300"
-    >
+    <div className="flex min-h-screen bg-background dark:bg-primary font-cairo transition-colors duration-300">
       <div className="flex-1 p-4 md:p-8 overflow-y-auto text-right">
         {/* Page Title */}
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
@@ -247,13 +248,15 @@ const MoldsDashboard: React.FC = () => {
 
           <button
             onClick={() => setIsModalOpen(true)}
-            className="bg-gradient-to-r from-primary to-primaryLight text-surface cursor-pointer
+            className="bg-linear-to-r from-primary to-primaryLight text-surface cursor-pointer
            px-6 py-2.5 rounded-xl font-bold flex items-center gap-2 transition-all duration-300
            hover:scale-105 hover:shadow-lg hover:animate-pulse"
           >
             <span>{t('molds.add_mold')}</span>
           </button>
         </div>
+
+        <MoldTrialsSection />
 
         {/* Public Templates */}
         <div className="mb-10">
@@ -280,7 +283,9 @@ const MoldsDashboard: React.FC = () => {
                 >
                   <TemplateCard
                     {...item}
-                    statusText={t(STATUS_CONFIG[item.status]?.key || 'molds.status_ready')}
+                    statusText={t(
+                      STATUS_CONFIG[item.status]?.key || 'molds.status_ready'
+                    )}
                     onDelete={(e) => {
                       e.stopPropagation(); // يمنع الدخول لصفحة القالب عند الضغط على الحذف
                       setMoldToDelete(item.id);
@@ -322,7 +327,9 @@ const MoldsDashboard: React.FC = () => {
                 >
                   <TemplateCard
                     {...item}
-                    statusText={t(STATUS_CONFIG[item.status]?.key || 'molds.status_ready')}
+                    statusText={t(
+                      STATUS_CONFIG[item.status]?.key || 'molds.status_ready'
+                    )}
                     onDelete={(e) => {
                       e.stopPropagation();
                       setMoldToDelete(item.id);

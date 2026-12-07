@@ -16,9 +16,46 @@
   --app-surface: #ffffff;
 }
 
+@media (width >= 48rem) {
+  html {
+    font-size: 14px;
+  }
+}
+
 body {
   font-family: 'Rubik', 'Tajawal', sans-serif;
   background-color: var(--app-background);
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 0;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  .price-quote-print,
+  .price-quote-print * {
+    visibility: visible !important;
+  }
+
+  .price-quote-print {
+    position: absolute !important;
+    inset: 0 auto auto 0 !important;
+    width: 210mm !important;
+    min-height: 297mm !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 12mm !important;
+    box-shadow: none !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
 }
 
 /* درج القائمة الجانبية على الجوال:

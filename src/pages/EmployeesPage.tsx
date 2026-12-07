@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { FaEdit, FaPlus, FaUserTie } from 'react-icons/fa';
+import { FaEdit, FaPlus, FaTrashAlt, FaUserTie } from 'react-icons/fa';
 import { useTenant } from '../shared/contexts/TenantContext';
 import { supabase } from '../utils/supabaseClient';
 
@@ -48,11 +48,11 @@ const EMPTY_EMPLOYEE_FORM: EmployeeFormData = {
 };
 
 const TRANSACTION_LABELS: Record<TransactionType, string> = {
-  salary: 'قبض راتب',
-  advance: 'سلفة أو دين',
-  repayment: 'تسديد من الدين',
-  bonus: 'مكافأة',
-  deduction: 'خصم',
+  salary: 'قبض راتب شهري',
+  advance: 'سلفة / دين على الموظف (يزيد الرصيد المستحق عليه)',
+  repayment: 'تسديد من الدين / السلفة (ينقص من الرصيد المستحق)',
+  bonus: 'مكافأة مالية',
+  deduction: 'خصم إداري',
 };
 
 const EMPLOYEE_COLUMNS =
@@ -108,6 +108,9 @@ const EmployeesPage = () => {
   const [loading, setLoading] = useState(true);
   const [savingEmployee, setSavingEmployee] = useState(false);
   const [savingTransaction, setSavingTransaction] = useState(false);
+  const [deletingEmployeeId, setDeletingEmployeeId] = useState<string | null>(
+    null
+  );
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
@@ -163,9 +166,7 @@ const EmployeesPage = () => {
   const selectedEmployee = employees.find(
     (employee) => employee.id === selectedEmployeeId
   );
-  const activeEmployees = employees.filter(
-    (employee) => employee.is_active
-  );
+  const activeEmployees = employees.filter((employee) => employee.is_active);
   const monthlyPayroll = activeEmployees.reduce(
     (total, employee) => total + Number(employee.base_salary),
     0
@@ -204,14 +205,53 @@ const EmployeesPage = () => {
       full_name: employee.full_name,
       phone: employee.phone ?? '',
       base_salary: String(employee.base_salary),
-      hire_date:
-        employee.hire_date ?? new Date().toISOString().slice(0, 10),
+      hire_date: employee.hire_date ?? new Date().toISOString().slice(0, 10),
       is_active: employee.is_active,
     });
     setEditingEmployeeId(employee.id);
     setIsEmployeeFormOpen(true);
     setError('');
     setNotice('');
+  };
+
+  const deleteEmployee = async (employee: Employee) => {
+    if (
+      isDemoGuest ||
+      !window.confirm(`هل أنت متأكد من حذف الموظف «${employee.full_name}»؟`)
+    )
+      return;
+
+    setDeletingEmployeeId(employee.id);
+    setError('');
+    setNotice('');
+    try {
+      const { error: deleteError } = await supabase
+        .from('employees')
+        .delete()
+        .eq('id', employee.id)
+        .eq('company_id', companyId);
+      if (deleteError) throw new Error(deleteError.message);
+
+      const remainingEmployees = employees.filter(
+        (item) => item.id !== employee.id
+      );
+      setEmployees(remainingEmployees);
+      setTransactions((current) =>
+        current.filter((item) => item.employee_id !== employee.id)
+      );
+      if (selectedEmployeeId === employee.id) {
+        setSelectedEmployeeId(remainingEmployees[0]?.id ?? null);
+      }
+      if (editingEmployeeId === employee.id) {
+        setIsEmployeeFormOpen(false);
+        setEditingEmployeeId(null);
+      }
+      setNotice('تم حذف الموظف بنجاح.');
+    } catch (caught: unknown) {
+      setError(caught instanceof Error ? caught.message : 'تعذر حذف الموظف.');
+    } finally {
+      setDeletingEmployeeId(null);
+    }
   };
 
   const saveEmployee = async (event: FormEvent<HTMLFormElement>) => {
@@ -324,7 +364,7 @@ const EmployeesPage = () => {
   };
 
   return (
-    <main className="min-h-screen bg-background p-4 font-cairo sm:p-8">
+    <main className="min-h-screen bg-background p-4 font-cairo sm:p-5">
       <div className="mx-auto max-w-7xl">
         <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -345,7 +385,7 @@ const EmployeesPage = () => {
               <button
                 type="button"
                 onClick={startCreateEmployee}
-                className="flex h-11 items-center gap-2 rounded-xl bg-primary-600 px-4 font-bold text-white hover:bg-primary-700"
+                className="flex h-10 items-center gap-2 rounded-xl bg-primary-600 px-4 text-sm font-bold text-white hover:bg-primary-700"
               >
                 <FaPlus />
                 إضافة موظف
@@ -402,7 +442,7 @@ const EmployeesPage = () => {
         {isEmployeeFormOpen && (
           <form
             onSubmit={saveEmployee}
-            className="mb-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
+            className="mb-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
           >
             <h2 className="mb-5 text-lg font-black text-slate-800">
               {editingEmployeeId ? 'تعديل بيانات الموظف' : 'إضافة موظف جديد'}
@@ -419,7 +459,7 @@ const EmployeesPage = () => {
                       full_name: event.target.value,
                     })
                   }
-                  className="mt-1 h-11 w-full rounded-xl border border-slate-300 px-3 font-normal"
+                  className="mt-1 h-10 w-full rounded-xl border border-slate-300 px-3 text-sm font-normal"
                 />
               </label>
               <label className="text-sm font-bold text-slate-700">
@@ -433,7 +473,7 @@ const EmployeesPage = () => {
                     })
                   }
                   dir="ltr"
-                  className="mt-1 h-11 w-full rounded-xl border border-slate-300 px-3 font-normal"
+                  className="mt-1 h-10 w-full rounded-xl border border-slate-300 px-3 text-sm font-normal"
                 />
               </label>
               <label className="text-sm font-bold text-slate-700">
@@ -449,7 +489,7 @@ const EmployeesPage = () => {
                       base_salary: event.target.value,
                     })
                   }
-                  className="mt-1 h-11 w-full rounded-xl border border-slate-300 px-3 font-normal"
+                  className="mt-1 h-10 w-full rounded-xl border border-slate-300 px-3 text-sm font-normal"
                 />
               </label>
               <label className="text-sm font-bold text-slate-700">
@@ -463,7 +503,7 @@ const EmployeesPage = () => {
                       hire_date: event.target.value,
                     })
                   }
-                  className="mt-1 h-11 w-full rounded-xl border border-slate-300 px-3 font-normal"
+                  className="mt-1 h-10 w-full rounded-xl border border-slate-300 px-3 text-sm font-normal"
                 />
               </label>
               <label className="text-sm font-bold text-slate-700">
@@ -476,7 +516,7 @@ const EmployeesPage = () => {
                       is_active: event.target.value === 'active',
                     })
                   }
-                  className="mt-1 h-11 w-full rounded-xl border border-slate-300 bg-white px-3 font-normal"
+                  className="mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-normal"
                 >
                   <option value="active">نشط</option>
                   <option value="inactive">موقوف</option>
@@ -487,14 +527,14 @@ const EmployeesPage = () => {
               <button
                 type="button"
                 onClick={() => setIsEmployeeFormOpen(false)}
-                className="h-11 rounded-xl border border-slate-300 px-4 font-bold text-slate-700 hover:bg-slate-50"
+                className="h-10 rounded-xl border border-slate-300 px-4 text-sm font-bold text-slate-700 hover:bg-slate-50"
               >
                 إلغاء
               </button>
               <button
                 type="submit"
                 disabled={savingEmployee}
-                className="h-11 rounded-xl bg-primary-600 px-5 font-bold text-white hover:bg-primary-700 disabled:opacity-50"
+                className="h-10 rounded-xl bg-primary-600 px-5 text-sm font-bold text-white hover:bg-primary-700 disabled:opacity-50"
               >
                 {savingEmployee ? 'جارٍ الحفظ...' : 'حفظ الموظف'}
               </button>
@@ -573,15 +613,27 @@ const EmployeesPage = () => {
                         {employee.is_active ? 'نشط' : 'موقوف'}
                       </span>
                       {!isDemoGuest && (
-                        <button
-                          type="button"
-                          onClick={() => startEditEmployee(employee)}
-                          aria-label={`تعديل ${employee.full_name}`}
-                          title="تعديل الموظف"
-                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-white hover:text-primary-700"
-                        >
-                          <FaEdit />
-                        </button>
+                        <div className="flex shrink-0 items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => startEditEmployee(employee)}
+                            aria-label={`تعديل ${employee.full_name}`}
+                            title="تعديل الموظف"
+                            className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-white hover:text-primary-700"
+                          >
+                            <FaEdit />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void deleteEmployee(employee)}
+                            aria-label={`حذف ${employee.full_name}`}
+                            title="حذف الموظف"
+                            disabled={deletingEmployeeId === employee.id}
+                            className="flex h-9 w-9 items-center justify-center rounded-lg text-rose-600 hover:bg-rose-50 hover:text-rose-700 disabled:opacity-50"
+                          >
+                            <FaTrashAlt />
+                          </button>
+                        </div>
                       )}
                     </div>
                   );
@@ -592,12 +644,12 @@ const EmployeesPage = () => {
 
           <section className="min-w-0 space-y-6">
             {!selectedEmployee ? (
-              <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-slate-500 shadow-sm">
+              <div className="rounded-2xl border border-slate-200 bg-white p-4 text-center text-slate-500 shadow-sm">
                 اختر موظفاً لعرض التفاصيل والحركات المالية.
               </div>
             ) : (
               <>
-                <article className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+                <article className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
                   <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                     <div>
                       <div className="flex flex-wrap items-center gap-3">
@@ -611,9 +663,7 @@ const EmployeesPage = () => {
                               : 'bg-slate-100 text-slate-600'
                           }`}
                         >
-                          {selectedEmployee.is_active
-                            ? 'نشط'
-                            : 'موقوف'}
+                          {selectedEmployee.is_active ? 'نشط' : 'موقوف'}
                         </span>
                       </div>
                       <p className="mt-1 text-sm text-slate-500">
@@ -622,17 +672,28 @@ const EmployeesPage = () => {
                           : ''}
                       </p>
                       <p className="mt-2 text-xs text-slate-500">
-                        تاريخ التعيين: {formatDate(selectedEmployee.hire_date ?? '')}
+                        تاريخ التعيين:{' '}
+                        {formatDate(selectedEmployee.hire_date ?? '')}
                       </p>
                     </div>
                     {!isDemoGuest && (
-                      <button
-                        type="button"
-                        onClick={() => startEditEmployee(selectedEmployee)}
-                        className="flex h-10 shrink-0 items-center gap-2 rounded-xl border border-slate-300 px-4 text-sm font-bold text-slate-700 hover:bg-slate-50"
-                      >
-                        <FaEdit /> تعديل البيانات
-                      </button>
+                      <div className="flex shrink-0 flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={() => startEditEmployee(selectedEmployee)}
+                          className="flex h-10 items-center gap-2 rounded-xl border border-slate-300 px-4 text-sm font-bold text-slate-700 hover:bg-slate-50"
+                        >
+                          <FaEdit /> تعديل البيانات
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void deleteEmployee(selectedEmployee)}
+                          disabled={deletingEmployeeId === selectedEmployee.id}
+                          className="flex h-10 items-center gap-2 rounded-xl border border-rose-200 px-4 text-sm font-bold text-rose-700 hover:bg-rose-50 disabled:opacity-50"
+                        >
+                          <FaTrashAlt /> حذف الموظف
+                        </button>
+                      </div>
                     )}
                   </div>
                   <div className="mt-5 grid gap-3 sm:grid-cols-3">
@@ -676,11 +737,15 @@ const EmployeesPage = () => {
                 {!isDemoGuest && (
                   <form
                     onSubmit={saveTransaction}
-                    className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
+                    className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
                   >
-                    <h2 className="mb-4 text-lg font-black text-slate-800">
-                      تسجيل حركة مالية
+                    <h2 className="text-lg font-black text-slate-800">
+                      تسجيل راتب أو سلفة (دين)
                     </h2>
+                    <p className="mb-4 mt-1 text-xs leading-5 text-slate-500">
+                      اختر «سلفة / دين» لتسجيل مبلغ على الموظف، أو «تسديد دين»
+                      لخصمه، أو «قبض راتب» لتوثيق الراتب
+                    </p>
                     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                       <label className="text-sm font-bold text-slate-700 sm:col-span-2 lg:col-span-1">
                         نوع الحركة
@@ -691,7 +756,7 @@ const EmployeesPage = () => {
                               event.target.value as TransactionType
                             )
                           }
-                          className="mt-1 h-11 w-full rounded-xl border border-slate-300 bg-white px-3 font-normal"
+                          className="mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-normal"
                         >
                           {Object.entries(TRANSACTION_LABELS).map(
                             ([type, label]) => (
@@ -713,7 +778,7 @@ const EmployeesPage = () => {
                           onChange={(event) =>
                             setTransactionAmount(event.target.value)
                           }
-                          className="mt-1 h-11 w-full rounded-xl border border-slate-300 px-3 font-normal"
+                          className="mt-1 h-10 w-full rounded-xl border border-slate-300 px-3 text-sm font-normal"
                         />
                       </label>
                       <label className="text-sm font-bold text-slate-700">
@@ -725,7 +790,7 @@ const EmployeesPage = () => {
                           onChange={(event) =>
                             setTransactionDate(event.target.value)
                           }
-                          className="mt-1 h-11 w-full rounded-xl border border-slate-300 px-3 font-normal"
+                          className="mt-1 h-10 w-full rounded-xl border border-slate-300 px-3 text-sm font-normal"
                         />
                       </label>
                       <label className="text-sm font-bold text-slate-700 sm:col-span-2 lg:col-span-4">
@@ -735,7 +800,7 @@ const EmployeesPage = () => {
                           onChange={(event) =>
                             setTransactionNote(event.target.value)
                           }
-                          className="mt-1 h-11 w-full rounded-xl border border-slate-300 px-3 font-normal"
+                          className="mt-1 h-10 w-full rounded-xl border border-slate-300 px-3 text-sm font-normal"
                         />
                       </label>
                     </div>
@@ -743,7 +808,7 @@ const EmployeesPage = () => {
                       <button
                         type="submit"
                         disabled={savingTransaction}
-                        className="h-11 rounded-xl bg-primary-600 px-5 font-bold text-white hover:bg-primary-700 disabled:opacity-50"
+                        className="h-10 rounded-xl bg-primary-600 px-5 text-sm font-bold text-white hover:bg-primary-700 disabled:opacity-50"
                       >
                         {savingTransaction ? 'جارٍ التسجيل...' : 'تسجيل الحركة'}
                       </button>
@@ -751,7 +816,7 @@ const EmployeesPage = () => {
                   </form>
                 )}
 
-                <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+                <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
                   <div className="mb-4 flex items-center justify-between gap-3">
                     <h2 className="text-lg font-black text-slate-800">
                       سجل الرواتب والحركات

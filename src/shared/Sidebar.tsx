@@ -49,6 +49,61 @@ export default function Sidebar({
   const [collapsed, setCollapsed] = useState(false);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
+  const [processedLogoSrc, setProcessedLogoSrc] = useState(logoSrc);
+
+  useEffect(() => {
+    let active = true;
+    setProcessedLogoSrc(logoSrc);
+
+    const image = new Image();
+    image.crossOrigin = 'anonymous';
+    image.onload = () => {
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = image.naturalWidth;
+        canvas.height = image.naturalHeight;
+        const context = canvas.getContext('2d');
+        if (!context || !canvas.width || !canvas.height) return;
+
+        context.drawImage(image, 0, 0);
+        const imageData = context.getImageData(
+          0,
+          0,
+          canvas.width,
+          canvas.height
+        );
+        const pixels = imageData.data;
+        for (let index = 0; index < pixels.length; index += 4) {
+          const red = pixels[index];
+          const green = pixels[index + 1];
+          const blue = pixels[index + 2];
+          if (
+            red !== undefined &&
+            green !== undefined &&
+            blue !== undefined &&
+            red >= 232 &&
+            green >= 232 &&
+            blue >= 232 &&
+            Math.max(red, green, blue) - Math.min(red, green, blue) <= 18
+          ) {
+            pixels[index + 3] = 0;
+          }
+        }
+        context.putImageData(imageData, 0, 0);
+        if (active) setProcessedLogoSrc(canvas.toDataURL('image/png'));
+      } catch {
+        if (active) setProcessedLogoSrc(logoSrc);
+      }
+    };
+    image.onerror = () => {
+      if (active) setProcessedLogoSrc(logoSrc);
+    };
+    image.src = logoSrc;
+
+    return () => {
+      active = false;
+    };
+  }, [logoSrc]);
 
   // حل مشكلة /ar/ وطريقة استخراج اللغة الحالية من الرابط
   const segments = location.pathname.split('/').filter(Boolean);
@@ -300,12 +355,12 @@ export default function Sidebar({
               >
                 <img
                   key={logoSrc}
-                  src={logoSrc}
+                  src={processedLogoSrc}
                   onError={(event) => {
                     event.currentTarget.src = '/logo.png';
                   }}
                   alt={`${company?.name || 'AL AWS'} Logo`}
-                  className="h-11 w-auto max-w-[170px] object-contain"
+                  className="mx-auto h-9 w-auto max-w-42.5 object-contain"
                 />
               </button>
             )}
