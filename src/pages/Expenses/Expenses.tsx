@@ -6,6 +6,7 @@ import ElectricityModal from './ElectricityModal';
 import MaterialsModal from './MaterialsModal';
 import MaintenanceModal from './MaintenanceModal';
 import SalaryModal from './SalaryModal';
+import type { SalaryEmployee } from './SalaryModal';
 import EditPaymentModal from './EditPaymentModal';
 import { supabase } from '../../utils/supabaseClient';
 import {
@@ -116,6 +117,7 @@ const Expenses: React.FC = () => {
   const { t, lang, isArabic } = useLang();
   const navigate = useNavigate();
   const [payments, setPayments] = useState<PaymentRow[]>([]);
+  const [salaryEmployees, setSalaryEmployees] = useState<SalaryEmployee[]>([]);
   const [editingPayment, setEditingPayment] = useState<PaymentRow | null>(null);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -190,6 +192,31 @@ const Expenses: React.FC = () => {
     void fetchLists();
   }, [companyId]);
 
+  useEffect(() => {
+    let active = true;
+    const fetchEmployees = async () => {
+      const { data, error } = await supabase
+        .from('employees')
+        .select('id, full_name')
+        .eq('company_id', companyId)
+        .eq('is_active', true)
+        .order('full_name');
+
+      if (!active) return;
+      if (error) {
+        console.error('Error fetching active employees:', error.message);
+        setSalaryEmployees([]);
+        return;
+      }
+      setSalaryEmployees((data ?? []) as unknown as SalaryEmployee[]);
+    };
+
+    void fetchEmployees();
+    return () => {
+      active = false;
+    };
+  }, [companyId]);
+
   // --- 2. إضافة دفعة ومزامنتها مع السيرفر ---
   const addPayment = async (
     supplierOrPayload: string | ExpensePayload,
@@ -247,6 +274,58 @@ const Expenses: React.FC = () => {
       return newPayment;
     }
     return null;
+  };
+
+  const addEmployeePayment = async (
+    employeeId: string,
+    amount: string,
+    transactionType: 'salary' | 'advance',
+    date: string
+  ): Promise<boolean> => {
+    const employee = salaryEmployees.find((item) => item.id === employeeId);
+    if (!employee) return false;
+
+    const savedExpense = await addPayment(
+      'راتب',
+      amount,
+      employee.full_name,
+      'Salarie',
+      date
+    );
+    if (!savedExpense) return false;
+
+    const { error } = await supabase.from('employee_transactions').insert({
+      company_id: companyId,
+      employee_id: employee.id,
+      type: transactionType,
+      amount: Number(amount),
+      transaction_date: date,
+      note:
+        transactionType === 'salary'
+          ? 'دفعة راتب من صفحة المصاريف'
+          : 'سلفة موظف من صفحة المصاريف',
+    });
+
+    if (error) {
+      const { error: rollbackError } = await supabase
+        .from('expenses')
+        .delete()
+        .eq('id', savedExpense.id)
+        .eq('company_id', companyId);
+      if (!rollbackError) {
+        setPayments((current) =>
+          current.filter((payment) => payment.id !== savedExpense.id)
+        );
+        alert(`تعذر تسجيل حركة الموظف؛ تم إلغاء المصروف. ${error.message}`);
+      } else {
+        alert(
+          `تعذر تسجيل حركة الموظف وإلغاء المصروف. ${error.message} ${rollbackError.message}`
+        );
+      }
+      return false;
+    }
+
+    return true;
   };
 
   // --- 3. دالة مزامنة المواد والصبغات مع المستودع تلقائياً ---
@@ -422,7 +501,8 @@ const Expenses: React.FC = () => {
         <SalaryModal
           isOpen={isSalaryModalOpen}
           onClose={() => setIsSalaryModalOpen(false)}
-          onAddPayment={addPayment}
+          employees={salaryEmployees}
+          onAddPayment={addEmployeePayment}
         />
         <ElectricityModal
           isOpen={isElectricityModalOpen}

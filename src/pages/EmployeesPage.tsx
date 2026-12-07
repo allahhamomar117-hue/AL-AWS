@@ -3,7 +3,6 @@ import { FaEdit, FaPlus, FaUserTie } from 'react-icons/fa';
 import { useTenant } from '../shared/contexts/TenantContext';
 import { supabase } from '../utils/supabaseClient';
 
-type EmployeeStatus = 'active' | 'suspended';
 type TransactionType =
   | 'salary'
   | 'advance'
@@ -15,12 +14,10 @@ interface Employee {
   id: string;
   company_id: string;
   full_name: string;
-  job_title: string;
   phone: string | null;
   base_salary: number;
-  hire_date: string;
-  status: EmployeeStatus;
-  notes: string | null;
+  hire_date: string | null;
+  is_active: boolean;
 }
 
 interface EmployeeTransaction {
@@ -29,29 +26,25 @@ interface EmployeeTransaction {
   employee_id: string;
   type: TransactionType;
   amount: number;
-  date: string;
+  transaction_date: string;
   note: string | null;
   created_at?: string;
 }
 
 interface EmployeeFormData {
   full_name: string;
-  job_title: string;
   phone: string;
   base_salary: string;
   hire_date: string;
-  status: EmployeeStatus;
-  notes: string;
+  is_active: boolean;
 }
 
 const EMPTY_EMPLOYEE_FORM: EmployeeFormData = {
   full_name: '',
-  job_title: '',
   phone: '',
   base_salary: '',
   hire_date: new Date().toISOString().slice(0, 10),
-  status: 'active',
-  notes: '',
+  is_active: true,
 };
 
 const TRANSACTION_LABELS: Record<TransactionType, string> = {
@@ -63,9 +56,9 @@ const TRANSACTION_LABELS: Record<TransactionType, string> = {
 };
 
 const EMPLOYEE_COLUMNS =
-  'id, company_id, full_name, job_title, phone, base_salary, hire_date, status, notes';
+  'id, company_id, full_name, phone, base_salary, hire_date, is_active';
 const TRANSACTION_COLUMNS =
-  'id, company_id, employee_id, type, amount, date, note, created_at';
+  'id, company_id, employee_id, type, amount, transaction_date, note, created_at';
 
 const formatAmount = (amount: number): string =>
   `${new Intl.NumberFormat('ar-SY', { maximumFractionDigits: 2 }).format(amount)} ل.س`;
@@ -133,7 +126,7 @@ const EmployeesPage = () => {
           .from('employee_transactions')
           .select(TRANSACTION_COLUMNS)
           .eq('company_id', companyId)
-          .order('date', { ascending: false }),
+          .order('transaction_date', { ascending: false }),
       ]);
 
       if (!active) return;
@@ -171,7 +164,7 @@ const EmployeesPage = () => {
     (employee) => employee.id === selectedEmployeeId
   );
   const activeEmployees = employees.filter(
-    (employee) => employee.status === 'active'
+    (employee) => employee.is_active
   );
   const monthlyPayroll = activeEmployees.reduce(
     (total, employee) => total + Number(employee.base_salary),
@@ -187,7 +180,9 @@ const EmployeesPage = () => {
         .filter(
           (transaction) => transaction.employee_id === selectedEmployee.id
         )
-        .sort((left, right) => right.date.localeCompare(left.date))
+        .sort((left, right) =>
+          right.transaction_date.localeCompare(left.transaction_date)
+        )
     : [];
   const lastSalary = selectedTransactions.find(
     (transaction) => transaction.type === 'salary'
@@ -207,12 +202,11 @@ const EmployeesPage = () => {
   const startEditEmployee = (employee: Employee) => {
     setEmployeeForm({
       full_name: employee.full_name,
-      job_title: employee.job_title,
       phone: employee.phone ?? '',
       base_salary: String(employee.base_salary),
-      hire_date: employee.hire_date,
-      status: employee.status,
-      notes: employee.notes ?? '',
+      hire_date:
+        employee.hire_date ?? new Date().toISOString().slice(0, 10),
+      is_active: employee.is_active,
     });
     setEditingEmployeeId(employee.id);
     setIsEmployeeFormOpen(true);
@@ -223,7 +217,11 @@ const EmployeesPage = () => {
   const saveEmployee = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (isDemoGuest) return;
-    const salary = Number(employeeForm.base_salary);
+    if (!employeeForm.full_name.trim()) {
+      setError('الاسم الكامل مطلوب.');
+      return;
+    }
+    const salary = Number(employeeForm.base_salary || 0);
     if (!Number.isFinite(salary) || salary < 0) {
       setError('أدخل راتباً شهرياً صحيحاً.');
       return;
@@ -235,12 +233,11 @@ const EmployeesPage = () => {
     const payload = {
       company_id: companyId,
       full_name: employeeForm.full_name.trim(),
-      job_title: employeeForm.job_title.trim(),
-      phone: employeeForm.phone.trim() || null,
+      phone: employeeForm.phone.trim(),
       base_salary: salary,
-      hire_date: employeeForm.hire_date,
-      status: employeeForm.status,
-      notes: employeeForm.notes.trim() || null,
+      hire_date:
+        employeeForm.hire_date || new Date().toISOString().slice(0, 10),
+      is_active: employeeForm.is_active,
     };
 
     try {
@@ -305,7 +302,7 @@ const EmployeesPage = () => {
           employee_id: selectedEmployee.id,
           type: transactionType,
           amount,
-          date: transactionDate,
+          transaction_date: transactionDate,
           note: transactionNote.trim() || null,
         })
         .select(TRANSACTION_COLUMNS)
@@ -426,20 +423,6 @@ const EmployeesPage = () => {
                 />
               </label>
               <label className="text-sm font-bold text-slate-700">
-                المسمى الوظيفي
-                <input
-                  required
-                  value={employeeForm.job_title}
-                  onChange={(event) =>
-                    setEmployeeForm({
-                      ...employeeForm,
-                      job_title: event.target.value,
-                    })
-                  }
-                  className="mt-1 h-11 w-full rounded-xl border border-slate-300 px-3 font-normal"
-                />
-              </label>
-              <label className="text-sm font-bold text-slate-700">
                 رقم الهاتف
                 <input
                   value={employeeForm.phone}
@@ -456,7 +439,6 @@ const EmployeesPage = () => {
               <label className="text-sm font-bold text-slate-700">
                 الراتب الشهري الأساسي
                 <input
-                  required
                   type="number"
                   min="0"
                   step="0.01"
@@ -473,7 +455,6 @@ const EmployeesPage = () => {
               <label className="text-sm font-bold text-slate-700">
                 تاريخ التعيين
                 <input
-                  required
                   type="date"
                   value={employeeForm.hire_date}
                   onChange={(event) =>
@@ -488,32 +469,18 @@ const EmployeesPage = () => {
               <label className="text-sm font-bold text-slate-700">
                 حالة الموظف
                 <select
-                  value={employeeForm.status}
+                  value={employeeForm.is_active ? 'active' : 'inactive'}
                   onChange={(event) =>
                     setEmployeeForm({
                       ...employeeForm,
-                      status: event.target.value as EmployeeStatus,
+                      is_active: event.target.value === 'active',
                     })
                   }
                   className="mt-1 h-11 w-full rounded-xl border border-slate-300 bg-white px-3 font-normal"
                 >
                   <option value="active">نشط</option>
-                  <option value="suspended">موقوف</option>
+                  <option value="inactive">موقوف</option>
                 </select>
-              </label>
-              <label className="text-sm font-bold text-slate-700 sm:col-span-2 lg:col-span-3">
-                ملاحظات
-                <textarea
-                  rows={2}
-                  value={employeeForm.notes}
-                  onChange={(event) =>
-                    setEmployeeForm({
-                      ...employeeForm,
-                      notes: event.target.value,
-                    })
-                  }
-                  className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 font-normal"
-                />
               </label>
             </div>
             <div className="mt-5 flex justify-end gap-3">
@@ -582,7 +549,7 @@ const EmployeesPage = () => {
                           {employee.full_name}
                         </span>
                         <span className="mt-1 block truncate text-xs text-slate-500">
-                          {employee.job_title}
+                          {employee.phone || 'بدون رقم هاتف'}
                         </span>
                         <span
                           className={`mt-2 inline-flex rounded-full px-2 py-0.5 text-xs font-bold ${
@@ -598,12 +565,12 @@ const EmployeesPage = () => {
                       </button>
                       <span
                         className={`shrink-0 rounded-full px-2 py-1 text-[11px] font-bold ${
-                          employee.status === 'active'
+                          employee.is_active
                             ? 'bg-emerald-50 text-emerald-700'
                             : 'bg-slate-100 text-slate-600'
                         }`}
                       >
-                        {employee.status === 'active' ? 'نشط' : 'موقوف'}
+                        {employee.is_active ? 'نشط' : 'موقوف'}
                       </span>
                       {!isDemoGuest && (
                         <button
@@ -639,24 +606,23 @@ const EmployeesPage = () => {
                         </h2>
                         <span
                           className={`rounded-full px-2.5 py-1 text-xs font-bold ${
-                            selectedEmployee.status === 'active'
+                            selectedEmployee.is_active
                               ? 'bg-emerald-50 text-emerald-700'
                               : 'bg-slate-100 text-slate-600'
                           }`}
                         >
-                          {selectedEmployee.status === 'active'
+                          {selectedEmployee.is_active
                             ? 'نشط'
                             : 'موقوف'}
                         </span>
                       </div>
                       <p className="mt-1 text-sm text-slate-500">
-                        {selectedEmployee.job_title}
                         {selectedEmployee.phone
                           ? ` · ${selectedEmployee.phone}`
                           : ''}
                       </p>
                       <p className="mt-2 text-xs text-slate-500">
-                        تاريخ التعيين: {formatDate(selectedEmployee.hire_date)}
+                        تاريخ التعيين: {formatDate(selectedEmployee.hire_date ?? '')}
                       </p>
                     </div>
                     {!isDemoGuest && (
@@ -684,7 +650,7 @@ const EmployeesPage = () => {
                       </p>
                       <p className="mt-2 font-black text-slate-900">
                         {lastSalary
-                          ? formatDate(lastSalary.date)
+                          ? formatDate(lastSalary.transaction_date)
                           : 'لا يوجد قبض مسجل'}
                       </p>
                     </div>
@@ -705,11 +671,6 @@ const EmployeesPage = () => {
                       </p>
                     </div>
                   </div>
-                  {selectedEmployee.notes && (
-                    <p className="mt-4 whitespace-pre-wrap text-sm text-slate-600">
-                      {selectedEmployee.notes}
-                    </p>
-                  )}
                 </article>
 
                 {!isDemoGuest && (
@@ -821,7 +782,7 @@ const EmployeesPage = () => {
                               className="border-b border-slate-100 last:border-0"
                             >
                               <td className="whitespace-nowrap px-3 py-3 text-slate-600">
-                                {formatDate(transaction.date)}
+                                {formatDate(transaction.transaction_date)}
                               </td>
                               <td className="px-3 py-3 font-bold text-slate-800">
                                 {TRANSACTION_LABELS[transaction.type] ??

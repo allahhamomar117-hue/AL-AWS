@@ -3,26 +3,35 @@ import { useLang } from '../../shared/hooks/useLang';
 import { LuWallet, LuX, LuUser, LuBanknote, LuCalendar } from 'react-icons/lu';
 import { FiCheckCircle } from 'react-icons/fi';
 
+export interface SalaryEmployee {
+  id: string;
+  full_name: string;
+}
+
+type SalaryTransactionType = 'salary' | 'advance';
+
 interface SalaryModalProps {
   isOpen: boolean;
   onClose: () => void;
-
+  employees: SalaryEmployee[];
   onAddPayment: (
-    supplier: string,
+    employeeId: string,
     amount: string,
-    method: string,
-    initial: string,
-    date?: string
-  ) => void;
+    type: SalaryTransactionType,
+    date: string
+  ) => Promise<boolean>;
 }
 
 const SalaryModal: React.FC<SalaryModalProps> = ({
   isOpen,
   onClose,
+  employees,
   onAddPayment,
 }) => {
   const { t } = useLang();
-  const [employee, setEmployee] = useState('');
+  const [employeeId, setEmployeeId] = useState('');
+  const [transactionType, setTransactionType] =
+    useState<SalaryTransactionType>('salary');
   const [amount, setAmount] = useState('');
   const [date, setDate] = useState(
     () => new Date().toISOString().split('T')[0]
@@ -30,19 +39,15 @@ const SalaryModal: React.FC<SalaryModalProps> = ({
 
   if (!isOpen) return null;
 
-  const handleSubmit = () => {
-    if (!employee || !amount) return;
-    onAddPayment(
-      'راتب', // النوع فقط
-      amount,
-      employee,
-      'Salarie', // initial
-      date // التاريخ الحقيقي
-    );
+  const handleSubmit = async () => {
+    if (!employeeId || !amount) return;
+    const saved = await onAddPayment(employeeId, amount, transactionType, date);
+    if (!saved) return;
 
-    setEmployee('');
+    setEmployeeId('');
     setAmount('');
-    setDate('');
+    setTransactionType('salary');
+    setDate(new Date().toISOString().slice(0, 10));
 
     onClose();
   };
@@ -95,20 +100,32 @@ const SalaryModal: React.FC<SalaryModalProps> = ({
             </label>
 
             <select
-              value={employee}
-              onChange={(e) => setEmployee(e.target.value)}
+              value={employeeId}
+              onChange={(e) => setEmployeeId(e.target.value)}
               className="w-full cursor-pointer rounded-xl border border-secondaryLighter bg-background p-3 text-sm text-primary outline-none transition focus:ring-2 focus:ring-primaryLight/40 dark:border-secondary/20 dark:bg-primary dark:text-surface"
             >
               <option value="">{t('expenses.salary.choose_employee')}</option>
-              <option value="اويس عدس">اويس عدس</option>
-              <option value="ابي عدس">ابي عدس</option>
-              <option value="أبو عمر">أبو عمر</option>
-              <option value="وسام محمود">وسام محمود</option>
-              <option value="جهاد">جهاد</option>
-              <option value="عبد العزيز بركات">عبد العزيز بركات</option>
-              <option value="ابو مهدي">ابو مهدي</option>
+              {employees.map((employee) => (
+                <option key={employee.id} value={employee.id}>
+                  {employee.full_name}
+                </option>
+              ))}
             </select>
           </div>
+
+          <label className="block space-y-2 text-sm font-bold text-secondary dark:text-secondaryLight">
+            نوع الحركة
+            <select
+              value={transactionType}
+              onChange={(event) =>
+                setTransactionType(event.target.value as SalaryTransactionType)
+              }
+              className="w-full cursor-pointer rounded-xl border border-secondaryLighter bg-background p-3 text-sm text-primary outline-none focus:ring-2 focus:ring-primaryLight/40 dark:border-secondary/20 dark:bg-primary dark:text-surface"
+            >
+              <option value="salary">دفعة راتب</option>
+              <option value="advance">سلفة موظف</option>
+            </select>
+          </label>
 
           {/* المبلغ */}
           <div className="space-y-2">
@@ -121,10 +138,13 @@ const SalaryModal: React.FC<SalaryModalProps> = ({
 
             
               <input
+                required
                 type="number"
+                min="0.01"
+                step="0.01"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
-                 placeholder="$"
+                placeholder="$"
                 className="w-full rounded-xl border border-secondaryLighter bg-background p-3 pr-12 text-sm font-bold text-primary outline-none transition focus:ring-2 focus:ring-primaryLight/40 dark:border-secondary/20 dark:bg-primary dark:text-surface"
               />
           </div>
@@ -150,6 +170,8 @@ const SalaryModal: React.FC<SalaryModalProps> = ({
         {/* Footer */}
         <div className="flex gap-2 p-4 pt-1">
           <button
+            type="button"
+            disabled={!employeeId || !amount || employees.length === 0}
             className="flex flex-[2] items-center cursor-pointer justify-center gap-2 rounded-xl bg-primaryLight py-3 text-sm font-bold text-primary transition-all hover:scale-[0.98] hover:bg-primaryLight/90 active:scale-95"
             onClick={handleSubmit}
           >
@@ -159,6 +181,7 @@ const SalaryModal: React.FC<SalaryModalProps> = ({
 
           <button
             onClick={onClose}
+            type="button"
             className="flex-1 rounded-xl border cursor-pointer border-secondaryLighter py-3 text-sm font-bold text-secondary transition hover:bg-background dark:border-secondary/20 dark:text-secondaryLight dark:hover:bg-primary"
           >
             {t('common.cancel')}
