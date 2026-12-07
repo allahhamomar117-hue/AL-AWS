@@ -103,11 +103,8 @@ const MainLayout = () => {
               event.currentTarget.src = '/logo.png';
             }}
             alt={company?.name || 'AL AWS'}
-            className="h-12 w-auto max-w-[160px] rounded-xl bg-white/95 px-3 py-1.5 object-contain"
+            className="h-11 w-auto max-w-[170px] object-contain"
           />
-          <span className="max-w-[55vw] truncate text-sm font-bold">
-            {company?.name || 'AL AWS'}
-          </span>
         </header>
 
         {isDemoGuest && (

@@ -1,0 +1,852 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import { FaEdit, FaPlus, FaUserTie } from 'react-icons/fa';
+import { useTenant } from '../shared/contexts/TenantContext';
+import { supabase } from '../utils/supabaseClient';
+
+type EmployeeStatus = 'active' | 'suspended';
+type TransactionType =
+  | 'salary'
+  | 'advance'
+  | 'repayment'
+  | 'bonus'
+  | 'deduction';
+
+interface Employee {
+  id: string;
+  company_id: string;
+  full_name: string;
+  job_title: string;
+  phone: string | null;
+  base_salary: number;
+  hire_date: string;
+  status: EmployeeStatus;
+  notes: string | null;
+}
+
+interface EmployeeTransaction {
+  id: string;
+  company_id: string;
+  employee_id: string;
+  type: TransactionType;
+  amount: number;
+  date: string;
+  note: string | null;
+  created_at?: string;
+}
+
+interface EmployeeFormData {
+  full_name: string;
+  job_title: string;
+  phone: string;
+  base_salary: string;
+  hire_date: string;
+  status: EmployeeStatus;
+  notes: string;
+}
+
+const EMPTY_EMPLOYEE_FORM: EmployeeFormData = {
+  full_name: '',
+  job_title: '',
+  phone: '',
+  base_salary: '',
+  hire_date: new Date().toISOString().slice(0, 10),
+  status: 'active',
+  notes: '',
+};
+
+const TRANSACTION_LABELS: Record<TransactionType, string> = {
+  salary: 'قبض راتب',
+  advance: 'سلفة أو دين',
+  repayment: 'تسديد من الدين',
+  bonus: 'مكافأة',
+  deduction: 'خصم',
+};
+
+const EMPLOYEE_COLUMNS =
+  'id, company_id, full_name, job_title, phone, base_salary, hire_date, status, notes';
+const TRANSACTION_COLUMNS =
+  'id, company_id, employee_id, type, amount, date, note, created_at';
+
+const formatAmount = (amount: number): string =>
+  `${new Intl.NumberFormat('ar-SY', { maximumFractionDigits: 2 }).format(amount)} ل.س`;
+
+const formatDate = (date: string): string => {
+  if (!date) return 'غير مسجل';
+  const parsedDate = new Date(`${date}T00:00:00`);
+  return Number.isNaN(parsedDate.getTime())
+    ? date
+    : new Intl.DateTimeFormat('ar', { dateStyle: 'medium' }).format(parsedDate);
+};
+
+const getEmployeeBalance = (
+  employeeId: string,
+  transactions: EmployeeTransaction[]
+): number =>
+  transactions.reduce((balance, transaction) => {
+    if (transaction.employee_id !== employeeId) return balance;
+    if (transaction.type === 'advance')
+      return balance + Number(transaction.amount);
+    if (transaction.type === 'repayment' || transaction.type === 'deduction') {
+      return balance - Number(transaction.amount);
+    }
+    return balance;
+  }, 0);
+
+const EmployeesPage = () => {
+  const { companyId, isDemoGuest } = useTenant();
+  const [employees, setEmployees] = useState<Employee[]>([]);
+  const [transactions, setTransactions] = useState<EmployeeTransaction[]>([]);
+  const [selectedEmployeeId, setSelectedEmployeeId] = useState<string | null>(
+    null
+  );
+  const [employeeForm, setEmployeeForm] =
+    useState<EmployeeFormData>(EMPTY_EMPLOYEE_FORM);
+  const [editingEmployeeId, setEditingEmployeeId] = useState<string | null>(
+    null
+  );
+  const [isEmployeeFormOpen, setIsEmployeeFormOpen] = useState(false);
+  const [transactionType, setTransactionType] =
+    useState<TransactionType>('salary');
+  const [transactionAmount, setTransactionAmount] = useState('');
+  const [transactionDate, setTransactionDate] = useState(
+    new Date().toISOString().slice(0, 10)
+  );
+  const [transactionNote, setTransactionNote] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [savingEmployee, setSavingEmployee] = useState(false);
+  const [savingTransaction, setSavingTransaction] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    const loadData = async () => {
+      setLoading(true);
+      setError('');
+      const [employeeResult, transactionResult] = await Promise.all([
+        supabase
+          .from('employees')
+          .select(EMPLOYEE_COLUMNS)
+          .eq('company_id', companyId)
+          .order('full_name'),
+        supabase
+          .from('employee_transactions')
+          .select(TRANSACTION_COLUMNS)
+          .eq('company_id', companyId)
+          .order('date', { ascending: false }),
+      ]);
+
+      if (!active) return;
+      if (employeeResult.error || transactionResult.error) {
+        setError(
+          employeeResult.error?.message ??
+            transactionResult.error?.message ??
+            'تعذر تحميل بيانات الموظفين.'
+        );
+        setLoading(false);
+        return;
+      }
+
+      const loadedEmployees = (employeeResult.data ??
+        []) as unknown as Employee[];
+      const loadedTransactions = (transactionResult.data ??
+        []) as unknown as EmployeeTransaction[];
+      setEmployees(loadedEmployees);
+      setTransactions(loadedTransactions);
+      setSelectedEmployeeId((current) =>
+        current && loadedEmployees.some((employee) => employee.id === current)
+          ? current
+          : (loadedEmployees[0]?.id ?? null)
+      );
+      setLoading(false);
+    };
+
+    void loadData();
+    return () => {
+      active = false;
+    };
+  }, [companyId]);
+
+  const selectedEmployee = employees.find(
+    (employee) => employee.id === selectedEmployeeId
+  );
+  const activeEmployees = employees.filter(
+    (employee) => employee.status === 'active'
+  );
+  const monthlyPayroll = activeEmployees.reduce(
+    (total, employee) => total + Number(employee.base_salary),
+    0
+  );
+  const totalOutstanding = employees.reduce(
+    (total, employee) =>
+      total + Math.max(0, getEmployeeBalance(employee.id, transactions)),
+    0
+  );
+  const selectedTransactions = selectedEmployee
+    ? transactions
+        .filter(
+          (transaction) => transaction.employee_id === selectedEmployee.id
+        )
+        .sort((left, right) => right.date.localeCompare(left.date))
+    : [];
+  const lastSalary = selectedTransactions.find(
+    (transaction) => transaction.type === 'salary'
+  );
+  const selectedBalance = selectedEmployee
+    ? Math.max(0, getEmployeeBalance(selectedEmployee.id, transactions))
+    : 0;
+
+  const startCreateEmployee = () => {
+    setEmployeeForm({ ...EMPTY_EMPLOYEE_FORM });
+    setEditingEmployeeId(null);
+    setIsEmployeeFormOpen(true);
+    setError('');
+    setNotice('');
+  };
+
+  const startEditEmployee = (employee: Employee) => {
+    setEmployeeForm({
+      full_name: employee.full_name,
+      job_title: employee.job_title,
+      phone: employee.phone ?? '',
+      base_salary: String(employee.base_salary),
+      hire_date: employee.hire_date,
+      status: employee.status,
+      notes: employee.notes ?? '',
+    });
+    setEditingEmployeeId(employee.id);
+    setIsEmployeeFormOpen(true);
+    setError('');
+    setNotice('');
+  };
+
+  const saveEmployee = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (isDemoGuest) return;
+    const salary = Number(employeeForm.base_salary);
+    if (!Number.isFinite(salary) || salary < 0) {
+      setError('أدخل راتباً شهرياً صحيحاً.');
+      return;
+    }
+
+    setSavingEmployee(true);
+    setError('');
+    setNotice('');
+    const payload = {
+      company_id: companyId,
+      full_name: employeeForm.full_name.trim(),
+      job_title: employeeForm.job_title.trim(),
+      phone: employeeForm.phone.trim() || null,
+      base_salary: salary,
+      hire_date: employeeForm.hire_date,
+      status: employeeForm.status,
+      notes: employeeForm.notes.trim() || null,
+    };
+
+    try {
+      if (editingEmployeeId) {
+        const { error: updateError } = await supabase
+          .from('employees')
+          .update(payload)
+          .eq('id', editingEmployeeId)
+          .eq('company_id', companyId);
+        if (updateError) throw new Error(updateError.message);
+        setEmployees((current) =>
+          current.map((employee) =>
+            employee.id === editingEmployeeId
+              ? { ...employee, ...payload }
+              : employee
+          )
+        );
+        setNotice('تم تحديث بيانات الموظف.');
+      } else {
+        const { data, error: insertError } = await supabase
+          .from('employees')
+          .insert(payload)
+          .select(EMPLOYEE_COLUMNS)
+          .single();
+        if (insertError) throw new Error(insertError.message);
+        const createdEmployee = data as unknown as Employee;
+        setEmployees((current) =>
+          [...current, createdEmployee].sort((left, right) =>
+            left.full_name.localeCompare(right.full_name, 'ar')
+          )
+        );
+        setSelectedEmployeeId(createdEmployee.id);
+        setNotice('تمت إضافة الموظف.');
+      }
+      setIsEmployeeFormOpen(false);
+    } catch (caught: unknown) {
+      setError(
+        caught instanceof Error ? caught.message : 'تعذر حفظ بيانات الموظف.'
+      );
+    } finally {
+      setSavingEmployee(false);
+    }
+  };
+
+  const saveTransaction = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (isDemoGuest || !selectedEmployee) return;
+    const amount = Number(transactionAmount);
+    if (!Number.isFinite(amount) || amount <= 0) {
+      setError('أدخل مبلغاً أكبر من صفر.');
+      return;
+    }
+
+    setSavingTransaction(true);
+    setError('');
+    setNotice('');
+    try {
+      const { data, error: insertError } = await supabase
+        .from('employee_transactions')
+        .insert({
+          company_id: companyId,
+          employee_id: selectedEmployee.id,
+          type: transactionType,
+          amount,
+          date: transactionDate,
+          note: transactionNote.trim() || null,
+        })
+        .select(TRANSACTION_COLUMNS)
+        .single();
+      if (insertError) throw new Error(insertError.message);
+
+      const createdTransaction = data as unknown as EmployeeTransaction;
+      setTransactions((current) => [createdTransaction, ...current]);
+      setTransactionAmount('');
+      setTransactionNote('');
+      setNotice('تم تسجيل الحركة المالية وتحديث الرصيد.');
+    } catch (caught: unknown) {
+      setError(
+        caught instanceof Error ? caught.message : 'تعذر تسجيل الحركة المالية.'
+      );
+    } finally {
+      setSavingTransaction(false);
+    }
+  };
+
+  return (
+    <main className="min-h-screen bg-background p-4 font-cairo sm:p-8">
+      <div className="mx-auto max-w-7xl">
+        <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h1 className="text-2xl font-black text-primary-800">
+              الموظفون والرواتب
+            </h1>
+            <p className="mt-1 text-sm text-slate-500">
+              إدارة بيانات الموظفين والرواتب والسلف المالية
+            </p>
+          </div>
+          <div className="flex items-center gap-3">
+            {isDemoGuest && (
+              <span className="rounded-lg bg-amber-50 px-3 py-2 text-sm font-bold text-amber-800">
+                وضع المعاينة للقراءة فقط
+              </span>
+            )}
+            {!isDemoGuest && (
+              <button
+                type="button"
+                onClick={startCreateEmployee}
+                className="flex h-11 items-center gap-2 rounded-xl bg-primary-600 px-4 font-bold text-white hover:bg-primary-700"
+              >
+                <FaPlus />
+                إضافة موظف
+              </button>
+            )}
+          </div>
+        </header>
+
+        {error && (
+          <p
+            role="alert"
+            className="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700"
+          >
+            {error}
+          </p>
+        )}
+        {notice && (
+          <p
+            role="status"
+            className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700"
+          >
+            {notice}
+          </p>
+        )}
+
+        <section className="mb-6 grid gap-4 sm:grid-cols-3">
+          <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <p className="text-sm font-bold text-slate-500">الموظفون النشطون</p>
+            <p className="mt-3 text-2xl font-black text-slate-900">
+              {loading ? '...' : activeEmployees.length}
+            </p>
+            <p className="mt-1 text-xs text-slate-500">موظف نشط</p>
+          </article>
+          <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <p className="text-sm font-bold text-slate-500">
+              إجمالي الرواتب الشهرية
+            </p>
+            <p className="mt-3 text-2xl font-black text-slate-900">
+              {loading ? '...' : formatAmount(monthlyPayroll)}
+            </p>
+            <p className="mt-1 text-xs text-slate-500">للموظفين النشطين</p>
+          </article>
+          <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <p className="text-sm font-bold text-slate-500">
+              الديون والسلف المتبقية
+            </p>
+            <p className="mt-3 text-2xl font-black text-rose-700">
+              {loading ? '...' : formatAmount(totalOutstanding)}
+            </p>
+            <p className="mt-1 text-xs text-slate-500">على جميع الموظفين</p>
+          </article>
+        </section>
+
+        {isEmployeeFormOpen && (
+          <form
+            onSubmit={saveEmployee}
+            className="mb-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
+          >
+            <h2 className="mb-5 text-lg font-black text-slate-800">
+              {editingEmployeeId ? 'تعديل بيانات الموظف' : 'إضافة موظف جديد'}
+            </h2>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <label className="text-sm font-bold text-slate-700">
+                الاسم الكامل
+                <input
+                  required
+                  value={employeeForm.full_name}
+                  onChange={(event) =>
+                    setEmployeeForm({
+                      ...employeeForm,
+                      full_name: event.target.value,
+                    })
+                  }
+                  className="mt-1 h-11 w-full rounded-xl border border-slate-300 px-3 font-normal"
+                />
+              </label>
+              <label className="text-sm font-bold text-slate-700">
+                المسمى الوظيفي
+                <input
+                  required
+                  value={employeeForm.job_title}
+                  onChange={(event) =>
+                    setEmployeeForm({
+                      ...employeeForm,
+                      job_title: event.target.value,
+                    })
+                  }
+                  className="mt-1 h-11 w-full rounded-xl border border-slate-300 px-3 font-normal"
+                />
+              </label>
+              <label className="text-sm font-bold text-slate-700">
+                رقم الهاتف
+                <input
+                  value={employeeForm.phone}
+                  onChange={(event) =>
+                    setEmployeeForm({
+                      ...employeeForm,
+                      phone: event.target.value,
+                    })
+                  }
+                  dir="ltr"
+                  className="mt-1 h-11 w-full rounded-xl border border-slate-300 px-3 font-normal"
+                />
+              </label>
+              <label className="text-sm font-bold text-slate-700">
+                الراتب الشهري الأساسي
+                <input
+                  required
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={employeeForm.base_salary}
+                  onChange={(event) =>
+                    setEmployeeForm({
+                      ...employeeForm,
+                      base_salary: event.target.value,
+                    })
+                  }
+                  className="mt-1 h-11 w-full rounded-xl border border-slate-300 px-3 font-normal"
+                />
+              </label>
+              <label className="text-sm font-bold text-slate-700">
+                تاريخ التعيين
+                <input
+                  required
+                  type="date"
+                  value={employeeForm.hire_date}
+                  onChange={(event) =>
+                    setEmployeeForm({
+                      ...employeeForm,
+                      hire_date: event.target.value,
+                    })
+                  }
+                  className="mt-1 h-11 w-full rounded-xl border border-slate-300 px-3 font-normal"
+                />
+              </label>
+              <label className="text-sm font-bold text-slate-700">
+                حالة الموظف
+                <select
+                  value={employeeForm.status}
+                  onChange={(event) =>
+                    setEmployeeForm({
+                      ...employeeForm,
+                      status: event.target.value as EmployeeStatus,
+                    })
+                  }
+                  className="mt-1 h-11 w-full rounded-xl border border-slate-300 bg-white px-3 font-normal"
+                >
+                  <option value="active">نشط</option>
+                  <option value="suspended">موقوف</option>
+                </select>
+              </label>
+              <label className="text-sm font-bold text-slate-700 sm:col-span-2 lg:col-span-3">
+                ملاحظات
+                <textarea
+                  rows={2}
+                  value={employeeForm.notes}
+                  onChange={(event) =>
+                    setEmployeeForm({
+                      ...employeeForm,
+                      notes: event.target.value,
+                    })
+                  }
+                  className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 font-normal"
+                />
+              </label>
+            </div>
+            <div className="mt-5 flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setIsEmployeeFormOpen(false)}
+                className="h-11 rounded-xl border border-slate-300 px-4 font-bold text-slate-700 hover:bg-slate-50"
+              >
+                إلغاء
+              </button>
+              <button
+                type="submit"
+                disabled={savingEmployee}
+                className="h-11 rounded-xl bg-primary-600 px-5 font-bold text-white hover:bg-primary-700 disabled:opacity-50"
+              >
+                {savingEmployee ? 'جارٍ الحفظ...' : 'حفظ الموظف'}
+              </button>
+            </div>
+          </form>
+        )}
+
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(280px,0.8fr)_minmax(0,1.7fr)]">
+          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <h2 className="text-lg font-black text-slate-800">
+                قائمة الموظفين
+              </h2>
+              <span className="text-xs text-slate-500">
+                {employees.length} موظف
+              </span>
+            </div>
+            {loading ? (
+              <p className="py-8 text-center text-sm text-slate-500">
+                جارٍ تحميل الموظفين...
+              </p>
+            ) : employees.length === 0 ? (
+              <div className="py-8 text-center">
+                <FaUserTie className="mx-auto mb-3 text-3xl text-slate-300" />
+                <p className="text-sm text-slate-500">
+                  لا يوجد موظفون مسجلون بعد.
+                </p>
+              </div>
+            ) : (
+              <div className="max-h-[70vh] space-y-2 overflow-y-auto">
+                {employees.map((employee) => {
+                  const balance = Math.max(
+                    0,
+                    getEmployeeBalance(employee.id, transactions)
+                  );
+                  const isSelected = employee.id === selectedEmployeeId;
+                  return (
+                    <div
+                      key={employee.id}
+                      className={`flex items-center gap-2 rounded-xl border p-3 ${
+                        isSelected
+                          ? 'border-primary-300 bg-primary-50'
+                          : 'border-slate-100 hover:border-slate-300'
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setSelectedEmployeeId(employee.id)}
+                        className="min-w-0 flex-1 text-start"
+                      >
+                        <span className="block truncate font-bold text-slate-800">
+                          {employee.full_name}
+                        </span>
+                        <span className="mt-1 block truncate text-xs text-slate-500">
+                          {employee.job_title}
+                        </span>
+                        <span
+                          className={`mt-2 inline-flex rounded-full px-2 py-0.5 text-xs font-bold ${
+                            balance > 0
+                              ? 'bg-rose-50 text-rose-700'
+                              : 'bg-emerald-50 text-emerald-700'
+                          }`}
+                        >
+                          {balance > 0
+                            ? `عليه ${formatAmount(balance)}`
+                            : 'خالص'}
+                        </span>
+                      </button>
+                      <span
+                        className={`shrink-0 rounded-full px-2 py-1 text-[11px] font-bold ${
+                          employee.status === 'active'
+                            ? 'bg-emerald-50 text-emerald-700'
+                            : 'bg-slate-100 text-slate-600'
+                        }`}
+                      >
+                        {employee.status === 'active' ? 'نشط' : 'موقوف'}
+                      </span>
+                      {!isDemoGuest && (
+                        <button
+                          type="button"
+                          onClick={() => startEditEmployee(employee)}
+                          aria-label={`تعديل ${employee.full_name}`}
+                          title="تعديل الموظف"
+                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-white hover:text-primary-700"
+                        >
+                          <FaEdit />
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+
+          <section className="min-w-0 space-y-6">
+            {!selectedEmployee ? (
+              <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-slate-500 shadow-sm">
+                اختر موظفاً لعرض التفاصيل والحركات المالية.
+              </div>
+            ) : (
+              <>
+                <article className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+                  <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-3">
+                        <h2 className="text-xl font-black text-slate-900">
+                          {selectedEmployee.full_name}
+                        </h2>
+                        <span
+                          className={`rounded-full px-2.5 py-1 text-xs font-bold ${
+                            selectedEmployee.status === 'active'
+                              ? 'bg-emerald-50 text-emerald-700'
+                              : 'bg-slate-100 text-slate-600'
+                          }`}
+                        >
+                          {selectedEmployee.status === 'active'
+                            ? 'نشط'
+                            : 'موقوف'}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-sm text-slate-500">
+                        {selectedEmployee.job_title}
+                        {selectedEmployee.phone
+                          ? ` · ${selectedEmployee.phone}`
+                          : ''}
+                      </p>
+                      <p className="mt-2 text-xs text-slate-500">
+                        تاريخ التعيين: {formatDate(selectedEmployee.hire_date)}
+                      </p>
+                    </div>
+                    {!isDemoGuest && (
+                      <button
+                        type="button"
+                        onClick={() => startEditEmployee(selectedEmployee)}
+                        className="flex h-10 shrink-0 items-center gap-2 rounded-xl border border-slate-300 px-4 text-sm font-bold text-slate-700 hover:bg-slate-50"
+                      >
+                        <FaEdit /> تعديل البيانات
+                      </button>
+                    )}
+                  </div>
+                  <div className="mt-5 grid gap-3 sm:grid-cols-3">
+                    <div className="rounded-xl bg-slate-50 p-4">
+                      <p className="text-xs font-bold text-slate-500">
+                        الراتب الشهري الأساسي
+                      </p>
+                      <p className="mt-2 font-black text-slate-900">
+                        {formatAmount(Number(selectedEmployee.base_salary))}
+                      </p>
+                    </div>
+                    <div className="rounded-xl bg-slate-50 p-4">
+                      <p className="text-xs font-bold text-slate-500">
+                        آخر تاريخ قبض راتب
+                      </p>
+                      <p className="mt-2 font-black text-slate-900">
+                        {lastSalary
+                          ? formatDate(lastSalary.date)
+                          : 'لا يوجد قبض مسجل'}
+                      </p>
+                    </div>
+                    <div className="rounded-xl bg-slate-50 p-4">
+                      <p className="text-xs font-bold text-slate-500">
+                        الرصيد المستحق على الموظف
+                      </p>
+                      <p
+                        className={`mt-2 font-black ${
+                          selectedBalance > 0
+                            ? 'text-rose-700'
+                            : 'text-emerald-700'
+                        }`}
+                      >
+                        {selectedBalance > 0
+                          ? `عليه دين بقيمة ${formatAmount(selectedBalance)}`
+                          : 'خالص'}
+                      </p>
+                    </div>
+                  </div>
+                  {selectedEmployee.notes && (
+                    <p className="mt-4 whitespace-pre-wrap text-sm text-slate-600">
+                      {selectedEmployee.notes}
+                    </p>
+                  )}
+                </article>
+
+                {!isDemoGuest && (
+                  <form
+                    onSubmit={saveTransaction}
+                    className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
+                  >
+                    <h2 className="mb-4 text-lg font-black text-slate-800">
+                      تسجيل حركة مالية
+                    </h2>
+                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                      <label className="text-sm font-bold text-slate-700 sm:col-span-2 lg:col-span-1">
+                        نوع الحركة
+                        <select
+                          value={transactionType}
+                          onChange={(event) =>
+                            setTransactionType(
+                              event.target.value as TransactionType
+                            )
+                          }
+                          className="mt-1 h-11 w-full rounded-xl border border-slate-300 bg-white px-3 font-normal"
+                        >
+                          {Object.entries(TRANSACTION_LABELS).map(
+                            ([type, label]) => (
+                              <option key={type} value={type}>
+                                {label}
+                              </option>
+                            )
+                          )}
+                        </select>
+                      </label>
+                      <label className="text-sm font-bold text-slate-700">
+                        المبلغ
+                        <input
+                          required
+                          type="number"
+                          min="0.01"
+                          step="0.01"
+                          value={transactionAmount}
+                          onChange={(event) =>
+                            setTransactionAmount(event.target.value)
+                          }
+                          className="mt-1 h-11 w-full rounded-xl border border-slate-300 px-3 font-normal"
+                        />
+                      </label>
+                      <label className="text-sm font-bold text-slate-700">
+                        التاريخ
+                        <input
+                          required
+                          type="date"
+                          value={transactionDate}
+                          onChange={(event) =>
+                            setTransactionDate(event.target.value)
+                          }
+                          className="mt-1 h-11 w-full rounded-xl border border-slate-300 px-3 font-normal"
+                        />
+                      </label>
+                      <label className="text-sm font-bold text-slate-700 sm:col-span-2 lg:col-span-4">
+                        ملاحظة
+                        <input
+                          value={transactionNote}
+                          onChange={(event) =>
+                            setTransactionNote(event.target.value)
+                          }
+                          className="mt-1 h-11 w-full rounded-xl border border-slate-300 px-3 font-normal"
+                        />
+                      </label>
+                    </div>
+                    <div className="mt-5 flex justify-end">
+                      <button
+                        type="submit"
+                        disabled={savingTransaction}
+                        className="h-11 rounded-xl bg-primary-600 px-5 font-bold text-white hover:bg-primary-700 disabled:opacity-50"
+                      >
+                        {savingTransaction ? 'جارٍ التسجيل...' : 'تسجيل الحركة'}
+                      </button>
+                    </div>
+                  </form>
+                )}
+
+                <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+                  <div className="mb-4 flex items-center justify-between gap-3">
+                    <h2 className="text-lg font-black text-slate-800">
+                      سجل الرواتب والحركات
+                    </h2>
+                    <span className="text-xs text-slate-500">
+                      {selectedTransactions.length} حركة
+                    </span>
+                  </div>
+                  {selectedTransactions.length === 0 ? (
+                    <p className="py-8 text-center text-sm text-slate-500">
+                      لا توجد حركات مالية مسجلة لهذا الموظف.
+                    </p>
+                  ) : (
+                    <div className="overflow-x-auto">
+                      <table className="w-full min-w-140 text-start text-sm">
+                        <thead>
+                          <tr className="border-b border-slate-200 text-xs text-slate-500">
+                            <th className="px-3 py-3 font-bold">التاريخ</th>
+                            <th className="px-3 py-3 font-bold">نوع الحركة</th>
+                            <th className="px-3 py-3 font-bold">المبلغ</th>
+                            <th className="px-3 py-3 font-bold">ملاحظة</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {selectedTransactions.map((transaction) => (
+                            <tr
+                              key={transaction.id}
+                              className="border-b border-slate-100 last:border-0"
+                            >
+                              <td className="whitespace-nowrap px-3 py-3 text-slate-600">
+                                {formatDate(transaction.date)}
+                              </td>
+                              <td className="px-3 py-3 font-bold text-slate-800">
+                                {TRANSACTION_LABELS[transaction.type] ??
+                                  transaction.type}
+                              </td>
+                              <td className="whitespace-nowrap px-3 py-3 font-bold text-slate-800">
+                                {formatAmount(Number(transaction.amount))}
+                              </td>
+                              <td className="max-w-55 truncate px-3 py-3 text-slate-500">
+                                {transaction.note || '—'}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </section>
+              </>
+            )}
+          </section>
+        </div>
+      </div>
+    </main>
+  );
+};
+
+export default EmployeesPage;

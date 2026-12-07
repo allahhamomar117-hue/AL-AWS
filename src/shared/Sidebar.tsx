@@ -9,6 +9,7 @@ import {
   FaChevronRight,
   FaCubes,
   FaTimes,
+  FaUserTie,
 } from 'react-icons/fa';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useState, useEffect } from 'react';
@@ -71,6 +72,7 @@ export default function Sidebar({
     { name: t('nav.inventory'), icon: FaBox, path: 'inventory' },
     { name: t('nav.expenses'), icon: FaMoneyBill, path: 'expenses' },
     { name: t('nav.customers'), icon: FaUsers, path: 'customers' },
+    { name: 'الموظفين والرواتب', icon: FaUserTie, path: 'employees' },
     { name: t('nav.invoices'), icon: FaClipboardList, path: 'invoices' },
   ];
 
@@ -291,9 +293,9 @@ export default function Sidebar({
                 onClick={goHome}
                 aria-label={t('nav.dashboard')}
                 className="
-                mb-8 flex justify-center items-center w-full
+                mb-4 flex w-full items-center justify-center px-4 py-5
                 transition-transform cursor-pointer duration-200
-                hover:scale-105 max-w-[160px] md:max-w-[180px] mx-auto
+                hover:scale-105
               "
               >
                 <img
@@ -303,11 +305,8 @@ export default function Sidebar({
                     event.currentTarget.src = '/logo.png';
                   }}
                   alt={`${company?.name || 'AL AWS'} Logo`}
-                  className="h-12 w-auto max-w-[160px] rounded-xl bg-white/95 px-3 py-1.5 object-contain"
+                  className="h-11 w-auto max-w-[170px] object-contain"
                 />
-                <span className="mt-2 max-w-full truncate text-xs font-bold text-white">
-                  {company?.name || 'AL AWS'}
-                </span>
               </button>
             )}
 

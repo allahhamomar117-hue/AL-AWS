@@ -189,6 +189,10 @@ const CompanySettingsPage = () => {
 
   const uploadLogo = async (file: File) => {
     if (isDemoGuest) return;
+    if (!company) {
+      setError('تعذر تحديد الشركة الحالية.');
+      return;
+    }
     if (!file.type.startsWith('image/')) {
       setError('يرجى اختيار ملف صورة صالح.');
       return;
@@ -199,32 +203,53 @@ const CompanySettingsPage = () => {
     setNotice('');
     try {
       const extension =
-        file.name.split('.').pop()?.toLowerCase().replace(/[^a-z0-9]/g, '') ||
-        'png';
+        file.name
+          .split('.')
+          .pop()
+          ?.toLowerCase()
+          .replace(/[^a-z0-9]/g, '') || 'png';
       const path = `companies/${companyId}/${crypto.randomUUID()}.${extension}`;
-      const { error: uploadError } = await supabase.storage
-        .from('app-assets')
-        .upload(path, file, { upsert: true });
-      if (uploadError) throw new Error(uploadError.message);
+      const buckets = ['app-assets', 'product-images'] as const;
+      let uploadedBucket: (typeof buckets)[number] | null = null;
+      const uploadErrors: string[] = [];
 
-      const logoUrl = supabase.storage.from('app-assets').getPublicUrl(path)
+      for (const bucket of buckets) {
+        const { error: uploadError } = await supabase.storage
+          .from(bucket)
+          .upload(path, file, { upsert: true });
+        if (!uploadError) {
+          uploadedBucket = bucket;
+          break;
+        }
+        uploadErrors.push(`${bucket}: ${uploadError.message}`);
+      }
+
+      if (!uploadedBucket) {
+        throw new Error(`تعذر رفع الشعار. ${uploadErrors.join(' | ')}`);
+      }
+
+      const publicUrl = supabase.storage.from(uploadedBucket).getPublicUrl(path)
         .data.publicUrl;
-      const results = await Promise.all([
-        supabase
-          .from('companies')
-          .update({ logo_url: logoUrl })
-          .eq('id', companyId),
-        supabase
-          .from('app_settings')
-          .update({ logo_url: logoUrl })
-          .eq('id', 1)
-          .eq('company_id', companyId),
-      ]);
-      const failed = results.find((result) => result.error);
-      if (failed?.error) throw new Error(failed.error.message);
+      const freshUrl = `${publicUrl}?t=${Date.now()}`;
+      const { error: companyUpdateError } = await supabase
+        .from('companies')
+        .update({ logo_url: freshUrl })
+        .eq('id', company.id);
+      if (companyUpdateError) {
+        throw new Error(`تعذر حفظ شعار الشركة: ${companyUpdateError.message}`);
+      }
 
-      updateCompany({ logo_url: logoUrl });
-      await refreshTenant(companyId);
+      const { error: settingsUpsertError } = await supabase
+        .from('app_settings')
+        .upsert({ id: 1, company_id: company.id, logo_url: freshUrl });
+      if (settingsUpsertError) {
+        throw new Error(
+          `تعذر حفظ إعداد الشعار: ${settingsUpsertError.message}`
+        );
+      }
+
+      updateCompany({ logo_url: freshUrl });
+      await refreshTenant();
       setNotice('تم تحديث شعار الشركة بنجاح.');
     } catch (caught: unknown) {
       setError(
@@ -424,7 +449,9 @@ const CompanySettingsPage = () => {
                       type="number"
                       min="1"
                       value={invoiceCounter}
-                      onChange={(event) => setInvoiceCounter(event.target.value)}
+                      onChange={(event) =>
+                        setInvoiceCounter(event.target.value)
+                      }
                       className="mt-1 h-11 w-full rounded-xl border border-slate-300 bg-white px-3 font-normal"
                     />
                   </label>
@@ -521,7 +548,9 @@ const CompanySettingsPage = () => {
                           aria-label={`حذف ${item}`}
                           onClick={() =>
                             setExpenseCategories(
-                              expenseCategories.filter((entry) => entry !== item)
+                              expenseCategories.filter(
+                                (entry) => entry !== item
+                              )
                             )
                           }
                           className="flex h-6 w-6 items-center justify-center rounded-full text-rose-500 hover:bg-rose-50 hover:text-rose-700"
@@ -616,7 +645,10 @@ const CompanySettingsPage = () => {
                         <p className="font-bold text-slate-800">
                           {member.full_name}
                         </p>
-                        <p dir="ltr" className="text-start text-xs text-slate-500">
+                        <p
+                          dir="ltr"
+                          className="text-start text-xs text-slate-500"
+                        >
                           {member.email}
                         </p>
                       </div>

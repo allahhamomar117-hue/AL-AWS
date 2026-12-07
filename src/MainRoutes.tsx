@@ -11,6 +11,7 @@ import InvoicesPage from './pages/Invoices/InvoicesPage';
 import InvoiceViewPage from './pages/Invoices/InvoiceViewPage';
 import TemplateDetails from './pages/Molds/TemplateDetails';
 import CustomerDetailsPage from './pages/Customers/CustomerDetailsPage';
+import EmployeesPage from './pages/EmployeesPage';
 import CompaniesPage from './pages/Settings/CompaniesPage';
 import CompanySettingsPage from './pages/Settings/CompanySettingsPage';
 
@@ -44,6 +45,7 @@ const MainRoutes = () => {
         <Route path="statistics" element={<Statistics />} />
         <Route path="customers" element={<CustomersPage />} />
         <Route path="customers/:id" element={<CustomerDetailsPage />} />
+        <Route path="employees" element={<EmployeesPage />} />
         <Route path="invoices" element={<InvoicesPage />} />
         <Route path="invoices/:id" element={<InvoiceViewPage />} />
         <Route path="settings" element={<CompanySettingsPage />} />
@@ -64,6 +66,7 @@ const MainRoutes = () => {
         <Route path="statistics" element={<Statistics />} />
         <Route path="customers" element={<CustomersPage />} />
         <Route path="customers/:id" element={<CustomerDetailsPage />} />
+        <Route path="employees" element={<EmployeesPage />} />
         <Route path="invoices" element={<InvoicesPage />} />
         <Route path="invoices/:id" element={<InvoiceViewPage />} />
         <Route path="settings" element={<CompanySettingsPage />} />

@@ -41,7 +41,7 @@ interface TenantContextValue {
   isDemoGuest: boolean;
   notifyDemoBlocked: () => void;
   updateCompany: (updates: Partial<Pick<Company, 'name' | 'logo_url'>>) => void;
-  refreshTenant: (companyId: string) => Promise<void>;
+  refreshTenant: () => Promise<void>;
 }
 
 const TenantContext = createContext<TenantContextValue | null>(null);
@@ -68,7 +68,9 @@ export function TenantProvider({
         : current
     );
   };
-  const refreshTenant = async (targetCompanyId: string) => {
+  const refreshTenant = async () => {
+    const targetCompanyId = tenant?.companyId;
+    if (!targetCompanyId) throw new Error('تعذر تحديد الشركة الحالية.');
     const [companyResult, appSettingsResult] = await Promise.all([
       supabase
         .from('companies')
