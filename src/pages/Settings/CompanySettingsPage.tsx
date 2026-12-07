@@ -1,4 +1,9 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { FaSignOutAlt, FaUser } from 'react-icons/fa';
+import { LuLanguages, LuMoon, LuSun } from 'react-icons/lu';
+import { useLang } from '../../shared/hooks/useLang';
+import { useAuthUser } from '../../shared/hooks/useAuthUser';
+import LogoutConfirmModal from '../../shared/components/LogoutConfirmModal';
 import { useTenant } from '../../shared/contexts/TenantContext';
 import { supabase } from '../../utils/supabaseClient';
 
@@ -18,12 +23,24 @@ const readStringList = (value: unknown, fallback: string[]): string[] =>
     : fallback;
 
 const CompanySettingsPage = () => {
-  const { company, companyId, membership, isDemoGuest, updateCompany } =
-    useTenant();
+  const {
+    company,
+    appSettings,
+    companyId,
+    membership,
+    isDemoGuest,
+    updateCompany,
+    refreshTenant,
+  } = useTenant();
+  const { t, isArabic, toggleLang } = useLang();
+  const {
+    email: userEmail,
+    initial: userInitial,
+    isLoading: isLoadingUser,
+  } = useAuthUser();
   const canManage =
     membership.role === 'ADMIN' || membership.role === 'SUPER_ADMIN';
   const [name, setName] = useState(company?.name ?? '');
-  const [logoFile, setLogoFile] = useState<File | null>(null);
   const [address, setAddress] = useState('');
   const [phone, setPhone] = useState('');
   const [invoicePrefix, setInvoicePrefix] = useState('');
@@ -37,6 +54,18 @@ const CompanySettingsPage = () => {
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [logoBusy, setLogoBusy] = useState(false);
+  const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
+  const [darkMode, setDarkMode] = useState(
+    () => localStorage.getItem('darkMode') === 'true'
+  );
+  const logoInputRef = useRef<HTMLInputElement>(null);
+  const logoSrc = company?.logo_url || appSettings.logo_url || '/logo.png';
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', darkMode);
+    localStorage.setItem('darkMode', String(darkMode));
+  }, [darkMode]);
 
   useEffect(() => {
     if (!canManage || isDemoGuest) return;
@@ -115,17 +144,7 @@ const CompanySettingsPage = () => {
     setError('');
     setNotice('');
     try {
-      let logoUrl = company?.logo_url ?? null;
-      if (logoFile) {
-        const extension = logoFile.name.split('.').pop() || 'png';
-        const path = `companies/${companyId}/${crypto.randomUUID()}.${extension}`;
-        const { error: uploadError } = await supabase.storage
-          .from('app-assets')
-          .upload(path, logoFile, { upsert: true });
-        if (uploadError) throw new Error(uploadError.message);
-        logoUrl = supabase.storage.from('app-assets').getPublicUrl(path)
-          .data.publicUrl;
-      }
+      const logoUrl = company?.logo_url || appSettings.logo_url || null;
 
       const results = await Promise.all([
         supabase
@@ -168,6 +187,54 @@ const CompanySettingsPage = () => {
     }
   };
 
+  const uploadLogo = async (file: File) => {
+    if (isDemoGuest) return;
+    if (!file.type.startsWith('image/')) {
+      setError('يرجى اختيار ملف صورة صالح.');
+      return;
+    }
+
+    setLogoBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      const extension =
+        file.name.split('.').pop()?.toLowerCase().replace(/[^a-z0-9]/g, '') ||
+        'png';
+      const path = `companies/${companyId}/${crypto.randomUUID()}.${extension}`;
+      const { error: uploadError } = await supabase.storage
+        .from('app-assets')
+        .upload(path, file, { upsert: true });
+      if (uploadError) throw new Error(uploadError.message);
+
+      const logoUrl = supabase.storage.from('app-assets').getPublicUrl(path)
+        .data.publicUrl;
+      const results = await Promise.all([
+        supabase
+          .from('companies')
+          .update({ logo_url: logoUrl })
+          .eq('id', companyId),
+        supabase
+          .from('app_settings')
+          .update({ logo_url: logoUrl })
+          .eq('id', 1)
+          .eq('company_id', companyId),
+      ]);
+      const failed = results.find((result) => result.error);
+      if (failed?.error) throw new Error(failed.error.message);
+
+      updateCompany({ logo_url: logoUrl });
+      await refreshTenant(companyId);
+      setNotice('تم تحديث شعار الشركة بنجاح.');
+    } catch (caught: unknown) {
+      setError(
+        caught instanceof Error ? caught.message : 'تعذر تحديث شعار الشركة.'
+      );
+    } finally {
+      setLogoBusy(false);
+    }
+  };
+
   const updateMember = async (
     member: MemberRow,
     patch: { role?: 'ADMIN' | 'STAFF'; is_active?: boolean }
@@ -188,14 +255,6 @@ const CompanySettingsPage = () => {
       );
   };
 
-  if (!canManage || isDemoGuest) {
-    return (
-      <p className="p-8 text-center text-rose-700">
-        لا تملك صلاحية الوصول إلى إعدادات الشركة.
-      </p>
-    );
-  }
-
   const appendEntry = (
     value: string,
     setValue: (next: string) => void,
@@ -209,10 +268,15 @@ const CompanySettingsPage = () => {
 
   return (
     <main className="min-h-screen bg-background p-4 font-cairo sm:p-8">
-      <div className="mx-auto max-w-4xl">
-        <h1 className="mb-6 text-2xl font-black text-primary-800">
-          إعدادات الشركة والنظام
-        </h1>
+      <div className="mx-auto max-w-5xl">
+        <header className="mb-6">
+          <h1 className="text-2xl font-black text-primary-800">
+            {t('settings.page_title')}
+          </h1>
+          <p className="mt-1 text-sm text-slate-500">
+            {t('settings.page_subtitle')}
+          </p>
+        </header>
         {error && (
           <p
             role="alert"
@@ -230,232 +294,370 @@ const CompanySettingsPage = () => {
           </p>
         )}
 
-        <form onSubmit={saveSettings} className="space-y-7">
-          <section className="grid gap-4 border-b border-slate-200 pb-7 sm:grid-cols-2">
-            <h2 className="text-lg font-bold text-slate-800 sm:col-span-2">
-              هوية الشركة والفواتير
+        <div className="grid gap-6">
+          <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+            <h2 className="mb-4 text-lg font-bold text-slate-800">
+              {t('settings.account_title')}
             </h2>
-            <label className="text-sm font-bold text-slate-700">
-              اسم الشركة
-              <input
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                required
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2"
-              />
-            </label>
-            <label className="text-sm font-bold text-slate-700">
-              عنوان الفاتورة
-              <input
-                value={address}
-                onChange={(event) => setAddress(event.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2"
-              />
-            </label>
-            <label className="text-sm font-bold text-slate-700">
-              رقم الهاتف
-              <input
-                value={phone}
-                onChange={(event) => setPhone(event.target.value)}
-                dir="ltr"
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2"
-              />
-            </label>
-            <label className="text-sm font-bold text-slate-700">
-              بادئة الفاتورة
-              <input
-                value={invoicePrefix}
-                onChange={(event) => setInvoicePrefix(event.target.value)}
-                dir="ltr"
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2"
-              />
-            </label>
-            <label className="text-sm font-bold text-slate-700">
-              رقم الفاتورة التالي
-              <input
-                type="number"
-                min="1"
-                value={invoiceCounter}
-                onChange={(event) => setInvoiceCounter(event.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2"
-              />
-            </label>
-            <label className="text-sm font-bold text-slate-700">
-              رمز العملة
-              <input
-                value={currency}
-                onChange={(event) => setCurrency(event.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2"
-              />
-            </label>
-            <label className="text-sm font-bold text-slate-700 sm:col-span-2">
-              رفع لوغو الشركة
-              <input
-                type="file"
-                accept="image/*"
-                onChange={(event) =>
-                  setLogoFile(event.target.files?.[0] ?? null)
-                }
-                className="mt-1 block w-full text-sm"
-              />
-            </label>
-          </section>
-
-          <section className="grid gap-5 border-b border-slate-200 pb-7 sm:grid-cols-2">
-            <h2 className="text-lg font-bold text-slate-800 sm:col-span-2">
-              القوائم الثابتة
-            </h2>
-            <div>
-              <h3 className="mb-2 font-bold text-slate-700">
-                تصنيفات المصاريف
-              </h3>
-              <div className="mb-3 flex gap-2">
-                <input
-                  value={newCategory}
-                  onChange={(event) => setNewCategory(event.target.value)}
-                  className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2"
-                />
-                <button
-                  type="button"
-                  onClick={() =>
-                    appendEntry(
-                      newCategory,
-                      setNewCategory,
-                      expenseCategories,
-                      setExpenseCategories
-                    )
-                  }
-                  className="rounded-lg bg-primary-600 px-3 font-bold text-white"
-                >
-                  إضافة
-                </button>
-              </div>
-              <ul className="space-y-2">
-                {expenseCategories.map((item) => (
-                  <li
-                    key={item}
-                    className="flex items-center justify-between border-b border-slate-100 py-2 text-sm"
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+              <div className="flex min-w-0 flex-1 items-center gap-3">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary-100 font-black text-primary-700">
+                  {isLoadingUser ? (
+                    <span className="h-5 w-5 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                  ) : userEmail ? (
+                    userInitial
+                  ) : (
+                    <FaUser className="h-5 w-5" />
+                  )}
+                </div>
+                <div className="min-w-0 flex-1 text-start">
+                  <p className="text-xs text-slate-500">
+                    {t('settings.signed_in_as')}
+                  </p>
+                  <p
+                    dir="ltr"
+                    title={userEmail || undefined}
+                    className={`truncate text-sm font-bold text-slate-800 ${
+                      isArabic ? 'text-right' : 'text-left'
+                    }`}
                   >
-                    <span>{item}</span>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setExpenseCategories(
-                          expenseCategories.filter((entry) => entry !== item)
-                        )
-                      }
-                      className="text-rose-700"
-                    >
-                      حذف
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <div>
-              <h3 className="mb-2 font-bold text-slate-700">طرق الدفع</h3>
-              <div className="mb-3 flex gap-2">
-                <input
-                  value={newMethod}
-                  onChange={(event) => setNewMethod(event.target.value)}
-                  className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2"
-                />
-                <button
-                  type="button"
-                  onClick={() =>
-                    appendEntry(
-                      newMethod,
-                      setNewMethod,
-                      paymentMethods,
-                      setPaymentMethods
-                    )
-                  }
-                  className="rounded-lg bg-primary-600 px-3 font-bold text-white"
-                >
-                  إضافة
-                </button>
+                    {isLoadingUser
+                      ? t('common.loading')
+                      : userEmail || t('settings.no_email')}
+                  </p>
+                </div>
               </div>
-              <ul className="space-y-2">
-                {paymentMethods.map((item) => (
-                  <li
-                    key={item}
-                    className="flex items-center justify-between border-b border-slate-100 py-2 text-sm"
-                  >
-                    <span>{item}</span>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setPaymentMethods(
-                          paymentMethods.filter((entry) => entry !== item)
-                        )
-                      }
-                      className="text-rose-700"
-                    >
-                      حذف
-                    </button>
-                  </li>
-                ))}
-              </ul>
+              <button
+                type="button"
+                onClick={() => setIsLogoutModalOpen(true)}
+                className="flex shrink-0 items-center justify-center gap-2 rounded-xl bg-rose-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-rose-700"
+              >
+                <FaSignOutAlt />
+                {t('settings.logout')}
+              </button>
             </div>
           </section>
 
-          <section className="border-b border-slate-200 pb-7">
+          <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
             <h2 className="mb-3 text-lg font-bold text-slate-800">
-              موظفو الشركة
+              {t('settings.preferences_title')}
             </h2>
             <div className="divide-y divide-slate-100">
-              {members.map((member) => (
-                <div
-                  key={member.id}
-                  className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between"
-                >
-                  <div>
-                    <p className="font-bold text-slate-800">
-                      {member.full_name}
-                    </p>
-                    <p dir="ltr" className="text-start text-xs text-slate-500">
-                      {member.email}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <select
-                      value={member.role}
-                      onChange={(event) =>
-                        void updateMember(member, {
-                          role: event.target.value as 'ADMIN' | 'STAFF',
-                        })
-                      }
-                      className="rounded-md border border-slate-300 bg-white px-2 py-1 text-sm"
-                    >
-                      <option value="ADMIN">ADMIN</option>
-                      <option value="STAFF">STAFF</option>
-                    </select>
-                    <label className="flex items-center gap-2 text-sm">
-                      <input
-                        type="checkbox"
-                        checked={member.is_active}
-                        onChange={(event) =>
-                          void updateMember(member, {
-                            is_active: event.target.checked,
-                          })
-                        }
-                      />{' '}
-                      نشط
-                    </label>
-                  </div>
-                </div>
-              ))}
+              <button
+                type="button"
+                onClick={() => setDarkMode((current) => !current)}
+                className="flex w-full items-center justify-between gap-3 rounded-lg px-2 py-3 text-start hover:bg-slate-50"
+              >
+                <span className="flex items-center gap-3 text-sm font-bold text-slate-800">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary-50 text-primary-700">
+                    {darkMode ? <LuSun size={16} /> : <LuMoon size={16} />}
+                  </span>
+                  {t('settings.dark_mode')}
+                </span>
+                <span className="text-xs font-bold text-slate-500">
+                  {darkMode ? t('settings.on') : t('settings.off')}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={toggleLang}
+                className="flex w-full items-center justify-between gap-3 rounded-lg px-2 py-3 text-start hover:bg-slate-50"
+              >
+                <span className="flex items-center gap-3 text-sm font-bold text-slate-800">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary-50 text-primary-700">
+                    <LuLanguages size={16} />
+                  </span>
+                  {t('settings.language')}
+                </span>
+                <span className="text-xs font-bold text-slate-500">
+                  {isArabic ? 'العربية' : 'English'}
+                </span>
+              </button>
             </div>
           </section>
 
-          <button
-            disabled={busy}
-            className="rounded-lg bg-primary-600 px-5 py-3 font-bold text-white hover:bg-primary-700 disabled:opacity-50"
-          >
-            {busy ? 'جارٍ الحفظ...' : 'حفظ الإعدادات'}
-          </button>
-        </form>
+          {canManage && !isDemoGuest && (
+            <form onSubmit={saveSettings} className="grid gap-6">
+              <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+                <h2 className="mb-5 text-lg font-bold text-slate-800">
+                  هوية الشركة والفواتير
+                </h2>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <label className="text-sm font-bold text-slate-700">
+                    اسم الشركة
+                    <input
+                      value={name}
+                      onChange={(event) => setName(event.target.value)}
+                      required
+                      className="mt-1 h-11 w-full rounded-xl border border-slate-300 bg-white px-3 font-normal"
+                    />
+                  </label>
+                  <label className="text-sm font-bold text-slate-700">
+                    عنوان الفاتورة
+                    <input
+                      value={address}
+                      onChange={(event) => setAddress(event.target.value)}
+                      className="mt-1 h-11 w-full rounded-xl border border-slate-300 bg-white px-3 font-normal"
+                    />
+                  </label>
+                  <label className="text-sm font-bold text-slate-700">
+                    رقم الهاتف
+                    <input
+                      value={phone}
+                      onChange={(event) => setPhone(event.target.value)}
+                      dir="ltr"
+                      className="mt-1 h-11 w-full rounded-xl border border-slate-300 bg-white px-3 font-normal"
+                    />
+                  </label>
+                  <label className="text-sm font-bold text-slate-700">
+                    بادئة الفاتورة
+                    <input
+                      value={invoicePrefix}
+                      onChange={(event) => setInvoicePrefix(event.target.value)}
+                      dir="ltr"
+                      className="mt-1 h-11 w-full rounded-xl border border-slate-300 bg-white px-3 font-normal"
+                    />
+                  </label>
+                  <label className="text-sm font-bold text-slate-700">
+                    رقم الفاتورة التالي
+                    <input
+                      type="number"
+                      min="1"
+                      value={invoiceCounter}
+                      onChange={(event) => setInvoiceCounter(event.target.value)}
+                      className="mt-1 h-11 w-full rounded-xl border border-slate-300 bg-white px-3 font-normal"
+                    />
+                  </label>
+                  <label className="text-sm font-bold text-slate-700">
+                    رمز العملة
+                    <input
+                      value={currency}
+                      onChange={(event) => setCurrency(event.target.value)}
+                      className="mt-1 h-11 w-full rounded-xl border border-slate-300 bg-white px-3 font-normal"
+                    />
+                  </label>
+                  <div className="sm:col-span-2">
+                    <p className="mb-2 text-sm font-bold text-slate-700">
+                      شعار الشركة
+                    </p>
+                    <div className="flex flex-wrap items-center gap-4">
+                      <img
+                        src={logoSrc}
+                        onError={(event) => {
+                          event.currentTarget.src = '/logo.png';
+                        }}
+                        alt={name || 'شعار الشركة'}
+                        className="h-20 w-36 rounded-xl border border-slate-200 bg-white object-contain p-2"
+                      />
+                      <input
+                        ref={logoInputRef}
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(event) => {
+                          const file = event.target.files?.[0];
+                          if (file) void uploadLogo(file);
+                          event.target.value = '';
+                        }}
+                      />
+                      <button
+                        type="button"
+                        disabled={logoBusy}
+                        onClick={() => logoInputRef.current?.click()}
+                        className="h-11 rounded-xl border border-primary-200 bg-primary-50 px-5 font-bold text-primary-700 hover:bg-primary-100 disabled:opacity-50"
+                      >
+                        {logoBusy ? 'جارٍ رفع الشعار...' : 'تغيير اللوغو'}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+                <div className="mt-6 flex justify-end">
+                  <button
+                    type="submit"
+                    disabled={busy}
+                    className="rounded-xl bg-primary-600 px-5 py-3 font-bold text-white hover:bg-primary-700 disabled:opacity-50"
+                  >
+                    {busy ? 'جارٍ الحفظ...' : 'حفظ الإعدادات'}
+                  </button>
+                </div>
+              </section>
+
+              <div className="grid gap-6 md:grid-cols-2">
+                <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+                  <h2 className="mb-4 text-lg font-bold text-slate-800">
+                    تصنيفات المصاريف
+                  </h2>
+                  <div className="flex items-center gap-3">
+                    <input
+                      value={newCategory}
+                      onChange={(event) => setNewCategory(event.target.value)}
+                      aria-label="تصنيف مصروف جديد"
+                      className="h-11 min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3"
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        appendEntry(
+                          newCategory,
+                          setNewCategory,
+                          expenseCategories,
+                          setExpenseCategories
+                        )
+                      }
+                      className="h-11 shrink-0 rounded-xl bg-primary-600 px-5 font-medium text-white hover:bg-primary-700"
+                    >
+                      إضافة
+                    </button>
+                  </div>
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    {expenseCategories.map((item) => (
+                      <span
+                        key={item}
+                        className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 py-1.5 pe-2 ps-3 text-sm text-slate-700"
+                      >
+                        {item}
+                        <button
+                          type="button"
+                          aria-label={`حذف ${item}`}
+                          onClick={() =>
+                            setExpenseCategories(
+                              expenseCategories.filter((entry) => entry !== item)
+                            )
+                          }
+                          className="flex h-6 w-6 items-center justify-center rounded-full text-rose-500 hover:bg-rose-50 hover:text-rose-700"
+                        >
+                          ×
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                  <div className="mt-6 flex justify-end">
+                    <button
+                      type="submit"
+                      disabled={busy}
+                      className="rounded-xl bg-primary-600 px-5 py-3 font-bold text-white hover:bg-primary-700 disabled:opacity-50"
+                    >
+                      {busy ? 'جارٍ الحفظ...' : 'حفظ الإعدادات'}
+                    </button>
+                  </div>
+                </section>
+
+                <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+                  <h2 className="mb-4 text-lg font-bold text-slate-800">
+                    طرق الدفع
+                  </h2>
+                  <div className="flex items-center gap-3">
+                    <input
+                      value={newMethod}
+                      onChange={(event) => setNewMethod(event.target.value)}
+                      aria-label="طريقة دفع جديدة"
+                      className="h-11 min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3"
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        appendEntry(
+                          newMethod,
+                          setNewMethod,
+                          paymentMethods,
+                          setPaymentMethods
+                        )
+                      }
+                      className="h-11 shrink-0 rounded-xl bg-primary-600 px-5 font-medium text-white hover:bg-primary-700"
+                    >
+                      إضافة
+                    </button>
+                  </div>
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    {paymentMethods.map((item) => (
+                      <span
+                        key={item}
+                        className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 py-1.5 pe-2 ps-3 text-sm text-slate-700"
+                      >
+                        {item}
+                        <button
+                          type="button"
+                          aria-label={`حذف ${item}`}
+                          onClick={() =>
+                            setPaymentMethods(
+                              paymentMethods.filter((entry) => entry !== item)
+                            )
+                          }
+                          className="flex h-6 w-6 items-center justify-center rounded-full text-rose-500 hover:bg-rose-50 hover:text-rose-700"
+                        >
+                          ×
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                  <div className="mt-6 flex justify-end">
+                    <button
+                      type="submit"
+                      disabled={busy}
+                      className="rounded-xl bg-primary-600 px-5 py-3 font-bold text-white hover:bg-primary-700 disabled:opacity-50"
+                    >
+                      {busy ? 'جارٍ الحفظ...' : 'حفظ الإعدادات'}
+                    </button>
+                  </div>
+                </section>
+              </div>
+
+              <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+                <h2 className="mb-3 text-lg font-bold text-slate-800">
+                  موظفو الشركة
+                </h2>
+                <div className="divide-y divide-slate-100">
+                  {members.map((member) => (
+                    <div
+                      key={member.id}
+                      className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between"
+                    >
+                      <div>
+                        <p className="font-bold text-slate-800">
+                          {member.full_name}
+                        </p>
+                        <p dir="ltr" className="text-start text-xs text-slate-500">
+                          {member.email}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <select
+                          value={member.role}
+                          onChange={(event) =>
+                            void updateMember(member, {
+                              role: event.target.value as 'ADMIN' | 'STAFF',
+                            })
+                          }
+                          className="h-10 rounded-xl border border-slate-300 bg-white px-3 text-sm"
+                        >
+                          <option value="ADMIN">ADMIN</option>
+                          <option value="STAFF">STAFF</option>
+                        </select>
+                        <label className="flex items-center gap-2 text-sm">
+                          <input
+                            type="checkbox"
+                            checked={member.is_active}
+                            onChange={(event) =>
+                              void updateMember(member, {
+                                is_active: event.target.checked,
+                              })
+                            }
+                          />
+                          نشط
+                        </label>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            </form>
+          )}
+        </div>
       </div>
+      <LogoutConfirmModal
+        isOpen={isLogoutModalOpen}
+        onClose={() => setIsLogoutModalOpen(false)}
+      />
     </main>
   );
 };

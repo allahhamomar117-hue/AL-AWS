@@ -36,10 +36,12 @@ interface JoinedMembership extends CompanyMembership {
 interface TenantContextValue {
   membership: CompanyMembership;
   company: Company | null;
+  appSettings: { logo_url: string | null };
   companyId: string;
   isDemoGuest: boolean;
   notifyDemoBlocked: () => void;
   updateCompany: (updates: Partial<Pick<Company, 'name' | 'logo_url'>>) => void;
+  refreshTenant: (companyId: string) => Promise<void>;
 }
 
 const TenantContext = createContext<TenantContextValue | null>(null);
@@ -63,6 +65,44 @@ export function TenantProvider({
     setTenant((current) =>
       current && current.company
         ? { ...current, company: { ...current.company, ...updates } }
+        : current
+    );
+  };
+  const refreshTenant = async (targetCompanyId: string) => {
+    const [companyResult, appSettingsResult] = await Promise.all([
+      supabase
+        .from('companies')
+        .select('name, logo_url')
+        .eq('id', targetCompanyId)
+        .maybeSingle(),
+      supabase
+        .from('app_settings')
+        .select('logo_url')
+        .eq('id', 1)
+        .eq('company_id', targetCompanyId)
+        .maybeSingle(),
+    ]);
+    if (companyResult.error) throw new Error(companyResult.error.message);
+    if (appSettingsResult.error)
+      throw new Error(appSettingsResult.error.message);
+    if (!companyResult.data) throw new Error('تعذر تحديث بيانات الشركة.');
+    const refreshedCompany = companyResult.data;
+
+    setTenant((current) =>
+      current && current.companyId === targetCompanyId
+        ? {
+            ...current,
+            company: current.company
+              ? {
+                  ...current.company,
+                  name: refreshedCompany.name,
+                  logo_url: refreshedCompany.logo_url,
+                }
+              : current.company,
+            appSettings: {
+              logo_url: appSettingsResult.data?.logo_url ?? null,
+            },
+          }
         : current
     );
   };
@@ -113,11 +153,13 @@ export function TenantProvider({
             is_active: true,
           },
           company: companyWithLogo,
+          appSettings: { logo_url: appSettings?.logo_url ?? null },
           companyId: companyWithLogo.id,
           isDemoGuest: true,
           notifyDemoBlocked: () =>
             window.dispatchEvent(new Event('demo-action-blocked')),
           updateCompany,
+          refreshTenant,
         });
       };
 
@@ -184,14 +226,22 @@ export function TenantProvider({
             return;
           }
         }
+        const { data: appSettings } = await supabase
+          .from('app_settings')
+          .select('logo_url')
+          .eq('id', 1)
+          .eq('company_id', company.id)
+          .maybeSingle();
         setTenant({
           membership: { ...superAdmin, company_id: company.id },
           company,
+          appSettings: { logo_url: appSettings?.logo_url ?? null },
           companyId: company.id,
           isDemoGuest: false,
           notifyDemoBlocked: () =>
             window.dispatchEvent(new Event('demo-action-blocked')),
           updateCompany,
+          refreshTenant,
         });
         return;
       }
@@ -257,11 +307,13 @@ export function TenantProvider({
           is_active: joined.is_active,
         },
         company: companyWithLogo,
+        appSettings: { logo_url: appSettings?.logo_url ?? null },
         companyId: joined.company_id,
         isDemoGuest: false,
         notifyDemoBlocked: () =>
           window.dispatchEvent(new Event('demo-action-blocked')),
         updateCompany,
+        refreshTenant,
       });
     };
 

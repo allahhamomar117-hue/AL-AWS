@@ -35,8 +35,15 @@ export default function Sidebar({
   const navigate = useNavigate();
   const location = useLocation();
   const { t, isArabic } = useLang();
-  const { companyId, company, membership, isDemoGuest, notifyDemoBlocked } =
-    useTenant();
+  const {
+    companyId,
+    company,
+    appSettings,
+    membership,
+    isDemoGuest,
+    notifyDemoBlocked,
+  } = useTenant();
+  const logoSrc = company?.logo_url || appSettings.logo_url || '/logo.png';
 
   const [collapsed, setCollapsed] = useState(false);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -290,12 +297,13 @@ export default function Sidebar({
               "
               >
                 <img
-                  src={company?.logo_url || '/logo.png'}
+                  key={logoSrc}
+                  src={logoSrc}
                   onError={(event) => {
                     event.currentTarget.src = '/logo.png';
                   }}
                   alt={`${company?.name || 'AL AWS'} Logo`}
-                  className="w-22 h-auto object-contain block"
+                  className="h-12 w-auto max-w-[160px] rounded-xl bg-white/95 px-3 py-1.5 object-contain"
                 />
                 <span className="mt-2 max-w-full truncate text-xs font-bold text-white">
                   {company?.name || 'AL AWS'}
@@ -379,18 +387,6 @@ export default function Sidebar({
                 {showLabels && <span>إدارة الشركات والمعامل</span>}
               </button>
             )}
-            {(membership.role === 'ADMIN' ||
-              membership.role === 'SUPER_ADMIN') &&
-              !isDemoGuest && (
-                <button
-                  onClick={() => go('company-settings')}
-                  className="flex items-center gap-3 px-4 py-2 text-sm text-secondaryLight hover:text-white"
-                >
-                  <FaCog />
-                  {showLabels && <span>إعدادات الشركة</span>}
-                </button>
-              )}
-
             {/* Settings — صار صفحة مستقلة تحتوي الحساب والتفضيلات */}
             <button
               onClick={() => go('settings')}

@@ -11,7 +11,6 @@ import InvoicesPage from './pages/Invoices/InvoicesPage';
 import InvoiceViewPage from './pages/Invoices/InvoiceViewPage';
 import TemplateDetails from './pages/Molds/TemplateDetails';
 import CustomerDetailsPage from './pages/Customers/CustomerDetailsPage';
-import SettingsPage from './pages/Settings/SettingsPage';
 import CompaniesPage from './pages/Settings/CompaniesPage';
 import CompanySettingsPage from './pages/Settings/CompanySettingsPage';
 
@@ -47,9 +46,12 @@ const MainRoutes = () => {
         <Route path="customers/:id" element={<CustomerDetailsPage />} />
         <Route path="invoices" element={<InvoicesPage />} />
         <Route path="invoices/:id" element={<InvoiceViewPage />} />
-        <Route path="settings" element={<SettingsPage />} />
+        <Route path="settings" element={<CompanySettingsPage />} />
         <Route path="companies" element={<CompaniesPage />} />
-        <Route path="company-settings" element={<CompanySettingsPage />} />
+        <Route
+          path="company-settings"
+          element={<Navigate to="../settings" replace />}
+        />
       </Route>
 
       {/* باقي صفحات النظام المحمية بداخل Layout الداشبورد (لم تتأثر أبداً) */}
@@ -64,9 +66,12 @@ const MainRoutes = () => {
         <Route path="customers/:id" element={<CustomerDetailsPage />} />
         <Route path="invoices" element={<InvoicesPage />} />
         <Route path="invoices/:id" element={<InvoiceViewPage />} />
-        <Route path="settings" element={<SettingsPage />} />
+        <Route path="settings" element={<CompanySettingsPage />} />
         <Route path="companies" element={<CompaniesPage />} />
-        <Route path="company-settings" element={<CompanySettingsPage />} />
+        <Route
+          path="company-settings"
+          element={<Navigate to="../settings" replace />}
+        />
       </Route>
     </Routes>
   );

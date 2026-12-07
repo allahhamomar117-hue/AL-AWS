@@ -11,7 +11,8 @@ import { useTenant } from './shared/contexts/TenantContext';
 const MainLayout = () => {
   const { lang } = useParams();
   const { i18n, t } = useTranslation();
-  const { company, isDemoGuest } = useTenant();
+  const { company, appSettings, isDemoGuest } = useTenant();
+  const logoSrc = company?.logo_url || appSettings.logo_url || '/logo.png';
   const navigate = useNavigate();
   const [demoNotice, setDemoNotice] = useState(false);
 
@@ -96,12 +97,13 @@ const MainLayout = () => {
           </button>
 
           <img
-            src={company?.logo_url || '/logo.png'}
+            key={logoSrc}
+            src={logoSrc}
             onError={(event) => {
               event.currentTarget.src = '/logo.png';
             }}
             alt={company?.name || 'AL AWS'}
-            className="h-8 w-auto object-contain"
+            className="h-12 w-auto max-w-[160px] rounded-xl bg-white/95 px-3 py-1.5 object-contain"
           />
           <span className="max-w-[55vw] truncate text-sm font-bold">
             {company?.name || 'AL AWS'}
