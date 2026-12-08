@@ -210,7 +210,9 @@ const CustomerCustodyPage = () => {
       setMaterials((materialResult.data ?? []) as unknown as MaterialStock[]);
       setProducts((productResult.data ?? []) as unknown as ProductStock[]);
       setCustomers((customerResult.data ?? []) as unknown as CustomerOption[]);
-      setDeliveryNotes((deliveryResult.data ?? []) as unknown as DeliveryNote[]);
+      setDeliveryNotes(
+        (deliveryResult.data ?? []) as unknown as DeliveryNote[]
+      );
       setMachines((machineResult.data ?? []) as unknown as MachineOption[]);
       setLoading(false);
     };
@@ -254,14 +256,19 @@ const CustomerCustodyPage = () => {
   ].sort((left, right) => left.localeCompare(right, 'ar'));
   const customerCards = customerNames.map((customerName) => {
     const customerRuns = runs.filter(
-      (run) => run.process_type !== 'own_stock' && run.customer_name === customerName
+      (run) =>
+        run.process_type !== 'own_stock' && run.customer_name === customerName
     );
     const customerNotes = deliveryNotes
       .filter((note) => note.customer_name === customerName)
-      .sort((left, right) => right.delivery_date.localeCompare(left.delivery_date));
+      .sort((left, right) =>
+        right.delivery_date.localeCompare(left.delivery_date)
+      );
     return {
       customerName,
-      deposits: balances.filter((balance) => balance.customerName === customerName),
+      deposits: balances.filter(
+        (balance) => balance.customerName === customerName
+      ),
       produced: customerRuns.reduce(
         (total, run) => total + Number(run.produced_quantity),
         0
@@ -722,10 +729,30 @@ const CustomerCustodyPage = () => {
                                 {deposit.materialName}
                               </p>
                               <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
-                                <p>الوارد: <strong>{formatNumber(deposit.received, 3)} كغ</strong></p>
-                                <p>المستهلك: <strong>{formatNumber(deposit.consumed, 3)} كغ</strong></p>
-                                <p>المُعاد: <strong>{formatNumber(deposit.returned, 3)} كغ</strong></p>
-                                <p className="text-emerald-800">المتبقي: <strong>{formatNumber(deposit.remaining, 3)} كغ</strong></p>
+                                <p>
+                                  الوارد:{' '}
+                                  <strong>
+                                    {formatNumber(deposit.received, 3)} كغ
+                                  </strong>
+                                </p>
+                                <p>
+                                  المستهلك:{' '}
+                                  <strong>
+                                    {formatNumber(deposit.consumed, 3)} كغ
+                                  </strong>
+                                </p>
+                                <p>
+                                  المُعاد:{' '}
+                                  <strong>
+                                    {formatNumber(deposit.returned, 3)} كغ
+                                  </strong>
+                                </p>
+                                <p className="text-emerald-800">
+                                  المتبقي:{' '}
+                                  <strong>
+                                    {formatNumber(deposit.remaining, 3)} كغ
+                                  </strong>
+                                </p>
                               </div>
                             </div>
                           ))}
@@ -737,9 +764,24 @@ const CustomerCustodyPage = () => {
                         البضاعة المنتجة له
                       </h4>
                       <div className="mt-2 grid grid-cols-3 gap-2 text-xs">
-                        <p>المنتج: <strong>{formatNumber(customer.produced, 0)} قطعة</strong></p>
-                        <p>المسلّم بالدفعات: <strong>{formatNumber(customer.deliveredByBatches, 0)} قطعة</strong></p>
-                        <p className="text-amber-800">المتبقي للتسليم: <strong>{formatNumber(remainingForDelivery, 0)} قطعة</strong></p>
+                        <p>
+                          المنتج:{' '}
+                          <strong>
+                            {formatNumber(customer.produced, 0)} قطعة
+                          </strong>
+                        </p>
+                        <p>
+                          المسلّم بالدفعات:{' '}
+                          <strong>
+                            {formatNumber(customer.deliveredByBatches, 0)} قطعة
+                          </strong>
+                        </p>
+                        <p className="text-amber-800">
+                          المتبقي للتسليم:{' '}
+                          <strong>
+                            {formatNumber(remainingForDelivery, 0)} قطعة
+                          </strong>
+                        </p>
                       </div>
                       {customerRuns.length === 0 && (
                         <p className="mt-2 text-xs text-slate-500">
@@ -758,10 +800,14 @@ const CustomerCustodyPage = () => {
                       ) : (
                         <ul className="mt-2 divide-y divide-slate-100 text-xs">
                           {customer.notes.map((note) => (
-                            <li key={note.id} className="flex flex-wrap justify-between gap-2 py-2">
+                            <li
+                              key={note.id}
+                              className="flex flex-wrap justify-between gap-2 py-2"
+                            >
                               <span className="font-bold text-slate-700">
                                 الدفعة {note.batch_number} ·{' '}
-                                {productionRunById.get(note.production_run_id)?.product_name ?? 'صنف'}
+                                {productionRunById.get(note.production_run_id)
+                                  ?.product_name ?? 'صنف'}
                               </span>
                               <span className="text-slate-500">
                                 {formatNumber(note.quantity_kg, 3)} كغ ·{' '}

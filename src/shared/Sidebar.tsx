@@ -457,7 +457,6 @@ export default function Sidebar({
                 <span className="text-sm">{t('nav.settings')}</span>
               )}
             </button>
-
           </div>
         </div>
       </div>
@@ -467,7 +466,6 @@ export default function Sidebar({
         onClose={() => setIsAddModalOpen(false)}
         onSave={handleSaveNewInvoice}
       />
-
     </>
   );
 }

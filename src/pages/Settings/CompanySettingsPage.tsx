@@ -41,10 +41,7 @@ const CompanySettingsPage = () => {
     refreshTenant,
   } = useTenant();
   const { t, isArabic, toggleLang } = useLang();
-  const {
-    email: userEmail,
-    isLoading: isLoadingUser,
-  } = useAuthUser();
+  const { email: userEmail, isLoading: isLoadingUser } = useAuthUser();
   const canManage =
     membership.role === 'ADMIN' || membership.role === 'SUPER_ADMIN';
   const [name, setName] = useState(company?.name ?? '');

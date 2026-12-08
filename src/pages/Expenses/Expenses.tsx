@@ -143,13 +143,13 @@ const Expenses: React.FC = () => {
         const formatted = data
           .filter((item: ExpenseRecord) => item.initial !== 'Salarie')
           .map((item: ExpenseRecord) => ({
-          id: item.id,
-          date: item.date,
-          title: item.title,
-          amount: String(item.amount),
-          type: item.type,
-          initial: item.initial,
-          color: item.color || undefined,
+            id: item.id,
+            date: item.date,
+            title: item.title,
+            amount: String(item.amount),
+            type: item.type,
+            initial: item.initial,
+            color: item.color || undefined,
           }));
         setPayments(formatted);
       }

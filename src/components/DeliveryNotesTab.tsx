@@ -123,8 +123,7 @@ const DeliveryNotesTab = () => {
       setSelectedRunId((current) =>
         loadedRuns.some(
           (run) =>
-            run.id === current &&
-            run.produced_quantity > run.delivered_quantity
+            run.id === current && run.produced_quantity > run.delivered_quantity
         )
           ? current
           : (loadedRuns.find(
@@ -218,12 +217,18 @@ const DeliveryNotesTab = () => {
       `}</style>
 
       {error && (
-        <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm text-rose-700">
+        <p
+          role="alert"
+          className="rounded-lg bg-rose-50 p-3 text-sm text-rose-700"
+        >
           {error}
         </p>
       )}
       {notice && (
-        <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700">
+        <p
+          role="status"
+          className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700"
+        >
           {notice}
         </p>
       )}
@@ -241,7 +246,9 @@ const DeliveryNotesTab = () => {
         >
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-lg font-black text-slate-900">إشعار تسليم جديد</h2>
+              <h2 className="text-lg font-black text-slate-900">
+                إشعار تسليم جديد
+              </h2>
               <p className="mt-1 text-xs text-slate-500">
                 الدفعات مرتبطة بتشغيل الزبون المختار فقط.
               </p>
@@ -268,7 +275,10 @@ const DeliveryNotesTab = () => {
               >
                 <option value="">اختر زبوناً</option>
                 {customers.map((customer, index) => (
-                  <option key={`${customer.name}-${index}`} value={customer.name}>
+                  <option
+                    key={`${customer.name}-${index}`}
+                    value={customer.name}
+                  >
                     {customer.name}
                   </option>
                 ))}
@@ -297,11 +307,14 @@ const DeliveryNotesTab = () => {
               >
                 <option value="">اختر تشغيلًا قيد التسليم</option>
                 {runs
-                  .filter((run) => run.produced_quantity > run.delivered_quantity)
+                  .filter(
+                    (run) => run.produced_quantity > run.delivered_quantity
+                  )
                   .map((run) => (
                     <option key={run.id} value={run.id}>
                       {run.product_name} · متبقي{' '}
-                      {run.produced_quantity - run.delivered_quantity} قطعة · {run.run_date}
+                      {run.produced_quantity - run.delivered_quantity} قطعة ·{' '}
+                      {run.run_date}
                     </option>
                   ))}
               </select>
@@ -324,7 +337,12 @@ const DeliveryNotesTab = () => {
                 required
                 type="number"
                 min="1"
-                max={selectedRun ? selectedRun.produced_quantity - selectedRun.delivered_quantity : undefined}
+                max={
+                  selectedRun
+                    ? selectedRun.produced_quantity -
+                      selectedRun.delivered_quantity
+                    : undefined
+                }
                 step="1"
                 value={quantityPieces}
                 onChange={(event) => setQuantityPieces(event.target.value)}
@@ -366,16 +384,25 @@ const DeliveryNotesTab = () => {
                 التشغيل الجاري للزبون {customerName}
               </p>
               <div className="mt-2 space-y-1 text-xs text-amber-900">
-                {runs.filter((run) => run.produced_quantity > run.delivered_quantity).length === 0 ? (
+                {runs.filter(
+                  (run) => run.produced_quantity > run.delivered_quantity
+                ).length === 0 ? (
                   <p>لا توجد أصناف متبقية للتسليم.</p>
                 ) : (
                   runs
-                    .filter((run) => run.produced_quantity > run.delivered_quantity)
+                    .filter(
+                      (run) => run.produced_quantity > run.delivered_quantity
+                    )
                     .map((run) => (
                       <p key={run.id}>
-                        {run.product_name}: منتج {formatNumber(run.produced_quantity, 0)}،
-                        سُلّم {formatNumber(run.delivered_quantity, 0)}، متبقي{' '}
-                        {formatNumber(run.produced_quantity - run.delivered_quantity, 0)} قطعة
+                        {run.product_name}: منتج{' '}
+                        {formatNumber(run.produced_quantity, 0)}، سُلّم{' '}
+                        {formatNumber(run.delivered_quantity, 0)}، متبقي{' '}
+                        {formatNumber(
+                          run.produced_quantity - run.delivered_quantity,
+                          0
+                        )}{' '}
+                        قطعة
                       </p>
                     ))
                 )}
@@ -404,7 +431,9 @@ const DeliveryNotesTab = () => {
         {loadingCustomerData ? (
           <p className="p-4 text-sm text-slate-500">جارٍ تحميل الإشعارات...</p>
         ) : notes.length === 0 ? (
-          <p className="p-4 text-sm text-slate-500">لا توجد دفعات تسليم لهذا الزبون.</p>
+          <p className="p-4 text-sm text-slate-500">
+            لا توجد دفعات تسليم لهذا الزبون.
+          </p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-180 text-start text-sm">
@@ -421,12 +450,19 @@ const DeliveryNotesTab = () => {
               <tbody className="divide-y divide-slate-100">
                 {notes.map((note) => (
                   <tr key={note.id}>
-                    <td className="px-3 py-3 font-bold">الدفعة رقم {note.batch_number}</td>
-                    <td className="px-3 py-3">{runById.get(note.production_run_id)?.product_name ?? '—'}</td>
-                    <td className="px-3 py-3">
-                      {formatNumber(note.quantity_kg, 3)} كغ · {formatNumber(note.quantity_pieces, 0)} قطعة
+                    <td className="px-3 py-3 font-bold">
+                      الدفعة رقم {note.batch_number}
                     </td>
-                    <td className="px-3 py-3">{note.driver_name} · {note.vehicle_number}</td>
+                    <td className="px-3 py-3">
+                      {runById.get(note.production_run_id)?.product_name ?? '—'}
+                    </td>
+                    <td className="px-3 py-3">
+                      {formatNumber(note.quantity_kg, 3)} كغ ·{' '}
+                      {formatNumber(note.quantity_pieces, 0)} قطعة
+                    </td>
+                    <td className="px-3 py-3">
+                      {note.driver_name} · {note.vehicle_number}
+                    </td>
                     <td className="px-3 py-3">{note.delivery_date}</td>
                     <td className="px-3 py-3">
                       <button
@@ -465,12 +501,28 @@ const DeliveryNotesTab = () => {
             <span>التاريخ: {noteBeingPrinted.delivery_date}</span>
           </div>
           <div className="mt-5 grid grid-cols-2 gap-3 text-sm">
-            <p><strong>الزبون:</strong> {noteBeingPrinted.customer_name}</p>
-            <p><strong>الصنف:</strong> {runById.get(noteBeingPrinted.production_run_id)?.product_name ?? '—'}</p>
-            <p><strong>الكمية بالكغ:</strong> {formatNumber(noteBeingPrinted.quantity_kg, 3)}</p>
-            <p><strong>العدد بالقطعة:</strong> {formatNumber(noteBeingPrinted.quantity_pieces, 0)}</p>
-            <p><strong>اسم السائق:</strong> {noteBeingPrinted.driver_name}</p>
-            <p><strong>رقم السيارة:</strong> {noteBeingPrinted.vehicle_number}</p>
+            <p>
+              <strong>الزبون:</strong> {noteBeingPrinted.customer_name}
+            </p>
+            <p>
+              <strong>الصنف:</strong>{' '}
+              {runById.get(noteBeingPrinted.production_run_id)?.product_name ??
+                '—'}
+            </p>
+            <p>
+              <strong>الكمية بالكغ:</strong>{' '}
+              {formatNumber(noteBeingPrinted.quantity_kg, 3)}
+            </p>
+            <p>
+              <strong>العدد بالقطعة:</strong>{' '}
+              {formatNumber(noteBeingPrinted.quantity_pieces, 0)}
+            </p>
+            <p>
+              <strong>اسم السائق:</strong> {noteBeingPrinted.driver_name}
+            </p>
+            <p>
+              <strong>رقم السيارة:</strong> {noteBeingPrinted.vehicle_number}
+            </p>
           </div>
           <footer className="mt-16 grid grid-cols-2 gap-8 text-center text-sm">
             <p className="border-t border-slate-500 pt-2">أمين المستودع</p>
