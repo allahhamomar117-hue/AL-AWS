@@ -1,5 +1,4 @@
 import React from 'react';
-import { LuPlus } from 'react-icons/lu';
 import ProductCard from './ProductCard';
 import { useLang } from '../../shared/hooks/useLang';
 
@@ -16,23 +15,14 @@ interface ProductSectionProps {
 const ProductSection: React.FC<ProductSectionProps> = ({
   title,
   data = [],
-  addLabel,
-  onAdd,
   onRefresh,
 }) => {
   const { t } = useLang();
 
   return (
     <section className="mb-10">
-      <div className="flex flex-wrap justify-between gap-3 mb-4 items-center text-primary dark:text-surface">
-        <h3 className="text-base sm:text-lg font-bold">{title}</h3>
-        <button
-          type="button"
-          onClick={onAdd}
-          className="bg-gradient-to-r from-primary to-primaryLight text-surface cursor-pointer px-4 sm:px-6 py-2 sm:py-2.5 rounded-xl font-bold text-sm sm:text-base flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-lg"
-        >
-          <LuPlus className="w-4 h-4 stroke-[3]" /> {addLabel}
-        </button>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3 text-slate-900">
+        <h3 className="text-lg font-bold">{title}</h3>
       </div>
 
       <div className="grid gap-4 sm:gap-6 grid-cols-[repeat(auto-fit,minmax(160px,1fr))] sm:grid-cols-[repeat(auto-fit,minmax(230px,1fr))]">
@@ -49,7 +39,7 @@ const ProductSection: React.FC<ProductSectionProps> = ({
             />
           ))
         ) : (
-          <p className="col-span-full text-center py-4 text-gray-500">
+          <p className="col-span-full rounded-xl border border-slate-200 bg-white py-6 text-center text-sm text-slate-500">
             {t('inventory.empty_products')}
           </p>
         )}

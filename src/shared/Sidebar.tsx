@@ -265,7 +265,7 @@ export default function Sidebar({
       {mobileOpen && (
         <div
           onClick={onMobileClose}
-          className="fixed inset-0 bg-black/50 z-40 lg:hidden"
+          className="fixed inset-0 z-40 bg-slate-950/30 backdrop-blur-[1px] lg:hidden"
           aria-hidden="true"
         />
       )}
@@ -281,14 +281,11 @@ export default function Sidebar({
         className={`
           ${collapsed ? 'lg:w-20' : 'lg:w-64'}
           w-72 max-w-[85vw]
-          bg-primaryHover dark:bg-primary
-          text-surface
-          border-e border-secondaryLighter
-          transition-transform duration-300
-          fixed inset-y-0 start-0 z-50
+          border-e border-slate-200 bg-white text-slate-800 shadow-sm
+          transition-[width,transform] duration-300
+          fixed inset-y-0 inset-s-0 z-50
           ${mobileOpen ? 'translate-x-0' : 'drawer-closed'}
           lg:translate-x-0 lg:h-screen lg:sticky lg:top-0
-          lg:hover:shadow-2xl
         `}
       >
         {/* زر إغلاق الدرج — جوال فقط */}
@@ -296,8 +293,8 @@ export default function Sidebar({
           onClick={onMobileClose}
           aria-label={t('common.close')}
           className="
-            lg:hidden absolute top-4 end-4 p-2 rounded-lg
-            hover:bg-primaryDark transition cursor-pointer z-10
+            lg:hidden absolute top-4 inset-e-4 z-10 rounded-lg p-2
+            text-slate-500 transition hover:bg-slate-100 hover:text-slate-900
           "
         >
           <FaTimes />
@@ -315,11 +312,10 @@ export default function Sidebar({
           aria-expanded={!collapsed}
           className="
             hidden lg:flex items-center justify-center
-            absolute -end-4 top-6 z-50
+            absolute -inset-e-4 top-6 z-50
             w-8 h-8
-            bg-primaryDark border border-secondaryLighter
-            rounded-full shadow-md
-            hover:scale-110 hover:bg-primaryHover
+            rounded-full border border-slate-300 bg-white text-slate-700 shadow-sm
+            hover:bg-slate-50
             transition-all duration-300 cursor-pointer
           "
         >
@@ -334,7 +330,7 @@ export default function Sidebar({
         </button>
 
         {/* حاوية التمرير الداخلية */}
-        <div className="h-full overflow-y-auto flex flex-col justify-between p-4">
+        <div className="flex h-full flex-col justify-between overflow-y-auto p-3">
           {/* TOP */}
           <div>
             {showLabels && (
@@ -343,9 +339,8 @@ export default function Sidebar({
                 onClick={goHome}
                 aria-label={t('nav.dashboard')}
                 className="
-                mb-4 flex w-full items-center justify-center px-4 py-5
-                transition-transform cursor-pointer duration-200
-                hover:scale-105
+                mb-5 flex min-h-14 w-full items-center justify-center rounded-lg bg-slate-900 px-4 py-3
+                transition-colors duration-150 hover:bg-slate-800
               "
               >
                 <img
@@ -361,64 +356,56 @@ export default function Sidebar({
             )}
 
             {/* MENU */}
-            <div className="flex flex-col gap-2">
-              {menu.map((item, i) => {
+            <nav aria-label={t('nav.menu')} className="flex flex-col gap-1">
+              {menu.map((item) => {
                 const Icon = item.icon;
                 const isActive = isActiveRoute(item.path);
 
                 return (
                   <button
-                    key={i}
+                    key={item.path}
                     onClick={() => go(item.path)}
+                    aria-current={isActive ? 'page' : undefined}
                     title={showLabels ? '' : item.name}
                     className={`
                       group relative flex items-center
-                      ${showLabels ? 'gap-3 px-4' : 'justify-center'}
-                      py-3 rounded-xl cursor-pointer
-                      transition-all duration-300 ease-out
-                      hover:bg-primaryDark
-                      hover:scale-[1.03]
-                      hover:shadow-lg hover:shadow-black/20
-                      active:scale-95
+                      ${showLabels ? 'gap-3 px-3' : 'justify-center'}
+                      min-h-11 border-s-2 py-2.5 rounded-lg cursor-pointer
+                      transition-colors duration-150 ease-out
+                      hover:bg-slate-50
                       ${
                         isActive
-                          ? 'text-primaryLight bg-primaryDark shadow-md'
-                          : 'text-secondaryLight hover:text-primaryLight'
+                          ? 'border-slate-900 bg-slate-100 font-bold text-slate-900'
+                          : 'border-transparent text-slate-600 hover:text-slate-900'
                       }
                     `}
                   >
-                    <Icon className="text-lg transition-transform duration-300 group-hover:translate-x-1" />
+                    <Icon className="shrink-0 text-base" />
 
                     {showLabels && (
                       <span className="font-medium text-sm relative">
                         {item.name}
                         {isActive && (
-                          <div className="absolute inset-x-0 -bottom-1 h-[2px] bg-primaryLight rounded-full" />
+                          <span className="sr-only">الصفحة الحالية</span>
                         )}
                       </span>
                     )}
                   </button>
                 );
               })}
-            </div>
+            </nav>
           </div>
 
           {/* BOTTOM */}
-          <div className="flex flex-col gap-3 border-t border-secondaryLighter pt-4">
+          <div className="flex flex-col gap-2 border-t border-slate-200 pt-3">
             {/* Add invoice */}
             <button
               onClick={() =>
                 isDemoGuest ? notifyDemoBlocked() : setIsAddModalOpen(true)
               }
               className="
-              bg-primaryLight text-primaryDarker
-              py-3 rounded-xl flex items-center justify-center
-              font-bold text-sm cursor-pointer
-              transition-all duration-300
-              hover:scale-[1.04]
-              hover:shadow-xl
-              hover:brightness-110
-              active:scale-95
+              flex min-h-11 items-center justify-center gap-2 rounded-lg bg-slate-900 px-3 py-2.5
+              text-sm font-bold text-white transition-colors duration-150 hover:bg-slate-700
             "
             >
               <FaPlus />
@@ -430,7 +417,7 @@ export default function Sidebar({
             {membership.role === 'SUPER_ADMIN' && (
               <button
                 onClick={() => go('companies')}
-                className="flex items-center gap-3 px-4 py-2 text-sm text-secondaryLight hover:text-white"
+                className="flex min-h-10 items-center gap-3 rounded-lg px-3 py-2 text-sm text-slate-600 transition hover:bg-slate-50 hover:text-slate-900"
               >
                 <FaUsers />
                 {showLabels && <span>إدارة الشركات والمعامل</span>}
@@ -441,15 +428,14 @@ export default function Sidebar({
               onClick={() => go('settings')}
               title={showLabels ? '' : t('nav.settings')}
               className={`
-              flex items-center py-2 cursor-pointer
-              transition-all duration-300
-              ${showLabels ? 'gap-3 px-4' : 'justify-center'}
+              flex min-h-10 items-center rounded-lg py-2 cursor-pointer
+              transition-colors duration-150
+              ${showLabels ? 'gap-3 px-3' : 'justify-center'}
               ${
                 isActiveRoute('settings')
-                  ? 'text-primaryLight'
-                  : 'text-secondaryLight hover:text-primaryLight'
+                  ? 'bg-slate-100 font-bold text-slate-900'
+                  : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
               }
-              hover:scale-[1.02]
             `}
             >
               <FaCog />

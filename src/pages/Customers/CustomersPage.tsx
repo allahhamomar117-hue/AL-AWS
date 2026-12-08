@@ -84,8 +84,9 @@ const CustomerRow: React.FC<CustomerRowProps & { onNavigate: () => void }> = ({
     <div
       className={`
         ${TABLE_GRID_ROW} ${TABLE_PADDING}
-        border-b border-secondaryLighter dark:border-primary
-        hover:bg-secondaryLighter/20 transition-colors
+        mb-2 rounded-xl border border-slate-200 bg-white
+        hover:bg-slate-50 transition-colors
+        lg:mb-0 lg:rounded-none lg:border-x-0 lg:border-t-0 lg:border-b lg:border-slate-100
       `}
     >
       {/* العميل والشركة */}
@@ -259,68 +260,66 @@ const CustomersPage: React.FC = () => {
   }
 
   return (
-    <div className="p-4 sm:p-6 font-cairo bg-background dark:bg-primary min-h-screen">
+    <div className="min-h-screen space-y-6 bg-slate-50 p-4 font-cairo sm:p-6">
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-4 mb-6">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-xl sm:text-2xl font-black text-primary dark:text-surface">
+          <h1 className="text-2xl font-black text-slate-900">
             {t('customers.title')}
           </h1>
-          <p className="text-secondary dark:text-secondaryLight text-sm sm:text-base">
+          <p className="mt-1 text-sm text-slate-500 sm:text-base">
             {t('customers.subtitle')}
           </p>
         </div>
         <button
           onClick={() => setIsModalOpen(true)}
-          className="bg-gradient-to-r from-primary to-primaryLight text-surface cursor-pointer
-           px-6 py-2.5 rounded-xl font-bold flex items-center justify-center gap-2 transition-all duration-300
-           hover:scale-105 hover:shadow-lg w-full sm:w-auto shrink-0"
+          className="flex h-10 w-full shrink-0 items-center justify-center gap-2 rounded-lg bg-primary-600 px-4 font-bold text-white transition-colors hover:bg-primary-700 sm:w-auto"
         >
           <LuCreditCard /> {t('customers.add')}
         </button>
       </div>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 mb-8">
-        <div className="bg-surface dark:bg-primaryDark p-4 sm:p-6 rounded-2xl border-s-4 border-error shadow-sm">
-          <p className="text-secondary text-sm mb-1">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="rounded-xl border border-slate-200 bg-white p-4">
+          <p className="text-sm font-bold text-slate-500">
             {t('customers.total_debts')}
           </p>
           <h2
-            className="text-2xl sm:text-3xl font-black text-error text-start"
+            className="mt-1 text-2xl font-black text-rose-700 text-start"
             dir="ltr"
           >
             {totalDebts.toLocaleString()} {currencySymbol}
           </h2>
         </div>
-        <div className="bg-surface dark:bg-primaryDark p-4 sm:p-6 rounded-2xl border-s-4 border-success shadow-sm">
-          <p className="text-secondary text-sm mb-1">
+        <div className="rounded-xl border border-slate-200 bg-white p-4">
+          <p className="text-sm font-bold text-slate-500">
             {t('customers.total_customers')}
           </p>
-          <h2 className="text-2xl sm:text-3xl font-black text-primary dark:text-surface">
+          <h2 className="mt-1 text-2xl font-black text-slate-900">
             {customers.length}
           </h2>
         </div>
       </div>
 
       {/* Table Section */}
-      <div className="bg-surface dark:bg-primaryDark rounded-2xl shadow-sm border border-secondaryLighter overflow-hidden">
-        <div className="p-4 border-b border-secondaryLighter flex flex-wrap gap-2">
-          <div className="relative flex-1 min-w-[180px]">
-            <LuSearch className="absolute start-3 top-3 text-secondary" />
+      <div className="space-y-3">
+        <div className="flex flex-wrap gap-2 rounded-xl border border-slate-200 bg-white p-3">
+          <div className="relative min-w-45 flex-1">
+            <LuSearch className="absolute inset-s-3 top-3 text-secondary" />
             <input
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-secondaryLighter/30 p-2 ps-10 rounded-lg outline-none text-primary dark:text-surface text-sm"
+              className="h-10 w-full rounded-lg border border-slate-200 bg-white ps-10 pe-3 text-sm text-slate-800 outline-none focus:border-primary-500"
               placeholder={t('customers.search_placeholder')}
             />
           </div>
-          <button className="flex items-center gap-2 px-4 py-2 border border-secondaryLighter rounded-lg text-secondary text-sm cursor-pointer hover:bg-secondaryLighter/20">
+          <button className="flex h-10 items-center gap-2 rounded-lg border border-slate-200 px-4 text-sm text-slate-600 hover:bg-slate-50">
             <LuFilter /> {t('customers.filter')}
           </button>
           <button
             onClick={() => window.print()}
-            className="p-2 border border-secondaryLighter rounded-lg text-secondary cursor-pointer hover:bg-secondaryLighter/20"
+            className="flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50"
           >
             <LuPrinter />
           </button>
@@ -328,7 +327,7 @@ const CustomersPage: React.FC = () => {
 
         {/* Table Head — مخفي على الجوال لأن كل صف صار بطاقة */}
         <div
-          className={`${TABLE_GRID_HEAD} ${TABLE_PADDING} text-sm font-bold text-secondary bg-secondaryLighter/10`}
+          className={`${TABLE_GRID_HEAD} ${TABLE_PADDING} rounded-t-lg bg-slate-100 text-sm font-bold text-slate-600`}
         >
           <div className="col-span-2 text-start">
             {t('customers.col_customer')}

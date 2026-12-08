@@ -90,88 +90,121 @@ const Login: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background font-cairo px-4 py-8">
-      <div className="w-full max-w-md bg-white p-6 sm:p-8 rounded-xl shadow-lg border border-gray-100">
-        <img
-          src="/logo.png"
-          alt="AL AWS"
-          onError={(event) => {
-            event.currentTarget.src = '/logo.png';
-          }}
-          className="mx-auto mb-5 h-16 w-auto object-contain"
-        />
-        <div className="flex justify-end mb-2">
+    <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-8 font-cairo sm:px-8">
+      <div className="grid w-full max-w-5xl overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm lg:grid-cols-[0.9fr_1.1fr]">
+        <aside className="relative hidden min-h-140 flex-col justify-between overflow-hidden bg-slate-900 p-10 text-white lg:flex">
+          <div className="absolute inset-x-0 top-0 h-1 bg-slate-500" />
+          <div>
+            <div className="inline-flex rounded-lg bg-white p-2">
+              <img
+                src="/logo.png"
+                alt="AL AWS"
+                className="h-12 w-auto object-contain"
+              />
+            </div>
+            <p className="mt-8 text-xs font-bold uppercase tracking-[0.18em] text-slate-300">
+              AL AWS
+            </p>
+            <h1 className="mt-3 max-w-xs text-3xl font-bold leading-tight">
+              {t('auth.login_title')}
+            </h1>
+          </div>
+          <p className="border-t border-white/15 pt-4 text-xs text-slate-300">
+            {isArabic
+              ? 'إدارة المعمل والمستودع'
+              : 'Factory and warehouse management'}
+          </p>
+        </aside>
+
+        <section className="p-5 sm:p-8 lg:p-12">
+          <div className="mb-8 flex items-center justify-between gap-4">
+            <img
+              src="/logo.png"
+              alt="AL AWS"
+              onError={(event) => {
+                event.currentTarget.src = '/logo.png';
+              }}
+              className="h-12 w-auto object-contain lg:hidden"
+            />
+            <span className="hidden text-sm font-bold text-slate-500 lg:inline">
+              AL AWS
+            </span>
+            <button
+              type="button"
+              onClick={toggleLang}
+              className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600 transition hover:bg-slate-50 hover:text-slate-900"
+            >
+              {isArabic ? 'EN' : 'AR'}
+            </button>
+          </div>
+
+          <h2 className="mb-2 text-2xl font-bold text-slate-900 sm:text-3xl">
+            {t('auth.login_title')}
+          </h2>
+          <p className="mb-7 text-sm text-slate-500">
+            {isArabic
+              ? 'سجّل الدخول للمتابعة إلى مساحة العمل.'
+              : 'Sign in to continue to your workspace.'}
+          </p>
+
+          {error && (
+            <div
+              role="alert"
+              className="mb-4 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700"
+            >
+              {error}
+            </div>
+          )}
+
+          <form onSubmit={handleLogin} className="space-y-5">
+            <div>
+              <label className="mb-1.5 block text-sm font-bold text-slate-700">
+                {t('auth.email')}
+              </label>
+              <input
+                type="email"
+                required
+                dir="ltr"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-slate-500 focus:ring-2 focus:ring-slate-200"
+                placeholder="admin@example.com"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-sm font-bold text-slate-700">
+                {t('auth.password')}
+              </label>
+              <input
+                type="password"
+                required
+                dir="ltr"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-slate-500 focus:ring-2 focus:ring-slate-200"
+                placeholder="••••••••"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="mt-2 h-11 w-full rounded-lg bg-slate-900 px-4 text-sm font-bold text-white transition-colors hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {loading ? t('auth.logging_in') : t('auth.login')}
+            </button>
+          </form>
           <button
             type="button"
-            onClick={toggleLang}
-            className="
-              text-xs font-bold px-3 py-1.5 rounded-lg
-              text-gray-600 border border-gray-300
-              hover:bg-gray-100 transition cursor-pointer
-            "
+            onClick={() => navigate('/demo')}
+            className="mt-3 h-11 w-full rounded-lg border border-slate-200 bg-white px-4 text-sm font-bold text-slate-700 transition hover:bg-slate-50"
           >
-            {isArabic ? 'EN' : 'AR'}
+            دخول مباشر للتجربة (بدون كلمة سر)
           </button>
-        </div>
-
-        <h2 className="text-xl sm:text-2xl font-bold text-center text-gray-800 mb-6">
-          {t('auth.login_title')}
-        </h2>
-
-        {error && (
-          <div className="bg-red-50 text-red-600 p-3 rounded-lg mb-4 text-sm text-center">
-            {error}
-          </div>
-        )}
-
-        <form onSubmit={handleLogin} className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              {t('auth.email')}
-            </label>
-            <input
-              type="email"
-              required
-              dir="ltr"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
-              placeholder="admin@example.com"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              {t('auth.password')}
-            </label>
-            <input
-              type="password"
-              required
-              dir="ltr"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
-              placeholder="••••••••"
-            />
-          </div>
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full bg-primary-600 text-white font-bold py-2 px-4 rounded-lg hover:bg-primary-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed mt-4 cursor-pointer"
-          >
-            {loading ? t('auth.logging_in') : t('auth.login')}
-          </button>
-        </form>
-        <button
-          type="button"
-          onClick={() => navigate('/demo')}
-          className="mt-3 w-full rounded-lg border border-primary-100 bg-primary-50 px-4 py-2.5 font-bold text-primary-700 transition hover:bg-primary-100"
-        >
-          دخول مباشر للتجربة (بدون كلمة سر)
-        </button>
+        </section>
       </div>
-    </div>
+    </main>
   );
 };
 

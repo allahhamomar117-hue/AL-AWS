@@ -110,6 +110,9 @@ const EmployeesPage = () => {
   );
   const [transactionNote, setTransactionNote] = useState('');
   const [employeeSearch, setEmployeeSearch] = useState('');
+  const [employeeStatusFilter, setEmployeeStatusFilter] = useState<
+    'all' | 'active' | 'inactive'
+  >('all');
   const [loading, setLoading] = useState(true);
   const [savingEmployee, setSavingEmployee] = useState(false);
   const [savingTransaction, setSavingTransaction] = useState(false);
@@ -201,10 +204,13 @@ const EmployeesPage = () => {
         transaction.type === 'salary' &&
         transaction.transaction_date.startsWith(currentMonth)
     );
-  const filteredEmployees = employees.filter((employee) =>
-    employee.full_name
-      .toLocaleLowerCase('ar')
-      .includes(employeeSearch.trim().toLocaleLowerCase('ar'))
+  const filteredEmployees = employees.filter(
+    (employee) =>
+      employee.full_name
+        .toLocaleLowerCase('ar')
+        .includes(employeeSearch.trim().toLocaleLowerCase('ar')) &&
+      (employeeStatusFilter === 'all' ||
+        employee.is_active === (employeeStatusFilter === 'active'))
   );
   const selectedBalance = selectedEmployee
     ? Math.max(0, getEmployeeBalance(selectedEmployee.id, transactions))
@@ -443,9 +449,9 @@ const EmployeesPage = () => {
   };
 
   return (
-    <main className="min-h-screen bg-background p-4 font-cairo sm:p-5">
-      <div className="mx-auto max-w-7xl">
-        <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <main className="min-h-screen bg-slate-50 p-4 font-cairo sm:p-6">
+      <div className="mx-auto max-w-7xl space-y-6">
+        <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="text-2xl font-black text-primary-800">
               الموظفون والرواتب
@@ -490,7 +496,7 @@ const EmployeesPage = () => {
           </p>
         )}
 
-        <section className="mb-5 grid gap-3 sm:grid-cols-3">
+        <section className="grid gap-3 sm:grid-cols-3">
           <article className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
             <p className="text-sm font-bold text-slate-500">الموظفون النشطون</p>
             <p className="mt-1 text-xl font-black text-slate-900">
@@ -620,7 +626,7 @@ const EmployeesPage = () => {
         )}
 
         <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
-          <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm lg:col-span-4">
+          <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm lg:col-span-4">
             <div className="mb-4 flex items-center justify-between gap-3">
               <h2 className="text-lg font-black text-slate-800">
                 قائمة الموظفين
@@ -629,16 +635,32 @@ const EmployeesPage = () => {
                 {employees.length} موظف
               </span>
             </div>
-            <label className="mb-3 block text-xs font-bold text-slate-600">
-              بحث سريع
-              <input
-                type="search"
-                value={employeeSearch}
-                onChange={(event) => setEmployeeSearch(event.target.value)}
-                placeholder="ابحث بالاسم"
-                className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal"
-              />
-            </label>
+            <div className="grid gap-2">
+              <label className="block text-xs font-bold text-slate-600">
+                بحث سريع
+                <input
+                  type="search"
+                  value={employeeSearch}
+                  onChange={(event) => setEmployeeSearch(event.target.value)}
+                  placeholder="ابحث بالاسم"
+                  className="mt-1 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm font-normal"
+                />
+              </label>
+              <select
+                aria-label="تصفية الموظفين حسب الحالة"
+                value={employeeStatusFilter}
+                onChange={(event) =>
+                  setEmployeeStatusFilter(
+                    event.target.value as 'all' | 'active' | 'inactive'
+                  )
+                }
+                className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700"
+              >
+                <option value="all">كل الحالات</option>
+                <option value="active">نشط</option>
+                <option value="inactive">موقوف</option>
+              </select>
+            </div>
             {loading ? (
               <p className="py-8 text-center text-sm text-slate-500">
                 جارٍ تحميل الموظفين...
@@ -668,8 +690,8 @@ const EmployeesPage = () => {
                       key={employee.id}
                       className={`flex items-center gap-2 rounded-xl border p-3 ${
                         isSelected
-                          ? 'border-primary-300 bg-primary-50'
-                          : 'border-slate-100 hover:border-slate-300'
+                          ? 'border-primary-300 bg-slate-50'
+                          : 'border-slate-200 bg-white hover:border-slate-300'
                       }`}
                     >
                       <button
@@ -1011,43 +1033,78 @@ const EmployeesPage = () => {
                       لا توجد حركات مالية مسجلة لهذا الموظف.
                     </p>
                   ) : (
-                    <div className="overflow-x-auto">
-                      <table className="w-full min-w-140 text-start text-sm">
-                        <thead>
-                          <tr className="border-b border-slate-200 text-xs text-slate-500">
-                            <th className="px-3 py-3 font-bold">التاريخ</th>
-                            <th className="px-3 py-3 font-bold">نوع الحركة</th>
-                            <th className="px-3 py-3 font-bold">المبلغ</th>
-                            <th className="px-3 py-3 font-bold">ملاحظة</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {selectedTransactions.map((transaction) => (
-                            <tr
-                              key={transaction.id}
-                              className="border-b border-slate-100 last:border-0"
-                            >
-                              <td className="whitespace-nowrap px-3 py-3 text-slate-600">
-                                {formatDate(transaction.transaction_date)}
-                              </td>
-                              <td className="px-3 py-3 font-bold text-slate-800">
-                                {TRANSACTION_LABELS[transaction.type] ??
-                                  transaction.type}
-                              </td>
-                              <td className="whitespace-nowrap px-3 py-3 font-bold text-slate-800">
+                    <>
+                      <div className="hidden overflow-x-auto md:block">
+                        <table className="w-full text-start text-sm">
+                          <thead>
+                            <tr className="border-b border-slate-200 text-xs text-slate-500">
+                              <th className="px-3 py-3 font-bold">التاريخ</th>
+                              <th className="px-3 py-3 font-bold">
+                                نوع الحركة
+                              </th>
+                              <th className="px-3 py-3 font-bold">المبلغ</th>
+                              <th className="px-3 py-3 font-bold">ملاحظة</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {selectedTransactions.map((transaction) => (
+                              <tr
+                                key={transaction.id}
+                                className="border-b border-slate-100 last:border-0"
+                              >
+                                <td className="whitespace-nowrap px-3 py-3 text-slate-600">
+                                  {formatDate(transaction.transaction_date)}
+                                </td>
+                                <td className="px-3 py-3 font-bold text-slate-800">
+                                  {TRANSACTION_LABELS[transaction.type] ??
+                                    transaction.type}
+                                </td>
+                                <td className="whitespace-nowrap px-3 py-3 font-bold text-slate-800">
+                                  {formatAmount(
+                                    Number(transaction.amount),
+                                    currencySymbol
+                                  )}
+                                </td>
+                                <td className="max-w-55 truncate px-3 py-3 text-slate-500">
+                                  {transaction.note || '—'}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                      <div className="grid gap-2 md:hidden">
+                        {selectedTransactions.map((transaction) => (
+                          <article
+                            key={transaction.id}
+                            className="rounded-lg border border-slate-200 bg-white p-3"
+                          >
+                            <div className="flex items-start justify-between gap-3">
+                              <div>
+                                <p className="font-bold text-slate-800">
+                                  {TRANSACTION_LABELS[transaction.type] ??
+                                    transaction.type}
+                                </p>
+                                <p className="mt-1 text-xs text-slate-500">
+                                  {formatDate(transaction.transaction_date)}
+                                </p>
+                              </div>
+                              <p className="shrink-0 font-black text-slate-900">
                                 {formatAmount(
                                   Number(transaction.amount),
                                   currencySymbol
                                 )}
-                              </td>
-                              <td className="max-w-55 truncate px-3 py-3 text-slate-500">
-                                {transaction.note || '—'}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
+                              </p>
+                            </div>
+                            {transaction.note && (
+                              <p className="mt-2 border-t border-slate-100 pt-2 text-sm text-slate-500">
+                                {transaction.note}
+                              </p>
+                            )}
+                          </article>
+                        ))}
+                      </div>
+                    </>
                   )}
                 </section>
               </>

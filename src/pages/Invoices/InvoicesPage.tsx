@@ -60,13 +60,16 @@ const InvoiceHistoryRow: React.FC<InvoiceRowProps> = ({
   const { t } = useLang();
 
   return (
-    <div className="grid grid-cols-2 gap-y-2 gap-x-3 lg:grid-cols-5 items-center p-4 border-b border-secondaryLighter dark:border-primary/20 hover:bg-secondaryLighter/10 dark:hover:bg-primary/30 transition-colors text-start text-xs md:text-sm text-secondary dark:text-secondaryLight font-medium">
+    <div className="grid grid-cols-2 items-center gap-x-3 gap-y-2 rounded-lg border border-slate-200 bg-white p-3 text-start text-sm font-medium text-slate-600 lg:grid-cols-5 lg:rounded-none lg:border-0 lg:border-b lg:border-slate-100 lg:px-4 lg:py-3">
       <div
-        className="flex items-center justify-start lg:justify-end gap-1 font-mono font-bold text-gray-900 dark:text-surface"
+        className="flex flex-col gap-1 lg:flex-row lg:items-center lg:justify-end lg:gap-1"
         dir="ltr"
       >
-        <span>{currencySymbol}</span>
-        <span className="select-all">
+        <span className="text-[11px] text-slate-400 lg:hidden">المبلغ</span>
+        <span className="font-mono font-bold text-slate-900">
+          {currencySymbol}
+        </span>
+        <span className="select-all font-mono font-bold text-slate-900">
           {amount.toLocaleString(undefined, {
             minimumFractionDigits: 2,
             maximumFractionDigits: 2,
@@ -75,24 +78,33 @@ const InvoiceHistoryRow: React.FC<InvoiceRowProps> = ({
       </div>
 
       <div
-        className="text-secondary/80 dark:text-secondaryLight/80 font-mono text-center"
+        className="flex flex-col gap-1 text-start font-mono lg:items-center lg:text-center"
         dir="ltr"
       >
+        <span className="font-sans text-[11px] text-slate-400 lg:hidden">
+          التاريخ
+        </span>
         {new Date(date).toLocaleDateString('en-GB')}
       </div>
 
-      <div className="text-primary dark:text-surface font-bold truncate px-2 text-center">
+      <div className="col-span-2 flex min-w-0 flex-col gap-1 font-bold text-slate-900 lg:col-span-1 lg:truncate lg:px-2 lg:text-center">
+        <span className="text-[11px] font-normal text-slate-400 lg:hidden">
+          العميل
+        </span>
         {client}
       </div>
 
-      <div className="text-secondary/60 dark:text-secondaryLight/50 font-mono text-center">
+      <div className="flex flex-col gap-1 font-mono text-slate-500 lg:items-center lg:text-center">
+        <span className="font-sans text-[11px] text-slate-400 lg:hidden">
+          رقم الفاتورة
+        </span>
         {formatInvoiceNumber(invoiceNumber, id).replace(
           /^#/,
           `#${invoicePrefix}`
         )}
       </div>
 
-      <div className="col-span-2 lg:col-span-1 flex items-center justify-end gap-1.5">
+      <div className="col-span-2 flex items-center justify-end gap-1.5 lg:col-span-1">
         <button
           onClick={(e) => {
             e.stopPropagation();
@@ -149,6 +161,7 @@ const InvoicesPage: React.FC = () => {
     'invoices' | 'quotes' | 'deliveries'
   >('invoices');
   const [loading, setLoading] = useState(true);
+  const [invoiceSearch, setInvoiceSearch] = useState('');
 
   const [isEditItemModalOpen, setIsEditItemModalOpen] = useState(false);
   const [selectedInvoiceToEdit, setSelectedInvoiceToEdit] = useState<{
@@ -182,6 +195,15 @@ const InvoicesPage: React.FC = () => {
     month: 'numeric',
     day: 'numeric',
   });
+  const filteredInvoices = recentInvoices.filter((invoice) =>
+    `${invoice.client} ${invoice.date} ${invoice.invoiceNumber ?? ''} ${invoice.amount}`
+      .toLocaleLowerCase()
+      .includes(invoiceSearch.trim().toLocaleLowerCase())
+  );
+  const recentInvoiceTotal = recentInvoices.reduce(
+    (total, invoice) => total + invoice.amount,
+    0
+  );
 
   const fetchInvoicesPageData = async () => {
     setLoading(true);
@@ -499,11 +521,73 @@ const InvoicesPage: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-background dark:bg-primary p-4 md:p-6 font-cairo flex transition-colors duration-300">
-      <main className="flex-1 min-w-0 overflow-y-auto">
+    <div className="min-h-screen bg-slate-50 p-4 font-cairo sm:p-6">
+      <main className="mx-auto min-w-0 max-w-7xl space-y-6">
+        <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h1 className="text-2xl font-black text-slate-900">الفواتير</h1>
+            <p className="mt-1 text-sm text-slate-500">
+              إدارة الفواتير وعروض الأسعار وإشعارات التسليم
+            </p>
+          </div>
+          {activeTab === 'invoices' && (
+            <button
+              type="button"
+              onClick={() => {
+                if (isDemoGuest) {
+                  notifyDemoBlocked();
+                  return;
+                }
+                setInvoicePrefill(null);
+                setIsAddModalOpen(true);
+              }}
+              className="flex h-10 items-center justify-center rounded-lg bg-primary-600 px-4 text-sm font-bold text-white hover:bg-primary-700"
+            >
+              {t('invoices.list.add_invoice')}
+            </button>
+          )}
+        </header>
+        {activeTab === 'invoices' && (
+          <>
+            <section className="grid gap-3 sm:grid-cols-2">
+              <article className="rounded-xl border border-slate-200 bg-white p-4">
+                <p className="text-sm font-bold text-slate-500">
+                  الفواتير الأخيرة
+                </p>
+                <p className="mt-1 text-2xl font-black text-slate-900">
+                  {recentInvoices.length}
+                </p>
+              </article>
+              <article className="rounded-xl border border-slate-200 bg-white p-4">
+                <p className="text-sm font-bold text-slate-500">
+                  إجمالي المبالغ المعروضة
+                </p>
+                <p
+                  className="mt-1 text-2xl font-black text-slate-900"
+                  dir="ltr"
+                >
+                  {currencySymbol}
+                  {recentInvoiceTotal.toLocaleString(undefined, {
+                    maximumFractionDigits: 2,
+                  })}
+                </p>
+              </article>
+            </section>
+            <label className="relative block">
+              <span className="sr-only">البحث في الفواتير</span>
+              <input
+                type="search"
+                value={invoiceSearch}
+                onChange={(event) => setInvoiceSearch(event.target.value)}
+                placeholder="ابحث برقم الفاتورة أو العميل أو التاريخ"
+                className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800 outline-none focus:border-primary-500"
+              />
+            </label>
+          </>
+        )}
         <nav
           aria-label="أقسام الفواتير"
-          className="mx-auto mb-4 grid max-w-5xl grid-cols-1 gap-1 rounded-xl border border-secondaryLighter bg-surface p-1 dark:border-primary/30 dark:bg-primaryDark sm:grid-cols-3"
+          className="grid grid-cols-1 gap-1 rounded-xl border border-slate-200 bg-white p-1 sm:grid-cols-3"
         >
           <button
             type="button"
@@ -512,7 +596,7 @@ const InvoicesPage: React.FC = () => {
             className={`min-h-10 flex-1 rounded-lg px-3 text-sm font-bold transition-colors ${
               activeTab === 'invoices'
                 ? 'bg-primary-600 text-white'
-                : 'text-secondary hover:bg-secondaryLighter/40 dark:text-secondaryLight'
+                : 'text-slate-600 hover:bg-slate-100'
             }`}
           >
             الفواتير المعتمدة
@@ -524,7 +608,7 @@ const InvoicesPage: React.FC = () => {
             className={`min-h-10 flex-1 rounded-lg px-3 text-sm font-bold transition-colors ${
               activeTab === 'quotes'
                 ? 'bg-primary-600 text-white'
-                : 'text-secondary hover:bg-secondaryLighter/40 dark:text-secondaryLight'
+                : 'text-slate-600 hover:bg-slate-100'
             }`}
           >
             عروض الأسعار (قبل الاعتماد)
@@ -536,7 +620,7 @@ const InvoicesPage: React.FC = () => {
             className={`min-h-10 rounded-lg px-3 text-sm font-bold transition-colors ${
               activeTab === 'deliveries'
                 ? 'bg-primary-600 text-white'
-                : 'text-secondary hover:bg-secondaryLighter/40 dark:text-secondaryLight'
+                : 'text-slate-600 hover:bg-slate-100'
             }`}
           >
             إشعارات التسليم (دفعات الشحن)
@@ -555,8 +639,8 @@ const InvoicesPage: React.FC = () => {
           <DeliveryNotesTab />
         ) : (
           <>
-            <section className="bg-surface dark:bg-primaryDark rounded-2xl shadow-sm border border-secondaryLight dark:border-primary/40 p-4 sm:p-6 md:p-8 mb-8 max-w-4xl mx-auto relative overflow-hidden transition-all duration-200 hover:shadow-md">
-              <div className="flex flex-col sm:flex-row justify-between items-start gap-4 border-b border-gray-100 dark:border-primary/20 pb-6 mb-6">
+            <section className="relative mx-auto w-full max-w-4xl overflow-hidden rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+              <div className="mb-6 flex flex-col items-start justify-between gap-4 border-b border-slate-100 pb-6 sm:flex-row">
                 <div className="text-start w-full sm:w-auto flex flex-col gap-1">
                   <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-primary-700 dark:text-surface mb-2 leading-none">
                     {invoiceHeader.title}
@@ -604,33 +688,18 @@ const InvoicesPage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="flex flex-col sm:flex-row justify-start items-stretch gap-4">
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (isDemoGuest) {
-                      notifyDemoBlocked();
-                      return;
-                    }
-                    setInvoicePrefill(null);
-                    setIsAddModalOpen(true);
-                  }}
-                  className="bg-primary-600 dark:bg-primary-500 text-white font-bold text-xs px-5 py-3 rounded-xl flex items-center justify-center gap-2 hover:bg-primary-700 transition active:scale-95 shadow-sm cursor-pointer"
-                >
-                  <span>{t('invoices.list.add_invoice')}</span>
-                </button>
-
+              <div className="flex flex-col items-stretch gap-3 sm:flex-row">
                 <button
                   type="button"
                   onClick={() => setIsEditModalOpen(true)}
-                  className="border border-secondaryLighter dark:border-primary/40 text-primary dark:text-primaryLight font-bold text-xs px-5 py-3 rounded-xl flex items-center justify-center gap-2 hover:bg-primaryLight/20 dark:hover:bg-primary/50 transition active:scale-95 shadow-sm cursor-pointer"
+                  className="flex h-10 items-center justify-center rounded-lg border border-slate-200 px-4 text-sm font-bold text-slate-700 hover:bg-slate-50"
                 >
                   <span>{t('invoices.list.edit_factory')}</span>
                 </button>
               </div>
             </section>
 
-            <section className="bg-surface dark:bg-primaryDark rounded-2xl shadow-sm border border-secondaryLighter dark:border-primary/20 p-6 max-w-4xl mx-auto transition-all duration-200 hover:shadow-md">
+            <section className="mx-auto w-full max-w-4xl rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
               <div className="flex justify-between items-center mb-4">
                 <div className="flex items-center gap-2 text-primary dark:text-surface">
                   <LuHistory className="w-4 h-4 text-secondary dark:text-secondaryLight" />
@@ -640,7 +709,7 @@ const InvoicesPage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="hidden lg:grid grid-cols-5 bg-secondaryLighter dark:bg-primary p-3 rounded-xl text-xs font-bold text-secondary dark:text-secondaryLight tracking-wider">
+              <div className="hidden rounded-lg bg-slate-50 p-3 text-xs font-bold text-slate-500 lg:grid lg:grid-cols-5">
                 <div className="text-start">
                   {t('invoices.list.col_amount')}
                 </div>
@@ -654,13 +723,13 @@ const InvoicesPage: React.FC = () => {
                 <div className="text-end">{t('invoices.list.col_actions')}</div>
               </div>
 
-              <div className="divide-y divide-secondaryLighter/40 dark:divide-primary/10">
-                {recentInvoices.length === 0 ? (
+              <div className="mt-3 space-y-2 lg:divide-y lg:divide-slate-100 lg:space-y-0">
+                {filteredInvoices.length === 0 ? (
                   <div className="p-8 text-center text-sm text-secondary">
                     {t('invoices.list.empty')}
                   </div>
                 ) : (
-                  recentInvoices.map((inv) => (
+                  filteredInvoices.map((inv) => (
                     <InvoiceHistoryRow
                       key={inv.id}
                       id={inv.id}

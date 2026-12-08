@@ -8,10 +8,10 @@
 @config "../tailwind.config.js";
 
 :root {
-  --brand-primary: #00449e;
-  --brand-primary-hover: #0055c4;
-  --brand-steel: #9fa1a4;
-  --brand-slate: #64748b;
+  --brand-primary: #0f172a;
+  --brand-primary-hover: #334155;
+  --brand-steel: #94a3b8;
+  --brand-slate: #475569;
   --app-background: #f8fafc;
   --app-surface: #ffffff;
 }

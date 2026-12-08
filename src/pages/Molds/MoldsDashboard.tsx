@@ -9,6 +9,7 @@ import { supabase } from '../../utils/supabaseClient';
 import type { TemplateCardProps } from './types';
 import { useTenant } from '../../shared/contexts/TenantContext';
 import MoldTrialsSection from './MoldTrialsSection';
+import { LuSearch } from 'react-icons/lu';
 
 type LocalStatusType = 'ready' | 'maintenance' | 'waiting';
 
@@ -40,6 +41,10 @@ const MoldsDashboard: React.FC = () => {
     CleanTemplateProps[]
   >([]);
   const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<LocalStatusType | 'all'>(
+    'all'
+  );
 
   // حالات مودال الإضافة
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -228,54 +233,113 @@ const MoldsDashboard: React.FC = () => {
     }
   };
 
+  const visibleTemplates = (templates: CleanTemplateProps[]) =>
+    templates.filter((template) => {
+      const matchesSearch =
+        `${template.title} ${template.department} ${template.code ?? ''}`
+          .toLocaleLowerCase()
+          .includes(searchQuery.trim().toLocaleLowerCase());
+      return (
+        matchesSearch &&
+        (statusFilter === 'all' || template.status === statusFilter)
+      );
+    });
+  const visiblePublicTemplates = visibleTemplates(publicTemplates);
+  const visiblePrivateTemplates = visibleTemplates(privateTemplates);
+  const totalTemplates = publicTemplates.length + privateTemplates.length;
+  const readyTemplates = [...publicTemplates, ...privateTemplates].filter(
+    (template) => template.status === 'ready'
+  ).length;
+
   if (loading) {
     return <PageSkeleton variant="cards" />;
   }
 
   return (
-    <div className="flex min-h-screen bg-background dark:bg-primary font-cairo transition-colors duration-300">
-      <div className="flex-1 p-4 md:p-8 overflow-y-auto text-right">
+    <div className="min-h-screen bg-slate-50 font-cairo">
+      <div className="mx-auto max-w-7xl space-y-6 p-4 text-right sm:p-6 lg:p-8">
         {/* Page Title */}
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+        <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
           <div>
-            <h1 className="text-2xl font-black text-primary dark:text-surface">
+            <h1 className="text-2xl font-black text-slate-900">
               إدارة الطلبات
             </h1>
-            <p className="text-xs text-secondary dark:text-secondaryLight mt-1">
+            <p className="mt-1 text-sm text-slate-500">
               تتبع وإدارة قوالب الإنتاج والطلبات الصناعية من الداتابيز مباشرة.
             </p>
           </div>
 
           <button
             onClick={() => setIsModalOpen(true)}
-            className="bg-linear-to-r from-primary to-primaryLight text-surface cursor-pointer
-           px-6 py-2.5 rounded-xl font-bold flex items-center gap-2 transition-all duration-300
-           hover:scale-105 hover:shadow-lg hover:animate-pulse"
+            className="flex h-10 items-center gap-2 rounded-lg bg-primary-600 px-4 font-bold text-white transition-colors hover:bg-primary-700"
           >
             <span>{t('molds.add_mold')}</span>
           </button>
         </div>
 
-        <MoldTrialsSection />
+        <section className="grid gap-3 sm:grid-cols-3">
+          <article className="rounded-xl border border-slate-200 bg-white p-4">
+            <p className="text-sm font-bold text-slate-500">إجمالي القوالب</p>
+            <p className="mt-1 text-2xl font-black text-slate-900">
+              {totalTemplates}
+            </p>
+          </article>
+          <article className="rounded-xl border border-slate-200 bg-white p-4">
+            <p className="text-sm font-bold text-slate-500">القوالب الجاهزة</p>
+            <p className="mt-1 text-2xl font-black text-emerald-700">
+              {readyTemplates}
+            </p>
+          </article>
+          <article className="rounded-xl border border-slate-200 bg-white p-4">
+            <p className="text-sm font-bold text-slate-500">القوالب الخاصة</p>
+            <p className="mt-1 text-2xl font-black text-slate-900">
+              {privateTemplates.length}
+            </p>
+          </article>
+        </section>
+
+        <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_220px]">
+          <label className="relative block">
+            <LuSearch className="absolute inset-s-3 top-3 text-slate-400" />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              placeholder="ابحث بالاسم أو القسم أو الرمز"
+              className="h-10 w-full rounded-lg border border-slate-200 bg-white ps-10 pe-3 text-sm text-slate-800 outline-none focus:border-primary-500"
+            />
+          </label>
+          <select
+            aria-label="تصفية حسب الحالة"
+            value={statusFilter}
+            onChange={(event) =>
+              setStatusFilter(event.target.value as LocalStatusType | 'all')
+            }
+            className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800"
+          >
+            <option value="all">كل الحالات</option>
+            <option value="ready">جاهز</option>
+            <option value="maintenance">صيانة</option>
+            <option value="waiting">بانتظار</option>
+          </select>
+        </div>
 
         {/* Public Templates */}
         <div className="mb-10">
-          <div className="flex items-center gap-2 mb-4 border-r-4 border-primary dark:border-primaryLight pr-3">
-            <h3 className="font-bold text-primary dark:text-surface text-base">
-              قوالب عامة
-            </h3>
+          <div className="mb-4 flex items-center gap-2 border-r-4 border-primary-600 pr-3">
+            <h3 className="text-base font-bold text-slate-900">قوالب عامة</h3>
             <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-secondaryLighter dark:bg-primary text-secondary dark:text-secondaryLight">
-              {publicTemplates.length} قوالب
+              {visiblePublicTemplates.length} قوالب
             </span>
           </div>
 
-          {publicTemplates.length === 0 ? (
-            <p className="text-sm text-secondary p-4 bg-secondaryLighter/10 rounded-xl">
-              لا توجد قوالب عامة حالياً.
+          {visiblePublicTemplates.length === 0 ? (
+            <p className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-500">
+              لا توجد قوالب عامة مطابقة.
             </p>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-              {publicTemplates.map((item) => (
+              {visiblePublicTemplates.map((item) => (
                 <div
                   key={item.id}
                   onClick={() => handleCardClick(item.id)}
@@ -304,22 +368,20 @@ const MoldsDashboard: React.FC = () => {
 
         {/* Private Templates */}
         <div>
-          <div className="flex items-center gap-2 mb-4 border-r-4 border-secondary dark:border-secondaryLight pr-3">
-            <h3 className="font-bold text-primary dark:text-surface text-base">
-              قوالب خاصة
-            </h3>
+          <div className="mb-4 flex items-center gap-2 border-r-4 border-slate-400 pr-3">
+            <h3 className="text-base font-bold text-slate-900">قوالب خاصة</h3>
             <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-secondaryLighter dark:bg-primary text-secondary dark:text-secondaryLight">
-              {privateTemplates.length} قوالب
+              {visiblePrivateTemplates.length} قوالب
             </span>
           </div>
 
-          {privateTemplates.length === 0 ? (
-            <p className="text-sm text-secondary p-4 bg-secondaryLighter/10 rounded-xl">
-              لا توجد قوالب خاصة حالياً.
+          {visiblePrivateTemplates.length === 0 ? (
+            <p className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-500">
+              لا توجد قوالب خاصة مطابقة.
             </p>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-              {privateTemplates.map((item) => (
+              {visiblePrivateTemplates.map((item) => (
                 <div
                   key={item.id}
                   onClick={() => handleCardClick(item.id)}
@@ -345,6 +407,7 @@ const MoldsDashboard: React.FC = () => {
             </div>
           )}
         </div>
+        <MoldTrialsSection />
       </div>
 
       <CreateTemplateModal
