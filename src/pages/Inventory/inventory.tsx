@@ -2,9 +2,10 @@ import React, { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { MaterialSection } from './MaterialSection';
 import ProductSection from './ProductSection';
-import { LuPaintbrush, LuBox, LuSearch, LuPlus } from 'react-icons/lu';
-import AddMaterialModal from './AddMaterialModal';
-import AddDyeModal from './AddDyeModal';
+import { LuPaintbrush, LuBox, LuSearch } from 'react-icons/lu';
+import InventoryMovementModal, {
+  type InventoryMovementItem,
+} from './InventoryMovementModal';
 import AddProductModal from './AddProductModal';
 
 import {
@@ -19,6 +20,14 @@ import type { MaterialItem, DyeItem, CreateProductDto } from './useInventory';
 import { DEFAULT_MAX_MATERIAL, DEFAULT_MAX_DYE } from './stockUtils';
 import { useLang } from '../../shared/hooks/useLang';
 import PageSkeleton from '../../shared/components/PageSkeleton';
+
+type InventoryCategory = 'products' | 'materials' | 'dyes';
+type MovementDirection = 'add' | 'withdraw';
+
+interface MovementSelection {
+  category: InventoryCategory;
+  direction: MovementDirection;
+}
 
 const Inventory: React.FC = () => {
   const queryClient = useQueryClient();
@@ -35,62 +44,50 @@ const Inventory: React.FC = () => {
 
   const updateMaterialMutation = usePatchInventory('materials');
   const updateDyeMutation = usePatchInventory('dyes');
+  const updateProductMutation = usePatchInventory('products');
   const addProductMutation = useAddProduct();
 
-  const [showModal, setShowModal] = useState(false);
-  const [showDyeModal, setShowDyeModal] = useState(false);
   const [showProductModal, setShowProductModal] = useState(false);
+  const [movementSelection, setMovementSelection] =
+    useState<MovementSelection | null>(null);
   const [inventorySearch, setInventorySearch] = useState('');
-  const [inventoryFilter, setInventoryFilter] = useState<
-    'all' | 'materials' | 'dyes' | 'products'
-  >('all');
+  const [activeTab, setActiveTab] = useState<InventoryCategory>('products');
 
-  const handleMaterialWithdraw = (withdrawnItem: {
-    name: string;
-    amount: number;
-  }) => {
-    const targetItem = materials.find(
-      (item: MaterialItem) => item.name === withdrawnItem.name
-    );
-    if (!targetItem) return;
+  const handleStockMovement = (itemId: string | number, amount: number) => {
+    if (!movementSelection) return;
+    const onSuccess = () => setMovementSelection(null);
+    const updateStock = (
+      category: InventoryCategory,
+      id: string | number,
+      currentAmount: number
+    ) => {
+      const newAmount =
+        movementSelection.direction === 'add'
+          ? currentAmount + amount
+          : currentAmount - amount;
+      const mutation =
+        category === 'materials'
+          ? updateMaterialMutation
+          : category === 'dyes'
+            ? updateDyeMutation
+            : updateProductMutation;
+      mutation.mutate({ tableName: category, id, newAmount }, { onSuccess });
+    };
 
-    updateMaterialMutation.mutate(
-      {
-        tableName: 'materials',
-        id: targetItem.id,
-        newAmount: targetItem.amount - withdrawnItem.amount,
-      },
-      {
-        onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: ['materials'] });
-          setShowModal(false);
-        },
-      }
-    );
-  };
-
-  const handleDyeWithdraw = (withdrawnDye: {
-    name: string;
-    amount: number;
-  }) => {
-    const targetDye = dyesData.find(
-      (item: DyeItem) => item.name === withdrawnDye.name
-    );
-    if (!targetDye) return;
-
-    updateDyeMutation.mutate(
-      {
-        tableName: 'dyes',
-        id: targetDye.id,
-        newAmount: targetDye.amount - withdrawnDye.amount,
-      },
-      {
-        onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: ['dyes'] });
-          setShowDyeModal(false);
-        },
-      }
-    );
+    if (movementSelection.category === 'products') {
+      const item = productsData.find(
+        (product) => String(product.id) === String(itemId)
+      );
+      if (item) updateStock('products', item.id, item.stock);
+    } else if (movementSelection.category === 'materials') {
+      const item = materials.find(
+        (material) => String(material.id) === String(itemId)
+      );
+      if (item) updateStock('materials', item.id, item.amount);
+    } else {
+      const item = dyesData.find((dye) => String(dye.id) === String(itemId));
+      if (item) updateStock('dyes', item.id, item.amount);
+    }
   };
 
   const handleAddProduct = (newItem: CreateProductDto) => {
@@ -116,6 +113,23 @@ const Inventory: React.FC = () => {
   const visibleProducts = productsData.filter((item) =>
     item.name.toLocaleLowerCase().includes(query)
   );
+  const movementItems: InventoryMovementItem[] = !movementSelection
+    ? []
+    : movementSelection.category === 'products'
+      ? productsData.map((item) => ({
+          id: item.id,
+          name: item.name,
+          amount: item.stock,
+          unit: t('inventory.pieces'),
+        }))
+      : (movementSelection.category === 'materials' ? materials : dyesData).map(
+          (item) => ({
+            id: item.id,
+            name: item.name,
+            amount: item.amount,
+            unit: item.unit,
+          })
+        );
 
   if (isInitialLoading) {
     return <PageSkeleton variant="cards" />;
@@ -134,51 +148,48 @@ const Inventory: React.FC = () => {
               {t('inventory.subtitle')}
             </p>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => setShowModal(true)}
-              className="flex h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-sm font-bold text-slate-700 hover:bg-slate-100"
-            >
-              <LuBox /> {t('inventory.withdraw_materials')}
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowDyeModal(true)}
-              className="flex h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-sm font-bold text-slate-700 hover:bg-slate-100"
-            >
-              <LuPaintbrush /> {t('inventory.withdraw_dyes')}
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowProductModal(true)}
-              className="flex h-10 items-center gap-2 rounded-lg bg-primary-600 px-3 text-sm font-bold text-white hover:bg-primary-700"
-            >
-              <LuPlus /> {t('inventory.add_product')}
-            </button>
-          </div>
         </div>
 
-        {/* الموديلات */}
-        <AddMaterialModal
-          isOpen={showModal}
-          onClose={() => setShowModal(false)}
-          availableMaterials={materials}
-          onSave={handleMaterialWithdraw}
-        />
-
-        <AddDyeModal
-          isOpen={showDyeModal}
-          onClose={() => setShowDyeModal(false)}
-          availableDyes={dyesData}
-          onSave={handleDyeWithdraw}
-        />
+        <nav
+          className="grid grid-cols-1 gap-2 sm:grid-cols-3"
+          role="tablist"
+          aria-label={t('inventory.title')}
+        >
+          {([
+            ['products', t('inventory.products'), LuBox],
+            ['materials', t('inventory.materials'), LuBox],
+            ['dyes', t('inventory.dyes'), LuPaintbrush],
+          ] as const).map(([id, label, Icon]) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === id}
+              onClick={() => setActiveTab(id)}
+              className={`flex min-h-12 items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm font-bold transition ${activeTab === id ? 'border-primary-700 bg-primary-700 text-white dark:border-primaryLight dark:bg-primaryLight dark:text-primary' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'}`}
+            >
+              <Icon aria-hidden="true" />
+              {label}
+            </button>
+          ))}
+        </nav>
 
         <AddProductModal
           isOpen={showProductModal}
           onClose={() => setShowProductModal(false)}
           onSave={handleAddProduct}
         />
+
+        {movementSelection && (
+          <InventoryMovementModal
+            isOpen
+            onClose={() => setMovementSelection(null)}
+            onSave={handleStockMovement}
+            direction={movementSelection.direction}
+            sectionLabel={t(`inventory.${movementSelection.category}`)}
+            items={movementItems}
+          />
+        )}
 
         <section className="grid gap-3 sm:grid-cols-3">
           <article className="rounded-xl border border-slate-200 bg-white p-4">
@@ -207,7 +218,7 @@ const Inventory: React.FC = () => {
           </article>
         </section>
 
-        <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_220px]">
+        <div className="grid gap-2">
           <label className="relative block">
             <LuSearch className="absolute inset-s-3 top-3 text-slate-400" />
             <input
@@ -218,57 +229,49 @@ const Inventory: React.FC = () => {
               className="h-10 w-full rounded-lg border border-slate-200 bg-white ps-10 pe-3 text-sm text-slate-800 outline-none focus:border-primary-500"
             />
           </label>
-          <select
-            aria-label="تصفية أقسام المستودع"
-            value={inventoryFilter}
-            onChange={(event) =>
-              setInventoryFilter(event.target.value as typeof inventoryFilter)
-            }
-            className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700"
-          >
-            <option value="all">كل الأقسام</option>
-            <option value="materials">{t('inventory.materials')}</option>
-            <option value="dyes">{t('inventory.dyes')}</option>
-            <option value="products">{t('inventory.products')}</option>
-          </select>
         </div>
 
-        {/* الأقسام */}
         <div className="space-y-6">
-          {(inventoryFilter === 'all' || inventoryFilter === 'materials') && (
+          {activeTab === 'materials' && (
             <MaterialSection
               title={t('inventory.materials')}
               data={visibleMaterials}
               icon={LuBox}
               defaultMaxStock={DEFAULT_MAX_MATERIAL}
-              addLabel={t('inventory.withdraw_materials')}
-              isWithdraw={true}
-              onAdd={() => setShowModal(true)}
+              addLabel={t('inventory.movement.receive_button')}
+              withdrawLabel={t('inventory.movement.withdraw_button')}
+              onAdd={() => setMovementSelection({ category: 'materials', direction: 'add' })}
+              onWithdraw={() => setMovementSelection({ category: 'materials', direction: 'withdraw' })}
               queryKeyToInvalidate="materials"
               tableName="materials"
             />
           )}
 
-          {(inventoryFilter === 'all' || inventoryFilter === 'dyes') && (
+          {activeTab === 'dyes' && (
             <MaterialSection
               title={t('inventory.dyes')}
               data={visibleDyes}
               icon={LuPaintbrush}
               defaultMaxStock={DEFAULT_MAX_DYE}
-              addLabel={t('inventory.withdraw_dyes')}
-              isWithdraw={true}
-              onAdd={() => setShowDyeModal(true)}
+              addLabel={t('inventory.movement.receive_button')}
+              withdrawLabel={t('inventory.movement.withdraw_button')}
+              onAdd={() => setMovementSelection({ category: 'dyes', direction: 'add' })}
+              onWithdraw={() => setMovementSelection({ category: 'dyes', direction: 'withdraw' })}
               queryKeyToInvalidate="dyes"
               tableName="dyes"
             />
           )}
 
-          {(inventoryFilter === 'all' || inventoryFilter === 'products') && (
+          {activeTab === 'products' && (
             <ProductSection
               title={t('inventory.products')}
               data={visibleProducts}
               addLabel={t('inventory.add_product')}
               onAdd={() => setShowProductModal(true)}
+              receiveLabel={t('inventory.movement.receive_button')}
+              withdrawLabel={t('inventory.movement.withdraw_button')}
+              onReceive={() => setMovementSelection({ category: 'products', direction: 'add' })}
+              onWithdraw={() => setMovementSelection({ category: 'products', direction: 'withdraw' })}
               onRefresh={handleRefreshProducts} // <--- تمرير دالة التحديث هنا
             />
           )}

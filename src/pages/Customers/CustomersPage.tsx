@@ -66,7 +66,9 @@ const CustomerRow: React.FC<CustomerRowProps & { onNavigate: () => void }> = ({
   const { t, lang } = useLang();
   const { appSettings } = useTenant();
   const currencySymbol = appSettings.currency_symbol || '$';
-  const isNegative = balance < 0;
+  const normalizedBalance = Math.abs(balance) < 0.01 ? 0 : balance;
+  const isZero = normalizedBalance === 0;
+  const isNegative = normalizedBalance < 0;
 
   return (
     <div
@@ -99,10 +101,10 @@ const CustomerRow: React.FC<CustomerRowProps & { onNavigate: () => void }> = ({
 
       <Field label={t('customers.col_balance')}>
         <div
-          className={`text-start font-bold truncate ${isNegative ? 'text-error' : 'text-success'}`}
+          className={`text-start font-bold truncate ${isZero ? 'text-slate-600 dark:text-slate-300' : isNegative ? 'text-error' : 'text-success'}`}
         >
           <span dir="ltr">
-            {balance.toLocaleString()} {currencySymbol}
+            {normalizedBalance.toLocaleString()} {currencySymbol}
           </span>
         </div>
       </Field>

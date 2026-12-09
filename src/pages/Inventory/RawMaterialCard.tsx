@@ -31,7 +31,7 @@ const RawMaterialCard: React.FC<RawMaterialCardProps> = ({
     : 0;
 
   return (
-    <div className="relative flex flex-col items-center overflow-hidden rounded-xl border border-slate-200 bg-white p-5 text-center transition-shadow hover:shadow-md">
+    <article className="relative flex min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white p-4 text-start transition-shadow hover:shadow-md dark:border-slate-700 dark:bg-slate-900">
       {statusLabel && (
         <span
           className={`absolute top-3 left-3 px-2 py-0.5 rounded text-[10px] font-bold ${
@@ -46,16 +46,18 @@ const RawMaterialCard: React.FC<RawMaterialCardProps> = ({
 
       {/* دائرة اللون مع الأيقونة */}
       <div
-        className={`w-14 h-14 rounded-2xl mb-4 flex items-center justify-center shadow-md ${isDye ? 'rotate-3' : ''}`}
+        className={`mb-3 flex h-11 w-11 items-center justify-center rounded-xl shadow-sm ${isDye ? 'rotate-3' : ''}`}
         style={{ backgroundColor: color || '#e5e7eb' }}
       >
         <Icon className="w-7 h-7 text-white drop-shadow-md" />
       </div>
 
-      <h4 className="mb-1 text-sm font-bold text-slate-900">{name}</h4>
-      <div className="flex items-baseline gap-1 mb-4">
-        <span className="text-xl font-black text-slate-900">{amount}</span>
-        <span className="text-[10px] font-bold text-slate-500">{unit}</span>
+      <h4 className="mb-2 min-h-10 wrap-break-word text-sm font-bold leading-5 text-slate-900 dark:text-slate-100">
+        {name}
+      </h4>
+      <div className="mb-4 flex min-w-0 items-baseline gap-1">
+        <span className="text-xl font-black tabular-nums text-slate-900 dark:text-slate-100">{amount}</span>
+        <span className="shrink-0 text-xs font-bold text-slate-500 dark:text-slate-400">{unit}</span>
       </div>
 
       <div className="w-full h-1.5 bg-gray-100 dark:bg-primary rounded-full overflow-hidden">
@@ -72,7 +74,7 @@ const RawMaterialCard: React.FC<RawMaterialCardProps> = ({
           aria-valuemax={100}
         />
       </div>
-    </div>
+    </article>
   );
 };
 

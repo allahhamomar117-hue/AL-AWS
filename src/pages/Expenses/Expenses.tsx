@@ -71,6 +71,21 @@ interface InventoryInsertData {
   color?: string | null;
 }
 
+const parseAmount = (value: string | number): number => {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : 0;
+  const cleaned = value.trim().replace(/[^\d,.-]/g, '');
+  const lastComma = cleaned.lastIndexOf(',');
+  const lastPeriod = cleaned.lastIndexOf('.');
+  const normalized =
+    lastComma > lastPeriod && lastPeriod >= 0
+      ? cleaned.replace(/\./g, '').replace(',', '.')
+      : lastComma >= 0 && lastPeriod < 0
+        ? cleaned.replace(/,(?=\d{3}(?:$|,))/g, '').replace(',', '.')
+        : cleaned.replace(/,/g, '');
+  const amount = Number(normalized);
+  return Number.isFinite(amount) ? amount : 0;
+};
+
 // --- Helper Functions (خارج المكون لمنع إعادة التعريف) ---
 const getTypeIcon = (initial: string) => {
   if (initial === 'Electricity') return <LuZap size={14} />;
@@ -123,7 +138,7 @@ const Expenses: React.FC = () => {
             id: item.id,
             date: item.date,
             title: item.title,
-            amount: String(item.amount),
+            amount: String(parseAmount(item.amount)),
             type: item.type,
             initial: item.initial,
             color: item.color || undefined,
@@ -348,7 +363,7 @@ const Expenses: React.FC = () => {
 
   // استخدام useMemo لتحسين الأداء
   const totalPayments = useMemo(() => {
-    return payments.reduce((acc, item) => acc + Number(item.amount), 0);
+    return payments.reduce((acc, item) => acc + parseAmount(item.amount), 0);
   }, [payments]);
 
   const filteredPayments = useMemo(() => {
@@ -388,7 +403,7 @@ const Expenses: React.FC = () => {
             <button
               type="button"
               onClick={() => setIsElectricityModalOpen(true)}
-              className="flex h-10 items-center gap-2 rounded-lg bg-primary-600 px-3 text-sm font-bold text-white hover:bg-primary-700"
+              className="flex h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-sm font-bold text-slate-700 hover:bg-slate-100"
             >
               <LuZap /> {t('expenses.cat_electricity')}
             </button>
@@ -548,7 +563,7 @@ const Expenses: React.FC = () => {
                       </div>
                     </td>
                     <td className="p-3 text-center font-bold text-primary dark:text-surface">
-                      {Number(payment.amount).toLocaleString()}
+                      {parseAmount(payment.amount).toLocaleString()}
                     </td>
                     <td className="p-3 text-center text-secondary">
                       {payment.type}
@@ -605,7 +620,7 @@ const Expenses: React.FC = () => {
                       </div>
                     </div>
                     <p className="shrink-0 font-black text-slate-900">
-                      {Number(payment.amount).toLocaleString()}
+                      {parseAmount(payment.amount).toLocaleString()}
                     </p>
                   </div>
                   <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3 text-sm text-slate-500">

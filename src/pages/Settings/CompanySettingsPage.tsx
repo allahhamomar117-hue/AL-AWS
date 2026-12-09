@@ -5,6 +5,7 @@ import { useLang } from '../../shared/hooks/useLang';
 import { useAuthUser } from '../../shared/hooks/useAuthUser';
 import LogoutConfirmModal from '../../shared/components/LogoutConfirmModal';
 import { useTenant } from '../../shared/contexts/TenantContext';
+import { useDarkMode } from '../../shared/hooks/useDarkMode';
 import { supabase } from '../../utils/supabaseClient';
 
 interface MemberRow {
@@ -24,6 +25,8 @@ interface MachineRow {
   tonnage: number;
   default_hourly_rate: number;
 }
+
+type SettingsTab = 'appearance' | 'machines' | 'categories' | 'account';
 
 const readStringList = (value: unknown, fallback: string[]): string[] =>
   Array.isArray(value) && value.every((item) => typeof item === 'string')
@@ -71,16 +74,10 @@ const CompanySettingsPage = () => {
   const [busy, setBusy] = useState(false);
   const [logoBusy, setLogoBusy] = useState(false);
   const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
-  const [darkMode, setDarkMode] = useState(
-    () => localStorage.getItem('darkMode') === 'true'
-  );
+  const [activeTab, setActiveTab] = useState<SettingsTab>('appearance');
+  const [darkMode, toggleDarkMode] = useDarkMode();
   const logoInputRef = useRef<HTMLInputElement>(null);
   const logoSrc = company?.logo_url || appSettings.logo_url || '/logo.png';
-
-  useEffect(() => {
-    document.documentElement.classList.toggle('dark', darkMode);
-    localStorage.setItem('darkMode', String(darkMode));
-  }, [darkMode]);
 
   useEffect(() => {
     if (!canManage || isDemoGuest) return;
@@ -455,7 +452,39 @@ const CompanySettingsPage = () => {
           </p>
         )}
 
+        <nav
+          aria-label="أقسام الإعدادات"
+          className="sticky top-16 z-30 mb-4 grid grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-sm sm:grid-cols-4 lg:top-0"
+        >
+          {(
+            [
+              ['appearance', 'المظهر وهوية الشركة'],
+              ['machines', 'ماكينات المعمل'],
+              ['categories', 'التصنيفات وطرق الدفع'],
+              ['account', 'الحساب والصلاحيات'],
+            ] as const
+          ).map(([tab, label]) => {
+            const disabled =
+              (!canManage || isDemoGuest) &&
+              (tab === 'machines' || tab === 'categories');
+            return (
+              <button
+                key={tab}
+                type="button"
+                role="tab"
+                aria-selected={activeTab === tab}
+                disabled={disabled}
+                onClick={() => setActiveTab(tab)}
+                className={`min-h-11 rounded-lg px-2 py-2 text-sm font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${activeTab === tab ? 'bg-primary-600 text-white' : 'text-slate-600 hover:bg-slate-100'}`}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </nav>
+
         <div className="grid gap-4">
+          {activeTab === 'appearance' && (
           <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
             <h2 className="mb-3 text-lg font-bold text-slate-800">
               {t('settings.preferences_title')}
@@ -463,7 +492,7 @@ const CompanySettingsPage = () => {
             <div className="divide-y divide-slate-100">
               <button
                 type="button"
-                onClick={() => setDarkMode((current) => !current)}
+                onClick={toggleDarkMode}
                 className="flex w-full items-center justify-between gap-3 rounded-lg px-2 py-3 text-start hover:bg-slate-50"
               >
                 <span className="flex items-center gap-3 text-sm font-bold text-slate-800">
@@ -493,9 +522,11 @@ const CompanySettingsPage = () => {
               </button>
             </div>
           </section>
+          )}
 
           {canManage && !isDemoGuest && (
             <form onSubmit={saveSettings} className="grid gap-4">
+              {activeTab === 'appearance' && (
               <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
                 <h2 className="mb-5 text-lg font-bold text-slate-800">
                   هوية الشركة والفواتير
@@ -601,7 +632,9 @@ const CompanySettingsPage = () => {
                   </button>
                 </div>
               </section>
+              )}
 
+              {activeTab === 'categories' && (
               <div className="grid gap-4 md:grid-cols-2">
                 <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
                   <h2 className="mb-4 text-lg font-bold text-slate-800">
@@ -723,7 +756,9 @@ const CompanySettingsPage = () => {
                   </div>
                 </section>
               </div>
+              )}
 
+              {activeTab === 'machines' && (
               <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
                 <div className="mb-4">
                   <h2 className="text-lg font-bold text-slate-800">
@@ -891,7 +926,9 @@ const CompanySettingsPage = () => {
                   </ul>
                 )}
               </section>
+              )}
 
+              {activeTab === 'account' && (
               <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
                 <h2 className="mb-3 text-lg font-bold text-slate-800">
                   موظفو الشركة
@@ -943,9 +980,11 @@ const CompanySettingsPage = () => {
                   ))}
                 </div>
               </section>
+              )}
             </form>
           )}
         </div>
+        {activeTab === 'account' && (
         <section className="mt-5 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
@@ -978,6 +1017,7 @@ const CompanySettingsPage = () => {
             )}
           </div>
         </section>
+        )}
       </div>
       <LogoutConfirmModal
         isOpen={isLogoutModalOpen}

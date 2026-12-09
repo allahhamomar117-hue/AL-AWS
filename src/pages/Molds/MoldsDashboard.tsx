@@ -41,6 +41,9 @@ const MoldsDashboard: React.FC = () => {
     CleanTemplateProps[]
   >([]);
   const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState<'public' | 'private' | 'trials'>(
+    'public'
+  );
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<LocalStatusType | 'all'>(
     'all'
@@ -264,29 +267,56 @@ const MoldsDashboard: React.FC = () => {
             {t('molds.title')}
           </h1>
 
-          <button
-            onClick={() => setIsModalOpen(true)}
-            className="flex h-10 items-center gap-2 rounded-lg bg-primary-600 px-4 font-bold text-white transition-colors hover:bg-primary-700"
-          >
-            <span>{t('molds.add_mold')}</span>
-          </button>
+          {activeTab !== 'trials' && (
+            <button
+              onClick={() => setIsModalOpen(true)}
+              className="flex h-10 items-center gap-2 rounded-lg bg-primary-600 px-4 font-bold text-white transition-colors hover:bg-primary-700"
+            >
+              <span>{t('molds.add_mold')}</span>
+            </button>
+          )}
         </div>
 
+        <nav
+          className="grid grid-cols-1 gap-2 sm:grid-cols-3"
+          role="tablist"
+          aria-label={t('molds.title')}
+        >
+          {([
+            ['public', t('molds.tabs.public')],
+            ['private', t('molds.tabs.private')],
+            ['trials', t('molds.tabs.trials')],
+          ] as const).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === id}
+              onClick={() => setActiveTab(id)}
+              className={`min-h-12 rounded-lg border px-3 py-2 text-sm font-bold transition ${activeTab === id ? 'border-primary-700 bg-primary-700 text-white dark:border-primaryLight dark:bg-primaryLight dark:text-primary' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'}`}
+            >
+              {label}
+            </button>
+          ))}
+        </nav>
+
+        {activeTab !== 'trials' && (
+          <>
         <section className="grid gap-3 sm:grid-cols-3">
           <article className="rounded-xl border border-slate-200 bg-white p-4">
-            <p className="text-sm font-bold text-slate-500">إجمالي القوالب</p>
+            <p className="text-sm font-bold text-slate-500">{t('molds.total')}</p>
             <p className="mt-1 text-2xl font-black text-slate-900">
               {totalTemplates}
             </p>
           </article>
           <article className="rounded-xl border border-slate-200 bg-white p-4">
-            <p className="text-sm font-bold text-slate-500">القوالب الجاهزة</p>
+            <p className="text-sm font-bold text-slate-500">{t('molds.ready_count')}</p>
             <p className="mt-1 text-2xl font-black text-emerald-700">
               {readyTemplates}
             </p>
           </article>
           <article className="rounded-xl border border-slate-200 bg-white p-4">
-            <p className="text-sm font-bold text-slate-500">القوالب الخاصة</p>
+            <p className="text-sm font-bold text-slate-500">{t('molds.private_count')}</p>
             <p className="mt-1 text-2xl font-black text-slate-900">
               {privateTemplates.length}
             </p>
@@ -300,37 +330,39 @@ const MoldsDashboard: React.FC = () => {
               type="search"
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
-              placeholder="ابحث بالاسم أو القسم أو الرمز"
+              placeholder={t('molds.search_placeholder')}
               className="h-10 w-full rounded-lg border border-slate-200 bg-white ps-10 pe-3 text-sm text-slate-800 outline-none focus:border-primary-500"
             />
           </label>
           <select
-            aria-label="تصفية حسب الحالة"
+            aria-label={t('molds.filter_label')}
             value={statusFilter}
             onChange={(event) =>
               setStatusFilter(event.target.value as LocalStatusType | 'all')
             }
             className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800"
           >
-            <option value="all">كل الحالات</option>
-            <option value="ready">جاهز</option>
-            <option value="maintenance">صيانة</option>
-            <option value="waiting">بانتظار</option>
+            <option value="all">{t('molds.filter_all')}</option>
+            <option value="ready">{t('molds.status_ready')}</option>
+            <option value="maintenance">{t('molds.status_maintenance')}</option>
+            <option value="waiting">{t('molds.status_waiting')}</option>
           </select>
         </div>
+          </>
+        )}
 
         {/* Public Templates */}
-        <div className="mb-10">
+        {activeTab === 'public' && <div className="mb-10">
           <div className="mb-4 flex items-center gap-2 border-r-4 border-primary-600 pr-3">
-            <h3 className="text-base font-bold text-slate-900">قوالب عامة</h3>
+            <h3 className="text-base font-bold text-slate-900">{t('molds.tabs.public')}</h3>
             <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-secondaryLighter dark:bg-primary text-secondary dark:text-secondaryLight">
-              {visiblePublicTemplates.length} قوالب
+              {t('molds.templates_count', { count: visiblePublicTemplates.length })}
             </span>
           </div>
 
           {visiblePublicTemplates.length === 0 ? (
             <p className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-500">
-              لا توجد قوالب عامة مطابقة.
+              {t('molds.empty_public')}
             </p>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -359,20 +391,20 @@ const MoldsDashboard: React.FC = () => {
               ))}
             </div>
           )}
-        </div>
+        </div>}
 
         {/* Private Templates */}
-        <div>
+        {activeTab === 'private' && <div>
           <div className="mb-4 flex items-center gap-2 border-r-4 border-slate-400 pr-3">
-            <h3 className="text-base font-bold text-slate-900">قوالب خاصة</h3>
+            <h3 className="text-base font-bold text-slate-900">{t('molds.tabs.private')}</h3>
             <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-secondaryLighter dark:bg-primary text-secondary dark:text-secondaryLight">
-              {visiblePrivateTemplates.length} قوالب
+              {t('molds.templates_count', { count: visiblePrivateTemplates.length })}
             </span>
           </div>
 
           {visiblePrivateTemplates.length === 0 ? (
             <p className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-500">
-              لا توجد قوالب خاصة مطابقة.
+              {t('molds.empty_private')}
             </p>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -401,8 +433,8 @@ const MoldsDashboard: React.FC = () => {
               ))}
             </div>
           )}
-        </div>
-        <MoldTrialsSection />
+        </div>}
+        {activeTab === 'trials' && <MoldTrialsSection />}
       </div>
 
       <CreateTemplateModal

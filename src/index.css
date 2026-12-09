@@ -8,12 +8,19 @@
 @config "../tailwind.config.js";
 
 :root {
+  color-scheme: light;
   --brand-primary: #0f172a;
   --brand-primary-hover: #334155;
   --brand-steel: #94a3b8;
   --brand-slate: #475569;
   --app-background: #f8fafc;
   --app-surface: #ffffff;
+}
+
+:root.dark {
+  color-scheme: dark;
+  --app-background: #0b1220;
+  --app-surface: #162234;
 }
 
 @media (width >= 48rem) {
@@ -25,6 +32,73 @@
 body {
   font-family: 'Rubik', 'Tajawal', sans-serif;
   background-color: var(--app-background);
+  color: #0f172a;
+}
+
+.dark body {
+  color: #e2e8f0;
+}
+
+@media screen {
+  .dark [class~='bg-white']:not([class*='dark:bg-']):not([class*='print:bg-white']) {
+    background-color: #1e293b;
+  }
+
+  .dark [class~='bg-slate-50']:not([class*='dark:bg-']),
+  .dark [class~='bg-gray-50']:not([class*='dark:bg-']),
+  .dark [class~='bg-background']:not([class*='dark:bg-']) {
+    background-color: #0f172a;
+  }
+
+  .dark [class~='bg-slate-100']:not([class*='dark:bg-']),
+  .dark [class~='bg-gray-100']:not([class*='dark:bg-']),
+  .dark [class~='bg-surface']:not([class*='dark:bg-']),
+  .dark [class~='bg-secondaryLighter']:not([class*='dark:bg-']),
+  .dark [class~='bg-primaryLight']:not([class*='dark:bg-']),
+  .dark [class~='bg-primaryLighter']:not([class*='dark:bg-']) {
+    background-color: #1e293b;
+  }
+
+  .dark [class~='text-slate-900']:not([class*='dark:text-']),
+  .dark [class~='text-slate-800']:not([class*='dark:text-']),
+  .dark [class~='text-gray-900']:not([class*='dark:text-']),
+  .dark [class~='text-gray-800']:not([class*='dark:text-']),
+  .dark [class~='text-primary']:not([class*='dark:text-']),
+  .dark [class~='text-primary-700']:not([class*='dark:text-']),
+  .dark [class~='text-primary-800']:not([class*='dark:text-']),
+  .dark [class~='text-primary-900']:not([class*='dark:text-']) {
+    color: #f1f5f9;
+  }
+
+  .dark [class~='text-slate-700']:not([class*='dark:text-']),
+  .dark [class~='text-slate-600']:not([class*='dark:text-']),
+  .dark [class~='text-gray-700']:not([class*='dark:text-']),
+  .dark [class~='text-gray-600']:not([class*='dark:text-']),
+  .dark [class~='text-secondary']:not([class*='dark:text-']),
+  .dark [class~='text-primary-500']:not([class*='dark:text-']),
+  .dark [class~='text-primary-600']:not([class*='dark:text-']) {
+    color: #cbd5e1;
+  }
+
+  .dark [class~='text-slate-500']:not([class*='dark:text-']),
+  .dark [class~='text-gray-500']:not([class*='dark:text-']),
+  .dark [class~='text-gray-400']:not([class*='dark:text-']),
+  .dark [class~='text-secondaryLight']:not([class*='dark:text-']) {
+    color: #94a3b8;
+  }
+
+  .dark [class~='border-slate-200']:not([class*='dark:border-']),
+  .dark [class~='border-gray-200']:not([class*='dark:border-']),
+  .dark [class~='border-gray-100']:not([class*='dark:border-']),
+  .dark [class~='border-secondaryLighter']:not([class*='dark:border-']) {
+    border-color: #334155;
+  }
+
+  .dark input,
+  .dark select,
+  .dark textarea {
+    color-scheme: dark;
+  }
 }
 
 @media print {

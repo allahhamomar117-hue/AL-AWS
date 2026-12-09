@@ -30,10 +30,14 @@
     "required": "This field is required"
   },
   "nav": {
-    "dashboard": "Home",
+    "dashboard": "Dashboard",
+    "customer_custody": "Production and customer custody",
+    "molds_trials": "Molds and trials",
+    "invoices_quotes": "Invoices and quotes",
+    "employees_payroll": "Employees and payroll",
     "molds": "Molds",
-    "inventory": "Inventory",
-    "expenses": "Payments",
+    "inventory": "Warehouse and inventory",
+    "expenses": "Expenses",
     "customers": "Customers",
     "invoices": "Invoices",
     "statistics": "Statistics",
@@ -68,31 +72,26 @@
     "confirm": "Log Out"
   },
   "dashboard": {
-    "molds_total": "Total available factory molds",
-    "active_molds_count": "active molds",
-    "view_molds": "View molds",
-    "recent_activity": "Latest factory activity",
-    "view_all": "View all",
-    "strategic_stock": "Strategic stock",
-    "manage_inventory": "Manage full inventory",
-    "cards": {
-      "inventory_sub": "Manage raw materials",
-      "expenses_sub": "Track cash flow",
-      "customers_sub": "Manage customer records",
-      "invoices_sub": "Issue and review"
+    "live_summary": "Live summary of recorded factory data",
+    "metrics_title": "Factory metrics",
+    "recent_activity": "Latest factory operations",
+    "load_error": "Dashboard data could not be loaded. Refresh and try again.",
+    "no_activity": "No operations have been recorded yet.",
+    "activity_invoice": "Invoice",
+    "activity_production": "Production run",
+    "activity_expense": "Expense",
+    "metrics": {
+      "finished_goods": "Finished goods in warehouse",
+      "raw_materials": "Raw materials in warehouse",
+      "receivables": "Customer receivables",
+      "sales": "Total invoices and sales",
+      "expenses": "Total expenses",
+      "active_molds": "Active molds"
     },
-    "activity": {
-      "shipment_title": "Ethylene shipment received",
-      "shipment_desc": "25 tons unloaded into warehouse 4 under quality control supervision.",
-      "shipment_time": "2 hours ago",
-      "maintenance_title": "Maintenance alert",
-      "maintenance_desc": "Machine 03 temperature exceeded the allowed limit, please inspect.",
-      "maintenance_time": "5 hours ago"
-    },
-    "stock": {
-      "pe": "Polyethylene (raw)",
-      "pp": "Polypropylene (raw)",
-      "dyes": "Dyes and colorants"
+    "units": {
+      "pieces": "pieces",
+      "kg": "kg",
+      "templates": "molds"
     }
   },
   "statistics": {
@@ -210,7 +209,21 @@
     "empty": "No data available right now",
     "empty_products": "No products to display",
     "stock_label": "Stock:",
+    "pieces": "pieces",
     "kg": "kilogram (kg)",
+    "movement": {
+      "add_title": "Add / receive into {{section}}",
+      "withdraw_title": "Withdraw / remove from {{section}}",
+      "receive_button": "+ Add / receive stock",
+      "withdraw_button": "- Withdraw / remove stock",
+      "choose_item": "Choose an item",
+      "quantity": "Quantity",
+      "current_stock": "Current stock",
+      "invalid_quantity": "Enter a quantity greater than zero.",
+      "insufficient_stock": "Requested quantity exceeds available stock ({{amount}} {{unit}}).",
+      "add_confirm": "Confirm stock addition",
+      "withdraw_confirm": "Confirm stock withdrawal"
+    },
     "add_product_modal": {
       "title": "Add a new product",
       "name_label": "Product name:",
@@ -477,6 +490,21 @@
     }
   },
   "molds": {
+    "title": "Molds and trials",
+    "tabs": {
+      "public": "Factory molds (public)",
+      "private": "Customer molds (private)",
+      "trials": "Mold trials on machines"
+    },
+    "total": "Total molds",
+    "ready_count": "Ready molds",
+    "private_count": "Private molds",
+    "search_placeholder": "Search by name, department, or code",
+    "filter_label": "Filter by status",
+    "filter_all": "All statuses",
+    "templates_count": "{{count}} molds",
+    "empty_public": "No matching public molds.",
+    "empty_private": "No matching private molds.",
     "status_ready": "Ready",
     "status_maintenance": "In maintenance",
     "status_waiting": "Pending",

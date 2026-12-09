@@ -9,16 +9,10 @@ import {
   FaCubes,
   FaTimes,
   FaUserTie,
+  FaHome,
 } from 'react-icons/fa';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useState, useEffect } from 'react';
-// استيراد عميل السوبابيس (تأكد من صحة المسار النسبي بحسب مجلد الـ Sidebar لديك)
-import { supabase } from '../utils/supabaseClient';
-import AddInvoiceModal from '../pages/Invoices/AddInvoiceModal';
-import {
-  getNextInvoiceNumber,
-  syncInvoiceCounter,
-} from '../pages/Invoices/invoiceNumber';
 import { useLang } from './hooks/useLang';
 import { useTenant } from './contexts/TenantContext';
 
@@ -35,7 +29,6 @@ export default function Sidebar({
   const location = useLocation();
   const { t, isArabic } = useLang();
   const {
-    companyId,
     company,
     appSettings,
     membership,
@@ -45,7 +38,6 @@ export default function Sidebar({
   const logoSrc = company?.logo_url || appSettings.logo_url || '/logo.png';
 
   const [collapsed, setCollapsed] = useState(false);
-  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [processedLogoSrc, setProcessedLogoSrc] = useState(logoSrc);
 
   useEffect(() => {
@@ -115,22 +107,21 @@ export default function Sidebar({
   const routePrefix = isDemoPath ? `/demo/${currentLang}` : `/${currentLang}`;
 
   const isActiveRoute = (path: string) => {
-    const lastSegment = segments[segments.length - 1];
-    return lastSegment === path || location.pathname.includes(`/${path}`);
+    const currentRoute = segments[isDemoPath ? 2 : 1] ?? '';
+    return path
+      ? currentRoute === path || location.pathname.includes(`/${path}`)
+      : currentRoute === '';
   };
 
   const menu = [
-    { name: t('nav.molds'), icon: FaCubes, path: 'molds' },
+    { name: t('nav.dashboard'), icon: FaHome, path: '' },
+    { name: t('nav.customer_custody'), icon: FaCubes, path: 'customer-custody' },
     { name: t('nav.inventory'), icon: FaBox, path: 'inventory' },
-    {
-      name: 'أمانات الزبائن والتشغيل',
-      icon: FaCubes,
-      path: 'customer-custody',
-    },
-    { name: t('nav.expenses'), icon: FaMoneyBill, path: 'expenses' },
+    { name: t('nav.molds_trials'), icon: FaCubes, path: 'Molds' },
+    { name: t('nav.invoices_quotes'), icon: FaClipboardList, path: 'invoices' },
     { name: t('nav.customers'), icon: FaUsers, path: 'customers' },
-    { name: 'الموظفين والرواتب', icon: FaUserTie, path: 'employees' },
-    { name: t('nav.invoices'), icon: FaClipboardList, path: 'invoices' },
+    { name: t('nav.expenses'), icon: FaMoneyBill, path: 'expenses' },
+    { name: t('nav.employees_payroll'), icon: FaUserTie, path: 'employees' },
   ];
 
   // الطي خاص بالديسكتوب فقط — داخل درج الجوال تظهر العناوين دائماً
@@ -166,7 +157,7 @@ export default function Sidebar({
 
   // إغلاق الدرج بعد الانتقال لصفحة جديدة
   const go = (path: string) => {
-    navigate(`${routePrefix}/${path}`);
+    navigate(path ? `${routePrefix}/${path}` : routePrefix);
     onMobileClose?.();
   };
 
@@ -175,88 +166,6 @@ export default function Sidebar({
   const goHome = () => {
     navigate(routePrefix);
     onMobileClose?.();
-  };
-
-  // ربط دالة الحفظ بـ Supabase حياً وتضمين كافة الأعمدة التفصيلية
-  const handleSaveNewInvoice = async (formData: {
-    client_name: string;
-    client_address: string;
-    discount: number;
-    notes: string;
-    amount: number;
-    item_title?: string;
-    item_subtitle?: string;
-    item_reference?: string;
-    item_material_type?: string;
-    item_material_qty?: string;
-    item_quantity?: number;
-    item_weight?: string;
-    item_time?: string;
-    item_total_time?: string;
-    item_price?: number;
-  }): Promise<boolean> => {
-    try {
-      // 1. حساب الرقم التسلسلي التالي من السيرفر (أكبر رقم مستخدم أو العداد)
-      const currentCounter = await getNextInvoiceNumber();
-
-      // 2. إدراج بيانات الفاتورة الجديدة كاملة (الحقول الأساسية والتفصيلية الصناعية)
-      const { data: insertedInvoice, error: invoiceError } = await supabase
-        .from('invoices')
-        .insert([
-          {
-            company_id: companyId,
-            invoice_number: currentCounter,
-            client_name: formData.client_name,
-            client_address: formData.client_address,
-            discount: formData.discount,
-            notes: formData.notes,
-            date: new Date().toISOString().split('T')[0], // تاريخ اليوم الحالي
-            amount: formData.amount, // القيمة الإجمالية المحسوبة بالمودال تلقائياً
-
-            // الأعمدة الجديدة التفصيلية لحفظ كل المعلومات
-            item_title: formData.item_title,
-            item_subtitle: formData.item_subtitle,
-            item_reference: formData.item_reference,
-            item_material_type: formData.item_material_type,
-            item_material_qty: formData.item_material_qty,
-            item_quantity: formData.item_quantity,
-            item_weight: formData.item_weight,
-            item_time: formData.item_time,
-            item_total_time: formData.item_total_time,
-            item_price: formData.item_price,
-          },
-        ])
-        .select()
-        .single();
-
-      if (invoiceError) {
-        console.error('خطأ أثناء حفظ الفاتورة الجديدة:', invoiceError);
-        alert('فشل حفظ الفاتورة، يرجى التحقق من الحقول');
-        return false;
-      }
-
-      // 3. تحديث العداد في جدول الإعدادات للفاتورة القادمة (+1)
-      await syncInvoiceCounter(currentCounter);
-
-      // 4. إغلاق المودال بعد إتمام العمليات بنجاح
-      setIsAddModalOpen(false);
-
-      // 5. إطلاق حدث مخصص لتحديث البيانات في جداول النظام حياً
-      window.dispatchEvent(new Event('invoiceSavedFromSidebar'));
-
-      // 6. التوجيه الفوري والمباشر إلى الفاتورة التي تم إنشاؤها لتعرض معلوماتها دغري
-      if (insertedInvoice && insertedInvoice.id) {
-        navigate(`${routePrefix}/invoices/${insertedInvoice.id}`);
-      } else {
-        // في حال عدم توفر معرف فرعي مخصص للمعاينة، يوجهك لجدول الفواتير العام
-        navigate(`${routePrefix}/invoices`);
-      }
-
-      return true;
-    } catch (err) {
-      console.error('حدث خطأ غير متوقع في القائمة الجانبية:', err);
-      return false;
-    }
   };
 
   return (
@@ -281,7 +190,7 @@ export default function Sidebar({
         className={`
           ${collapsed ? 'lg:w-20' : 'lg:w-64'}
           w-72 max-w-[85vw]
-          border-e border-slate-200 bg-white text-slate-800 shadow-sm
+          border-e border-slate-200 bg-white text-slate-800 shadow-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100
           transition-[width,transform] duration-300
           fixed inset-y-0 inset-s-0 z-50
           ${mobileOpen ? 'translate-x-0' : 'drawer-closed'}
@@ -294,7 +203,7 @@ export default function Sidebar({
           aria-label={t('common.close')}
           className="
             lg:hidden absolute top-4 inset-e-4 z-10 rounded-lg p-2
-            text-slate-500 transition hover:bg-slate-100 hover:text-slate-900
+            text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white
           "
         >
           <FaTimes />
@@ -315,7 +224,7 @@ export default function Sidebar({
             absolute -inset-e-4 top-6 z-50
             w-8 h-8
             rounded-full border border-slate-300 bg-white text-slate-700 shadow-sm
-            hover:bg-slate-50
+            hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700
             transition-all duration-300 cursor-pointer
           "
         >
@@ -375,8 +284,8 @@ export default function Sidebar({
                       hover:bg-slate-50
                       ${
                         isActive
-                          ? 'border-slate-900 bg-slate-100 font-bold text-slate-900'
-                          : 'border-transparent text-slate-600 hover:text-slate-900'
+                          ? 'border-slate-900 bg-slate-100 font-bold text-slate-900 dark:border-slate-200 dark:bg-slate-800 dark:text-white'
+                          : 'border-transparent text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
                       }
                     `}
                   >
@@ -397,15 +306,22 @@ export default function Sidebar({
           </div>
 
           {/* BOTTOM */}
-          <div className="flex flex-col gap-2 border-t border-slate-200 pt-3">
+          <div className="flex flex-col gap-2 border-t border-slate-200 pt-3 dark:border-slate-700">
             {/* Add invoice */}
             <button
-              onClick={() =>
-                isDemoGuest ? notifyDemoBlocked() : setIsAddModalOpen(true)
-              }
+              onClick={() => {
+                if (isDemoGuest) {
+                  notifyDemoBlocked();
+                  return;
+                }
+                navigate(`${routePrefix}/invoices`, {
+                  state: { openInvoiceModal: true },
+                });
+                onMobileClose?.();
+              }}
               className="
               flex min-h-11 items-center justify-center gap-2 rounded-lg bg-slate-900 px-3 py-2.5
-              text-sm font-bold text-white transition-colors duration-150 hover:bg-slate-700
+              text-sm font-bold text-white transition-colors duration-150 hover:bg-slate-700 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white
             "
             >
               <FaPlus />
@@ -417,7 +333,7 @@ export default function Sidebar({
             {membership.role === 'SUPER_ADMIN' && (
               <button
                 onClick={() => go('companies')}
-                className="flex min-h-10 items-center gap-3 rounded-lg px-3 py-2 text-sm text-slate-600 transition hover:bg-slate-50 hover:text-slate-900"
+                className="flex min-h-10 items-center gap-3 rounded-lg px-3 py-2 text-sm text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
               >
                 <FaUsers />
                 {showLabels && <span>إدارة الشركات والمعامل</span>}
@@ -433,8 +349,8 @@ export default function Sidebar({
               ${showLabels ? 'gap-3 px-3' : 'justify-center'}
               ${
                 isActiveRoute('settings')
-                  ? 'bg-slate-100 font-bold text-slate-900'
-                  : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                  ? 'bg-slate-100 font-bold text-slate-900 dark:bg-slate-800 dark:text-white'
+                  : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white'
               }
             `}
             >
@@ -447,11 +363,6 @@ export default function Sidebar({
         </div>
       </div>
 
-      <AddInvoiceModal
-        isOpen={isAddModalOpen}
-        onClose={() => setIsAddModalOpen(false)}
-        onSave={handleSaveNewInvoice}
-      />
     </>
   );
 }

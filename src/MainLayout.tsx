@@ -85,7 +85,7 @@ const MainLayout = () => {
   return (
     // الاتجاه يأتي من <html dir> — لا حاجة لـ flex-row-reverse
     <div
-      className="flex min-h-screen bg-slate-50 text-slate-900"
+      className="flex min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100"
       onClickCapture={blockDemoWrite}
       onSubmitCapture={(event) => {
         if (!isDemoGuest) return;
@@ -101,21 +101,21 @@ const MainLayout = () => {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header
-          className="sticky top-0 z-30 flex min-h-16 items-center gap-3 border-b border-slate-200 bg-white px-4 text-slate-900 shadow-sm lg:hidden"
+          className="sticky top-0 z-30 flex min-h-16 items-center gap-3 border-b border-slate-200 bg-white px-4 text-slate-900 shadow-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 lg:hidden"
         >
           <button
             onClick={() => setMobileOpen(true)}
             aria-label={t('nav.menu')}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-700 transition hover:bg-slate-50"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
           >
             <FaBars className="text-base" />
           </button>
 
           <div className="min-w-0 flex-1">
-            <h1 className="truncate text-base font-bold text-slate-900">
+            <h1 className="truncate text-base font-bold text-slate-900 dark:text-slate-100">
               {currentPageTitle}
             </h1>
-            <p className="truncate text-xs text-slate-500">
+            <p className="truncate text-xs text-slate-500 dark:text-slate-400">
               {company?.name || 'AL AWS'}
             </p>
           </div>
@@ -155,7 +155,7 @@ const MainLayout = () => {
         )}
 
         {/* min-w-0 يمنع الجداول العريضة من تمديد الصفحة أفقياً */}
-        <main className="min-w-0 flex-1 bg-slate-50">
+        <main className="min-w-0 flex-1 bg-slate-50 dark:bg-slate-950">
           <Outlet />
         </main>
       </div>

@@ -8,6 +8,9 @@ import { supabase } from './utils/supabaseClient';
 import Login from './pages/Temp/Login.tsx';
 import LoadingSpinner from './shared/components/LoadingSpinner';
 import { TenantProvider } from './shared/contexts/TenantContext';
+import { initializeDarkMode } from './shared/hooks/useDarkMode';
+
+initializeDarkMode();
 const queryClient = new QueryClient();
 
 function AppContent() {
@@ -16,14 +19,6 @@ function AppContent() {
   const location = useLocation();
   const isDemoGuest =
     location.pathname === '/demo' || location.pathname.startsWith('/demo/');
-
-  // تطبيق الوضع الليلي المحفوظ عند الإقلاع.
-  // (كان يتم داخل Sidebar، وانتقل هنا بعد نقل التفضيلات لصفحة الإعدادات
-  //  حتى يعمل حتى قبل ظهور القائمة الجانبية مثل شاشة تسجيل الدخول)
-  useEffect(() => {
-    const savedDarkMode = localStorage.getItem('darkMode') === 'true';
-    document.documentElement.classList.toggle('dark', savedDarkMode);
-  }, []);
 
   useEffect(() => {
     // جلب حالة تسجيل الدخول عند أول تحميل للتطبيق

@@ -30,10 +30,14 @@
     "required": "هذا الحقل مطلوب"
   },
   "nav": {
-    "dashboard": "الرئيسية",
+    "dashboard": "لوحة التحكم",
+    "customer_custody": "التشغيل وأمانات الزبائن",
+    "molds_trials": "القوالب والتجارب",
+    "invoices_quotes": "الفواتير وعروض الأسعار",
+    "employees_payroll": "الموظفون والرواتب",
     "molds": "القوالب",
-    "inventory": "المستودع",
-    "expenses": "المدفوعات",
+    "inventory": "المستودع والمخزون",
+    "expenses": "المصروفات",
     "customers": "العملاء",
     "invoices": "الفواتير",
     "statistics": "الإحصائيات",
@@ -68,31 +72,26 @@
     "confirm": "تسجيل خروج"
   },
   "dashboard": {
-    "molds_total": "إجمالي قوالب المصنع المتوفرة",
-    "active_molds_count": "قالب نشط",
-    "view_molds": "عرض القوالب",
-    "recent_activity": "آخر النشاطات في المعمل",
-    "view_all": "عرض الكل",
-    "strategic_stock": "المخزون الإستراتيجي",
-    "manage_inventory": "إدارة المخزون الكامل",
-    "cards": {
-      "inventory_sub": "إدارة المواد الخام",
-      "expenses_sub": "تتبع التدفقات",
-      "customers_sub": "إدارة بيانات العملاء",
-      "invoices_sub": "إصدار ومراجعة"
+    "live_summary": "ملخص مباشر لبيانات المعمل المسجلة",
+    "metrics_title": "مؤشرات المعمل",
+    "recent_activity": "آخر العمليات في المعمل",
+    "load_error": "تعذر تحميل بيانات لوحة التحكم. حاول تحديث الصفحة.",
+    "no_activity": "لا توجد عمليات مسجلة حتى الآن.",
+    "activity_invoice": "فاتورة",
+    "activity_production": "أمر تشغيل",
+    "activity_expense": "مصروف",
+    "metrics": {
+      "finished_goods": "البضاعة الجاهزة بالمستودع",
+      "raw_materials": "المواد الخام بالمستودع",
+      "receivables": "المستحقات لنا عند الزبائن",
+      "sales": "إجمالي الفواتير والمبيعات",
+      "expenses": "إجمالي المصروفات",
+      "active_molds": "القوالب النشطة"
     },
-    "activity": {
-      "shipment_title": "استلام شحنة إيثيلين",
-      "shipment_desc": "تم تفريغ 25 طن في المخزن رقم 4 تحت إشراف قسم الجودة.",
-      "shipment_time": "منذ ساعتين",
-      "maintenance_title": "تنبيه صيانة دقيق",
-      "maintenance_desc": "ارتفاع مؤشر حرارة الماكينة 03 تجاوز الحد المسموح، يرجى الفحص.",
-      "maintenance_time": "منذ 5 ساعات"
-    },
-    "stock": {
-      "pe": "بولي إيثيلين (خام)",
-      "pp": "بولي بروبيلين (خام)",
-      "dyes": "صبغات ومواد تلوين"
+    "units": {
+      "pieces": "قطعة",
+      "kg": "كغ",
+      "templates": "قالب"
     }
   },
   "statistics": {
@@ -218,7 +217,21 @@
     "empty": "لا توجد بيانات متاحة حالياً",
     "empty_products": "لا توجد منتجات للعرض",
     "stock_label": "مخزون:",
+    "pieces": "قطعة",
     "kg": "كيلو جرام (kg)",
+    "movement": {
+      "add_title": "إضافة / توريد إلى {{section}}",
+      "withdraw_title": "سحب / إخراج من {{section}}",
+      "receive_button": "+ إضافة / توريد للمستودع",
+      "withdraw_button": "- سحب / إخراج من المستودع",
+      "choose_item": "اختر الصنف",
+      "quantity": "الكمية",
+      "current_stock": "الرصيد الحالي",
+      "invalid_quantity": "أدخل كمية أكبر من صفر.",
+      "insufficient_stock": "الكمية المطلوبة أكبر من الرصيد المتاح ({{amount}} {{unit}}).",
+      "add_confirm": "تأكيد الإضافة للمخزون",
+      "withdraw_confirm": "تأكيد السحب من المخزون"
+    },
     "add_product_modal": {
       "title": "إضافة منتج جديد للمصنع",
       "name_label": "اسم المنتج:",
@@ -485,6 +498,21 @@
     }
   },
   "molds": {
+    "title": "القوالب والتجارب",
+    "tabs": {
+      "public": "قوالب المعمل (العامة)",
+      "private": "قوالب الزبائن (الخاصة)",
+      "trials": "تجارب القوالب على الماكينات"
+    },
+    "total": "إجمالي القوالب",
+    "ready_count": "القوالب الجاهزة",
+    "private_count": "القوالب الخاصة",
+    "search_placeholder": "ابحث بالاسم أو القسم أو الرمز",
+    "filter_label": "تصفية حسب الحالة",
+    "filter_all": "كل الحالات",
+    "templates_count": "{{count}} قالب",
+    "empty_public": "لا توجد قوالب عامة مطابقة.",
+    "empty_private": "لا توجد قوالب خاصة مطابقة.",
     "status_ready": "جاهز",
     "status_maintenance": "في الصيانة",
     "status_waiting": "قيد الانتظار",

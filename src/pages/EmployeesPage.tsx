@@ -39,7 +39,8 @@ interface EmployeeFormData {
   is_active: boolean;
 }
 
-type EmployeeActionTab = 'salary' | 'advance' | 'repayment';
+type EmployeeActionTab = 'salary' | 'debt' | 'history';
+type DebtAction = 'advance' | 'repayment';
 
 const EMPTY_EMPLOYEE_FORM: EmployeeFormData = {
   full_name: '',
@@ -102,6 +103,7 @@ const EmployeesPage = () => {
   );
   const [isEmployeeFormOpen, setIsEmployeeFormOpen] = useState(false);
   const [actionTab, setActionTab] = useState<EmployeeActionTab>('salary');
+  const [debtAction, setDebtAction] = useState<DebtAction>('advance');
   const [transactionAmount, setTransactionAmount] = useState('');
   const [salaryAddition, setSalaryAddition] = useState('');
   const [salaryDeduction, setSalaryDeduction] = useState('');
@@ -218,6 +220,7 @@ const EmployeesPage = () => {
   const netSalary =
     Number(selectedEmployee?.base_salary ?? 0) +
     Number(salaryAddition || 0) -
+    selectedBalance -
     Number(salaryDeduction || 0);
 
   const startCreateEmployee = () => {
@@ -369,14 +372,14 @@ const EmployeesPage = () => {
         addition < 0 ||
         !Number.isFinite(deduction) ||
         deduction < 0 ||
-        deduction > baseSalary + addition
+        deduction > baseSalary + addition - selectedBalance
       ) {
         setError(
           'تحقق من الراتب والإضافة والخصم؛ الصافي لا يمكن أن يكون سالباً.'
         );
         return;
       }
-      const netAmount = baseSalary + addition - deduction;
+      const netAmount = baseSalary + addition - selectedBalance - deduction;
       if (netAmount > 0) {
         entries.push({
           type: 'salary',
@@ -394,12 +397,12 @@ const EmployeesPage = () => {
         setError('أدخل مبلغاً أكبر من صفر.');
         return;
       }
-      if (actionTab === 'repayment' && amount > selectedBalance) {
+      if (debtAction === 'repayment' && amount > selectedBalance) {
         setError('مبلغ التسديد أكبر من رصيد السلفة المستحق.');
         return;
       }
       entries.push({
-        type: actionTab,
+        type: debtAction,
         amount,
         note: transactionNote.trim() || null,
       });
@@ -622,7 +625,7 @@ const EmployeesPage = () => {
           </div>
         )}
 
-        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
+        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12 lg:[direction:rtl]">
           <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm lg:col-span-4">
             <div className="mb-4 flex items-center justify-between gap-3">
               <h2 className="text-lg font-black text-slate-800">
@@ -868,8 +871,8 @@ const EmployeesPage = () => {
                     {(
                       [
                         ['salary', 'تسليم راتب الشهر'],
-                        ['advance', 'تسجيل سلفة / دين'],
-                        ['repayment', 'تسديد من السلفة'],
+                        ['debt', 'سلفة / دين أو تسديد'],
+                        ['history', 'البيانات والسجل'],
                       ] as const
                     ).map(([tab, label]) => (
                       <button
@@ -894,31 +897,26 @@ const EmployeesPage = () => {
                     <form onSubmit={saveTransaction} className="space-y-4 p-4">
                       {actionTab === 'salary' ? (
                         <>
+                          <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
+                            <p className="text-sm font-bold leading-7 text-slate-700">
+                              الراتب الأساسي + الإضافات/المكافآت - السلف القائمة - الخصومات = صافي الراتب المستحق للتسليم
+                            </p>
+                            <p className="mt-3 text-center text-base font-black leading-8 text-slate-900 sm:text-lg">
+                              {formatAmount(
+                                Number(selectedEmployee.base_salary),
+                                currencySymbol
+                              )}{' '}
+                              + {formatAmount(Number(salaryAddition || 0), currencySymbol)} -{' '}
+                              {formatAmount(selectedBalance, currencySymbol)} -{' '}
+                              {formatAmount(Number(salaryDeduction || 0), currencySymbol)} ={' '}
+                              <span className="text-emerald-700">
+                                {formatAmount(Math.max(netSalary, 0), currencySymbol)}
+                              </span>
+                            </p>
+                          </div>
                           <div className="grid gap-3 sm:grid-cols-2">
-                            <div className="rounded-lg bg-slate-50 p-3">
-                              <p className="text-xs font-bold text-slate-500">
-                                الراتب المثبّت
-                              </p>
-                              <p className="mt-1 font-black text-slate-900">
-                                {formatAmount(
-                                  Number(selectedEmployee.base_salary),
-                                  currencySymbol
-                                )}
-                              </p>
-                            </div>
-                            <div className="rounded-lg bg-emerald-50 p-3">
-                              <p className="text-xs font-bold text-emerald-700">
-                                صافي المستحق
-                              </p>
-                              <p className="mt-1 font-black text-emerald-800">
-                                {formatAmount(
-                                  Math.max(netSalary, 0),
-                                  currencySymbol
-                                )}
-                              </p>
-                            </div>
                             <label className="text-sm font-bold text-slate-700">
-                              إضافة اختيارية
+                              إضافة / مكافأة
                               <input
                                 type="number"
                                 min="0"
@@ -931,7 +929,7 @@ const EmployeesPage = () => {
                               />
                             </label>
                             <label className="text-sm font-bold text-slate-700">
-                              خصم اختياري
+                              خصم إضافي
                               <input
                                 type="number"
                                 min="0"
@@ -949,19 +947,33 @@ const EmployeesPage = () => {
                             {formatDate(new Date().toISOString().slice(0, 10))}
                           </p>
                         </>
-                      ) : (
+                      ) : actionTab === 'debt' ? (
                         <div className="grid gap-3 sm:grid-cols-2">
+                          <div className="flex rounded-lg border border-slate-200 p-1 sm:col-span-2">
+                            {(
+                              [
+                                ['advance', 'تسجيل سلفة جديدة'],
+                                ['repayment', 'تسديد دفعة'],
+                              ] as const
+                            ).map(([tab, label]) => (
+                              <button
+                                key={tab}
+                                type="button"
+                                aria-pressed={debtAction === tab}
+                                onClick={() => setDebtAction(tab)}
+                                className={`min-h-10 flex-1 rounded-md px-3 text-sm font-bold ${debtAction === tab ? 'bg-primary-600 text-white' : 'text-slate-600 hover:bg-slate-50'}`}
+                              >
+                                {label}
+                              </button>
+                            ))}
+                          </div>
                           <label className="text-sm font-bold text-slate-700">
-                            المبلغ
+                            {debtAction === 'advance' ? 'قيمة السلفة' : 'مبلغ التسديد'}
                             <input
                               required
                               type="number"
                               min="0.01"
-                              max={
-                                actionTab === 'repayment'
-                                  ? selectedBalance
-                                  : undefined
-                              }
+                              max={debtAction === 'repayment' ? selectedBalance : undefined}
                               step="0.01"
                               value={transactionAmount}
                               onChange={(event) =>
@@ -993,30 +1005,45 @@ const EmployeesPage = () => {
                             />
                           </label>
                         </div>
+                      ) : (
+                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                          <p className="text-sm text-slate-600">
+                            عدّل بيانات الموظف وراتبه الثابت، وراجع سجل الرواتب والسلف أدناه.
+                          </p>
+                          {!isDemoGuest && (
+                            <button
+                              type="button"
+                              onClick={() => startEditEmployee(selectedEmployee)}
+                              className="h-10 shrink-0 rounded-lg border border-slate-300 px-4 text-sm font-bold text-slate-700 hover:bg-slate-50"
+                            >
+                              تعديل البيانات والراتب الأساسي
+                            </button>
+                          )}
+                        </div>
                       )}
-                      <div className="flex justify-end">
+                      {actionTab !== 'history' && <div className="flex justify-end">
                         <button
                           type="submit"
                           disabled={
                             savingTransaction ||
-                            (actionTab === 'repayment' && selectedBalance <= 0)
+                            (actionTab === 'debt' && debtAction === 'repayment' && selectedBalance <= 0)
                           }
-                          className="h-10 rounded-lg bg-primary-600 px-5 text-sm font-bold text-white hover:bg-primary-700 disabled:opacity-50"
+                          className={`h-11 rounded-lg px-5 text-sm font-bold text-white disabled:opacity-50 ${actionTab === 'salary' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-primary-600 hover:bg-primary-700'}`}
                         >
                           {savingTransaction
                             ? 'جارٍ التسجيل...'
                             : actionTab === 'salary'
                               ? 'تأكيد تسليم الراتب'
-                              : actionTab === 'advance'
+                              : debtAction === 'advance'
                                 ? 'تسجيل السلفة'
                                 : 'تسجيل التسديد'}
                         </button>
-                      </div>
+                        </div>}
                     </form>
                   )}
                 </section>
 
-                <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                  {actionTab === 'history' && <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
                   <div className="mb-4 flex items-center justify-between gap-3">
                     <h2 className="text-lg font-black text-slate-800">
                       سجل الرواتب والحركات
@@ -1103,7 +1130,7 @@ const EmployeesPage = () => {
                       </div>
                     </>
                   )}
-                </section>
+                </section>}
               </>
             )}
           </section>

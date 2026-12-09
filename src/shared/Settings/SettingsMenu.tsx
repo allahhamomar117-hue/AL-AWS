@@ -1,20 +1,14 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { FaSignOutAlt } from "react-icons/fa";
 import LogoutConfirmModal from "../components/LogoutConfirmModal";
 import { useLang } from "../hooks/useLang";
+import { useDarkMode } from "../hooks/useDarkMode";
 
 export default function SettingsMenu() {
   const { t, isArabic, toggleLang } = useLang();
 
   const [openPopupLogOut, setOpenPopupLogOut] = useState(false);
-  const [darkMode, setDarkMode] = useState(
-    localStorage.getItem("darkMode") === "true"
-  );
-
-  useEffect(() => {
-    document.documentElement.classList.toggle("dark", darkMode);
-    localStorage.setItem("darkMode", String(darkMode));
-  }, [darkMode]);
+  const [darkMode, toggleDarkMode] = useDarkMode();
 
   return (
     <>
@@ -30,7 +24,7 @@ export default function SettingsMenu() {
 
         {/* Dark mode toggle */}
         <button
-          onClick={() => setDarkMode(!darkMode)}
+          onClick={toggleDarkMode}
           className={`
             w-full px-4 py-2 flex justify-between items-center
             ${isArabic ? "flex-row-reverse" : "flex-row"}

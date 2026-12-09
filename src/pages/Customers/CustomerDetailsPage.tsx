@@ -374,7 +374,7 @@ const CustomerDetailsPage: React.FC = () => {
                 </span>
               </div>
             </div>
-            <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br from-primaryDark to-primary/80 flex items-center justify-center text-surface shadow-md font-bold text-xl border border-secondaryLighter/20 shrink-0">
+            <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-linear-to-br from-primaryDark to-primary/80 flex items-center justify-center text-surface shadow-md font-bold text-xl border border-secondaryLighter/20 shrink-0">
               {customerInfo.initials}
             </div>
           </div>
@@ -404,9 +404,9 @@ const CustomerDetailsPage: React.FC = () => {
           </span>
           <h2
             dir="ltr"
-            className={`text-2xl sm:text-3xl font-black text-start ${totalBalance < 0 ? 'text-error' : 'text-success'}`}
+            className={`text-2xl sm:text-3xl font-black text-start ${Math.abs(totalBalance) < 0.01 ? 'text-secondary dark:text-secondaryLight' : totalBalance < 0 ? 'text-error' : 'text-success'}`}
           >
-            {totalBalance.toLocaleString()} {currencySymbol}
+            {(Math.abs(totalBalance) < 0.01 ? 0 : totalBalance).toLocaleString()} {currencySymbol}
           </h2>
         </div>
 

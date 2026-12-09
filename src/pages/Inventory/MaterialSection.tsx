@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query'; // إضافة hook
+import { LuArrowDownToLine, LuArrowUpFromLine } from 'react-icons/lu';
 import RawMaterialCard from './RawMaterialCard';
 import { useLang } from '../../shared/hooks/useLang';
 import { getStockPercentage } from './stockUtils';
@@ -20,8 +21,9 @@ interface MaterialSectionProps<T extends InventoryItem> {
   /** الحد الأقصى الافتراضي للمخزون عند غياب max_stock بقاعدة البيانات */
   defaultMaxStock: number;
   addLabel: string;
+  withdrawLabel: string;
   onAdd?: () => void;
-  isWithdraw?: boolean;
+  onWithdraw?: () => void;
   tableName: 'materials' | 'dyes';
   queryKeyToInvalidate: string; // الخاصية المطلوبة
 }
@@ -33,6 +35,10 @@ export const MaterialSection = <T extends InventoryItem>({
   defaultMaxStock,
   tableName,
   queryKeyToInvalidate, // مستخدمة الآن
+  addLabel,
+  withdrawLabel,
+  onAdd,
+  onWithdraw,
 }: MaterialSectionProps<T>) => {
   const queryClient = useQueryClient(); // استخدام الـ client
   const { t } = useLang();
@@ -47,8 +53,30 @@ export const MaterialSection = <T extends InventoryItem>({
 
   return (
     <section>
-      <div className="mb-3">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <h3 className="text-lg font-bold text-slate-900">{title}</h3>
+        <div className="flex flex-wrap gap-2">
+          {onAdd && (
+            <button
+              type="button"
+              onClick={onAdd}
+              className="flex min-h-10 items-center gap-2 rounded-lg bg-emerald-700 px-3 text-xs font-bold text-white transition hover:bg-emerald-800 sm:text-sm"
+            >
+              <LuArrowDownToLine aria-hidden="true" />
+              {addLabel}
+            </button>
+          )}
+          {onWithdraw && (
+            <button
+              type="button"
+              onClick={onWithdraw}
+              className="flex min-h-10 items-center gap-2 rounded-lg bg-rose-700 px-3 text-xs font-bold text-white transition hover:bg-rose-800 sm:text-sm"
+            >
+              <LuArrowUpFromLine aria-hidden="true" />
+              {withdrawLabel}
+            </button>
+          )}
+        </div>
       </div>
       {safeData.length === 0 ? (
         <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">

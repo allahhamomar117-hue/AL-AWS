@@ -190,11 +190,6 @@ const InvoicesPage: React.FC = () => {
   const [currencySymbol, setCurrencySymbol] = useState('$');
   const [invoicePrefix, setInvoicePrefix] = useState('');
 
-  const currentDate = new Date().toLocaleDateString('en-US', {
-    year: 'numeric',
-    month: 'numeric',
-    day: 'numeric',
-  });
   const filteredInvoices = recentInvoices.filter((invoice) =>
     `${invoice.client} ${invoice.date} ${invoice.invoiceNumber ?? ''} ${invoice.amount}`
       .toLocaleLowerCase()
@@ -228,8 +223,7 @@ const InvoicesPage: React.FC = () => {
         .from('invoices')
         .select('*')
         .order('date', { ascending: false })
-        .order('invoice_number', { ascending: false, nullsFirst: false })
-        .limit(10);
+        .order('invoice_number', { ascending: false, nullsFirst: false });
 
       if (settingsData) {
         setInvoicePrefix(settingsData.invoice_prefix ?? '');
@@ -269,13 +263,20 @@ const InvoicesPage: React.FC = () => {
     fetchInvoicesPageData();
   }, [lang, companyId, company?.name]);
 
-  // الفواتير المُنشأة من القائمة الجانبية تُطلق هذا الحدث، فنعيد الجلب لتظهر فوراً
   useEffect(() => {
-    const handleExternalSave = () => fetchInvoicesPageData();
-    window.addEventListener('invoiceSavedFromSidebar', handleExternalSave);
-    return () =>
-      window.removeEventListener('invoiceSavedFromSidebar', handleExternalSave);
-  }, []);
+    const routeState = location.state;
+    if (
+      typeof routeState === 'object' &&
+      routeState !== null &&
+      'openInvoiceModal' in routeState &&
+      routeState.openInvoiceModal === true
+    ) {
+      setInvoicePrefill(null);
+      setActiveTab('invoices');
+      setIsAddModalOpen(true);
+      navigate(location.pathname, { replace: true, state: null });
+    }
+  }, [location.key, location.pathname, location.state, navigate]);
 
   const handleUpdateInvoiceData = async (
     id: string,
@@ -587,7 +588,7 @@ const InvoicesPage: React.FC = () => {
         )}
         <nav
           aria-label="أقسام الفواتير"
-          className="grid grid-cols-1 gap-1 rounded-xl border border-slate-200 bg-white p-1 sm:grid-cols-3"
+          className="sticky top-16 z-30 grid grid-cols-1 gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-sm sm:grid-cols-3 lg:top-0"
         >
           <button
             type="button"
@@ -639,72 +640,33 @@ const InvoicesPage: React.FC = () => {
           <DeliveryNotesTab />
         ) : (
           <>
-            <section className="relative mx-auto w-full max-w-4xl overflow-hidden rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
-              <div className="mb-6 flex flex-col items-start justify-between gap-4 border-b border-slate-100 pb-6 sm:flex-row">
-                <div className="text-start w-full sm:w-auto flex flex-col gap-1">
-                  <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-primary-700 dark:text-surface mb-2 leading-none">
-                    {invoiceHeader.title}
-                  </h2>
-                  <p className="font-bold text-base text-gray-900 dark:text-secondaryLight">
-                    {company?.name || invoiceHeader.factoryName}
-                  </p>
-                  <p className="text-xs text-gray-500 dark:text-secondaryLight/70">
-                    {invoiceHeader.address}
-                  </p>
-                  <p className="text-xs text-gray-500 dark:text-secondaryLight/70">
-                    {t('invoices.view.phone')}{' '}
-                    <span className="font-mono text-gray-900 dark:text-surface font-bold">
-                      {invoiceHeader.phone}
-                    </span>
-                  </p>
-                </div>
-
-                <div className="w-full sm:w-auto flex flex-col items-start sm:items-end gap-2">
-                  <div className="mb-2">
-                    <img
-                      src={company?.logo_url || '/logo.png'}
-                      onError={(event) => {
-                        event.currentTarget.src = '/logo.png';
-                      }}
-                      alt={t('invoices.view.logo_alt')}
-                      className="h-12 md:h-16 w-auto object-contain"
-                    />
-                  </div>
-
-                  <div className="space-y-0.5 text-xs text-gray-500 dark:text-secondaryLight/70 mt-1">
-                    <p>
-                      {t('invoices.list.next_invoice_no')}{' '}
-                      <span className="font-mono text-gray-900 dark:text-surface font-bold">
-                        #{invoiceHeader.invoiceNumber}
-                      </span>
-                    </p>
-                    <p>
-                      {t('invoices.list.current_date')}{' '}
-                      <span className="text-gray-900 dark:text-surface font-bold font-mono inline-block dir-ltr">
-                        {currentDate}
-                      </span>
-                    </p>
-                  </div>
-                </div>
+            <section className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0">
+                <h2 className="truncate text-lg font-black text-slate-900">
+                  {company?.name || invoiceHeader.factoryName}
+                </h2>
+                <p className="mt-1 text-sm text-slate-500">
+                  {invoiceHeader.title} · {t('invoices.list.next_invoice_no')}{' '}
+                  <span className="font-mono font-bold text-slate-800">
+                    #{invoiceHeader.invoiceNumber}
+                  </span>
+                </p>
               </div>
-
-              <div className="flex flex-col items-stretch gap-3 sm:flex-row">
-                <button
-                  type="button"
-                  onClick={() => setIsEditModalOpen(true)}
-                  className="flex h-10 items-center justify-center rounded-lg border border-slate-200 px-4 text-sm font-bold text-slate-700 hover:bg-slate-50"
-                >
-                  <span>{t('invoices.list.edit_factory')}</span>
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => setIsEditModalOpen(true)}
+                className="flex h-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 px-4 text-sm font-bold text-slate-700 hover:bg-slate-50"
+              >
+                {t('invoices.list.edit_factory')}
+              </button>
             </section>
 
-            <section className="mx-auto w-full max-w-4xl rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+            <section className="w-full rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
               <div className="flex justify-between items-center mb-4">
                 <div className="flex items-center gap-2 text-primary dark:text-surface">
                   <LuHistory className="w-4 h-4 text-secondary dark:text-secondaryLight" />
                   <h3 className="font-black text-base">
-                    {t('invoices.list.recent')}
+                    سجل الفواتير المعتمدة
                   </h3>
                 </div>
               </div>
