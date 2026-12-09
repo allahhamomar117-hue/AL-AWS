@@ -15,7 +15,11 @@ interface EditTransactionPopupProps {
   isOpen: boolean;
   onClose: () => void;
   transaction: TransactionData | null;
-  onSave: (updatedTx: { title: string; amount: number; date: string }) => Promise<boolean>;
+  onSave: (updatedTx: {
+    title: string;
+    amount: number;
+    date: string;
+  }) => Promise<boolean>;
 }
 
 const EditTransactionPopup: React.FC<EditTransactionPopupProps> = ({
@@ -126,7 +130,8 @@ const EditTransactionPopup: React.FC<EditTransactionPopupProps> = ({
             disabled={saving}
             className="w-full bg-[#023326] hover:bg-[#034433] text-surface py-3 rounded-xl font-bold flex items-center justify-center gap-2 transition-all shadow-sm text-sm"
           >
-            <LuSave size={18} /> {saving ? 'جارٍ الحفظ...' : t('inventory.edit_product_modal.save')}
+            <LuSave size={18} />{' '}
+            {saving ? 'جارٍ الحفظ...' : t('inventory.edit_product_modal.save')}
           </button>
         </div>
       </form>

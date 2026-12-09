@@ -294,12 +294,18 @@ const MoldsDashboard: React.FC = () => {
           )}
         </div>
         {errorMessage && (
-          <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm text-rose-700">
+          <p
+            role="alert"
+            className="rounded-lg bg-rose-50 p-3 text-sm text-rose-700"
+          >
             {errorMessage}
           </p>
         )}
         {notice && (
-          <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700">
+          <p
+            role="status"
+            className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700"
+          >
             {notice}
           </p>
         )}
@@ -309,11 +315,13 @@ const MoldsDashboard: React.FC = () => {
           role="tablist"
           aria-label={t('molds.title')}
         >
-          {([
-            ['public', t('molds.tabs.public')],
-            ['private', t('molds.tabs.private')],
-            ['trials', t('molds.tabs.trials')],
-          ] as const).map(([id, label]) => (
+          {(
+            [
+              ['public', t('molds.tabs.public')],
+              ['private', t('molds.tabs.private')],
+              ['trials', t('molds.tabs.trials')],
+            ] as const
+          ).map(([id, label]) => (
             <button
               key={id}
               type="button"
@@ -329,138 +337,158 @@ const MoldsDashboard: React.FC = () => {
 
         {activeTab !== 'trials' && (
           <>
-        <section className="grid gap-3 sm:grid-cols-3">
-          <article className="rounded-xl border border-slate-200 bg-white p-4">
-            <p className="text-sm font-bold text-slate-500">{t('molds.total')}</p>
-            <p className="mt-1 text-2xl font-black text-slate-900">
-              {totalTemplates}
-            </p>
-          </article>
-          <article className="rounded-xl border border-slate-200 bg-white p-4">
-            <p className="text-sm font-bold text-slate-500">{t('molds.ready_count')}</p>
-            <p className="mt-1 text-2xl font-black text-emerald-700">
-              {readyTemplates}
-            </p>
-          </article>
-          <article className="rounded-xl border border-slate-200 bg-white p-4">
-            <p className="text-sm font-bold text-slate-500">{t('molds.private_count')}</p>
-            <p className="mt-1 text-2xl font-black text-slate-900">
-              {privateTemplates.length}
-            </p>
-          </article>
-        </section>
+            <section className="grid gap-3 sm:grid-cols-3">
+              <article className="rounded-xl border border-slate-200 bg-white p-4">
+                <p className="text-sm font-bold text-slate-500">
+                  {t('molds.total')}
+                </p>
+                <p className="mt-1 text-2xl font-black text-slate-900">
+                  {totalTemplates}
+                </p>
+              </article>
+              <article className="rounded-xl border border-slate-200 bg-white p-4">
+                <p className="text-sm font-bold text-slate-500">
+                  {t('molds.ready_count')}
+                </p>
+                <p className="mt-1 text-2xl font-black text-emerald-700">
+                  {readyTemplates}
+                </p>
+              </article>
+              <article className="rounded-xl border border-slate-200 bg-white p-4">
+                <p className="text-sm font-bold text-slate-500">
+                  {t('molds.private_count')}
+                </p>
+                <p className="mt-1 text-2xl font-black text-slate-900">
+                  {privateTemplates.length}
+                </p>
+              </article>
+            </section>
 
-        <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_220px]">
-          <label className="relative block">
-            <LuSearch className="absolute inset-s-3 top-3 text-slate-400" />
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(event) => setSearchQuery(event.target.value)}
-              placeholder={t('molds.search_placeholder')}
-              className="h-10 w-full rounded-lg border border-slate-200 bg-white ps-10 pe-3 text-sm text-slate-800 outline-none focus:border-primary-500"
-            />
-          </label>
-          <select
-            aria-label={t('molds.filter_label')}
-            value={statusFilter}
-            onChange={(event) =>
-              setStatusFilter(event.target.value as LocalStatusType | 'all')
-            }
-            className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800"
-          >
-            <option value="all">{t('molds.filter_all')}</option>
-            <option value="ready">{t('molds.status_ready')}</option>
-            <option value="maintenance">{t('molds.status_maintenance')}</option>
-            <option value="waiting">{t('molds.status_waiting')}</option>
-          </select>
-        </div>
+            <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_220px]">
+              <label className="relative block">
+                <LuSearch className="absolute inset-s-3 top-3 text-slate-400" />
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(event) => setSearchQuery(event.target.value)}
+                  placeholder={t('molds.search_placeholder')}
+                  className="h-10 w-full rounded-lg border border-slate-200 bg-white ps-10 pe-3 text-sm text-slate-800 outline-none focus:border-primary-500"
+                />
+              </label>
+              <select
+                aria-label={t('molds.filter_label')}
+                value={statusFilter}
+                onChange={(event) =>
+                  setStatusFilter(event.target.value as LocalStatusType | 'all')
+                }
+                className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800"
+              >
+                <option value="all">{t('molds.filter_all')}</option>
+                <option value="ready">{t('molds.status_ready')}</option>
+                <option value="maintenance">
+                  {t('molds.status_maintenance')}
+                </option>
+                <option value="waiting">{t('molds.status_waiting')}</option>
+              </select>
+            </div>
           </>
         )}
 
         {/* Public Templates */}
-        {activeTab === 'public' && <div className="mb-10">
-          <div className="mb-4 flex items-center gap-2 border-r-4 border-primary-600 pr-3">
-            <h3 className="text-base font-bold text-slate-900">{t('molds.tabs.public')}</h3>
-            <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-secondaryLighter dark:bg-primary text-secondary dark:text-secondaryLight">
-              {t('molds.templates_count', { count: visiblePublicTemplates.length })}
-            </span>
-          </div>
-
-          {visiblePublicTemplates.length === 0 ? (
-            <p className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-500">
-              {t('molds.empty_public')}
-            </p>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-              {visiblePublicTemplates.map((item) => (
-                <div
-                  key={item.id}
-                  onClick={() => handleCardClick(item.id)}
-                  className="cursor-pointer transform active:scale-[0.98] transition-transform duration-100"
-                >
-                  <TemplateCard
-                    {...item}
-                    statusText={t(
-                      STATUS_CONFIG[item.status]?.key || 'molds.status_ready'
-                    )}
-                    onDelete={(e) => {
-                      e.stopPropagation(); // يمنع الدخول لصفحة القالب عند الضغط على الحذف
-                      setMoldToDelete(item.id);
-                      setIsDeleteModalOpen(true);
-                    }}
-                    onEdit={(e) => {
-                      e.stopPropagation();
-                      handleCardClick(item.id); // كمثال، نعتبر زر التعديل يدخل للصفحة
-                    }}
-                  />
-                </div>
-              ))}
+        {activeTab === 'public' && (
+          <div className="mb-10">
+            <div className="mb-4 flex items-center gap-2 border-r-4 border-primary-600 pr-3">
+              <h3 className="text-base font-bold text-slate-900">
+                {t('molds.tabs.public')}
+              </h3>
+              <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-secondaryLighter dark:bg-primary text-secondary dark:text-secondaryLight">
+                {t('molds.templates_count', {
+                  count: visiblePublicTemplates.length,
+                })}
+              </span>
             </div>
-          )}
-        </div>}
+
+            {visiblePublicTemplates.length === 0 ? (
+              <p className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-500">
+                {t('molds.empty_public')}
+              </p>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                {visiblePublicTemplates.map((item) => (
+                  <div
+                    key={item.id}
+                    onClick={() => handleCardClick(item.id)}
+                    className="cursor-pointer transform active:scale-[0.98] transition-transform duration-100"
+                  >
+                    <TemplateCard
+                      {...item}
+                      statusText={t(
+                        STATUS_CONFIG[item.status]?.key || 'molds.status_ready'
+                      )}
+                      onDelete={(e) => {
+                        e.stopPropagation(); // يمنع الدخول لصفحة القالب عند الضغط على الحذف
+                        setMoldToDelete(item.id);
+                        setIsDeleteModalOpen(true);
+                      }}
+                      onEdit={(e) => {
+                        e.stopPropagation();
+                        handleCardClick(item.id); // كمثال، نعتبر زر التعديل يدخل للصفحة
+                      }}
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Private Templates */}
-        {activeTab === 'private' && <div>
-          <div className="mb-4 flex items-center gap-2 border-r-4 border-slate-400 pr-3">
-            <h3 className="text-base font-bold text-slate-900">{t('molds.tabs.private')}</h3>
-            <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-secondaryLighter dark:bg-primary text-secondary dark:text-secondaryLight">
-              {t('molds.templates_count', { count: visiblePrivateTemplates.length })}
-            </span>
-          </div>
-
-          {visiblePrivateTemplates.length === 0 ? (
-            <p className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-500">
-              {t('molds.empty_private')}
-            </p>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-              {visiblePrivateTemplates.map((item) => (
-                <div
-                  key={item.id}
-                  onClick={() => handleCardClick(item.id)}
-                  className="cursor-pointer transform active:scale-[0.98] transition-transform duration-100"
-                >
-                  <TemplateCard
-                    {...item}
-                    statusText={t(
-                      STATUS_CONFIG[item.status]?.key || 'molds.status_ready'
-                    )}
-                    onDelete={(e) => {
-                      e.stopPropagation();
-                      setMoldToDelete(item.id);
-                      setIsDeleteModalOpen(true);
-                    }}
-                    onEdit={(e) => {
-                      e.stopPropagation();
-                      handleCardClick(item.id);
-                    }}
-                  />
-                </div>
-              ))}
+        {activeTab === 'private' && (
+          <div>
+            <div className="mb-4 flex items-center gap-2 border-r-4 border-slate-400 pr-3">
+              <h3 className="text-base font-bold text-slate-900">
+                {t('molds.tabs.private')}
+              </h3>
+              <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-secondaryLighter dark:bg-primary text-secondary dark:text-secondaryLight">
+                {t('molds.templates_count', {
+                  count: visiblePrivateTemplates.length,
+                })}
+              </span>
             </div>
-          )}
-        </div>}
+
+            {visiblePrivateTemplates.length === 0 ? (
+              <p className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-500">
+                {t('molds.empty_private')}
+              </p>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                {visiblePrivateTemplates.map((item) => (
+                  <div
+                    key={item.id}
+                    onClick={() => handleCardClick(item.id)}
+                    className="cursor-pointer transform active:scale-[0.98] transition-transform duration-100"
+                  >
+                    <TemplateCard
+                      {...item}
+                      statusText={t(
+                        STATUS_CONFIG[item.status]?.key || 'molds.status_ready'
+                      )}
+                      onDelete={(e) => {
+                        e.stopPropagation();
+                        setMoldToDelete(item.id);
+                        setIsDeleteModalOpen(true);
+                      }}
+                      onEdit={(e) => {
+                        e.stopPropagation();
+                        handleCardClick(item.id);
+                      }}
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
         {activeTab === 'trials' && <MoldTrialsSection />}
       </div>
 

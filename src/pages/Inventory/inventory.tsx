@@ -51,7 +51,9 @@ const Inventory: React.FC = () => {
   const addStockItemMutation = useAddStockItem();
 
   const [showProductModal, setShowProductModal] = useState(false);
-  const [stockItemCategory, setStockItemCategory] = useState<'materials' | 'dyes'>('materials');
+  const [stockItemCategory, setStockItemCategory] = useState<
+    'materials' | 'dyes'
+  >('materials');
   const [showStockItemModal, setShowStockItemModal] = useState(false);
   const [movementSelection, setMovementSelection] =
     useState<MovementSelection | null>(null);
@@ -192,11 +194,13 @@ const Inventory: React.FC = () => {
           role="tablist"
           aria-label={t('inventory.title')}
         >
-          {([
-            ['products', t('inventory.products'), LuBox],
-            ['materials', t('inventory.materials'), LuBox],
-            ['dyes', t('inventory.dyes'), LuPaintbrush],
-          ] as const).map(([id, label, Icon]) => (
+          {(
+            [
+              ['products', t('inventory.products'), LuBox],
+              ['materials', t('inventory.materials'), LuBox],
+              ['dyes', t('inventory.dyes'), LuPaintbrush],
+            ] as const
+          ).map(([id, label, Icon]) => (
             <button
               key={id}
               type="button"
@@ -294,8 +298,18 @@ const Inventory: React.FC = () => {
               onCreate={() => openStockItemModal('materials')}
               addLabel={t('inventory.movement.receive_button')}
               withdrawLabel={t('inventory.movement.withdraw_button')}
-              onAdd={() => setMovementSelection({ category: 'materials', direction: 'add' })}
-              onWithdraw={() => setMovementSelection({ category: 'materials', direction: 'withdraw' })}
+              onAdd={() =>
+                setMovementSelection({
+                  category: 'materials',
+                  direction: 'add',
+                })
+              }
+              onWithdraw={() =>
+                setMovementSelection({
+                  category: 'materials',
+                  direction: 'withdraw',
+                })
+              }
               queryKeyToInvalidate="materials"
               tableName="materials"
             />
@@ -311,8 +325,15 @@ const Inventory: React.FC = () => {
               onCreate={() => openStockItemModal('dyes')}
               addLabel={t('inventory.movement.receive_button')}
               withdrawLabel={t('inventory.movement.withdraw_button')}
-              onAdd={() => setMovementSelection({ category: 'dyes', direction: 'add' })}
-              onWithdraw={() => setMovementSelection({ category: 'dyes', direction: 'withdraw' })}
+              onAdd={() =>
+                setMovementSelection({ category: 'dyes', direction: 'add' })
+              }
+              onWithdraw={() =>
+                setMovementSelection({
+                  category: 'dyes',
+                  direction: 'withdraw',
+                })
+              }
               queryKeyToInvalidate="dyes"
               tableName="dyes"
             />
@@ -326,8 +347,15 @@ const Inventory: React.FC = () => {
               onAdd={() => setShowProductModal(true)}
               receiveLabel={t('inventory.movement.receive_button')}
               withdrawLabel={t('inventory.movement.withdraw_button')}
-              onReceive={() => setMovementSelection({ category: 'products', direction: 'add' })}
-              onWithdraw={() => setMovementSelection({ category: 'products', direction: 'withdraw' })}
+              onReceive={() =>
+                setMovementSelection({ category: 'products', direction: 'add' })
+              }
+              onWithdraw={() =>
+                setMovementSelection({
+                  category: 'products',
+                  direction: 'withdraw',
+                })
+              }
               onRefresh={handleRefreshProducts} // <--- تمرير دالة التحديث هنا
             />
           )}

@@ -201,7 +201,9 @@ const DeliveryNotesTab = () => {
       setNotice('تم حفظ إشعار التسليم وتحديث رصيد التشغيل.');
       setRefreshKey((current) => current + 1);
     } catch (caught: unknown) {
-      setError(caught instanceof Error ? caught.message : 'تعذر حفظ إشعار التسليم.');
+      setError(
+        caught instanceof Error ? caught.message : 'تعذر حفظ إشعار التسليم.'
+      );
     } finally {
       setSaving(false);
     }

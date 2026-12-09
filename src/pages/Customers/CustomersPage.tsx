@@ -227,7 +227,9 @@ const CustomersPage: React.FC = () => {
       setMutationError('لم تُرجع قاعدة البيانات بيانات العميل المحفوظ.');
       return false;
     } catch (err) {
-      setMutationError(err instanceof Error ? err.message : 'تعذر إضافة العميل.');
+      setMutationError(
+        err instanceof Error ? err.message : 'تعذر إضافة العميل.'
+      );
       return false;
     }
   };
@@ -260,7 +262,10 @@ const CustomersPage: React.FC = () => {
         </button>
       </div>
       {mutationError && (
-        <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm text-rose-700">
+        <p
+          role="alert"
+          className="rounded-lg bg-rose-50 p-3 text-sm text-rose-700"
+        >
           {mutationError}
         </p>
       )}
@@ -351,7 +356,6 @@ const CustomersPage: React.FC = () => {
         onClose={() => setIsModalOpen(false)}
         onSave={handleSaveCustomer}
       />
-
     </div>
   );
 };

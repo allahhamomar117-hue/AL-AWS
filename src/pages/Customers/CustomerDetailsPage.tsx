@@ -231,7 +231,9 @@ const CustomerDetailsPage: React.FC = () => {
       setIsEditPopupOpen(false);
       return true;
     } catch (err) {
-      setMutationError(err instanceof Error ? err.message : 'تعذر تعديل العميل.');
+      setMutationError(
+        err instanceof Error ? err.message : 'تعذر تعديل العميل.'
+      );
       return false;
     }
   };
@@ -344,7 +346,9 @@ const CustomerDetailsPage: React.FC = () => {
       setSelectedTransactionToEdit(null);
       return true;
     } catch (err) {
-      setMutationError(err instanceof Error ? err.message : 'تعذر تعديل الحركة.');
+      setMutationError(
+        err instanceof Error ? err.message : 'تعذر تعديل الحركة.'
+      );
       await fetchCustomerDetails();
       return false;
     }
@@ -469,7 +473,10 @@ const CustomerDetailsPage: React.FC = () => {
 
       {/* أزرار الإجراءات */}
       {mutationError && (
-        <p role="alert" className="mb-4 rounded-lg bg-rose-50 p-3 text-sm text-rose-700">
+        <p
+          role="alert"
+          className="mb-4 rounded-lg bg-rose-50 p-3 text-sm text-rose-700"
+        >
           {mutationError}
         </p>
       )}

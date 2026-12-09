@@ -207,7 +207,8 @@ const AddTransactionPopup: React.FC<AddTransactionPopupProps> = ({
             disabled={saving}
             className="flex-1 bg-primary-600 hover:bg-primary-700 text-surface py-3 rounded-xl font-bold flex items-center justify-center gap-2 transition-all cursor-pointer shadow-sm text-sm"
           >
-            <LuCirclePlus size={18} /> {saving ? 'جارٍ الحفظ...' : t('customers.transaction.save_op')}
+            <LuCirclePlus size={18} />{' '}
+            {saving ? 'جارٍ الحفظ...' : t('customers.transaction.save_op')}
           </button>
           <button
             type="button"

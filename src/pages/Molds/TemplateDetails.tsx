@@ -164,7 +164,8 @@ export const TemplateDetails: React.FC = () => {
               moldThickness: moldData.mold_thickness || '0',
               injectionPressure: moldData.injection_pressure || '0',
               materialAmount: moldData.material_amount || '0',
-              materialType: moldData.material_type || t('customers.unspecified'),
+              materialType:
+                moldData.material_type || t('customers.unspecified'),
               coolingTime: moldData.cooling_time || '0',
               airTime: moldData.air_time || '0',
               ejectorStroke: moldData.ejector_stroke || '0',
@@ -220,7 +221,9 @@ export const TemplateDetails: React.FC = () => {
       setMutationError('');
       setMutationNotice('تم حفظ سجل التفعيل بنجاح.');
     } catch (err) {
-      setMutationError(err instanceof Error ? err.message : 'تعذر حفظ سجل التفعيل.');
+      setMutationError(
+        err instanceof Error ? err.message : 'تعذر حفظ سجل التفعيل.'
+      );
     }
   };
 
@@ -253,7 +256,9 @@ export const TemplateDetails: React.FC = () => {
       setMutationError('');
       setMutationNotice('تم تحديث مواصفات القالب.');
     } catch (err) {
-      setMutationError(err instanceof Error ? err.message : 'تعذر تحديث المواصفات.');
+      setMutationError(
+        err instanceof Error ? err.message : 'تعذر تحديث المواصفات.'
+      );
     }
   };
 
@@ -287,7 +292,9 @@ export const TemplateDetails: React.FC = () => {
       setMutationError('');
       setMutationNotice('تم تحديث سجل التفعيل.');
     } catch (err) {
-      setMutationError(err instanceof Error ? err.message : 'تعذر تعديل السجل.');
+      setMutationError(
+        err instanceof Error ? err.message : 'تعذر تعديل السجل.'
+      );
     }
   };
 
@@ -391,12 +398,18 @@ export const TemplateDetails: React.FC = () => {
       {/* هيدر القالب */}
       <div className="bg-surface dark:bg-primaryDark rounded-2xl p-6 shadow-sm mb-8 border border-secondaryLighter dark:border-primary/20 transition-all hover:shadow-md">
         {mutationError && (
-          <p role="alert" className="mb-4 rounded-lg bg-rose-50 p-3 text-sm text-rose-700">
+          <p
+            role="alert"
+            className="mb-4 rounded-lg bg-rose-50 p-3 text-sm text-rose-700"
+          >
             {mutationError}
           </p>
         )}
         {mutationNotice && (
-          <p role="status" className="mb-4 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700">
+          <p
+            role="status"
+            className="mb-4 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700"
+          >
             {mutationNotice}
           </p>
         )}
@@ -404,7 +417,9 @@ export const TemplateDetails: React.FC = () => {
           <span
             className={`text-xs px-2.5 py-0.5 rounded-full font-bold ${templateHeader.type === 'public' ? 'bg-green-500/10 text-green-600' : 'bg-amber-500/10 text-amber-600'}`}
           >
-            {templateHeader.type === 'public' ? t('molds.public_mold') : t('molds.private_mold')}
+            {templateHeader.type === 'public'
+              ? t('molds.public_mold')
+              : t('molds.private_mold')}
           </span>
           {usageLog.length > 0 && (
             <span className="text-[11px] bg-primary/10 text-primary dark:text-primaryLight px-3 py-1 rounded-lg font-medium animate-fade-in print:hidden">
@@ -582,7 +597,9 @@ export const TemplateDetails: React.FC = () => {
                   <th className="p-4 font-bold">{t('molds.log.date')}</th>
                   <th className="p-4 font-bold">{t('molds.log.duration')}</th>
                   <th className="p-4 font-bold">{t('molds.log.notes')}</th>
-                  <th className="p-4 font-bold text-center">{t('common.actions')}</th>
+                  <th className="p-4 font-bold text-center">
+                    {t('common.actions')}
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-secondaryLighter dark:divide-primary/20">

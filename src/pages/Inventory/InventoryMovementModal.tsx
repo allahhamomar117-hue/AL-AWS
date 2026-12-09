@@ -86,7 +86,9 @@ const InventoryMovementModal = ({
             onChange={(event) => setSelectedId(event.target.value)}
             className="mt-1 h-11 w-full rounded-lg border border-secondaryLighter bg-white px-3 text-sm dark:border-slate-600 dark:bg-slate-800"
           >
-            {items.length === 0 && <option value="">{t('common.empty')}</option>}
+            {items.length === 0 && (
+              <option value="">{t('common.empty')}</option>
+            )}
             {items.map((item) => (
               <option key={item.id} value={String(item.id)}>
                 {item.name}
@@ -118,7 +120,10 @@ const InventoryMovementModal = ({
         </label>
 
         {error && (
-          <p role="alert" className="rounded-lg bg-error/10 p-3 text-sm text-error">
+          <p
+            role="alert"
+            className="rounded-lg bg-error/10 p-3 text-sm text-error"
+          >
             {error}
           </p>
         )}
@@ -141,11 +146,13 @@ const InventoryMovementModal = ({
                 : 'bg-rose-700 hover:bg-rose-800'
             }`}
           >
-            {isSaving ? 'جارٍ التحديث...' : t(
-              isAdding
-                ? 'inventory.movement.add_confirm'
-                : 'inventory.movement.withdraw_confirm'
-            )}
+            {isSaving
+              ? 'جارٍ التحديث...'
+              : t(
+                  isAdding
+                    ? 'inventory.movement.add_confirm'
+                    : 'inventory.movement.withdraw_confirm'
+                )}
           </button>
         </div>
       </form>

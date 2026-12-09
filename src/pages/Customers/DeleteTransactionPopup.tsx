@@ -38,7 +38,9 @@ const DeleteTransactionPopup: React.FC<DeleteTransactionPopupProps> = ({
         </h3>
         <p className="text-sm text-secondary leading-relaxed mb-6">
           {t('customers.transaction.delete_confirm_prefix')}{' '}
-          <span className="font-bold text-primary dark:text-surface">"{title}"</span>
+          <span className="font-bold text-primary dark:text-surface">
+            "{title}"
+          </span>
           {t('customers.transaction.delete_confirm_suffix')}
         </p>
 
@@ -48,7 +50,10 @@ const DeleteTransactionPopup: React.FC<DeleteTransactionPopupProps> = ({
             disabled={deleting}
             className="flex-1 bg-error hover:bg-red-700 text-white py-2.5 rounded-xl font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer"
           >
-            <LuTrash2 size={18} /> {deleting ? 'جارٍ الحذف...' : t('customers.transaction.delete_final')}
+            <LuTrash2 size={18} />{' '}
+            {deleting
+              ? 'جارٍ الحذف...'
+              : t('customers.transaction.delete_final')}
           </button>
           <button
             onClick={onClose}

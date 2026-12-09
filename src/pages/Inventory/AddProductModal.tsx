@@ -67,79 +67,79 @@ const AddProductModal: React.FC<AddProductModalProps> = ({
       title={t('inventory.add_product_modal.title')}
       size="sm"
     >
-        {/* Form Body */}
-        <form onSubmit={handleSubmit} className="space-y-5">
-          {/* حقل اسم المنتج */}
-          <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-bold text-primary dark:text-surface">
-              {t('inventory.add_product_modal.name_label')}
-            </label>
-            <input
-              type="text"
-              placeholder={t('inventory.add_product_modal.name_placeholder')}
-              className="w-full p-3 bg-secondaryLighter/40 dark:bg-primary border border-secondaryLighter rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary text-primary dark:text-surface"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-          </div>
+      {/* Form Body */}
+      <form onSubmit={handleSubmit} className="space-y-5">
+        {/* حقل اسم المنتج */}
+        <div className="flex flex-col gap-1.5">
+          <label className="text-sm font-bold text-primary dark:text-surface">
+            {t('inventory.add_product_modal.name_label')}
+          </label>
+          <input
+            type="text"
+            placeholder={t('inventory.add_product_modal.name_placeholder')}
+            className="w-full p-3 bg-secondaryLighter/40 dark:bg-primary border border-secondaryLighter rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary text-primary dark:text-surface"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+        </div>
 
-          {/* حقل كمية المخزون (تحول إلى رقم) */}
-          <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-bold text-primary dark:text-surface">
-              {t('inventory.add_product_modal.stock_label')}
-            </label>
-            <input
-              type="number"
-              placeholder={t('inventory.add_product_modal.stock_placeholder')}
-              className="w-full p-3 bg-secondaryLighter/40 dark:bg-primary border border-secondaryLighter rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary text-primary dark:text-surface"
-              value={stock}
-              onChange={(e) => setStock(e.target.value)}
-            />
-          </div>
+        {/* حقل كمية المخزون (تحول إلى رقم) */}
+        <div className="flex flex-col gap-1.5">
+          <label className="text-sm font-bold text-primary dark:text-surface">
+            {t('inventory.add_product_modal.stock_label')}
+          </label>
+          <input
+            type="number"
+            placeholder={t('inventory.add_product_modal.stock_placeholder')}
+            className="w-full p-3 bg-secondaryLighter/40 dark:bg-primary border border-secondaryLighter rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary text-primary dark:text-surface"
+            value={stock}
+            onChange={(e) => setStock(e.target.value)}
+          />
+        </div>
 
-          {/* حقل اختيار الصورة (رفع ملف) */}
-          <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-bold text-primary dark:text-surface">
-              {t('inventory.add_product_modal.image_label')}
-            </label>
-            <input
-              type="file"
-              accept="image/*"
-              className="w-full p-2 bg-secondaryLighter/40 dark:bg-primary border border-secondaryLighter rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary text-primary dark:text-surface file:me-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-bold file:bg-primary file:text-white hover:file:bg-primary/80 cursor-pointer file:cursor-pointer transition-all"
-              onChange={(e) => {
-                if (e.target.files && e.target.files.length > 0) {
-                  setImageFile(e.target.files[0]);
-                }
-              }}
-            />
-          </div>
+        {/* حقل اختيار الصورة (رفع ملف) */}
+        <div className="flex flex-col gap-1.5">
+          <label className="text-sm font-bold text-primary dark:text-surface">
+            {t('inventory.add_product_modal.image_label')}
+          </label>
+          <input
+            type="file"
+            accept="image/*"
+            className="w-full p-2 bg-secondaryLighter/40 dark:bg-primary border border-secondaryLighter rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary text-primary dark:text-surface file:me-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-bold file:bg-primary file:text-white hover:file:bg-primary/80 cursor-pointer file:cursor-pointer transition-all"
+            onChange={(e) => {
+              if (e.target.files && e.target.files.length > 0) {
+                setImageFile(e.target.files[0]);
+              }
+            }}
+          />
+        </div>
 
-          {/* رسائل التنبيه والخطأ */}
-          {error && (
-            <div className="text-xs font-bold text-error bg-error/10 p-3 rounded-xl border border-error/20">
-              ⚠️ {error}
-            </div>
-          )}
-
-          {/* أزرار التحكم والعمليات */}
-          <div className="flex gap-3 pt-2">
-            <button
-              type="submit"
-              disabled={isSaving}
-              className="flex-1 bg-gradient-to-r from-primary to-primaryLight text-surface py-3 rounded-xl font-bold text-sm cursor-pointer hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 shadow-md"
-            >
-              {isSaving ? 'جارٍ الحفظ...' : t('common.save')}
-            </button>
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={isSaving}
-              className="flex-1 bg-secondaryLighter dark:bg-primary border border-secondaryLighter text-secondary dark:text-secondaryLight py-3 rounded-xl font-bold text-sm cursor-pointer hover:bg-secondaryLighter/80 dark:hover:bg-primary/80 transition-all"
-            >
-              {t('common.cancel')}
-            </button>
+        {/* رسائل التنبيه والخطأ */}
+        {error && (
+          <div className="text-xs font-bold text-error bg-error/10 p-3 rounded-xl border border-error/20">
+            ⚠️ {error}
           </div>
-        </form>
+        )}
+
+        {/* أزرار التحكم والعمليات */}
+        <div className="flex gap-3 pt-2">
+          <button
+            type="submit"
+            disabled={isSaving}
+            className="flex-1 bg-gradient-to-r from-primary to-primaryLight text-surface py-3 rounded-xl font-bold text-sm cursor-pointer hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 shadow-md"
+          >
+            {isSaving ? 'جارٍ الحفظ...' : t('common.save')}
+          </button>
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={isSaving}
+            className="flex-1 bg-secondaryLighter dark:bg-primary border border-secondaryLighter text-secondary dark:text-secondaryLight py-3 rounded-xl font-bold text-sm cursor-pointer hover:bg-secondaryLighter/80 dark:hover:bg-primary/80 transition-all"
+          >
+            {t('common.cancel')}
+          </button>
+        </div>
+      </form>
     </ResponsiveModal>
   );
 };

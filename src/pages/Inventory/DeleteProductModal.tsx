@@ -11,7 +11,13 @@ interface ModalProps {
   productName: string;
 }
 
-const DeleteProductModal: React.FC<ModalProps> = ({ isOpen, onClose, onSuccess, productId, productName }) => {
+const DeleteProductModal: React.FC<ModalProps> = ({
+  isOpen,
+  onClose,
+  onSuccess,
+  productId,
+  productName,
+}) => {
   const { t } = useLang();
   const [isLoading, setIsLoading] = useState(false);
 
@@ -32,7 +38,9 @@ const DeleteProductModal: React.FC<ModalProps> = ({ isOpen, onClose, onSuccess, 
       }
     } catch (error: unknown) {
       const message =
-        error instanceof Error ? error.message : t('inventory.edit_product_modal.err_unexpected');
+        error instanceof Error
+          ? error.message
+          : t('inventory.edit_product_modal.err_unexpected');
       alert(message);
     } finally {
       setIsLoading(false);
@@ -48,7 +56,9 @@ const DeleteProductModal: React.FC<ModalProps> = ({ isOpen, onClose, onSuccess, 
     >
       <p className="text-sm text-gray-500 mb-6">
         {t('inventory.delete_product_modal.confirm_prefix')}{' '}
-        <span className="font-bold text-gray-800 dark:text-white">{productName}</span>
+        <span className="font-bold text-gray-800 dark:text-white">
+          {productName}
+        </span>
         {t('inventory.delete_product_modal.confirm_suffix')}
       </p>
 
