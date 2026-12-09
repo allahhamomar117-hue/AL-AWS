@@ -316,7 +316,14 @@ const CustomersPage: React.FC = () => {
           filteredCustomers.map((customer) => (
             <CustomerRow
               key={customer.id}
-              ...customer}
+              id={customer.id}
+              initials={customer.initials}
+              name={customer.name}
+              location={customer.location}
+              balance={customer.balance}
+              lastPayment={customer.lastPayment}
+              phone={customer.phone}
+              notes={customer.notes}
               onNavigate={() =>
                 navigate(`/${lang || 'ar'}/customers/${customer.id}`)
               }
