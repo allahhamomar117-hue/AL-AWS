@@ -13,7 +13,6 @@ import { supabase } from '../../utils/supabaseClient';
 import { useLang } from '../../shared/hooks/useLang';
 import AddCustomerPopup from './AddCustomerPopup';
 import type { NewCustomerData } from './AddCustomerPopup';
-import AddTransactionPopup from './AddTransactionPopup';
 import { useTenant } from '../../shared/contexts/TenantContext';
 
 interface CustomerRowProps {
@@ -152,10 +151,10 @@ const CustomersPage: React.FC = () => {
   const { companyId, appSettings } = useTenant();
   const currencySymbol = appSettings.currency_symbol || '$';
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isTransactionOpen, setIsTransactionOpen] = useState(false);
   const [customers, setCustomers] = useState<CustomerRowProps[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
+  const [mutationError, setMutationError] = useState('');
 
   const navigate = useNavigate();
   const { lang } = useParams<{ lang: string }>();
@@ -167,9 +166,12 @@ const CustomersPage: React.FC = () => {
       const { data, error } = await supabase
         .from('customers')
         .select('*')
+        .eq('company_id', companyId)
         .order('name', { ascending: true });
 
-      if (!error && data) {
+      if (error) {
+        setMutationError(error.message);
+      } else if (data) {
         const mapped: CustomerRowProps[] = data.map((c: CustomerRecord) => ({
           id: c.id,
           name: c.name,
@@ -186,13 +188,16 @@ const CustomersPage: React.FC = () => {
       console.error('Error fetching customers:', err);
     }
     setLoading(false);
-  }, []);
+  }, [companyId]);
 
   useEffect(() => {
     void fetchCustomers();
   }, [fetchCustomers]);
 
-  const handleSaveCustomer = async (newCustomer: NewCustomerData) => {
+  const handleSaveCustomer = async (
+    newCustomer: NewCustomerData
+  ): Promise<boolean> => {
+    setMutationError('');
     try {
       const { data, error } = await supabase
         .from('customers')
@@ -210,19 +215,21 @@ const CustomersPage: React.FC = () => {
             last_payment: new Date().toISOString().split('T')[0],
           },
         ])
-        .select();
+        .select('id')
+        .single();
 
-      if (!error && data) {
-        fetchCustomers();
+      if (error) throw new Error(error.message);
+      if (data) {
+        await fetchCustomers();
         setIsModalOpen(false);
+        return true;
       }
+      setMutationError('لم تُرجع قاعدة البيانات بيانات العميل المحفوظ.');
+      return false;
     } catch (err) {
-      console.error('Error creating customer:', err);
+      setMutationError(err instanceof Error ? err.message : 'تعذر إضافة العميل.');
+      return false;
     }
-  };
-
-  const handleAddTransaction = () => {
-    setIsTransactionOpen(false);
   };
 
   const filteredCustomers = customers.filter(
@@ -252,6 +259,11 @@ const CustomersPage: React.FC = () => {
           <LuCreditCard /> {t('customers.add')}
         </button>
       </div>
+      {mutationError && (
+        <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm text-rose-700">
+          {mutationError}
+        </p>
+      )}
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="rounded-xl border border-slate-200 bg-white p-4">
@@ -340,11 +352,6 @@ const CustomersPage: React.FC = () => {
         onSave={handleSaveCustomer}
       />
 
-      <AddTransactionPopup
-        isOpen={isTransactionOpen}
-        onClose={() => setIsTransactionOpen(false)}
-        onAdd={handleAddTransaction}
-      />
     </div>
   );
 };

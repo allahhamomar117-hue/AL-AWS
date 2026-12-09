@@ -79,6 +79,8 @@ export const TemplateDetails: React.FC = () => {
 
   // 1. الحالات الأساسية (تعتمد كلياً على الـ API)
   const [loading, setLoading] = useState<boolean>(true);
+  const [mutationError, setMutationError] = useState('');
+  const [mutationNotice, setMutationNotice] = useState('');
   const [templateHeader, setTemplateHeader] = useState<{
     title: string;
     department: string;
@@ -214,9 +216,11 @@ export const TemplateDetails: React.FC = () => {
         .single();
 
       if (error) throw error;
-      setUsageLog((prevLogs) => [data || newLogItem, ...prevLogs]);
+      setUsageLog((prevLogs) => [data, ...prevLogs]);
+      setMutationError('');
+      setMutationNotice('تم حفظ سجل التفعيل بنجاح.');
     } catch (err) {
-      console.error('خطأ أثناء حفظ سجل التفعيل:', err);
+      setMutationError(err instanceof Error ? err.message : 'تعذر حفظ سجل التفعيل.');
     }
   };
 
@@ -225,15 +229,7 @@ export const TemplateDetails: React.FC = () => {
     if (!id) return;
 
     try {
-      // تحديث الحالة لتعكس التغييرات فوراً في الواجهة
-      setCurrentSpecs(updatedSpecs);
-
-      if (templateHeader) {
-        setTemplateHeader({ ...templateHeader, notes: updatedSpecs.notes });
-      }
-
-      // الإرسال لقاعدة البيانات
-      await supabase
+      const { error: updateError } = await supabase
         .from('molds')
         .update({
           notes: updatedSpecs.notes, // حفظ الملاحظات الجديدة
@@ -249,8 +245,15 @@ export const TemplateDetails: React.FC = () => {
           carriage_stroke: updatedSpecs.carriageStroke,
         })
         .eq('id', id);
+      if (updateError) throw new Error(updateError.message);
+      setCurrentSpecs(updatedSpecs);
+      if (templateHeader) {
+        setTemplateHeader({ ...templateHeader, notes: updatedSpecs.notes });
+      }
+      setMutationError('');
+      setMutationNotice('تم تحديث مواصفات القالب.');
     } catch (err) {
-      console.error('خطأ أثناء تحديث المواصفات:', err);
+      setMutationError(err instanceof Error ? err.message : 'تعذر تحديث المواصفات.');
     }
   };
 
@@ -269,11 +272,7 @@ export const TemplateDetails: React.FC = () => {
     note: string;
   }) => {
     try {
-      setUsageLog((prev) =>
-        prev.map((item) => (item.id === updatedLog.id ? updatedLog : item))
-      );
-
-      await supabase
+      const { error: updateError } = await supabase
         .from('molds_activation_logs')
         .update({
           date: updatedLog.date,
@@ -281,17 +280,29 @@ export const TemplateDetails: React.FC = () => {
           note: updatedLog.note,
         })
         .eq('id', updatedLog.id);
+      if (updateError) throw new Error(updateError.message);
+      setUsageLog((prev) =>
+        prev.map((item) => (item.id === updatedLog.id ? updatedLog : item))
+      );
+      setMutationError('');
+      setMutationNotice('تم تحديث سجل التفعيل.');
     } catch (err) {
-      console.error('خطأ أثناء تعديل السجل:', err);
+      setMutationError(err instanceof Error ? err.message : 'تعذر تعديل السجل.');
     }
   };
 
   const handleDeleteLog = async (logId: string) => {
     try {
+      const { error: deleteError } = await supabase
+        .from('molds_activation_logs')
+        .delete()
+        .eq('id', logId);
+      if (deleteError) throw new Error(deleteError.message);
       setUsageLog((prev) => prev.filter((item) => item.id !== logId));
-      await supabase.from('molds_activation_logs').delete().eq('id', logId);
+      setMutationError('');
+      setMutationNotice('تم حذف سجل التفعيل.');
     } catch (err) {
-      console.error('خطأ أثناء حذف السجل:', err);
+      setMutationError(err instanceof Error ? err.message : 'تعذر حذف السجل.');
     }
   };
 
@@ -379,6 +390,16 @@ export const TemplateDetails: React.FC = () => {
 
       {/* هيدر القالب */}
       <div className="bg-surface dark:bg-primaryDark rounded-2xl p-6 shadow-sm mb-8 border border-secondaryLighter dark:border-primary/20 transition-all hover:shadow-md">
+        {mutationError && (
+          <p role="alert" className="mb-4 rounded-lg bg-rose-50 p-3 text-sm text-rose-700">
+            {mutationError}
+          </p>
+        )}
+        {mutationNotice && (
+          <p role="status" className="mb-4 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700">
+            {mutationNotice}
+          </p>
+        )}
         <div className="flex justify-between items-start flex-wrap gap-2 mb-2">
           <span
             className={`text-xs px-2.5 py-0.5 rounded-full font-bold ${templateHeader.type === 'public' ? 'bg-green-500/10 text-green-600' : 'bg-amber-500/10 text-amber-600'}`}

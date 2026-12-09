@@ -15,7 +15,7 @@ interface EditTransactionPopupProps {
   isOpen: boolean;
   onClose: () => void;
   transaction: TransactionData | null;
-  onSave: (updatedTx: { title: string; amount: number; date: string }) => void;
+  onSave: (updatedTx: { title: string; amount: number; date: string }) => Promise<boolean>;
 }
 
 const EditTransactionPopup: React.FC<EditTransactionPopupProps> = ({
@@ -28,6 +28,7 @@ const EditTransactionPopup: React.FC<EditTransactionPopupProps> = ({
   const [title, setTitle] = useState('');
   const [amount, setAmount] = useState('');
   const [date, setDate] = useState('');
+  const [saving, setSaving] = useState(false);
 
   // تعبئة البيانات عند فتح النافذة
   useEffect(() => {
@@ -44,15 +45,20 @@ const EditTransactionPopup: React.FC<EditTransactionPopupProps> = ({
 
   if (!transaction) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title || !amount) return;
 
-    onSave({
-      title,
-      amount: Number(amount),
-      date,
-    });
+    setSaving(true);
+    try {
+      await onSave({
+        title,
+        amount: Number(amount),
+        date,
+      });
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -117,9 +123,10 @@ const EditTransactionPopup: React.FC<EditTransactionPopupProps> = ({
         <div className="pt-2">
           <button
             type="submit"
+            disabled={saving}
             className="w-full bg-[#023326] hover:bg-[#034433] text-surface py-3 rounded-xl font-bold flex items-center justify-center gap-2 transition-all shadow-sm text-sm"
           >
-            <LuSave size={18} /> {t('inventory.edit_product_modal.save')}
+            <LuSave size={18} /> {saving ? 'جارٍ الحفظ...' : t('inventory.edit_product_modal.save')}
           </button>
         </div>
       </form>

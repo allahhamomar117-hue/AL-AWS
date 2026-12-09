@@ -58,9 +58,11 @@ const Inventory: React.FC = () => {
   const [inventorySearch, setInventorySearch] = useState('');
   const [activeTab, setActiveTab] = useState<InventoryCategory>('products');
 
-  const handleStockMovement = (itemId: string | number, amount: number) => {
-    if (!movementSelection) return;
-    const onSuccess = () => setMovementSelection(null);
+  const handleStockMovement = async (
+    itemId: string | number,
+    amount: number
+  ): Promise<string | null> => {
+    if (!movementSelection) return 'تعذر تحديد نوع حركة المخزون.';
     const updateStock = (
       category: InventoryCategory,
       id: string | number,
@@ -76,29 +78,44 @@ const Inventory: React.FC = () => {
           : category === 'dyes'
             ? updateDyeMutation
             : updateProductMutation;
-      mutation.mutate({ tableName: category, id, newAmount }, { onSuccess });
+      return mutation.mutateAsync({ tableName: category, id, newAmount });
     };
 
-    if (movementSelection.category === 'products') {
-      const item = productsData.find(
-        (product) => String(product.id) === String(itemId)
-      );
-      if (item) updateStock('products', item.id, item.stock);
-    } else if (movementSelection.category === 'materials') {
-      const item = materials.find(
-        (material) => String(material.id) === String(itemId)
-      );
-      if (item) updateStock('materials', item.id, item.amount);
-    } else {
-      const item = dyesData.find((dye) => String(dye.id) === String(itemId));
-      if (item) updateStock('dyes', item.id, item.amount);
+    try {
+      if (movementSelection.category === 'products') {
+        const item = productsData.find(
+          (product) => String(product.id) === String(itemId)
+        );
+        if (!item) return 'المنتج المحدد غير موجود.';
+        await updateStock('products', item.id, item.stock);
+      } else if (movementSelection.category === 'materials') {
+        const item = materials.find(
+          (material) => String(material.id) === String(itemId)
+        );
+        if (!item) return 'المادة المحددة غير موجودة.';
+        await updateStock('materials', item.id, item.amount);
+      } else {
+        const item = dyesData.find((dye) => String(dye.id) === String(itemId));
+        if (!item) return 'الصباغ المحدد غير موجود.';
+        await updateStock('dyes', item.id, item.amount);
+      }
+      setMovementSelection(null);
+      return null;
+    } catch (caught: unknown) {
+      return caught instanceof Error ? caught.message : 'تعذر تحديث المخزون.';
     }
   };
 
-  const handleAddProduct = (newItem: CreateProductDto) => {
-    addProductMutation.mutate(newItem, {
-      onSuccess: () => setShowProductModal(false),
-    });
+  const handleAddProduct = async (
+    newItem: CreateProductDto
+  ): Promise<string | null> => {
+    try {
+      await addProductMutation.mutateAsync(newItem);
+      setShowProductModal(false);
+      return null;
+    } catch (caught: unknown) {
+      return caught instanceof Error ? caught.message : 'تعذر إضافة المنتج.';
+    }
   };
 
   const handleAddStockItem = (name: string, amount: number) => {
@@ -196,6 +213,7 @@ const Inventory: React.FC = () => {
 
         <AddProductModal
           isOpen={showProductModal}
+          isSaving={addProductMutation.isPending}
           onClose={() => setShowProductModal(false)}
           onSave={handleAddProduct}
         />
@@ -212,6 +230,13 @@ const Inventory: React.FC = () => {
             isOpen
             onClose={() => setMovementSelection(null)}
             onSave={handleStockMovement}
+            isSaving={
+              movementSelection.category === 'products'
+                ? updateProductMutation.isPending
+                : movementSelection.category === 'materials'
+                  ? updateMaterialMutation.isPending
+                  : updateDyeMutation.isPending
+            }
             direction={movementSelection.direction}
             sectionLabel={t(`inventory.${movementSelection.category}`)}
             items={movementItems}

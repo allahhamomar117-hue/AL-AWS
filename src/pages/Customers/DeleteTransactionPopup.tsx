@@ -6,7 +6,7 @@ import { useLang } from '../../shared/hooks/useLang';
 interface DeleteTransactionPopupProps {
   isOpen: boolean;
   onClose: () => void;
-  onConfirm: () => void;
+  onConfirm: () => Promise<boolean>;
   title: string;
 }
 
@@ -17,6 +17,15 @@ const DeleteTransactionPopup: React.FC<DeleteTransactionPopupProps> = ({
   title,
 }) => {
   const { t } = useLang();
+  const [deleting, setDeleting] = React.useState(false);
+  const handleConfirm = async () => {
+    setDeleting(true);
+    try {
+      await onConfirm();
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   return (
     <ResponsiveModal isOpen={isOpen} onClose={onClose} size="sm">
@@ -35,13 +44,15 @@ const DeleteTransactionPopup: React.FC<DeleteTransactionPopupProps> = ({
 
         <div className="flex flex-col-reverse sm:flex-row gap-3">
           <button
-            onClick={onConfirm}
+            onClick={() => void handleConfirm()}
+            disabled={deleting}
             className="flex-1 bg-error hover:bg-red-700 text-white py-2.5 rounded-xl font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer"
           >
-            <LuTrash2 size={18} /> {t('customers.transaction.delete_final')}
+            <LuTrash2 size={18} /> {deleting ? 'جارٍ الحذف...' : t('customers.transaction.delete_final')}
           </button>
           <button
             onClick={onClose}
+            disabled={deleting}
             className="flex-1 bg-secondaryLighter/30 hover:bg-secondaryLighter/50 dark:bg-primary/40 dark:hover:bg-primary/60 text-primary dark:text-surface py-2.5 rounded-xl font-bold transition-colors cursor-pointer"
           >
             {t('customers.transaction.undo')}

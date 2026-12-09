@@ -9,13 +9,15 @@ import type { CreateProductDto } from './useInventory';
 
 interface AddProductModalProps {
   isOpen: boolean;
+  isSaving: boolean;
   onClose: () => void;
   // ملاحظة: تأكد من تعديل CreateProductDto في ملف useInventory ليقبل File في حقل image
-  onSave: (data: CreateProductDto) => void;
+  onSave: (data: CreateProductDto) => Promise<string | null>;
 }
 
 const AddProductModal: React.FC<AddProductModalProps> = ({
   isOpen,
+  isSaving,
   onClose,
   onSave,
 }) => {
@@ -25,7 +27,7 @@ const AddProductModal: React.FC<AddProductModalProps> = ({
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [error, setError] = useState('');
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
 
@@ -41,11 +43,15 @@ const AddProductModal: React.FC<AddProductModalProps> = ({
     }
 
     // 2️⃣ إرسال البيانات متضمنة ملف الصورة
-    onSave({
+    const saveError = await onSave({
       name: name.trim(),
       stock: Number(stock),
       image: imageFile,
     });
+    if (saveError) {
+      setError(saveError);
+      return;
+    }
 
     // إعادة تعيين الحقول وإغلاق المودال بسلام
     setName('');
@@ -119,13 +125,15 @@ const AddProductModal: React.FC<AddProductModalProps> = ({
           <div className="flex gap-3 pt-2">
             <button
               type="submit"
+              disabled={isSaving}
               className="flex-1 bg-gradient-to-r from-primary to-primaryLight text-surface py-3 rounded-xl font-bold text-sm cursor-pointer hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 shadow-md"
             >
-              {t('common.save')}
+              {isSaving ? 'جارٍ الحفظ...' : t('common.save')}
             </button>
             <button
               type="button"
               onClick={onClose}
+              disabled={isSaving}
               className="flex-1 bg-secondaryLighter dark:bg-primary border border-secondaryLighter text-secondary dark:text-secondaryLight py-3 rounded-xl font-bold text-sm cursor-pointer hover:bg-secondaryLighter/80 dark:hover:bg-primary/80 transition-all"
             >
               {t('common.cancel')}

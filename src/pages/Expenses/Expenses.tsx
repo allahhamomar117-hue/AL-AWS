@@ -252,8 +252,7 @@ const Expenses: React.FC = () => {
       .eq('name', item.name);
 
     if (searchError) {
-      console.error(`Error searching in ${tableName}:`, searchError.message);
-      return;
+      throw new Error(searchError.message);
     }
 
     if (existingItems && existingItems.length > 0) {
@@ -271,7 +270,7 @@ const Expenses: React.FC = () => {
         .update(updateData)
         .eq('id', currentItem.id);
 
-      if (error) console.error('Error updating inventory:', error.message);
+      if (error) throw new Error(error.message);
     } else {
       const insertData: InventoryInsertData = {
         company_id: companyId,
@@ -286,7 +285,7 @@ const Expenses: React.FC = () => {
 
       const { error } = await supabase.from(tableName).insert([insertData]);
 
-      if (error) console.error('Error inserting to inventory:', error.message);
+      if (error) throw new Error(error.message);
     }
   };
 
@@ -299,7 +298,7 @@ const Expenses: React.FC = () => {
     date?: string,
     color?: string,
     quantity?: number
-  ) => {
+  ): Promise<boolean> => {
     const savedPayment = await addPayment(
       title,
       amount,
@@ -310,20 +309,26 @@ const Expenses: React.FC = () => {
     );
 
     if (!savedPayment) {
-      console.warn('تم إيقاف تحديث المستودع بسبب فشل تسجيل المصروف المالي.');
-      return;
+      return false;
     }
 
     if (quantity && quantity > 0) {
       const isDye = initial === 'Dye';
-      await syncWithInventory({
-        name: title,
-        qty: quantity,
-        isDye: isDye,
-        unit: 'KG',
-        color: color,
-      });
+      try {
+        await syncWithInventory({
+          name: title,
+          qty: quantity,
+          isDye,
+          unit: 'KG',
+          color,
+        });
+      } catch (caught: unknown) {
+        const message =
+          caught instanceof Error ? caught.message : 'تعذر تحديث المستودع.';
+        alert(`تم حفظ المصروف، لكن فشل تحديث كمية المستودع: ${message}`);
+      }
     }
+    return true;
   };
 
   const addGeneralExpense = async (
@@ -357,7 +362,7 @@ const Expenses: React.FC = () => {
 
     if (error) {
       console.error('Error updating payment:', error.message);
-      alert(t('expenses.err_edit'));
+      alert(`${t('expenses.err_edit')} ${error.message}`);
     } else {
       setPayments((prev) =>
         prev.map((item) =>
@@ -373,7 +378,7 @@ const Expenses: React.FC = () => {
 
     if (error) {
       console.error('Error deleting payment:', error.message);
-      alert(t('expenses.err_delete'));
+      alert(`${t('expenses.err_delete')} ${error.message}`);
     } else {
       setPayments((prev) => prev.filter((p) => p.id !== id));
     }

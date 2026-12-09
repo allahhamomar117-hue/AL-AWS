@@ -359,6 +359,7 @@ const EmployeesPage = () => {
       const baseSalary = Number(selectedEmployee.base_salary);
       const addition = Number(salaryAddition || 0);
       const deduction = Number(salaryDeduction || 0);
+      const debtRepayment = Math.min(selectedBalance, baseSalary + addition);
       if (
         !Number.isFinite(baseSalary) ||
         baseSalary < 0 ||
@@ -366,19 +367,26 @@ const EmployeesPage = () => {
         addition < 0 ||
         !Number.isFinite(deduction) ||
         deduction < 0 ||
-        deduction > baseSalary + addition - selectedBalance
+        deduction > baseSalary + addition - debtRepayment
       ) {
         setError(
           'تحقق من الراتب والإضافة والخصم؛ الصافي لا يمكن أن يكون سالباً.'
         );
         return;
       }
-      const netAmount = baseSalary + addition - selectedBalance - deduction;
+      const netAmount = baseSalary + addition - debtRepayment - deduction;
       if (netAmount > 0) {
         entries.push({
           type: 'salary',
           amount: netAmount,
           note: 'تم تسليم الراتب الشهري',
+        });
+      }
+      if (debtRepayment > 0) {
+        entries.push({
+          type: 'repayment',
+          amount: debtRepayment,
+          note: 'تم اقتطاع رصيد السلفة من الراتب',
         });
       }
       if (entries.length === 0) {

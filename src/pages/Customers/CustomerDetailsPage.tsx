@@ -76,6 +76,7 @@ const CustomerDetailsPage: React.FC = () => {
 
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
+  const [mutationError, setMutationError] = useState('');
 
   // حالات النوافذ المنبثقة
   const [isTransactionPopupOpen, setIsTransactionPopupOpen] = useState(false);
@@ -149,8 +150,9 @@ const CustomerDetailsPage: React.FC = () => {
     amount: number;
     date: string;
     linked_invoice_id?: string | null;
-  }) => {
-    if (!customerId) return;
+  }): Promise<boolean> => {
+    if (!customerId) return false;
+    setMutationError('');
     const finalAmount =
       newTx.type === 'payment'
         ? -Math.abs(newTx.amount)
@@ -173,38 +175,45 @@ const CustomerDetailsPage: React.FC = () => {
           },
         ]);
 
-      if (!insertError) {
-        if (newTx.type === 'payment' && newTx.linked_invoice_id) {
-          const invoiceToUpdate = transactions.find(
-            (t) => t.id === newTx.linked_invoice_id
-          );
-          if (invoiceToUpdate) {
-            const newPaidAmount =
-              (invoiceToUpdate.paid_amount || 0) + Math.abs(finalAmount);
-            await supabase
-              .from('customer_transactions')
-              .update({ paid_amount: newPaidAmount })
-              .eq('id', newTx.linked_invoice_id);
-          }
+      if (insertError) throw new Error(insertError.message);
+      if (newTx.type === 'payment' && newTx.linked_invoice_id) {
+        const invoiceToUpdate = transactions.find(
+          (t) => t.id === newTx.linked_invoice_id
+        );
+        if (invoiceToUpdate) {
+          const newPaidAmount =
+            (invoiceToUpdate.paid_amount || 0) + Math.abs(finalAmount);
+          const { error: invoiceUpdateError } = await supabase
+            .from('customer_transactions')
+            .update({ paid_amount: newPaidAmount })
+            .eq('id', newTx.linked_invoice_id);
+          if (invoiceUpdateError) throw new Error(invoiceUpdateError.message);
         }
-
-        const newCalculatedBalance = totalBalance + finalAmount;
-        await supabase
-          .from('customers')
-          .update({ balance: newCalculatedBalance, last_payment: newTx.date })
-          .eq('id', customerId);
-
-        fetchCustomerDetails();
-        setIsTransactionPopupOpen(false);
       }
+
+      const newCalculatedBalance = totalBalance + finalAmount;
+      const { error: balanceError } = await supabase
+        .from('customers')
+        .update({ balance: newCalculatedBalance, last_payment: newTx.date })
+        .eq('id', customerId);
+      if (balanceError) throw new Error(balanceError.message);
+
+      await fetchCustomerDetails();
+      setIsTransactionPopupOpen(false);
+      return true;
     } catch (err) {
-      console.error('Error adding transaction:', err);
+      setMutationError(err instanceof Error ? err.message : 'تعذر حفظ الحركة.');
+      await fetchCustomerDetails();
+      return false;
     }
   };
 
   // دالة تعديل معلومات العميل
-  const handleSaveCustomerInfo = async (updatedData: CustomerEditData) => {
-    if (!customerId) return;
+  const handleSaveCustomerInfo = async (
+    updatedData: CustomerEditData
+  ): Promise<boolean> => {
+    if (!customerId) return false;
+    setMutationError('');
     try {
       const { error } = await supabase
         .from('customers')
@@ -217,22 +226,28 @@ const CustomerDetailsPage: React.FC = () => {
         })
         .eq('id', customerId);
 
-      if (!error) {
-        setCustomerInfo(updatedData);
-        setIsEditPopupOpen(false);
-      }
+      if (error) throw new Error(error.message);
+      setCustomerInfo(updatedData);
+      setIsEditPopupOpen(false);
+      return true;
     } catch (err) {
-      console.error('Error updating customer info:', err);
+      setMutationError(err instanceof Error ? err.message : 'تعذر تعديل العميل.');
+      return false;
     }
   };
 
   // دالة حذف عملية
-  const handleDeleteTransaction = async () => {
-    if (!selectedTransactionToDelete || !customerId) return;
+  const handleDeleteTransaction = async (): Promise<boolean> => {
+    if (!selectedTransactionToDelete || !customerId) return false;
+    setMutationError('');
     const tx = selectedTransactionToDelete;
 
     try {
-      await supabase.from('customer_transactions').delete().eq('id', tx.id);
+      const { error: deleteError } = await supabase
+        .from('customer_transactions')
+        .delete()
+        .eq('id', tx.id);
+      if (deleteError) throw new Error(deleteError.message);
 
       if (tx.type === 'payment' && tx.linked_invoice_id) {
         const linkedInv = transactions.find(
@@ -243,23 +258,28 @@ const CustomerDetailsPage: React.FC = () => {
             0,
             (linkedInv.paid_amount || 0) - Math.abs(tx.amount)
           );
-          await supabase
+          const { error: invoiceUpdateError } = await supabase
             .from('customer_transactions')
             .update({ paid_amount: newPaidAmount })
             .eq('id', linkedInv.id);
+          if (invoiceUpdateError) throw new Error(invoiceUpdateError.message);
         }
       }
 
       const newBalance = totalBalance - tx.amount;
-      await supabase
+      const { error: balanceError } = await supabase
         .from('customers')
         .update({ balance: newBalance })
         .eq('id', customerId);
+      if (balanceError) throw new Error(balanceError.message);
 
-      fetchCustomerDetails();
+      await fetchCustomerDetails();
       setSelectedTransactionToDelete(null);
+      return true;
     } catch (err) {
-      console.error('Error deleting:', err);
+      setMutationError(err instanceof Error ? err.message : 'تعذر حذف الحركة.');
+      await fetchCustomerDetails();
+      return false;
     }
   };
 
@@ -268,8 +288,9 @@ const CustomerDetailsPage: React.FC = () => {
     title: string;
     amount: number;
     date: string;
-  }) => {
-    if (!selectedTransactionToEdit || !customerId) return;
+  }): Promise<boolean> => {
+    if (!selectedTransactionToEdit || !customerId) return false;
+    setMutationError('');
     const oldTx = selectedTransactionToEdit;
 
     const newFinalAmount =
@@ -279,7 +300,7 @@ const CustomerDetailsPage: React.FC = () => {
     const amountDifference = newFinalAmount - oldTx.amount;
 
     try {
-      await supabase
+      const { error: transactionError } = await supabase
         .from('customer_transactions')
         .update({
           title: updatedValues.title,
@@ -287,6 +308,7 @@ const CustomerDetailsPage: React.FC = () => {
           date: updatedValues.date,
         })
         .eq('id', oldTx.id);
+      if (transactionError) throw new Error(transactionError.message);
 
       if (
         oldTx.type === 'payment' &&
@@ -303,23 +325,28 @@ const CustomerDetailsPage: React.FC = () => {
               Math.abs(oldTx.amount) +
               Math.abs(newFinalAmount)
           );
-          await supabase
+          const { error: invoiceUpdateError } = await supabase
             .from('customer_transactions')
             .update({ paid_amount: newPaidAmount })
             .eq('id', linkedInv.id);
+          if (invoiceUpdateError) throw new Error(invoiceUpdateError.message);
         }
       }
 
       const newBalance = totalBalance + amountDifference;
-      await supabase
+      const { error: balanceError } = await supabase
         .from('customers')
         .update({ balance: newBalance })
         .eq('id', customerId);
+      if (balanceError) throw new Error(balanceError.message);
 
-      fetchCustomerDetails();
+      await fetchCustomerDetails();
       setSelectedTransactionToEdit(null);
+      return true;
     } catch (err) {
-      console.error('Error updating:', err);
+      setMutationError(err instanceof Error ? err.message : 'تعذر تعديل الحركة.');
+      await fetchCustomerDetails();
+      return false;
     }
   };
 
@@ -441,6 +468,11 @@ const CustomerDetailsPage: React.FC = () => {
       </div>
 
       {/* أزرار الإجراءات */}
+      {mutationError && (
+        <p role="alert" className="mb-4 rounded-lg bg-rose-50 p-3 text-sm text-rose-700">
+          {mutationError}
+        </p>
+      )}
       <div className="grid grid-cols-1 gap-3 mb-8 mt-6">
         <button
           onClick={() => setIsTransactionPopupOpen(true)}

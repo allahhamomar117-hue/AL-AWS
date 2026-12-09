@@ -27,7 +27,7 @@ interface CreateTemplateModalProps {
     iconType: string;
     notes: string; // تم إضافة الملاحظات هنا
     specs: TechnicalSpecs;
-  }) => void;
+  }) => Promise<boolean>;
 }
 
 export const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
@@ -47,6 +47,7 @@ export const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
 
   // 3. البيانات الفنية للقالب
   const [formData, setFormData] = useState<TechnicalSpecs>(initialSpecs);
+  const [saving, setSaving] = useState(false);
 
   // إعادة تعيين الحقول عند فتح/إغلاق المودال
   useEffect(() => {
@@ -70,19 +71,24 @@ export const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
     }));
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!templateType) return; // منع الإرسال إذا لم يتم تحديد النوع
 
-    onSave({
-      type: templateType,
-      title,
-      department,
-      iconType,
-      notes, // تمرير الملاحظات عند الحفظ
-      specs: formData,
-    });
-    onClose();
+    setSaving(true);
+    try {
+      const saved = await onSave({
+        type: templateType,
+        title,
+        department,
+        iconType,
+        notes,
+        specs: formData,
+      });
+      if (saved) onClose();
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -99,7 +105,7 @@ export const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
             <h3 className="text-lg font-black text-primary dark:text-surface">{t('molds.create.title')}</h3>
             <p className="text-xs text-secondary dark:text-secondaryLight mt-1">{t('molds.create.subtitle')}</p>
           </div>
-          <button onClick={onClose} className="p-2 rounded-xl text-secondary dark:text-secondaryLight hover:bg-secondaryLighter dark:hover:bg-primary/50 transition-colors cursor-pointer">
+          <button type="button" onClick={onClose} disabled={saving} className="p-2 rounded-xl text-secondary dark:text-secondaryLight hover:bg-secondaryLighter dark:hover:bg-primary/50 transition-colors cursor-pointer disabled:opacity-50">
             <FiX size={20} />
           </button>
         </div>
@@ -324,13 +330,14 @@ export const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
           <button
             type="button"
             onClick={onClose}
+            disabled={saving}
             className="px-5 py-2.5 rounded-xl border border-secondaryLighter dark:border-primary/20 text-secondary dark:text-secondaryLight text-sm font-semibold hover:bg-secondaryLighter/40 dark:hover:bg-primary/40 transition-all cursor-pointer"
           >
             إلغاء
           </button>
           <button
             type="button"
-            disabled={!templateType}
+            disabled={!templateType || saving}
             onClick={handleSubmit}
             className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold shadow-md transition-all cursor-pointer ${
               templateType 
@@ -339,7 +346,7 @@ export const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
             }`}
           >
             <FiPlusCircle size={16} />
-            <span>{t('molds.add_mold')}</span>
+            <span>{saving ? 'جارٍ الحفظ...' : t('molds.add_mold')}</span>
           </button>
         </div>
 

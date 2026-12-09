@@ -16,7 +16,7 @@ export interface NewCustomerData {
 interface AddCustomerPopupProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (customer: NewCustomerData) => void;
+  onSave: (customer: NewCustomerData) => Promise<boolean>;
 }
 
 const AddCustomerPopup: React.FC<AddCustomerPopupProps> = ({
@@ -33,24 +33,28 @@ const AddCustomerPopup: React.FC<AddCustomerPopupProps> = ({
   const [balance, setBalance] = useState('');
   const [phone, setPhone] = useState(''); // حالة رقم الموبايل
   const [notes, setNotes] = useState(''); // حالة الملاحظات
+  const [saving, setSaving] = useState(false);
 
   // دالة التعامل مع إرسال النموذج
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     // التحقق من إدخال البيانات الأساسية (الاسم كمثال)
     if (!name.trim()) return;
 
     // تمرير البيانات المجمعة إلى المكون الأب
-    onSave({
-      name,
-      initials: initials.toUpperCase() || name.substring(0, 2).toUpperCase(),
-      location: location || t('customers.unspecified'),
-      totalTransactions: Number(totalTransactions) || 0,
-      balance: Number(balance) || 0,
-      phone: phone.trim(),
-      notes: notes.trim(),
-    });
+    setSaving(true);
+    try {
+      const saved = await onSave({
+        name,
+        initials: initials.toUpperCase() || name.substring(0, 2).toUpperCase(),
+        location: location || t('customers.unspecified'),
+        totalTransactions: Number(totalTransactions) || 0,
+        balance: Number(balance) || 0,
+        phone: phone.trim(),
+        notes: notes.trim(),
+      });
+      if (!saved) return;
 
     // إعادة تعيين الحقول بعد الحفظ الموفق
     setName('');
@@ -61,8 +65,10 @@ const AddCustomerPopup: React.FC<AddCustomerPopupProps> = ({
     setPhone('');
     setNotes('');
 
-    // إغلاق المودال
-    onClose();
+      onClose();
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -154,6 +160,7 @@ const AddCustomerPopup: React.FC<AddCustomerPopupProps> = ({
             <button
               type="button"
               onClick={onClose}
+              disabled={saving}
               className="px-5 py-2.5 rounded-xl text-secondary dark:text-secondaryLighter 
              border border-secondaryLighter/60 dark:border-primaryLight/30
              hover:bg-secondaryLighter/40 dark:hover:bg-primary/40
@@ -161,8 +168,9 @@ const AddCustomerPopup: React.FC<AddCustomerPopupProps> = ({
             >{t('common.cancel')}</button>
             <button
               type="submit"
+              disabled={saving}
               className="bg-gradient-to-r from-primary to-primaryLight text-surface px-6 py-2 rounded-xl font-bold transition-all hover:scale-105 cursor-pointer"
-            >{t('customers.form.save')}</button>
+            >{saving ? 'جارٍ الحفظ...' : t('customers.form.save')}</button>
           </div>
         </form>
     </ResponsiveModal>

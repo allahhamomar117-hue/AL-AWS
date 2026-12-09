@@ -337,20 +337,19 @@ const CustomerCustodyPage = () => {
     setSaving(true);
     setError('');
     setNotice('');
-    const { error: insertError } = await supabase
-      .from('customer_material_deposits')
-      .insert({
-        company_id: companyId,
-        customer_name: depositCustomer.trim(),
-        material_name: depositMaterial.trim(),
-        movement_type: 'received',
-        quantity_kg: quantity,
-        movement_date: depositDate,
-        notes: depositNotes.trim() || null,
-      });
-    if (insertError) {
-      setError(insertError.message);
-    } else {
+    try {
+      const { error: insertError } = await supabase
+        .from('customer_material_deposits')
+        .insert({
+          company_id: companyId,
+          customer_name: depositCustomer.trim(),
+          material_name: depositMaterial.trim(),
+          movement_type: 'received',
+          quantity_kg: quantity,
+          movement_date: depositDate,
+          notes: depositNotes.trim() || null,
+        });
+      if (insertError) throw new Error(insertError.message);
       setDepositCustomer('');
       setDepositMaterial('');
       setDepositKg('');
@@ -358,8 +357,11 @@ const CustomerCustodyPage = () => {
       setDepositNotes('');
       setNotice('تم تسجيل استلام أمانة المواد.');
       setRefreshKey((current) => current + 1);
+    } catch (caught: unknown) {
+      setError(caught instanceof Error ? caught.message : 'تعذر تسجيل استلام المواد.');
+    } finally {
+      setSaving(false);
     }
-    setSaving(false);
   };
 
   const registerReturn = async (event: FormEvent<HTMLFormElement>) => {
@@ -377,28 +379,30 @@ const CustomerCustodyPage = () => {
     setSaving(true);
     setError('');
     setNotice('');
-    const { error: returnError } = await supabase.rpc(
-      'record_customer_material_return',
-      {
-        p_company_id: companyId,
-        p_customer_name: returnTarget.customerName,
-        p_material_name: returnTarget.materialName,
-        p_quantity_kg: quantity,
-        p_movement_date: returnDate,
-        p_notes: returnNotes.trim() || null,
-      }
-    );
-    if (returnError) {
-      setError(returnError.message);
-    } else {
+    try {
+      const { error: returnError } = await supabase.rpc(
+        'record_customer_material_return',
+        {
+          p_company_id: companyId,
+          p_customer_name: returnTarget.customerName,
+          p_material_name: returnTarget.materialName,
+          p_quantity_kg: quantity,
+          p_movement_date: returnDate,
+          p_notes: returnNotes.trim() || null,
+        }
+      );
+      if (returnError) throw new Error(returnError.message);
       setReturnTarget(null);
       setReturnKg('');
       setReturnDate(TODAY);
       setReturnNotes('');
       setNotice('تم تسجيل إعادة فائض المواد للزبون.');
       setRefreshKey((current) => current + 1);
+    } catch (caught: unknown) {
+      setError(caught instanceof Error ? caught.message : 'تعذر تسجيل إعادة المواد.');
+    } finally {
+      setSaving(false);
     }
-    setSaving(false);
   };
 
   const registerRun = async (event: FormEvent<HTMLFormElement>) => {
@@ -450,25 +454,24 @@ const CustomerCustodyPage = () => {
     setSaving(true);
     setError('');
     setNotice('');
-    const { error: runError } = await supabase.rpc('create_production_run', {
-      p_company_id: companyId,
-      p_process_type: processType,
-      p_customer_name: runCustomer.trim() || null,
-      p_material_name: runMaterial.trim(),
-      p_input_kg: inputQuantity,
-      p_product_name: productName.trim(),
-      p_produced_quantity: produced,
-      p_delivered_quantity: processType === 'own_stock' ? 0 : delivered,
-      p_machine_name: `${selectedMachine.name} ${selectedMachine.tonnage} طن`,
-      p_machine_hours: hours,
-      p_machine_charge: charge,
-      p_material_cost: materialAmount,
-      p_run_date: runDate,
-      p_notes: runNotes.trim() || null,
-    });
-    if (runError) {
-      setError(runError.message);
-    } else {
+    try {
+      const { error: runError } = await supabase.rpc('create_production_run', {
+        p_company_id: companyId,
+        p_process_type: processType,
+        p_customer_name: runCustomer.trim() || null,
+        p_material_name: runMaterial.trim(),
+        p_input_kg: inputQuantity,
+        p_product_name: productName.trim(),
+        p_produced_quantity: produced,
+        p_delivered_quantity: processType === 'own_stock' ? 0 : delivered,
+        p_machine_name: `${selectedMachine.name} ${selectedMachine.tonnage} طن`,
+        p_machine_hours: hours,
+        p_machine_charge: charge,
+        p_material_cost: materialAmount,
+        p_run_date: runDate,
+        p_notes: runNotes.trim() || null,
+      });
+      if (runError) throw new Error(runError.message);
       setRunCustomer('');
       setRunMaterial('');
       setInputKg('');
@@ -481,8 +484,11 @@ const CustomerCustodyPage = () => {
       setRunNotes('');
       setNotice('تم تسجيل أمر التشغيل وتحديث الأمانة/المخزون.');
       setRefreshKey((current) => current + 1);
+    } catch (caught: unknown) {
+      setError(caught instanceof Error ? caught.message : 'تعذر تسجيل أمر التشغيل.');
+    } finally {
+      setSaving(false);
     }
-    setSaving(false);
   };
 
   return (

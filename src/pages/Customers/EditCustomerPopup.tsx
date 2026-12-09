@@ -14,7 +14,7 @@ export interface CustomerEditData {
 interface EditCustomerPopupProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (updatedCustomer: CustomerEditData) => void;
+  onSave: (updatedCustomer: CustomerEditData) => Promise<boolean>;
   currentData: CustomerEditData; // البيانات الحالية للعميل لملء المدخلات تلقائياً
 }
 
@@ -31,6 +31,7 @@ const EditCustomerPopup: React.FC<EditCustomerPopupProps> = ({
   const [location, setLocation] = useState('');
   const [phone, setPhone] = useState('');
   const [notes, setNotes] = useState('');
+  const [saving, setSaving] = useState(false);
 
   // تأثير لتعبئة الحقول بالبيانات الأصلية فور فتح البوباب أو تغيير العميل
   useEffect(() => {
@@ -48,22 +49,25 @@ const EditCustomerPopup: React.FC<EditCustomerPopupProps> = ({
   }, [isOpen, currentData]);
 
   // دالة التعامل مع حفظ التعديلات
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!name.trim()) return;
 
     // تمرير البيانات المحدثة للمكون الأب
-    onSave({
-      name: name.trim(),
-      initials: initials.toUpperCase() || name.substring(0, 2).toUpperCase(),
-      location: location.trim() || t('customers.unspecified'),
-      phone: phone.trim(),
-      notes: notes.trim(),
-    });
-
-    // إغلاق المودال
-    onClose();
+    setSaving(true);
+    try {
+      const saved = await onSave({
+        name: name.trim(),
+        initials: initials.toUpperCase() || name.substring(0, 2).toUpperCase(),
+        location: location.trim() || t('customers.unspecified'),
+        phone: phone.trim(),
+        notes: notes.trim(),
+      });
+      if (saved) onClose();
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -157,6 +161,7 @@ const EditCustomerPopup: React.FC<EditCustomerPopupProps> = ({
             <button
               type="button"
               onClick={onClose}
+              disabled={saving}
               className="px-5 py-2.5 rounded-xl text-secondary dark:text-secondaryLighter 
              border border-secondaryLighter/60 dark:border-primaryLight/30
              hover:bg-secondaryLighter/40 dark:hover:bg-primary/40
@@ -165,11 +170,12 @@ const EditCustomerPopup: React.FC<EditCustomerPopupProps> = ({
 
             <button
               type="submit"
+              disabled={saving}
               className="bg-gradient-to-r from-primary to-primaryLight text-surface cursor-pointer
                          px-6 py-2.5 rounded-xl font-bold flex items-center gap-2 transition-all duration-300
                          hover:scale-105 hover:shadow-lg hover:animate-pulse"
             >
-              {t('inventory.edit_product_modal.save')}
+              {saving ? 'جارٍ الحفظ...' : t('inventory.edit_product_modal.save')}
             </button>
           </div>
         </form>

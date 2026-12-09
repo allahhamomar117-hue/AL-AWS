@@ -17,14 +17,15 @@ export const getNextInvoiceNumber = async (): Promise<number> => {
     .limit(1)
     .maybeSingle();
 
-  if (error) console.error('Error reading last invoice number:', error.message);
+  if (error) throw new Error(error.message);
 
   const maxUsed = Number(data?.invoice_number) || 0;
-  const { data: settings } = await supabase
+  const { data: settings, error: settingsError } = await supabase
     .from('invoice_settings')
     .select('invoice_counter')
     .eq('id', 1)
     .maybeSingle();
+  if (settingsError) throw new Error(settingsError.message);
   const configuredNext =
     Number(settings?.invoice_counter) || FIRST_INVOICE_NUMBER;
 
@@ -42,7 +43,7 @@ export const syncInvoiceCounter = async (
     .update({ invoice_counter: next })
     .eq('id', 1);
 
-  if (error) console.error('Error syncing invoice counter:', error.message);
+  if (error) throw new Error(error.message);
 
   return next;
 };

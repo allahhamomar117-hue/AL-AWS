@@ -30,8 +30,10 @@ const DeleteProductModal: React.FC<ModalProps> = ({ isOpen, onClose, onSuccess, 
         onSuccess(); // تحديث البيانات في الصفحة
         onClose(); // إغلاق النافذة
       }
-    } catch (error) {
-      console.error('Error:', error);
+    } catch (error: unknown) {
+      const message =
+        error instanceof Error ? error.message : t('inventory.edit_product_modal.err_unexpected');
+      alert(message);
     } finally {
       setIsLoading(false);
     }

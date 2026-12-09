@@ -307,6 +307,7 @@ const InvoicesPage: React.FC = () => {
         );
       } else {
         console.error('خطأ أثناء تحديث بيانات الفاتورة:', error);
+        alert(error.message);
       }
     } catch (err) {
       console.error('حدث خطأ غير متوقع أثناء التعديل:', err);
@@ -335,6 +336,7 @@ const InvoicesPage: React.FC = () => {
         );
       } else {
         console.error('حدث خطأ أثناء الحذف:', error);
+        alert(error.message);
       }
     } catch (err) {
       console.error('حدث خطأ أثناء الحذف:', err);
@@ -372,7 +374,7 @@ const InvoicesPage: React.FC = () => {
 
       if (invoiceError) {
         console.error('خطأ أثناء حفظ الفاتورة الأساسية:', invoiceError);
-        alert(t('invoices.list.err_save') + invoiceError.message);
+        alert(`${t('invoices.list.err_save')} ${invoiceError.message}`);
         return false;
       }
 
@@ -399,7 +401,7 @@ const InvoicesPage: React.FC = () => {
 
         if (itemsError) {
           console.error('خطأ في حفظ منتجات الفاتورة:', itemsError);
-          alert(t('invoices.list.err_items'));
+          throw new Error(itemsError.message);
         }
 
         // 4. خصم الكميات من المستودع لكل منتج تم اختياره
@@ -411,12 +413,15 @@ const InvoicesPage: React.FC = () => {
               .eq('id', item.product_id)
               .single();
 
-            if (!fetchError && productData) {
+            if (fetchError) throw new Error(fetchError.message);
+            if (productData) {
               const newStock = productData.stock - item.item_quantity;
-              await supabase
+              const { error: stockError } = await supabase
                 .from('products')
                 .update({ stock: newStock })
-                .eq('id', item.product_id);
+                .eq('id', item.product_id)
+                .eq('company_id', companyId);
+              if (stockError) throw new Error(stockError.message);
             }
           }
         }
@@ -440,7 +445,7 @@ const InvoicesPage: React.FC = () => {
             },
           ]);
 
-        if (txError) console.error('خطأ في تسجيل حركة الزبون:', txError);
+        if (txError) throw new Error(txError.message);
 
         const { data: customerData, error: fetchError } = await supabase
           .from('customers')
@@ -448,17 +453,18 @@ const InvoicesPage: React.FC = () => {
           .eq('id', customer_id)
           .single();
 
-        if (!fetchError && customerData) {
+        if (fetchError) throw new Error(fetchError.message);
+        if (customerData) {
           const currentBalance = Number(customerData.balance) || 0;
           const newBalance = currentBalance + Number(invoiceData.amount);
 
           const { error: balanceError } = await supabase
             .from('customers')
             .update({ balance: newBalance })
-            .eq('id', customer_id);
+            .eq('id', customer_id)
+            .eq('company_id', companyId);
 
-          if (balanceError)
-            console.error('خطأ في تحديث رصيد الزبون:', balanceError);
+          if (balanceError) throw new Error(balanceError.message);
         }
       }
 
@@ -489,7 +495,11 @@ const InvoicesPage: React.FC = () => {
       return false;
     } catch (error) {
       console.error('خطأ غير متوقع:', error);
-      alert(t('invoices.list.err_unexpected'));
+      alert(
+        error instanceof Error
+          ? error.message
+          : t('invoices.list.err_unexpected')
+      );
       return false;
     }
   };

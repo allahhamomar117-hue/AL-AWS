@@ -21,7 +21,7 @@ interface AddTransactionPopupProps {
     amount: number;
     date: string;
     linked_invoice_id?: string | null; // معرف الفاتورة المربوطة
-  }) => void;
+  }) => Promise<boolean>;
 }
 
 const AddTransactionPopup: React.FC<AddTransactionPopupProps> = ({
@@ -36,8 +36,9 @@ const AddTransactionPopup: React.FC<AddTransactionPopupProps> = ({
   const [amount, setAmount] = useState('');
   const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
   const [selectedInvoiceId, setSelectedInvoiceId] = useState<string>('');
+  const [saving, setSaving] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title || !amount) return;
 
@@ -48,19 +49,24 @@ const AddTransactionPopup: React.FC<AddTransactionPopupProps> = ({
     // إرسال التاريخ كما هو بالتنسيق القياسي YYYY-MM-DD المقبول في قاعدة البيانات
     const formattedDate = date;
 
-    onAdd({
-      type,
-      title,
-      amount: numericAmount,
-      date: formattedDate,
-      linked_invoice_id:
-        type === 'payment' && selectedInvoiceId ? selectedInvoiceId : null,
-    });
+    setSaving(true);
+    try {
+      const saved = await onAdd({
+        type,
+        title,
+        amount: numericAmount,
+        date: formattedDate,
+        linked_invoice_id:
+          type === 'payment' && selectedInvoiceId ? selectedInvoiceId : null,
+      });
+      if (!saved) return;
 
-    setTitle('');
-    setAmount('');
-    setSelectedInvoiceId('');
-    onClose();
+      setTitle('');
+      setAmount('');
+      setSelectedInvoiceId('');
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -198,13 +204,15 @@ const AddTransactionPopup: React.FC<AddTransactionPopupProps> = ({
         <div className="flex gap-3 pt-2">
           <button
             type="submit"
+            disabled={saving}
             className="flex-1 bg-primary-600 hover:bg-primary-700 text-surface py-3 rounded-xl font-bold flex items-center justify-center gap-2 transition-all cursor-pointer shadow-sm text-sm"
           >
-            <LuCirclePlus size={18} /> {t('customers.transaction.save_op')}
+            <LuCirclePlus size={18} /> {saving ? 'جارٍ الحفظ...' : t('customers.transaction.save_op')}
           </button>
           <button
             type="button"
             onClick={onClose}
+            disabled={saving}
             className="px-5 py-2.5 rounded-xl text-secondary dark:text-secondaryLighter border border-secondaryLighter/60 dark:border-primaryLight/30 hover:bg-secondaryLighter/40 dark:hover:bg-primary/40 active:scale-95 transition-all duration-200 cursor-pointer font-medium"
           >
             {t('common.cancel')}

@@ -177,23 +177,22 @@ const DeliveryNotesTab = () => {
     setSaving(true);
     setError('');
     setNotice('');
-    const { error: saveError } = await supabase.rpc(
-      'create_delivery_note_and_sync',
-      {
-        p_company_id: companyId,
-        p_customer_name: customerName,
-        p_production_run_id: selectedRun.id,
-        p_batch_number: batch,
-        p_quantity_kg: kg,
-        p_quantity_pieces: pieces,
-        p_driver_name: driverName.trim(),
-        p_vehicle_number: vehicleNumber.trim(),
-        p_delivery_date: deliveryDate,
-      }
-    );
-    if (saveError) {
-      setError(saveError.message);
-    } else {
+    try {
+      const { error: saveError } = await supabase.rpc(
+        'create_delivery_note_and_sync',
+        {
+          p_company_id: companyId,
+          p_customer_name: customerName,
+          p_production_run_id: selectedRun.id,
+          p_batch_number: batch,
+          p_quantity_kg: kg,
+          p_quantity_pieces: pieces,
+          p_driver_name: driverName.trim(),
+          p_vehicle_number: vehicleNumber.trim(),
+          p_delivery_date: deliveryDate,
+        }
+      );
+      if (saveError) throw new Error(saveError.message);
       setQuantityKg('');
       setQuantityPieces('');
       setDriverName('');
@@ -201,8 +200,11 @@ const DeliveryNotesTab = () => {
       setDeliveryDate(TODAY);
       setNotice('تم حفظ إشعار التسليم وتحديث رصيد التشغيل.');
       setRefreshKey((current) => current + 1);
+    } catch (caught: unknown) {
+      setError(caught instanceof Error ? caught.message : 'تعذر حفظ إشعار التسليم.');
+    } finally {
+      setSaving(false);
     }
-    setSaving(false);
   };
 
   return (

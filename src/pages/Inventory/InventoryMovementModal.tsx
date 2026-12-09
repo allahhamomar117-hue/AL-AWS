@@ -12,7 +12,8 @@ export interface InventoryMovementItem {
 interface InventoryMovementModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (itemId: string | number, amount: number) => void;
+  onSave: (itemId: string | number, amount: number) => Promise<string | null>;
+  isSaving: boolean;
   items: InventoryMovementItem[];
   direction: 'add' | 'withdraw';
   sectionLabel: string;
@@ -22,6 +23,7 @@ const InventoryMovementModal = ({
   isOpen,
   onClose,
   onSave,
+  isSaving,
   items,
   direction,
   sectionLabel,
@@ -34,7 +36,7 @@ const InventoryMovementModal = ({
     items.find((item) => String(item.id) === selectedId) ?? items[0];
   const isAdding = direction === 'add';
 
-  const submitMovement = (event: FormEvent<HTMLFormElement>) => {
+  const submitMovement = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const parsedQuantity = Number(quantity);
     if (!selectedItem) {
@@ -54,9 +56,13 @@ const InventoryMovementModal = ({
       );
       return;
     }
-    onSave(selectedItem.id, parsedQuantity);
-    setQuantity('');
     setError('');
+    const saveError = await onSave(selectedItem.id, parsedQuantity);
+    if (saveError) {
+      setError(saveError);
+      return;
+    }
+    setQuantity('');
   };
 
   return (
@@ -121,20 +127,21 @@ const InventoryMovementModal = ({
           <button
             type="button"
             onClick={onClose}
+            disabled={isSaving}
             className="min-h-11 flex-1 rounded-lg border border-slate-300 px-4 text-sm font-bold text-slate-700 dark:border-slate-600 dark:text-slate-200"
           >
             {t('common.cancel')}
           </button>
           <button
             type="submit"
-            disabled={!selectedItem}
+            disabled={!selectedItem || isSaving}
             className={`min-h-11 flex-1 rounded-lg px-4 text-sm font-bold text-white disabled:opacity-50 ${
               isAdding
                 ? 'bg-emerald-700 hover:bg-emerald-800'
                 : 'bg-rose-700 hover:bg-rose-800'
             }`}
           >
-            {t(
+            {isSaving ? 'جارٍ التحديث...' : t(
               isAdding
                 ? 'inventory.movement.add_confirm'
                 : 'inventory.movement.withdraw_confirm'

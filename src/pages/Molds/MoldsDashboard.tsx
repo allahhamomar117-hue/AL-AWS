@@ -41,6 +41,8 @@ const MoldsDashboard: React.FC = () => {
     CleanTemplateProps[]
   >([]);
   const [loading, setLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState('');
+  const [notice, setNotice] = useState('');
   const [activeTab, setActiveTab] = useState<'public' | 'private' | 'trials'>(
     'public'
   );
@@ -161,7 +163,9 @@ const MoldsDashboard: React.FC = () => {
       ejectorStroke: string;
       carriageStroke: string;
     };
-  }) => {
+  }): Promise<boolean> => {
+    setErrorMessage('');
+    setNotice('');
     const moldDataForDB = {
       company_id: companyId,
       type: newTemplate.type,
@@ -188,7 +192,11 @@ const MoldsDashboard: React.FC = () => {
       .insert([moldDataForDB])
       .select();
 
-    if (!error && data && data.length > 0) {
+    if (error) {
+      setErrorMessage(error.message);
+      return false;
+    }
+    if (data && data.length > 0) {
       const savedMold = data[0];
       const formattedCard: CleanTemplateProps = {
         id: savedMold.id,
@@ -207,13 +215,19 @@ const MoldsDashboard: React.FC = () => {
       } else {
         setPrivateTemplates((prev) => [formattedCard, ...prev]);
       }
+      setNotice('تم حفظ القالب بنجاح.');
+      return true;
     }
+    setErrorMessage('لم تُرجع قاعدة البيانات بيانات القالب المحفوظ.');
+    return false;
   };
 
   // دالة الحذف
   const handleDeleteConfirm = async () => {
     if (!moldToDelete) return;
     setIsDeleting(true);
+    setErrorMessage('');
+    setNotice('');
 
     try {
       const { error } = await supabase
@@ -226,13 +240,16 @@ const MoldsDashboard: React.FC = () => {
         setPrivateTemplates((prev) =>
           prev.filter((m) => m.id !== moldToDelete)
         );
+        setNotice('تم حذف القالب بنجاح.');
+        setIsDeleteModalOpen(false);
+        setMoldToDelete(null);
+      } else {
+        setErrorMessage(error.message);
       }
     } catch (err) {
-      console.error('Error deleting mold:', err);
+      setErrorMessage(err instanceof Error ? err.message : 'تعذر حذف القالب.');
     } finally {
       setIsDeleting(false);
-      setIsDeleteModalOpen(false);
-      setMoldToDelete(null);
     }
   };
 
@@ -276,6 +293,16 @@ const MoldsDashboard: React.FC = () => {
             </button>
           )}
         </div>
+        {errorMessage && (
+          <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm text-rose-700">
+            {errorMessage}
+          </p>
+        )}
+        {notice && (
+          <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700">
+            {notice}
+          </p>
+        )}
 
         <nav
           className="grid grid-cols-1 gap-2 sm:grid-cols-3"

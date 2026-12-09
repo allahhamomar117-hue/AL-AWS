@@ -26,7 +26,7 @@ interface ModalProps {
     date?: string, // التاريخ
     color?: string, // اللون الرمزي
     quantity?: number // الكمية الممررة للمستودع 🌟 (الإضافة الجديدة)
-  ) => void;
+  ) => Promise<boolean>;
 }
 
 const presetColors = [
@@ -55,10 +55,11 @@ const MaterialsModal: React.FC<ModalProps> = ({
   const [date, setDate] = useState(
     () => new Date().toISOString().split('T')[0]
   );
+  const [saving, setSaving] = useState(false);
 
   if (!isOpen) return null;
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (!material || !amount || !quantity || !type) return;
 
     // 1. بناء الوصف الذي سيظهر في جدول المصروفات
@@ -72,26 +73,31 @@ const MaterialsModal: React.FC<ModalProps> = ({
 
     // 3. تمرير البيانات كاملة إلى الدالة المحدثة في Expenses
     // نمرر حقل اسم المادة (material) كمعامل أول ليتم البحث عنه في المستودع ومطابقته بدقة
-    onAddPayment(
-      material,
-      amount,
-      finalDescription,
-      initialCategory,
-      date,
-      color,
-      Number(quantity) // إرسال الكمية كـ الرقم 7 مًباشرة
-    );
+    setSaving(true);
+    try {
+      const saved = await onAddPayment(
+        material,
+        amount,
+        finalDescription,
+        initialCategory,
+        date,
+        color,
+        Number(quantity)
+      );
+      if (!saved) return;
 
-    // إعادة تعيين الحالة الافتراضية
-    setType('');
-    setMaterial('');
-    setQuantity('');
-    setAmount('');
-    setColor('#3b82f6');
-    setShowPicker(false);
-    setDate(new Date().toISOString().split('T')[0]);
+      setType('');
+      setMaterial('');
+      setQuantity('');
+      setAmount('');
+      setColor('#3b82f6');
+      setShowPicker(false);
+      setDate(new Date().toISOString().split('T')[0]);
 
-    onClose();
+      onClose();
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -99,7 +105,7 @@ const MaterialsModal: React.FC<ModalProps> = ({
       {/* الخلفية */}
       <div
         className="absolute inset-0 bg-black/40 backdrop-blur-sm"
-        onClick={onClose}
+        onClick={saving ? undefined : onClose}
       />
 
       {/* المودال */}
@@ -123,6 +129,7 @@ const MaterialsModal: React.FC<ModalProps> = ({
 
           <button
             onClick={onClose}
+            disabled={saving}
             className="rounded-full p-2 cursor-pointer text-secondary hover:bg-error/10 hover:text-error"
           >
             <LuX size={18} />
@@ -271,14 +278,16 @@ const MaterialsModal: React.FC<ModalProps> = ({
         <div className="flex gap-2 p-4 border-t dark:border-secondary/10">
           <button
             onClick={handleSubmit}
+            disabled={saving}
             className="flex-1 cursor-pointer flex items-center justify-center gap-2 rounded-xl bg-primaryLight py-3 text-sm font-bold text-primary hover:opacity-90 transition-all"
           >
             <LuCircleCheck size={16} />
-            {t('expenses.materials_modal.confirm')}
+            {saving ? 'جارٍ الحفظ...' : t('expenses.materials_modal.confirm')}
           </button>
 
           <button
             onClick={onClose}
+            disabled={saving}
             className="flex-1 cursor-pointer rounded-xl border py-3 text-sm font-bold dark:text-surface dark:border-secondary/30 hover:bg-gray-50 dark:hover:bg-primary transition-all"
           >
             {t('common.cancel')}
