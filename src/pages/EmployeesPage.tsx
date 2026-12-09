@@ -456,9 +456,6 @@ const EmployeesPage = () => {
             <h1 className="text-2xl font-black text-primary-800">
               الموظفون والرواتب
             </h1>
-            <p className="mt-1 text-sm text-slate-500">
-              إدارة بيانات الموظفين والرواتب والسلف المالية
-            </p>
           </div>
           <div className="flex items-center gap-3">
             {isDemoGuest && (

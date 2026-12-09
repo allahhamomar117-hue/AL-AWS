@@ -40,6 +40,11 @@ module.exports = {
         // 🔹 Neutral / UI
         surface: '#FFFFFF',
         background: '#F8FAFC',
+        'bg-dark': '#0F172A',
+        'surface-dark': '#1E293B',
+        'text-dark': '#F8FAFC',
+        border: '#E2E8F0',
+        'border-dark': '#334155',
       },
     },
   },

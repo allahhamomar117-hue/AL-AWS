@@ -349,7 +349,7 @@ export default function Sidebar({
                   onError={(event) => {
                     event.currentTarget.src = '/logo.png';
                   }}
-                  alt={`${company?.name || 'AL AWS'} Logo`}
+                  alt={`${company?.name || 'AL-AWS'} Logo`}
                   className="mx-auto h-9 w-auto max-w-42.5 object-contain"
                 />
               </button>

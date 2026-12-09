@@ -4,6 +4,7 @@ import { getSupabaseClient, isEnvReady } from '../../utils/supabaseClient';
 import { applyDirection, isLang, type Lang } from '../../i18n';
 import { setAppEnv, type AppEnv } from '../../utils/appEnv';
 import { useNavigate } from 'react-router-dom';
+import { FaIndustry } from 'react-icons/fa';
 
 /**
  * ترتيب محاولات الدخول: الحقيقية أولاً ثم التجريبية.
@@ -95,15 +96,11 @@ const Login: React.FC = () => {
         <aside className="relative hidden min-h-140 flex-col justify-between overflow-hidden bg-slate-900 p-10 text-white lg:flex">
           <div className="absolute inset-x-0 top-0 h-1 bg-slate-500" />
           <div>
-            <div className="inline-flex rounded-lg bg-white p-2">
-              <img
-                src="/logo.png"
-                alt="AL AWS"
-                className="h-12 w-auto object-contain"
-              />
+            <div className="inline-flex rounded-xl bg-slate-800/80 border border-slate-700/60 p-3 text-slate-300">
+              <FaIndustry className="h-8 w-8" />
             </div>
-            <p className="mt-8 text-xs font-bold uppercase tracking-[0.18em] text-slate-300">
-              AL AWS
+            <p className="mt-8 text-xs font-bold uppercase tracking-[0.18em] text-slate-400">
+              AL-AWS Enterprise
             </p>
             <h1 className="mt-3 max-w-xs text-3xl font-bold leading-tight">
               {t('auth.login_title')}
@@ -111,23 +108,19 @@ const Login: React.FC = () => {
           </div>
           <p className="border-t border-white/15 pt-4 text-xs text-slate-300">
             {isArabic
-              ? 'إدارة المعمل والمستودع'
-              : 'Factory and warehouse management'}
+              ? 'إدارة المعمل والمستودع المركزية'
+              : 'Central factory and warehouse management'}
           </p>
         </aside>
 
         <section className="p-5 sm:p-8 lg:p-12">
           <div className="mb-8 flex items-center justify-between gap-4">
-            <img
-              src="/logo.png"
-              alt="AL AWS"
-              onError={(event) => {
-                event.currentTarget.src = '/logo.png';
-              }}
-              className="h-12 w-auto object-contain lg:hidden"
-            />
-            <span className="hidden text-sm font-bold text-slate-500 lg:inline">
-              AL AWS
+            <div className="flex items-center gap-2.5 text-slate-800 lg:hidden">
+              <FaIndustry className="h-6 w-6 text-slate-700" />
+              <span className="text-sm font-bold">AL-AWS</span>
+            </div>
+            <span className="hidden text-sm font-bold text-slate-700 lg:inline">
+              AL-AWS System
             </span>
             <button
               type="button"

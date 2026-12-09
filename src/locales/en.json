@@ -115,15 +115,7 @@
     "recent_sub": "The 4 most recently recorded payments",
     "no_records": "No operations recorded yet.",
     "payment_value": "Payment value",
-    "weekdays": [
-      "Su",
-      "Mo",
-      "Tu",
-      "We",
-      "Th",
-      "Fr",
-      "Sa"
-    ]
+    "weekdays": ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"]
   },
   "customers": {
     "title": "Customer Management",
@@ -280,7 +272,7 @@
       "back_list": "Back to the main list",
       "print": "Print invoice",
       "invoice": "Invoice",
-      "factory": "Al-Aws Factory (mold making and plastic injection)",
+      "factory": "AL-AWS Factory (mold making and plastic injection)",
       "address": "Address: Al-Qadam - before Sbeineh bridge",
       "phone": "Phone:",
       "logo_alt": "Factory logo",
@@ -291,7 +283,7 @@
       "discount": "Discount applied",
       "grand_total": "Grand total",
       "notes": "Invoice notes:",
-      "footer": "Thank you for partnering with Al-Aws Factory for molds and plastic injection",
+      "footer": "Thank you for partnering with AL-AWS Factory for molds and plastic injection",
       "generating": "Generating",
       "new_company": "New company",
       "default_city": "Damascus",

@@ -30,6 +30,7 @@ interface FullInvoiceData {
   finalTotal: number;
   notes: string;
   paymentMethod?: string;
+  vehicleNumber?: string;
   date: string;
   items: InvoiceItem[];
 }
@@ -217,6 +218,7 @@ const InvoiceViewPage: React.FC = () => {
               finalTotal: finalAmt,
               notes: data.notes || '',
               paymentMethod: data.payment_method || undefined,
+              vehicleNumber: data.vehicle_number || undefined,
               date: data.date || data.created_at || new Date().toISOString(),
               items: mappedItems,
             });
@@ -438,6 +440,11 @@ const InvoiceViewPage: React.FC = () => {
           {invoiceData.paymentMethod && (
             <p className="mt-1 text-xs text-gray-600">
               طريقة الدفع: {invoiceData.paymentMethod}
+            </p>
+          )}
+          {invoiceData.vehicleNumber && (
+            <p className="mt-1 text-xs text-gray-600 font-bold">
+              رقم السيارة: {invoiceData.vehicleNumber}
             </p>
           )}
         </div>

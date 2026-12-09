@@ -62,20 +62,20 @@ const MoldsDashboard: React.FC = () => {
       if (!error && data) {
         const formattedMolds: CleanTemplateProps[] = data.map(
           (item: Record<string, unknown>) => {
-            const rawStatus = item.status
-              ? item.status.toString().trim().toLowerCase()
-              : 'ready';
-            const safeStatus: LocalStatusType = [
-              'ready',
-              'maintenance',
-              'waiting',
-            ].includes(rawStatus)
+            const rawStatus =
+              typeof item.status === 'string'
+                ? item.status.trim().toLowerCase()
+                : 'ready';
+            const safeStatus: LocalStatusType = (
+              ['ready', 'maintenance', 'waiting'] as string[]
+            ).includes(rawStatus)
               ? (rawStatus as LocalStatusType)
               : 'ready';
 
-            const safeType = item.type
-              ? item.type.toString().trim().toLowerCase()
-              : 'public';
+            const safeType =
+              typeof item.type === 'string'
+                ? item.type.trim().toLowerCase()
+                : 'public';
             const code =
               typeof item.code === 'string' && item.code
                 ? item.code
@@ -260,14 +260,9 @@ const MoldsDashboard: React.FC = () => {
       <div className="mx-auto max-w-7xl space-y-6 p-4 text-right sm:p-6 lg:p-8">
         {/* Page Title */}
         <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
-          <div>
-            <h1 className="text-2xl font-black text-slate-900">
-              إدارة الطلبات
-            </h1>
-            <p className="mt-1 text-sm text-slate-500">
-              تتبع وإدارة قوالب الإنتاج والطلبات الصناعية من الداتابيز مباشرة.
-            </p>
-          </div>
+          <h1 className="text-2xl font-black text-slate-900">
+            {t('molds.title')}
+          </h1>
 
           <button
             onClick={() => setIsModalOpen(true)}

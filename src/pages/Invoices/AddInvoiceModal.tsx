@@ -28,6 +28,7 @@ export interface NewInvoiceFormData {
   notes: string;
   amount: number;
   payment_method: string;
+  vehicle_number?: string;
   items: InvoiceItem[]; // تحويل المنتجات إلى مصفوفة
 }
 
@@ -85,6 +86,7 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
   const [unlistedCustomerName, setUnlistedCustomerName] = useState('');
   const [notes, setNotes] = useState('');
   const [discount, setDiscount] = useState<string | number>('');
+  const [vehicleNumber, setVehicleNumber] = useState('');
 
   // دالة للحصول على منتج فارغ لتهيئته
   const getEmptyItem = (): InvoiceItem => ({
@@ -280,6 +282,7 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
         notes: notes,
         amount: finalTotalAmount,
         payment_method: paymentMethod,
+        vehicle_number: vehicleNumber.trim() || undefined,
         items: finalItems,
       });
 
@@ -291,6 +294,7 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
       setUnlistedCustomerName('');
       setDiscount('');
       setNotes('');
+      setVehicleNumber('');
       setItems([getEmptyItem()]);
       setInvoiceType('none');
       onClose();
@@ -409,6 +413,18 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
                     onChange={(e) => setDiscount(e.target.value)}
                     placeholder="0"
                     className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm font-mono focus:outline-none"
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5 text-right sm:col-span-2">
+                  <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">
+                    رقم السيارة (اختياري)
+                  </label>
+                  <input
+                    type="text"
+                    value={vehicleNumber}
+                    onChange={(e) => setVehicleNumber(e.target.value)}
+                    placeholder="مثال: شاحنة رقم 1234 أو لوحة السيارة"
+                    className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm focus:outline-none"
                   />
                 </div>
                 <div className="flex flex-col gap-1.5 text-right sm:col-span-2">

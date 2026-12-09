@@ -383,9 +383,6 @@ const Expenses: React.FC = () => {
             <h1 className="text-2xl font-black text-slate-900">
               {t('expenses.title')}
             </h1>
-            <p className="mt-1 text-sm text-slate-500">
-              {t('expenses.subtitle')}
-            </p>
           </div>
           <div className="flex flex-wrap gap-2">
             <button
