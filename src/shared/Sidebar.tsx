@@ -28,13 +28,8 @@ export default function Sidebar({
   const navigate = useNavigate();
   const location = useLocation();
   const { t, isArabic } = useLang();
-  const {
-    company,
-    appSettings,
-    membership,
-    isDemoGuest,
-    notifyDemoBlocked,
-  } = useTenant();
+  const { company, appSettings, membership, isDemoGuest, notifyDemoBlocked } =
+    useTenant();
   const logoSrc = company?.logo_url || appSettings.logo_url || '/logo.png';
 
   const [collapsed, setCollapsed] = useState(false);
@@ -115,7 +110,11 @@ export default function Sidebar({
 
   const menu = [
     { name: t('nav.dashboard'), icon: FaHome, path: '' },
-    { name: t('nav.customer_custody'), icon: FaCubes, path: 'customer-custody' },
+    {
+      name: t('nav.customer_custody'),
+      icon: FaCubes,
+      path: 'customer-custody',
+    },
     { name: t('nav.inventory'), icon: FaBox, path: 'inventory' },
     { name: t('nav.molds_trials'), icon: FaCubes, path: 'Molds' },
     { name: t('nav.invoices_quotes'), icon: FaClipboardList, path: 'invoices' },
@@ -362,7 +361,6 @@ export default function Sidebar({
           </div>
         </div>
       </div>
-
     </>
   );
 }

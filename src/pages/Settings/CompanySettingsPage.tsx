@@ -485,538 +485,540 @@ const CompanySettingsPage = () => {
 
         <div className="grid gap-4">
           {activeTab === 'appearance' && (
-          <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-            <h2 className="mb-3 text-lg font-bold text-slate-800">
-              {t('settings.preferences_title')}
-            </h2>
-            <div className="divide-y divide-slate-100">
-              <button
-                type="button"
-                onClick={toggleDarkMode}
-                className="flex w-full items-center justify-between gap-3 rounded-lg px-2 py-3 text-start hover:bg-slate-50"
-              >
-                <span className="flex items-center gap-3 text-sm font-bold text-slate-800">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary-50 text-primary-700">
-                    {darkMode ? <LuSun size={16} /> : <LuMoon size={16} />}
+            <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+              <h2 className="mb-3 text-lg font-bold text-slate-800">
+                {t('settings.preferences_title')}
+              </h2>
+              <div className="divide-y divide-slate-100">
+                <button
+                  type="button"
+                  onClick={toggleDarkMode}
+                  className="flex w-full items-center justify-between gap-3 rounded-lg px-2 py-3 text-start hover:bg-slate-50"
+                >
+                  <span className="flex items-center gap-3 text-sm font-bold text-slate-800">
+                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary-50 text-primary-700">
+                      {darkMode ? <LuSun size={16} /> : <LuMoon size={16} />}
+                    </span>
+                    {t('settings.dark_mode')}
                   </span>
-                  {t('settings.dark_mode')}
-                </span>
-                <span className="text-xs font-bold text-slate-500">
-                  {darkMode ? t('settings.on') : t('settings.off')}
-                </span>
-              </button>
-              <button
-                type="button"
-                onClick={toggleLang}
-                className="flex w-full items-center justify-between gap-3 rounded-lg px-2 py-3 text-start hover:bg-slate-50"
-              >
-                <span className="flex items-center gap-3 text-sm font-bold text-slate-800">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary-50 text-primary-700">
-                    <LuLanguages size={16} />
+                  <span className="text-xs font-bold text-slate-500">
+                    {darkMode ? t('settings.on') : t('settings.off')}
                   </span>
-                  {t('settings.language')}
-                </span>
-                <span className="text-xs font-bold text-slate-500">
-                  {isArabic ? 'العربية' : 'English'}
-                </span>
-              </button>
-            </div>
-          </section>
+                </button>
+                <button
+                  type="button"
+                  onClick={toggleLang}
+                  className="flex w-full items-center justify-between gap-3 rounded-lg px-2 py-3 text-start hover:bg-slate-50"
+                >
+                  <span className="flex items-center gap-3 text-sm font-bold text-slate-800">
+                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary-50 text-primary-700">
+                      <LuLanguages size={16} />
+                    </span>
+                    {t('settings.language')}
+                  </span>
+                  <span className="text-xs font-bold text-slate-500">
+                    {isArabic ? 'العربية' : 'English'}
+                  </span>
+                </button>
+              </div>
+            </section>
           )}
 
           {canManage && !isDemoGuest && (
             <form onSubmit={saveSettings} className="grid gap-4">
               {activeTab === 'appearance' && (
-              <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-                <h2 className="mb-5 text-lg font-bold text-slate-800">
-                  هوية الشركة والفواتير
-                </h2>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <label className="text-sm font-bold text-slate-700">
-                    اسم الشركة
-                    <input
-                      value={name}
-                      onChange={(event) => setName(event.target.value)}
-                      required
-                      className="mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-normal"
-                    />
-                  </label>
-                  <label className="text-sm font-bold text-slate-700">
-                    عنوان الفاتورة
-                    <input
-                      value={address}
-                      onChange={(event) => setAddress(event.target.value)}
-                      className="mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-normal"
-                    />
-                  </label>
-                  <label className="text-sm font-bold text-slate-700">
-                    رقم الهاتف
-                    <input
-                      value={phone}
-                      onChange={(event) => setPhone(event.target.value)}
-                      dir="ltr"
-                      className="mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-normal"
-                    />
-                  </label>
-                  <label className="text-sm font-bold text-slate-700">
-                    بادئة الفاتورة
-                    <input
-                      value={invoicePrefix}
-                      onChange={(event) => setInvoicePrefix(event.target.value)}
-                      dir="ltr"
-                      className="mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-normal"
-                    />
-                  </label>
-                  <label className="text-sm font-bold text-slate-700">
-                    رقم الفاتورة التالي
-                    <input
-                      type="number"
-                      min="1"
-                      value={invoiceCounter}
-                      onChange={(event) =>
-                        setInvoiceCounter(event.target.value)
-                      }
-                      className="mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-normal"
-                    />
-                  </label>
-                  <label className="text-sm font-bold text-slate-700">
-                    رمز العملة
-                    <input
-                      value={currency}
-                      onChange={(event) => setCurrency(event.target.value)}
-                      className="mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-normal"
-                    />
-                  </label>
-                  <div className="sm:col-span-2">
-                    <p className="mb-2 text-sm font-bold text-slate-700">
-                      شعار الشركة
-                    </p>
-                    <div className="flex flex-wrap items-center gap-4">
-                      <img
-                        src={logoSrc}
-                        onError={(event) => {
-                          event.currentTarget.src = '/logo.png';
-                        }}
-                        alt={name || 'شعار الشركة'}
-                        className="h-20 w-36 rounded-xl border border-slate-200 bg-white object-contain p-2"
-                      />
+                <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                  <h2 className="mb-5 text-lg font-bold text-slate-800">
+                    هوية الشركة والفواتير
+                  </h2>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <label className="text-sm font-bold text-slate-700">
+                      اسم الشركة
                       <input
-                        ref={logoInputRef}
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        onChange={(event) => {
-                          const file = event.target.files?.[0];
-                          if (file) void uploadLogo(file);
-                          event.target.value = '';
-                        }}
+                        value={name}
+                        onChange={(event) => setName(event.target.value)}
+                        required
+                        className="mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-normal"
                       />
-                      <button
-                        type="button"
-                        disabled={logoBusy}
-                        onClick={() => logoInputRef.current?.click()}
-                        className="h-10 rounded-xl border border-primary-200 bg-primary-50 px-4 text-sm font-bold text-primary-700 hover:bg-primary-100 disabled:opacity-50"
-                      >
-                        {logoBusy ? 'جارٍ رفع الشعار...' : 'تغيير اللوغو'}
-                      </button>
+                    </label>
+                    <label className="text-sm font-bold text-slate-700">
+                      عنوان الفاتورة
+                      <input
+                        value={address}
+                        onChange={(event) => setAddress(event.target.value)}
+                        className="mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-normal"
+                      />
+                    </label>
+                    <label className="text-sm font-bold text-slate-700">
+                      رقم الهاتف
+                      <input
+                        value={phone}
+                        onChange={(event) => setPhone(event.target.value)}
+                        dir="ltr"
+                        className="mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-normal"
+                      />
+                    </label>
+                    <label className="text-sm font-bold text-slate-700">
+                      بادئة الفاتورة
+                      <input
+                        value={invoicePrefix}
+                        onChange={(event) =>
+                          setInvoicePrefix(event.target.value)
+                        }
+                        dir="ltr"
+                        className="mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-normal"
+                      />
+                    </label>
+                    <label className="text-sm font-bold text-slate-700">
+                      رقم الفاتورة التالي
+                      <input
+                        type="number"
+                        min="1"
+                        value={invoiceCounter}
+                        onChange={(event) =>
+                          setInvoiceCounter(event.target.value)
+                        }
+                        className="mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-normal"
+                      />
+                    </label>
+                    <label className="text-sm font-bold text-slate-700">
+                      رمز العملة
+                      <input
+                        value={currency}
+                        onChange={(event) => setCurrency(event.target.value)}
+                        className="mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-normal"
+                      />
+                    </label>
+                    <div className="sm:col-span-2">
+                      <p className="mb-2 text-sm font-bold text-slate-700">
+                        شعار الشركة
+                      </p>
+                      <div className="flex flex-wrap items-center gap-4">
+                        <img
+                          src={logoSrc}
+                          onError={(event) => {
+                            event.currentTarget.src = '/logo.png';
+                          }}
+                          alt={name || 'شعار الشركة'}
+                          className="h-20 w-36 rounded-xl border border-slate-200 bg-white object-contain p-2"
+                        />
+                        <input
+                          ref={logoInputRef}
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(event) => {
+                            const file = event.target.files?.[0];
+                            if (file) void uploadLogo(file);
+                            event.target.value = '';
+                          }}
+                        />
+                        <button
+                          type="button"
+                          disabled={logoBusy}
+                          onClick={() => logoInputRef.current?.click()}
+                          className="h-10 rounded-xl border border-primary-200 bg-primary-50 px-4 text-sm font-bold text-primary-700 hover:bg-primary-100 disabled:opacity-50"
+                        >
+                          {logoBusy ? 'جارٍ رفع الشعار...' : 'تغيير اللوغو'}
+                        </button>
+                      </div>
                     </div>
                   </div>
-                </div>
-                <div className="mt-6 flex justify-end">
-                  <button
-                    type="submit"
-                    disabled={busy}
-                    className="h-10 rounded-xl bg-primary-600 px-5 text-sm font-bold text-white hover:bg-primary-700 disabled:opacity-50"
-                  >
-                    {busy ? 'جارٍ الحفظ...' : 'حفظ الإعدادات'}
-                  </button>
-                </div>
-              </section>
+                  <div className="mt-6 flex justify-end">
+                    <button
+                      type="submit"
+                      disabled={busy}
+                      className="h-10 rounded-xl bg-primary-600 px-5 text-sm font-bold text-white hover:bg-primary-700 disabled:opacity-50"
+                    >
+                      {busy ? 'جارٍ الحفظ...' : 'حفظ الإعدادات'}
+                    </button>
+                  </div>
+                </section>
               )}
 
               {activeTab === 'categories' && (
-              <div className="grid gap-4 md:grid-cols-2">
-                <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-                  <h2 className="mb-4 text-lg font-bold text-slate-800">
-                    تصنيفات المصاريف
-                  </h2>
-                  <div className="flex items-center gap-3">
-                    <input
-                      value={newCategory}
-                      onChange={(event) => setNewCategory(event.target.value)}
-                      aria-label="تصنيف مصروف جديد"
-                      className="h-10 min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 text-sm"
-                    />
-                    <button
-                      type="button"
-                      onClick={() =>
-                        appendEntry(
-                          newCategory,
-                          setNewCategory,
-                          expenseCategories,
-                          setExpenseCategories
-                        )
-                      }
-                      className="h-10 shrink-0 rounded-xl bg-primary-600 px-4 text-sm font-medium text-white hover:bg-primary-700"
-                    >
-                      إضافة
-                    </button>
-                  </div>
-                  <div className="mt-4 flex flex-wrap gap-2">
-                    {expenseCategories.map((item) => (
-                      <span
-                        key={item}
-                        className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 py-1.5 pe-2 ps-3 text-sm text-slate-700"
+                <div className="grid gap-4 md:grid-cols-2">
+                  <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                    <h2 className="mb-4 text-lg font-bold text-slate-800">
+                      تصنيفات المصاريف
+                    </h2>
+                    <div className="flex items-center gap-3">
+                      <input
+                        value={newCategory}
+                        onChange={(event) => setNewCategory(event.target.value)}
+                        aria-label="تصنيف مصروف جديد"
+                        className="h-10 min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 text-sm"
+                      />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          appendEntry(
+                            newCategory,
+                            setNewCategory,
+                            expenseCategories,
+                            setExpenseCategories
+                          )
+                        }
+                        className="h-10 shrink-0 rounded-xl bg-primary-600 px-4 text-sm font-medium text-white hover:bg-primary-700"
                       >
-                        {item}
-                        <button
-                          type="button"
-                          aria-label={`حذف ${item}`}
-                          onClick={() =>
-                            setExpenseCategories(
-                              expenseCategories.filter(
-                                (entry) => entry !== item
+                        إضافة
+                      </button>
+                    </div>
+                    <div className="mt-4 flex flex-wrap gap-2">
+                      {expenseCategories.map((item) => (
+                        <span
+                          key={item}
+                          className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 py-1.5 pe-2 ps-3 text-sm text-slate-700"
+                        >
+                          {item}
+                          <button
+                            type="button"
+                            aria-label={`حذف ${item}`}
+                            onClick={() =>
+                              setExpenseCategories(
+                                expenseCategories.filter(
+                                  (entry) => entry !== item
+                                )
                               )
-                            )
-                          }
-                          className="flex h-6 w-6 items-center justify-center rounded-full text-rose-500 hover:bg-rose-50 hover:text-rose-700"
-                        >
-                          ×
-                        </button>
-                      </span>
-                    ))}
-                  </div>
-                  <div className="mt-6 flex justify-end">
-                    <button
-                      type="submit"
-                      disabled={busy}
-                      className="h-10 rounded-xl bg-primary-600 px-5 text-sm font-bold text-white hover:bg-primary-700 disabled:opacity-50"
-                    >
-                      {busy ? 'جارٍ الحفظ...' : 'حفظ الإعدادات'}
-                    </button>
-                  </div>
-                </section>
-
-                <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-                  <h2 className="mb-4 text-lg font-bold text-slate-800">
-                    طرق الدفع
-                  </h2>
-                  <div className="flex items-center gap-3">
-                    <input
-                      value={newMethod}
-                      onChange={(event) => setNewMethod(event.target.value)}
-                      aria-label="طريقة دفع جديدة"
-                      className="h-10 min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 text-sm"
-                    />
-                    <button
-                      type="button"
-                      onClick={() =>
-                        appendEntry(
-                          newMethod,
-                          setNewMethod,
-                          paymentMethods,
-                          setPaymentMethods
-                        )
-                      }
-                      className="h-10 shrink-0 rounded-xl bg-primary-600 px-4 text-sm font-medium text-white hover:bg-primary-700"
-                    >
-                      إضافة
-                    </button>
-                  </div>
-                  <div className="mt-4 flex flex-wrap gap-2">
-                    {paymentMethods.map((item) => (
-                      <span
-                        key={item}
-                        className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 py-1.5 pe-2 ps-3 text-sm text-slate-700"
+                            }
+                            className="flex h-6 w-6 items-center justify-center rounded-full text-rose-500 hover:bg-rose-50 hover:text-rose-700"
+                          >
+                            ×
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                    <div className="mt-6 flex justify-end">
+                      <button
+                        type="submit"
+                        disabled={busy}
+                        className="h-10 rounded-xl bg-primary-600 px-5 text-sm font-bold text-white hover:bg-primary-700 disabled:opacity-50"
                       >
-                        {item}
-                        <button
-                          type="button"
-                          aria-label={`حذف ${item}`}
-                          onClick={() =>
-                            setPaymentMethods(
-                              paymentMethods.filter((entry) => entry !== item)
-                            )
-                          }
-                          className="flex h-6 w-6 items-center justify-center rounded-full text-rose-500 hover:bg-rose-50 hover:text-rose-700"
+                        {busy ? 'جارٍ الحفظ...' : 'حفظ الإعدادات'}
+                      </button>
+                    </div>
+                  </section>
+
+                  <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                    <h2 className="mb-4 text-lg font-bold text-slate-800">
+                      طرق الدفع
+                    </h2>
+                    <div className="flex items-center gap-3">
+                      <input
+                        value={newMethod}
+                        onChange={(event) => setNewMethod(event.target.value)}
+                        aria-label="طريقة دفع جديدة"
+                        className="h-10 min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 text-sm"
+                      />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          appendEntry(
+                            newMethod,
+                            setNewMethod,
+                            paymentMethods,
+                            setPaymentMethods
+                          )
+                        }
+                        className="h-10 shrink-0 rounded-xl bg-primary-600 px-4 text-sm font-medium text-white hover:bg-primary-700"
+                      >
+                        إضافة
+                      </button>
+                    </div>
+                    <div className="mt-4 flex flex-wrap gap-2">
+                      {paymentMethods.map((item) => (
+                        <span
+                          key={item}
+                          className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 py-1.5 pe-2 ps-3 text-sm text-slate-700"
                         >
-                          ×
-                        </button>
-                      </span>
-                    ))}
-                  </div>
-                  <div className="mt-6 flex justify-end">
-                    <button
-                      type="submit"
-                      disabled={busy}
-                      className="h-10 rounded-xl bg-primary-600 px-5 text-sm font-bold text-white hover:bg-primary-700 disabled:opacity-50"
-                    >
-                      {busy ? 'جارٍ الحفظ...' : 'حفظ الإعدادات'}
-                    </button>
-                  </div>
-                </section>
-              </div>
+                          {item}
+                          <button
+                            type="button"
+                            aria-label={`حذف ${item}`}
+                            onClick={() =>
+                              setPaymentMethods(
+                                paymentMethods.filter((entry) => entry !== item)
+                              )
+                            }
+                            className="flex h-6 w-6 items-center justify-center rounded-full text-rose-500 hover:bg-rose-50 hover:text-rose-700"
+                          >
+                            ×
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                    <div className="mt-6 flex justify-end">
+                      <button
+                        type="submit"
+                        disabled={busy}
+                        className="h-10 rounded-xl bg-primary-600 px-5 text-sm font-bold text-white hover:bg-primary-700 disabled:opacity-50"
+                      >
+                        {busy ? 'جارٍ الحفظ...' : 'حفظ الإعدادات'}
+                      </button>
+                    </div>
+                  </section>
+                </div>
               )}
 
               {activeTab === 'machines' && (
-              <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-                <div className="mb-4">
-                  <h2 className="text-lg font-bold text-slate-800">
-                    ماكينات المعمل
-                  </h2>
-                  <p className="mt-1 text-xs text-slate-500">
-                    سجّل الحمولة وأجرة الساعة الافتراضية لاستخدامها في عروض
-                    الأسعار وتجارب القوالب.
-                  </p>
-                </div>
-                <div className="grid gap-3 sm:grid-cols-4">
-                  <label className="text-xs font-bold text-slate-600">
-                    اسم الماكينة
-                    <input
-                      required
-                      value={newMachineName}
-                      onChange={(event) =>
-                        setNewMachineName(event.target.value)
-                      }
-                      className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal"
-                    />
-                  </label>
-                  <label className="text-xs font-bold text-slate-600">
-                    الحمولة (طن)
-                    <input
-                      required
-                      type="number"
-                      min="0.01"
-                      step="0.01"
-                      value={newMachineTonnage}
-                      onChange={(event) =>
-                        setNewMachineTonnage(event.target.value)
-                      }
-                      className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal"
-                    />
-                  </label>
-                  <label className="text-xs font-bold text-slate-600">
-                    أجرة الساعة الافتراضية
-                    <input
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      value={newMachineHourlyRate}
-                      onChange={(event) =>
-                        setNewMachineHourlyRate(event.target.value)
-                      }
-                      className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal"
-                    />
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() => void addMachine()}
-                    disabled={savingMachine}
-                    className="mt-auto h-10 rounded-lg bg-primary-600 px-4 text-sm font-bold text-white hover:bg-primary-700 disabled:opacity-50"
-                  >
-                    {savingMachine ? 'جارٍ الإضافة...' : 'إضافة ماكينة'}
-                  </button>
-                </div>
-                {machines.length === 0 ? (
-                  <p className="mt-4 rounded-lg bg-slate-50 p-3 text-sm text-slate-500">
-                    لا توجد ماكينات مسجلة حتى الآن.
-                  </p>
-                ) : (
-                  <ul className="mt-4 divide-y divide-slate-100">
-                    {machines.map((machine) => (
-                      <li key={machine.id} className="py-2">
-                        {editingMachineId === machine.id ? (
-                          <div className="grid gap-2 sm:grid-cols-[1fr_130px_150px_auto_auto]">
-                            <input
-                              aria-label="اسم الماكينة"
-                              value={editingMachine.name}
-                              onChange={(event) =>
-                                setEditingMachine((current) => ({
-                                  ...current,
-                                  name: event.target.value,
-                                }))
-                              }
-                              className="h-9 rounded-lg border border-slate-300 px-2 text-sm"
-                            />
-                            <input
-                              aria-label="الحمولة بالطن"
-                              type="number"
-                              min="0.01"
-                              step="0.01"
-                              value={editingMachine.tonnage}
-                              onChange={(event) =>
-                                setEditingMachine((current) => ({
-                                  ...current,
-                                  tonnage: event.target.value,
-                                }))
-                              }
-                              className="h-9 rounded-lg border border-slate-300 px-2 text-sm"
-                            />
-                            <input
-                              aria-label={`أجرة الساعة ${currency}`}
-                              type="number"
-                              min="0"
-                              step="0.01"
-                              value={editingMachine.hourlyRate}
-                              onChange={(event) =>
-                                setEditingMachine((current) => ({
-                                  ...current,
-                                  hourlyRate: event.target.value,
-                                }))
-                              }
-                              className="h-9 rounded-lg border border-slate-300 px-2 text-sm"
-                            />
-                            <button
-                              type="button"
-                              disabled={savingMachine}
-                              onClick={() => void saveMachineEdit(machine)}
-                              className="h-9 rounded-lg bg-primary-600 px-3 text-xs font-bold text-white disabled:opacity-50"
-                            >
-                              حفظ
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setEditingMachineId(null)}
-                              className="h-9 rounded-lg px-3 text-xs font-bold text-slate-600 hover:bg-slate-100"
-                            >
-                              إلغاء
-                            </button>
-                          </div>
-                        ) : (
-                          <div className="flex flex-wrap items-center justify-between gap-3">
-                            <div className="text-sm">
-                              <span className="font-bold text-slate-800">
-                                {machine.name} · {machine.tonnage} طن
-                              </span>
-                              <span className="ms-2 text-xs text-slate-500">
-                                أجرة الساعة: {machine.default_hourly_rate}{' '}
-                                {currency}
-                              </span>
-                            </div>
-                            <div className="flex gap-1">
+                <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                  <div className="mb-4">
+                    <h2 className="text-lg font-bold text-slate-800">
+                      ماكينات المعمل
+                    </h2>
+                    <p className="mt-1 text-xs text-slate-500">
+                      سجّل الحمولة وأجرة الساعة الافتراضية لاستخدامها في عروض
+                      الأسعار وتجارب القوالب.
+                    </p>
+                  </div>
+                  <div className="grid gap-3 sm:grid-cols-4">
+                    <label className="text-xs font-bold text-slate-600">
+                      اسم الماكينة
+                      <input
+                        required
+                        value={newMachineName}
+                        onChange={(event) =>
+                          setNewMachineName(event.target.value)
+                        }
+                        className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal"
+                      />
+                    </label>
+                    <label className="text-xs font-bold text-slate-600">
+                      الحمولة (طن)
+                      <input
+                        required
+                        type="number"
+                        min="0.01"
+                        step="0.01"
+                        value={newMachineTonnage}
+                        onChange={(event) =>
+                          setNewMachineTonnage(event.target.value)
+                        }
+                        className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal"
+                      />
+                    </label>
+                    <label className="text-xs font-bold text-slate-600">
+                      أجرة الساعة الافتراضية
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        value={newMachineHourlyRate}
+                        onChange={(event) =>
+                          setNewMachineHourlyRate(event.target.value)
+                        }
+                        className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal"
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => void addMachine()}
+                      disabled={savingMachine}
+                      className="mt-auto h-10 rounded-lg bg-primary-600 px-4 text-sm font-bold text-white hover:bg-primary-700 disabled:opacity-50"
+                    >
+                      {savingMachine ? 'جارٍ الإضافة...' : 'إضافة ماكينة'}
+                    </button>
+                  </div>
+                  {machines.length === 0 ? (
+                    <p className="mt-4 rounded-lg bg-slate-50 p-3 text-sm text-slate-500">
+                      لا توجد ماكينات مسجلة حتى الآن.
+                    </p>
+                  ) : (
+                    <ul className="mt-4 divide-y divide-slate-100">
+                      {machines.map((machine) => (
+                        <li key={machine.id} className="py-2">
+                          {editingMachineId === machine.id ? (
+                            <div className="grid gap-2 sm:grid-cols-[1fr_130px_150px_auto_auto]">
+                              <input
+                                aria-label="اسم الماكينة"
+                                value={editingMachine.name}
+                                onChange={(event) =>
+                                  setEditingMachine((current) => ({
+                                    ...current,
+                                    name: event.target.value,
+                                  }))
+                                }
+                                className="h-9 rounded-lg border border-slate-300 px-2 text-sm"
+                              />
+                              <input
+                                aria-label="الحمولة بالطن"
+                                type="number"
+                                min="0.01"
+                                step="0.01"
+                                value={editingMachine.tonnage}
+                                onChange={(event) =>
+                                  setEditingMachine((current) => ({
+                                    ...current,
+                                    tonnage: event.target.value,
+                                  }))
+                                }
+                                className="h-9 rounded-lg border border-slate-300 px-2 text-sm"
+                              />
+                              <input
+                                aria-label={`أجرة الساعة ${currency}`}
+                                type="number"
+                                min="0"
+                                step="0.01"
+                                value={editingMachine.hourlyRate}
+                                onChange={(event) =>
+                                  setEditingMachine((current) => ({
+                                    ...current,
+                                    hourlyRate: event.target.value,
+                                  }))
+                                }
+                                className="h-9 rounded-lg border border-slate-300 px-2 text-sm"
+                              />
                               <button
                                 type="button"
-                                onClick={() => {
-                                  setEditingMachineId(machine.id);
-                                  setEditingMachine({
-                                    name: machine.name,
-                                    tonnage: String(machine.tonnage),
-                                    hourlyRate: String(
-                                      machine.default_hourly_rate
-                                    ),
-                                  });
-                                }}
-                                className="h-8 rounded-lg px-3 text-xs font-bold text-primary-700 hover:bg-primary-50"
+                                disabled={savingMachine}
+                                onClick={() => void saveMachineEdit(machine)}
+                                className="h-9 rounded-lg bg-primary-600 px-3 text-xs font-bold text-white disabled:opacity-50"
                               >
-                                تعديل
+                                حفظ
                               </button>
                               <button
                                 type="button"
-                                onClick={() => void deleteMachine(machine)}
-                                aria-label={`حذف ${machine.name} ${machine.tonnage} طن`}
-                                className="h-8 rounded-lg px-3 text-xs font-bold text-rose-700 hover:bg-rose-50"
+                                onClick={() => setEditingMachineId(null)}
+                                className="h-9 rounded-lg px-3 text-xs font-bold text-slate-600 hover:bg-slate-100"
                               >
-                                حذف
+                                إلغاء
                               </button>
                             </div>
-                          </div>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </section>
+                          ) : (
+                            <div className="flex flex-wrap items-center justify-between gap-3">
+                              <div className="text-sm">
+                                <span className="font-bold text-slate-800">
+                                  {machine.name} · {machine.tonnage} طن
+                                </span>
+                                <span className="ms-2 text-xs text-slate-500">
+                                  أجرة الساعة: {machine.default_hourly_rate}{' '}
+                                  {currency}
+                                </span>
+                              </div>
+                              <div className="flex gap-1">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setEditingMachineId(machine.id);
+                                    setEditingMachine({
+                                      name: machine.name,
+                                      tonnage: String(machine.tonnage),
+                                      hourlyRate: String(
+                                        machine.default_hourly_rate
+                                      ),
+                                    });
+                                  }}
+                                  className="h-8 rounded-lg px-3 text-xs font-bold text-primary-700 hover:bg-primary-50"
+                                >
+                                  تعديل
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => void deleteMachine(machine)}
+                                  aria-label={`حذف ${machine.name} ${machine.tonnage} طن`}
+                                  className="h-8 rounded-lg px-3 text-xs font-bold text-rose-700 hover:bg-rose-50"
+                                >
+                                  حذف
+                                </button>
+                              </div>
+                            </div>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
               )}
 
               {activeTab === 'account' && (
-              <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-                <h2 className="mb-3 text-lg font-bold text-slate-800">
-                  موظفو الشركة
-                </h2>
-                <div className="divide-y divide-slate-100">
-                  {members.map((member) => (
-                    <div
-                      key={member.id}
-                      className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between"
-                    >
-                      <div>
-                        <p className="font-bold text-slate-800">
-                          {member.full_name}
-                        </p>
-                        <p
-                          dir="ltr"
-                          className="text-start text-xs text-slate-500"
-                        >
-                          {member.email}
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-3">
-                        <select
-                          value={member.role}
-                          onChange={(event) =>
-                            void updateMember(member, {
-                              role: event.target.value as 'ADMIN' | 'STAFF',
-                            })
-                          }
-                          className="h-10 rounded-xl border border-slate-300 bg-white px-3 text-sm"
-                        >
-                          <option value="ADMIN">ADMIN</option>
-                          <option value="STAFF">STAFF</option>
-                        </select>
-                        <label className="flex items-center gap-2 text-sm">
-                          <input
-                            type="checkbox"
-                            checked={member.is_active}
+                <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                  <h2 className="mb-3 text-lg font-bold text-slate-800">
+                    موظفو الشركة
+                  </h2>
+                  <div className="divide-y divide-slate-100">
+                    {members.map((member) => (
+                      <div
+                        key={member.id}
+                        className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between"
+                      >
+                        <div>
+                          <p className="font-bold text-slate-800">
+                            {member.full_name}
+                          </p>
+                          <p
+                            dir="ltr"
+                            className="text-start text-xs text-slate-500"
+                          >
+                            {member.email}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-3">
+                          <select
+                            value={member.role}
                             onChange={(event) =>
                               void updateMember(member, {
-                                is_active: event.target.checked,
+                                role: event.target.value as 'ADMIN' | 'STAFF',
                               })
                             }
-                          />
-                          نشط
-                        </label>
+                            className="h-10 rounded-xl border border-slate-300 bg-white px-3 text-sm"
+                          >
+                            <option value="ADMIN">ADMIN</option>
+                            <option value="STAFF">STAFF</option>
+                          </select>
+                          <label className="flex items-center gap-2 text-sm">
+                            <input
+                              type="checkbox"
+                              checked={member.is_active}
+                              onChange={(event) =>
+                                void updateMember(member, {
+                                  is_active: event.target.checked,
+                                })
+                              }
+                            />
+                            نشط
+                          </label>
+                        </div>
                       </div>
-                    </div>
-                  ))}
-                </div>
-              </section>
+                    ))}
+                  </div>
+                </section>
               )}
             </form>
           )}
         </div>
         {activeTab === 'account' && (
-        <section className="mt-5 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <h2 className="text-lg font-bold text-slate-800">
-                الحساب والجلسة
-              </h2>
-              <p className="mt-1 text-xs text-slate-500">
-                {t('settings.signed_in_as')}
-              </p>
-              <p
-                dir="ltr"
-                className={`mt-1 text-sm font-bold text-slate-800 ${
-                  isArabic ? 'text-right' : 'text-left'
-                }`}
-              >
-                {isLoadingUser
-                  ? t('common.loading')
-                  : userEmail || t('settings.no_email')}
-              </p>
+          <section className="mt-5 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <h2 className="text-lg font-bold text-slate-800">
+                  الحساب والجلسة
+                </h2>
+                <p className="mt-1 text-xs text-slate-500">
+                  {t('settings.signed_in_as')}
+                </p>
+                <p
+                  dir="ltr"
+                  className={`mt-1 text-sm font-bold text-slate-800 ${
+                    isArabic ? 'text-right' : 'text-left'
+                  }`}
+                >
+                  {isLoadingUser
+                    ? t('common.loading')
+                    : userEmail || t('settings.no_email')}
+                </p>
+              </div>
+              {!isDemoGuest && (
+                <button
+                  type="button"
+                  onClick={() => setIsLogoutModalOpen(true)}
+                  className="flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-rose-600 px-4 text-sm font-bold text-white hover:bg-rose-700"
+                >
+                  <FaSignOutAlt />
+                  تسجيل الخروج
+                </button>
+              )}
             </div>
-            {!isDemoGuest && (
-              <button
-                type="button"
-                onClick={() => setIsLogoutModalOpen(true)}
-                className="flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-rose-600 px-4 text-sm font-bold text-white hover:bg-rose-700"
-              >
-                <FaSignOutAlt />
-                تسجيل الخروج
-              </button>
-            )}
-          </div>
-        </section>
+          </section>
         )}
       </div>
       <LogoutConfirmModal

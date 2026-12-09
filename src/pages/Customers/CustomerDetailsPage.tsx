@@ -406,7 +406,11 @@ const CustomerDetailsPage: React.FC = () => {
             dir="ltr"
             className={`text-2xl sm:text-3xl font-black text-start ${Math.abs(totalBalance) < 0.01 ? 'text-secondary dark:text-secondaryLight' : totalBalance < 0 ? 'text-error' : 'text-success'}`}
           >
-            {(Math.abs(totalBalance) < 0.01 ? 0 : totalBalance).toLocaleString()} {currencySymbol}
+            {(Math.abs(totalBalance) < 0.01
+              ? 0
+              : totalBalance
+            ).toLocaleString()}{' '}
+            {currencySymbol}
           </h2>
         </div>
 

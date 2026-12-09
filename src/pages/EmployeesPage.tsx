@@ -899,18 +899,31 @@ const EmployeesPage = () => {
                         <>
                           <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
                             <p className="text-sm font-bold leading-7 text-slate-700">
-                              الراتب الأساسي + الإضافات/المكافآت - السلف القائمة - الخصومات = صافي الراتب المستحق للتسليم
+                              الراتب الأساسي + الإضافات/المكافآت - السلف القائمة
+                              - الخصومات = صافي الراتب المستحق للتسليم
                             </p>
                             <p className="mt-3 text-center text-base font-black leading-8 text-slate-900 sm:text-lg">
                               {formatAmount(
                                 Number(selectedEmployee.base_salary),
                                 currencySymbol
                               )}{' '}
-                              + {formatAmount(Number(salaryAddition || 0), currencySymbol)} -{' '}
-                              {formatAmount(selectedBalance, currencySymbol)} -{' '}
-                              {formatAmount(Number(salaryDeduction || 0), currencySymbol)} ={' '}
+                              +{' '}
+                              {formatAmount(
+                                Number(salaryAddition || 0),
+                                currencySymbol
+                              )}{' '}
+                              - {formatAmount(selectedBalance, currencySymbol)}{' '}
+                              -{' '}
+                              {formatAmount(
+                                Number(salaryDeduction || 0),
+                                currencySymbol
+                              )}{' '}
+                              ={' '}
                               <span className="text-emerald-700">
-                                {formatAmount(Math.max(netSalary, 0), currencySymbol)}
+                                {formatAmount(
+                                  Math.max(netSalary, 0),
+                                  currencySymbol
+                                )}
                               </span>
                             </p>
                           </div>
@@ -968,12 +981,18 @@ const EmployeesPage = () => {
                             ))}
                           </div>
                           <label className="text-sm font-bold text-slate-700">
-                            {debtAction === 'advance' ? 'قيمة السلفة' : 'مبلغ التسديد'}
+                            {debtAction === 'advance'
+                              ? 'قيمة السلفة'
+                              : 'مبلغ التسديد'}
                             <input
                               required
                               type="number"
                               min="0.01"
-                              max={debtAction === 'repayment' ? selectedBalance : undefined}
+                              max={
+                                debtAction === 'repayment'
+                                  ? selectedBalance
+                                  : undefined
+                              }
                               step="0.01"
                               value={transactionAmount}
                               onChange={(event) =>
@@ -1008,12 +1027,15 @@ const EmployeesPage = () => {
                       ) : (
                         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                           <p className="text-sm text-slate-600">
-                            عدّل بيانات الموظف وراتبه الثابت، وراجع سجل الرواتب والسلف أدناه.
+                            عدّل بيانات الموظف وراتبه الثابت، وراجع سجل الرواتب
+                            والسلف أدناه.
                           </p>
                           {!isDemoGuest && (
                             <button
                               type="button"
-                              onClick={() => startEditEmployee(selectedEmployee)}
+                              onClick={() =>
+                                startEditEmployee(selectedEmployee)
+                              }
                               className="h-10 shrink-0 rounded-lg border border-slate-300 px-4 text-sm font-bold text-slate-700 hover:bg-slate-50"
                             >
                               تعديل البيانات والراتب الأساسي
@@ -1021,116 +1043,122 @@ const EmployeesPage = () => {
                           )}
                         </div>
                       )}
-                      {actionTab !== 'history' && <div className="flex justify-end">
-                        <button
-                          type="submit"
-                          disabled={
-                            savingTransaction ||
-                            (actionTab === 'debt' && debtAction === 'repayment' && selectedBalance <= 0)
-                          }
-                          className={`h-11 rounded-lg px-5 text-sm font-bold text-white disabled:opacity-50 ${actionTab === 'salary' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-primary-600 hover:bg-primary-700'}`}
-                        >
-                          {savingTransaction
-                            ? 'جارٍ التسجيل...'
-                            : actionTab === 'salary'
-                              ? 'تأكيد تسليم الراتب'
-                              : debtAction === 'advance'
-                                ? 'تسجيل السلفة'
-                                : 'تسجيل التسديد'}
-                        </button>
-                        </div>}
+                      {actionTab !== 'history' && (
+                        <div className="flex justify-end">
+                          <button
+                            type="submit"
+                            disabled={
+                              savingTransaction ||
+                              (actionTab === 'debt' &&
+                                debtAction === 'repayment' &&
+                                selectedBalance <= 0)
+                            }
+                            className={`h-11 rounded-lg px-5 text-sm font-bold text-white disabled:opacity-50 ${actionTab === 'salary' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-primary-600 hover:bg-primary-700'}`}
+                          >
+                            {savingTransaction
+                              ? 'جارٍ التسجيل...'
+                              : actionTab === 'salary'
+                                ? 'تأكيد تسليم الراتب'
+                                : debtAction === 'advance'
+                                  ? 'تسجيل السلفة'
+                                  : 'تسجيل التسديد'}
+                          </button>
+                        </div>
+                      )}
                     </form>
                   )}
                 </section>
 
-                  {actionTab === 'history' && <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-                  <div className="mb-4 flex items-center justify-between gap-3">
-                    <h2 className="text-lg font-black text-slate-800">
-                      سجل الرواتب والحركات
-                    </h2>
-                    <span className="text-xs text-slate-500">
-                      {selectedTransactions.length} حركة
-                    </span>
-                  </div>
-                  {selectedTransactions.length === 0 ? (
-                    <p className="py-8 text-center text-sm text-slate-500">
-                      لا توجد حركات مالية مسجلة لهذا الموظف.
-                    </p>
-                  ) : (
-                    <>
-                      <div className="hidden overflow-x-auto md:block">
-                        <table className="w-full text-start text-sm">
-                          <thead>
-                            <tr className="border-b border-slate-200 text-xs text-slate-500">
-                              <th className="px-3 py-3 font-bold">التاريخ</th>
-                              <th className="px-3 py-3 font-bold">
-                                نوع الحركة
-                              </th>
-                              <th className="px-3 py-3 font-bold">المبلغ</th>
-                              <th className="px-3 py-3 font-bold">ملاحظة</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {selectedTransactions.map((transaction) => (
-                              <tr
-                                key={transaction.id}
-                                className="border-b border-slate-100 last:border-0"
-                              >
-                                <td className="whitespace-nowrap px-3 py-3 text-slate-600">
-                                  {formatDate(transaction.transaction_date)}
-                                </td>
-                                <td className="px-3 py-3 font-bold text-slate-800">
-                                  {TRANSACTION_LABELS[transaction.type] ??
-                                    transaction.type}
-                                </td>
-                                <td className="whitespace-nowrap px-3 py-3 font-bold text-slate-800">
+                {actionTab === 'history' && (
+                  <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                    <div className="mb-4 flex items-center justify-between gap-3">
+                      <h2 className="text-lg font-black text-slate-800">
+                        سجل الرواتب والحركات
+                      </h2>
+                      <span className="text-xs text-slate-500">
+                        {selectedTransactions.length} حركة
+                      </span>
+                    </div>
+                    {selectedTransactions.length === 0 ? (
+                      <p className="py-8 text-center text-sm text-slate-500">
+                        لا توجد حركات مالية مسجلة لهذا الموظف.
+                      </p>
+                    ) : (
+                      <>
+                        <div className="hidden overflow-x-auto md:block">
+                          <table className="w-full text-start text-sm">
+                            <thead>
+                              <tr className="border-b border-slate-200 text-xs text-slate-500">
+                                <th className="px-3 py-3 font-bold">التاريخ</th>
+                                <th className="px-3 py-3 font-bold">
+                                  نوع الحركة
+                                </th>
+                                <th className="px-3 py-3 font-bold">المبلغ</th>
+                                <th className="px-3 py-3 font-bold">ملاحظة</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {selectedTransactions.map((transaction) => (
+                                <tr
+                                  key={transaction.id}
+                                  className="border-b border-slate-100 last:border-0"
+                                >
+                                  <td className="whitespace-nowrap px-3 py-3 text-slate-600">
+                                    {formatDate(transaction.transaction_date)}
+                                  </td>
+                                  <td className="px-3 py-3 font-bold text-slate-800">
+                                    {TRANSACTION_LABELS[transaction.type] ??
+                                      transaction.type}
+                                  </td>
+                                  <td className="whitespace-nowrap px-3 py-3 font-bold text-slate-800">
+                                    {formatAmount(
+                                      Number(transaction.amount),
+                                      currencySymbol
+                                    )}
+                                  </td>
+                                  <td className="max-w-55 truncate px-3 py-3 text-slate-500">
+                                    {transaction.note || '—'}
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                        <div className="grid gap-2 md:hidden">
+                          {selectedTransactions.map((transaction) => (
+                            <article
+                              key={transaction.id}
+                              className="rounded-lg border border-slate-200 bg-white p-3"
+                            >
+                              <div className="flex items-start justify-between gap-3">
+                                <div>
+                                  <p className="font-bold text-slate-800">
+                                    {TRANSACTION_LABELS[transaction.type] ??
+                                      transaction.type}
+                                  </p>
+                                  <p className="mt-1 text-xs text-slate-500">
+                                    {formatDate(transaction.transaction_date)}
+                                  </p>
+                                </div>
+                                <p className="shrink-0 font-black text-slate-900">
                                   {formatAmount(
                                     Number(transaction.amount),
                                     currencySymbol
                                   )}
-                                </td>
-                                <td className="max-w-55 truncate px-3 py-3 text-slate-500">
-                                  {transaction.note || '—'}
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                      <div className="grid gap-2 md:hidden">
-                        {selectedTransactions.map((transaction) => (
-                          <article
-                            key={transaction.id}
-                            className="rounded-lg border border-slate-200 bg-white p-3"
-                          >
-                            <div className="flex items-start justify-between gap-3">
-                              <div>
-                                <p className="font-bold text-slate-800">
-                                  {TRANSACTION_LABELS[transaction.type] ??
-                                    transaction.type}
-                                </p>
-                                <p className="mt-1 text-xs text-slate-500">
-                                  {formatDate(transaction.transaction_date)}
                                 </p>
                               </div>
-                              <p className="shrink-0 font-black text-slate-900">
-                                {formatAmount(
-                                  Number(transaction.amount),
-                                  currencySymbol
-                                )}
-                              </p>
-                            </div>
-                            {transaction.note && (
-                              <p className="mt-2 border-t border-slate-100 pt-2 text-sm text-slate-500">
-                                {transaction.note}
-                              </p>
-                            )}
-                          </article>
-                        ))}
-                      </div>
-                    </>
-                  )}
-                </section>}
+                              {transaction.note && (
+                                <p className="mt-2 border-t border-slate-100 pt-2 text-sm text-slate-500">
+                                  {transaction.note}
+                                </p>
+                              )}
+                            </article>
+                          ))}
+                        </div>
+                      </>
+                    )}
+                  </section>
+                )}
               </>
             )}
           </section>
