@@ -204,6 +204,16 @@
     "withdraw_materials": "سحب مواد",
     "withdraw_dyes": "سحب صباغ",
     "add_product": "إضافة منتج",
+    "add_stock_modal": {
+      "materials_title": "إضافة مادة أولية جديدة",
+      "dyes_title": "إضافة صباغ جديد",
+      "add_material_button": "+ إضافة مادة أولية جديدة",
+      "add_dye_button": "+ إضافة صباغ جديد",
+      "name": "اسم الصنف",
+      "quantity": "الكمية الافتتاحية",
+      "save": "إضافة للمخزون",
+      "invalid": "أدخل اسماً وكمية صحيحة لا تقل عن صفر."
+    },
     "product_name": "اسم المنتج",
     "stock": "الكمية المتوفرة",
     "image": "صورة المنتج",
@@ -421,6 +431,7 @@
     "cat_electricity": "كهرباء",
     "cat_materials": "مواد",
     "cat_maintenance": "صيانة",
+    "cat_other": "مصروفات نثرية / أخرى",
     "total": "إجمالي المصروفات",
     "currency": "ليرة سورية",
     "payments_ops": "عمليات الدفع",
@@ -464,6 +475,14 @@
       "work_desc": "وصف العمل",
       "cost": "تكلفة الصيانة",
       "confirm": "حفظ البيانات"
+    },
+    "general_modal": {
+      "title": "تسجيل مصروف نثري / آخر",
+      "expense_title": "عنوان المصروف",
+      "description": "الوصف",
+      "amount": "المبلغ",
+      "date": "التاريخ",
+      "confirm": "حفظ المصروف"
     },
     "edit_payment_title": "تعديل الدفعة",
     "stats_center": "مركز الإحصائيات",

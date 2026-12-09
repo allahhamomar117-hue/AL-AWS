@@ -5,6 +5,7 @@ import { useLang } from '../../shared/hooks/useLang';
 import ElectricityModal from './ElectricityModal';
 import MaterialsModal from './MaterialsModal';
 import MaintenanceModal from './MaintenanceModal';
+import GeneralExpenseModal from './GeneralExpenseModal';
 import EditPaymentModal from './EditPaymentModal';
 import { supabase } from '../../utils/supabaseClient';
 import {
@@ -100,6 +101,7 @@ const Expenses: React.FC = () => {
   const [isElectricityModalOpen, setIsElectricityModalOpen] = useState(false);
   const [isMaterialsModalOpen, setIsMaterialsModalOpen] = useState(false);
   const [isMaintenanceModalOpen, setIsMaintenanceModalOpen] = useState(false);
+  const [isGeneralModalOpen, setIsGeneralModalOpen] = useState(false);
 
   const { t, lang } = useLang();
   const navigate = useNavigate();
@@ -324,6 +326,22 @@ const Expenses: React.FC = () => {
     }
   };
 
+  const addGeneralExpense = async (
+    title: string,
+    description: string,
+    amount: string,
+    date: string
+  ): Promise<boolean> => {
+    const savedPayment = await addPayment(
+      title,
+      amount,
+      description,
+      'Other',
+      date
+    );
+    return savedPayment !== null;
+  };
+
   // --- 5. تعديل دفعة محفوظة ---
   const updatePayment = async (updatedPayment: PaymentRow) => {
     const { error } = await supabase
@@ -403,23 +421,30 @@ const Expenses: React.FC = () => {
             <button
               type="button"
               onClick={() => setIsElectricityModalOpen(true)}
-              className="flex h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-sm font-bold text-slate-700 hover:bg-slate-100"
+              className="flex h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-sm font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
             >
               <LuZap /> {t('expenses.cat_electricity')}
             </button>
             <button
               type="button"
               onClick={() => setIsMaterialsModalOpen(true)}
-              className="flex h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-sm font-bold text-slate-700 hover:bg-slate-100"
+              className="flex h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-sm font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
             >
               <LuBox /> {t('expenses.cat_materials')}
             </button>
             <button
               type="button"
               onClick={() => setIsMaintenanceModalOpen(true)}
-              className="flex h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-sm font-bold text-slate-700 hover:bg-slate-100"
+              className="flex h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-sm font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
             >
               <LuWrench /> {t('expenses.cat_maintenance')}
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsGeneralModalOpen(true)}
+              className="flex h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-sm font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+            >
+              <LuWallet /> {t('expenses.cat_other')}
             </button>
           </div>
         </div>
@@ -439,6 +464,11 @@ const Expenses: React.FC = () => {
           isOpen={isMaintenanceModalOpen}
           onClose={() => setIsMaintenanceModalOpen(false)}
           onAddPayment={addPayment}
+        />
+        <GeneralExpenseModal
+          isOpen={isGeneralModalOpen}
+          onClose={() => setIsGeneralModalOpen(false)}
+          onAddPayment={addGeneralExpense}
         />
         <EditPaymentModal
           isOpen={isEditOpen}

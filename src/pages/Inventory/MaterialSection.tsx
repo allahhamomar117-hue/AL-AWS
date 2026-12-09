@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query'; // إضافة hook
-import { LuArrowDownToLine, LuArrowUpFromLine } from 'react-icons/lu';
+import { LuArrowDownToLine, LuArrowUpFromLine, LuPlus } from 'react-icons/lu';
 import RawMaterialCard from './RawMaterialCard';
 import { useLang } from '../../shared/hooks/useLang';
 import { getStockPercentage } from './stockUtils';
@@ -21,7 +21,9 @@ interface MaterialSectionProps<T extends InventoryItem> {
   /** الحد الأقصى الافتراضي للمخزون عند غياب max_stock بقاعدة البيانات */
   defaultMaxStock: number;
   addLabel: string;
+  createLabel: string;
   withdrawLabel: string;
+  onCreate: () => void;
   onAdd?: () => void;
   onWithdraw?: () => void;
   tableName: 'materials' | 'dyes';
@@ -36,7 +38,9 @@ export const MaterialSection = <T extends InventoryItem>({
   tableName,
   queryKeyToInvalidate, // مستخدمة الآن
   addLabel,
+  createLabel,
   withdrawLabel,
+  onCreate,
   onAdd,
   onWithdraw,
 }: MaterialSectionProps<T>) => {
@@ -56,6 +60,14 @@ export const MaterialSection = <T extends InventoryItem>({
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <h3 className="text-lg font-bold text-slate-900">{title}</h3>
         <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={onCreate}
+            className="flex min-h-10 items-center gap-2 rounded-lg border border-slate-300 px-3 text-xs font-bold text-slate-700 transition hover:bg-slate-100 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800 sm:text-sm"
+          >
+            <LuPlus aria-hidden="true" />
+            {createLabel}
+          </button>
           {onAdd && (
             <button
               type="button"

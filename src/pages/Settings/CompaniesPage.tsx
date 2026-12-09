@@ -142,7 +142,7 @@ const CompaniesPage = () => {
               required
               value={name}
               onChange={(event) => setName(event.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2"
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
             />
           </label>
           <label className="text-sm font-bold text-slate-700">
@@ -153,7 +153,7 @@ const CompaniesPage = () => {
               value={slug}
               onChange={(event) => setSlug(event.target.value)}
               dir="ltr"
-              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2"
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
             />
           </label>
           <label className="text-sm font-bold text-slate-700">
@@ -163,7 +163,7 @@ const CompaniesPage = () => {
               value={logoUrl}
               onChange={(event) => setLogoUrl(event.target.value)}
               dir="ltr"
-              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2"
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
             />
           </label>
           <label className="text-sm font-bold text-slate-700">

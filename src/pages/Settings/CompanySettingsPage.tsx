@@ -454,7 +454,7 @@ const CompanySettingsPage = () => {
 
         <nav
           aria-label="أقسام الإعدادات"
-          className="sticky top-16 z-30 mb-4 grid grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-sm sm:grid-cols-4 lg:top-0"
+          className="sticky top-16 z-30 mb-4 grid grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-sm dark:border-slate-700 dark:bg-slate-800 sm:grid-cols-4 lg:top-0"
         >
           {(
             [
@@ -475,7 +475,7 @@ const CompanySettingsPage = () => {
                 aria-selected={activeTab === tab}
                 disabled={disabled}
                 onClick={() => setActiveTab(tab)}
-                className={`min-h-11 rounded-lg px-2 py-2 text-sm font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${activeTab === tab ? 'bg-primary-600 text-white' : 'text-slate-600 hover:bg-slate-100'}`}
+                className={`min-h-11 rounded-lg px-2 py-2 text-sm font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${activeTab === tab ? 'bg-primary-600 text-white' : 'text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700'}`}
               >
                 {label}
               </button>
@@ -485,7 +485,7 @@ const CompanySettingsPage = () => {
 
         <div className="grid gap-4">
           {activeTab === 'appearance' && (
-            <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+            <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800">
               <h2 className="mb-3 text-lg font-bold text-slate-800">
                 {t('settings.preferences_title')}
               </h2>
@@ -493,10 +493,10 @@ const CompanySettingsPage = () => {
                 <button
                   type="button"
                   onClick={toggleDarkMode}
-                  className="flex w-full items-center justify-between gap-3 rounded-lg px-2 py-3 text-start hover:bg-slate-50"
+                  className="flex w-full items-center justify-between gap-3 rounded-lg px-2 py-3 text-start hover:bg-slate-50 dark:hover:bg-slate-700"
                 >
                   <span className="flex items-center gap-3 text-sm font-bold text-slate-800">
-                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary-50 text-primary-700">
+                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary-50 text-primary-700 dark:bg-slate-700 dark:text-slate-100">
                       {darkMode ? <LuSun size={16} /> : <LuMoon size={16} />}
                     </span>
                     {t('settings.dark_mode')}
@@ -508,10 +508,10 @@ const CompanySettingsPage = () => {
                 <button
                   type="button"
                   onClick={toggleLang}
-                  className="flex w-full items-center justify-between gap-3 rounded-lg px-2 py-3 text-start hover:bg-slate-50"
+                  className="flex w-full items-center justify-between gap-3 rounded-lg px-2 py-3 text-start hover:bg-slate-50 dark:hover:bg-slate-700"
                 >
                   <span className="flex items-center gap-3 text-sm font-bold text-slate-800">
-                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary-50 text-primary-700">
+                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary-50 text-primary-700 dark:bg-slate-700 dark:text-slate-100">
                       <LuLanguages size={16} />
                     </span>
                     {t('settings.language')}
@@ -527,7 +527,7 @@ const CompanySettingsPage = () => {
           {canManage && !isDemoGuest && (
             <form onSubmit={saveSettings} className="grid gap-4">
               {activeTab === 'appearance' && (
-                <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800">
                   <h2 className="mb-5 text-lg font-bold text-slate-800">
                     هوية الشركة والفواتير
                   </h2>
@@ -538,7 +538,7 @@ const CompanySettingsPage = () => {
                         value={name}
                         onChange={(event) => setName(event.target.value)}
                         required
-                        className="mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-normal"
+                        className="mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-normal dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                       />
                     </label>
                     <label className="text-sm font-bold text-slate-700">
@@ -546,7 +546,7 @@ const CompanySettingsPage = () => {
                       <input
                         value={address}
                         onChange={(event) => setAddress(event.target.value)}
-                        className="mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-normal"
+                        className="mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-normal dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                       />
                     </label>
                     <label className="text-sm font-bold text-slate-700">
@@ -555,7 +555,7 @@ const CompanySettingsPage = () => {
                         value={phone}
                         onChange={(event) => setPhone(event.target.value)}
                         dir="ltr"
-                        className="mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-normal"
+                        className="mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-normal dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                       />
                     </label>
                     <label className="text-sm font-bold text-slate-700">
@@ -566,7 +566,7 @@ const CompanySettingsPage = () => {
                           setInvoicePrefix(event.target.value)
                         }
                         dir="ltr"
-                        className="mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-normal"
+                        className="mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-normal dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                       />
                     </label>
                     <label className="text-sm font-bold text-slate-700">
@@ -578,7 +578,7 @@ const CompanySettingsPage = () => {
                         onChange={(event) =>
                           setInvoiceCounter(event.target.value)
                         }
-                        className="mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-normal"
+                        className="mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-normal dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                       />
                     </label>
                     <label className="text-sm font-bold text-slate-700">
@@ -586,7 +586,7 @@ const CompanySettingsPage = () => {
                       <input
                         value={currency}
                         onChange={(event) => setCurrency(event.target.value)}
-                        className="mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-normal"
+                        className="mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-normal dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                       />
                     </label>
                     <div className="sm:col-span-2">
@@ -600,7 +600,7 @@ const CompanySettingsPage = () => {
                             event.currentTarget.src = '/logo.png';
                           }}
                           alt={name || 'شعار الشركة'}
-                          className="h-20 w-36 rounded-xl border border-slate-200 bg-white object-contain p-2"
+                          className="h-20 w-36 rounded-xl border border-slate-200 bg-white object-contain p-2 dark:border-slate-700 dark:bg-slate-800"
                         />
                         <input
                           ref={logoInputRef}
@@ -617,7 +617,7 @@ const CompanySettingsPage = () => {
                           type="button"
                           disabled={logoBusy}
                           onClick={() => logoInputRef.current?.click()}
-                          className="h-10 rounded-xl border border-primary-200 bg-primary-50 px-4 text-sm font-bold text-primary-700 hover:bg-primary-100 disabled:opacity-50"
+                          className="h-10 rounded-xl border border-primary-200 bg-primary-50 px-4 text-sm font-bold text-primary-700 hover:bg-primary-100 disabled:opacity-50 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 dark:hover:bg-slate-600"
                         >
                           {logoBusy ? 'جارٍ رفع الشعار...' : 'تغيير اللوغو'}
                         </button>
@@ -638,7 +638,7 @@ const CompanySettingsPage = () => {
 
               {activeTab === 'categories' && (
                 <div className="grid gap-4 md:grid-cols-2">
-                  <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                  <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800">
                     <h2 className="mb-4 text-lg font-bold text-slate-800">
                       تصنيفات المصاريف
                     </h2>
@@ -647,7 +647,7 @@ const CompanySettingsPage = () => {
                         value={newCategory}
                         onChange={(event) => setNewCategory(event.target.value)}
                         aria-label="تصنيف مصروف جديد"
-                        className="h-10 min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 text-sm"
+                        className="h-10 min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                       />
                       <button
                         type="button"
@@ -668,7 +668,7 @@ const CompanySettingsPage = () => {
                       {expenseCategories.map((item) => (
                         <span
                           key={item}
-                          className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 py-1.5 pe-2 ps-3 text-sm text-slate-700"
+                          className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 py-1.5 pe-2 ps-3 text-sm text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                         >
                           {item}
                           <button
@@ -699,7 +699,7 @@ const CompanySettingsPage = () => {
                     </div>
                   </section>
 
-                  <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                  <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800">
                     <h2 className="mb-4 text-lg font-bold text-slate-800">
                       طرق الدفع
                     </h2>
@@ -708,7 +708,7 @@ const CompanySettingsPage = () => {
                         value={newMethod}
                         onChange={(event) => setNewMethod(event.target.value)}
                         aria-label="طريقة دفع جديدة"
-                        className="h-10 min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 text-sm"
+                        className="h-10 min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                       />
                       <button
                         type="button"
@@ -729,7 +729,7 @@ const CompanySettingsPage = () => {
                       {paymentMethods.map((item) => (
                         <span
                           key={item}
-                          className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 py-1.5 pe-2 ps-3 text-sm text-slate-700"
+                          className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 py-1.5 pe-2 ps-3 text-sm text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                         >
                           {item}
                           <button
@@ -761,7 +761,7 @@ const CompanySettingsPage = () => {
               )}
 
               {activeTab === 'machines' && (
-                <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800">
                   <div className="mb-4">
                     <h2 className="text-lg font-bold text-slate-800">
                       ماكينات المعمل
@@ -838,7 +838,7 @@ const CompanySettingsPage = () => {
                                     name: event.target.value,
                                   }))
                                 }
-                                className="h-9 rounded-lg border border-slate-300 px-2 text-sm"
+                                className="h-9 rounded-lg border border-slate-300 px-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                               />
                               <input
                                 aria-label="الحمولة بالطن"
@@ -852,7 +852,7 @@ const CompanySettingsPage = () => {
                                     tonnage: event.target.value,
                                   }))
                                 }
-                                className="h-9 rounded-lg border border-slate-300 px-2 text-sm"
+                                className="h-9 rounded-lg border border-slate-300 px-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                               />
                               <input
                                 aria-label={`أجرة الساعة ${currency}`}
@@ -866,7 +866,7 @@ const CompanySettingsPage = () => {
                                     hourlyRate: event.target.value,
                                   }))
                                 }
-                                className="h-9 rounded-lg border border-slate-300 px-2 text-sm"
+                                className="h-9 rounded-lg border border-slate-300 px-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                               />
                               <button
                                 type="button"
@@ -879,7 +879,7 @@ const CompanySettingsPage = () => {
                               <button
                                 type="button"
                                 onClick={() => setEditingMachineId(null)}
-                                className="h-9 rounded-lg px-3 text-xs font-bold text-slate-600 hover:bg-slate-100"
+                                className="h-9 rounded-lg px-3 text-xs font-bold text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700"
                               >
                                 إلغاء
                               </button>
@@ -931,7 +931,7 @@ const CompanySettingsPage = () => {
               )}
 
               {activeTab === 'account' && (
-                <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800">
                   <h2 className="mb-3 text-lg font-bold text-slate-800">
                     موظفو الشركة
                   </h2>
@@ -960,7 +960,7 @@ const CompanySettingsPage = () => {
                                 role: event.target.value as 'ADMIN' | 'STAFF',
                               })
                             }
-                            className="h-10 rounded-xl border border-slate-300 bg-white px-3 text-sm"
+                            className="h-10 rounded-xl border border-slate-300 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                           >
                             <option value="ADMIN">ADMIN</option>
                             <option value="STAFF">STAFF</option>
@@ -987,7 +987,7 @@ const CompanySettingsPage = () => {
           )}
         </div>
         {activeTab === 'account' && (
-          <section className="mt-5 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+          <section className="mt-5 rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <h2 className="text-lg font-bold text-slate-800">

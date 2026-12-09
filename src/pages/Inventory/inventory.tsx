@@ -7,12 +7,14 @@ import InventoryMovementModal, {
   type InventoryMovementItem,
 } from './InventoryMovementModal';
 import AddProductModal from './AddProductModal';
+import AddStockItemModal from './AddStockItemModal';
 
 import {
   useGetMaterials,
   useGetDyes,
   useGetProducts,
   useAddProduct,
+  useAddStockItem,
   usePatchInventory,
 } from './useInventory';
 
@@ -46,8 +48,11 @@ const Inventory: React.FC = () => {
   const updateDyeMutation = usePatchInventory('dyes');
   const updateProductMutation = usePatchInventory('products');
   const addProductMutation = useAddProduct();
+  const addStockItemMutation = useAddStockItem();
 
   const [showProductModal, setShowProductModal] = useState(false);
+  const [stockItemCategory, setStockItemCategory] = useState<'materials' | 'dyes'>('materials');
+  const [showStockItemModal, setShowStockItemModal] = useState(false);
   const [movementSelection, setMovementSelection] =
     useState<MovementSelection | null>(null);
   const [inventorySearch, setInventorySearch] = useState('');
@@ -94,6 +99,21 @@ const Inventory: React.FC = () => {
     addProductMutation.mutate(newItem, {
       onSuccess: () => setShowProductModal(false),
     });
+  };
+
+  const handleAddStockItem = (name: string, amount: number) => {
+    addStockItemMutation.mutate(
+      { tableName: stockItemCategory, name, amount },
+      {
+        onSuccess: () => setShowStockItemModal(false),
+        onError: (error) => alert(error.message),
+      }
+    );
+  };
+
+  const openStockItemModal = (category: 'materials' | 'dyes') => {
+    setStockItemCategory(category);
+    setShowStockItemModal(true);
   };
 
   // +++ الدالة الجديدة لتحديث المنتجات +++
@@ -179,6 +199,13 @@ const Inventory: React.FC = () => {
           onClose={() => setShowProductModal(false)}
           onSave={handleAddProduct}
         />
+        <AddStockItemModal
+          isOpen={showStockItemModal}
+          category={stockItemCategory}
+          isSaving={addStockItemMutation.isPending}
+          onClose={() => setShowStockItemModal(false)}
+          onSave={handleAddStockItem}
+        />
 
         {movementSelection && (
           <InventoryMovementModal
@@ -238,6 +265,8 @@ const Inventory: React.FC = () => {
               data={visibleMaterials}
               icon={LuBox}
               defaultMaxStock={DEFAULT_MAX_MATERIAL}
+              createLabel={t('inventory.add_stock_modal.add_material_button')}
+              onCreate={() => openStockItemModal('materials')}
               addLabel={t('inventory.movement.receive_button')}
               withdrawLabel={t('inventory.movement.withdraw_button')}
               onAdd={() => setMovementSelection({ category: 'materials', direction: 'add' })}
@@ -253,6 +282,8 @@ const Inventory: React.FC = () => {
               data={visibleDyes}
               icon={LuPaintbrush}
               defaultMaxStock={DEFAULT_MAX_DYE}
+              createLabel={t('inventory.add_stock_modal.add_dye_button')}
+              onCreate={() => openStockItemModal('dyes')}
               addLabel={t('inventory.movement.receive_button')}
               withdrawLabel={t('inventory.movement.withdraw_button')}
               onAdd={() => setMovementSelection({ category: 'dyes', direction: 'add' })}

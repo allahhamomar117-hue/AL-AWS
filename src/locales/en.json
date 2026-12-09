@@ -196,6 +196,16 @@
     "withdraw_materials": "Withdraw materials",
     "withdraw_dyes": "Withdraw dyes",
     "add_product": "Add product",
+    "add_stock_modal": {
+      "materials_title": "Add new raw material",
+      "dyes_title": "Add new dye",
+      "add_material_button": "+ Add new raw material",
+      "add_dye_button": "+ Add new dye",
+      "name": "Item name",
+      "quantity": "Opening quantity",
+      "save": "Add to inventory",
+      "invalid": "Enter a name and a valid quantity of zero or more."
+    },
     "product_name": "Product name",
     "stock": "Available quantity",
     "image": "Product image",
@@ -413,6 +423,7 @@
     "cat_electricity": "Electricity",
     "cat_materials": "Materials",
     "cat_maintenance": "Maintenance",
+    "cat_other": "Miscellaneous / Other expenses",
     "total": "Total expenses",
     "currency": "Syrian pounds",
     "payments_ops": "Payment operations",
@@ -456,6 +467,14 @@
       "work_desc": "Work description",
       "cost": "Maintenance cost",
       "confirm": "Save"
+    },
+    "general_modal": {
+      "title": "Record a miscellaneous expense",
+      "expense_title": "Expense title",
+      "description": "Description",
+      "amount": "Amount",
+      "date": "Date",
+      "confirm": "Save expense"
     },
     "edit_payment_title": "Edit payment",
     "stats_center": "Statistics centre",

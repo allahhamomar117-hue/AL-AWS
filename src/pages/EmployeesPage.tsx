@@ -217,12 +217,6 @@ const EmployeesPage = () => {
   const selectedBalance = selectedEmployee
     ? Math.max(0, getEmployeeBalance(selectedEmployee.id, transactions))
     : 0;
-  const netSalary =
-    Number(selectedEmployee?.base_salary ?? 0) +
-    Number(salaryAddition || 0) -
-    selectedBalance -
-    Number(salaryDeduction || 0);
-
   const startCreateEmployee = () => {
     setEmployeeForm({ ...EMPTY_EMPLOYEE_FORM });
     setEditingEmployeeId(null);
@@ -897,36 +891,6 @@ const EmployeesPage = () => {
                     <form onSubmit={saveTransaction} className="space-y-4 p-4">
                       {actionTab === 'salary' ? (
                         <>
-                          <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
-                            <p className="text-sm font-bold leading-7 text-slate-700">
-                              الراتب الأساسي + الإضافات/المكافآت - السلف القائمة
-                              - الخصومات = صافي الراتب المستحق للتسليم
-                            </p>
-                            <p className="mt-3 text-center text-base font-black leading-8 text-slate-900 sm:text-lg">
-                              {formatAmount(
-                                Number(selectedEmployee.base_salary),
-                                currencySymbol
-                              )}{' '}
-                              +{' '}
-                              {formatAmount(
-                                Number(salaryAddition || 0),
-                                currencySymbol
-                              )}{' '}
-                              - {formatAmount(selectedBalance, currencySymbol)}{' '}
-                              -{' '}
-                              {formatAmount(
-                                Number(salaryDeduction || 0),
-                                currencySymbol
-                              )}{' '}
-                              ={' '}
-                              <span className="text-emerald-700">
-                                {formatAmount(
-                                  Math.max(netSalary, 0),
-                                  currencySymbol
-                                )}
-                              </span>
-                            </p>
-                          </div>
                           <div className="grid gap-3 sm:grid-cols-2">
                             <label className="text-sm font-bold text-slate-700">
                               إضافة / مكافأة

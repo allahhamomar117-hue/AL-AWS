@@ -35,6 +35,12 @@ export interface CreateProductDto {
   image: File;
 }
 
+export interface CreateStockItemDto {
+  tableName: 'materials' | 'dyes';
+  name: string;
+  amount: number;
+}
+
 // --- Queries ---
 export const useGetMaterials = () => {
   return useQuery<MaterialItem[]>({
@@ -118,6 +124,33 @@ export const useAddProduct = () => {
       return data;
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['products'] }),
+  });
+};
+
+export const useAddStockItem = () => {
+  const queryClient = useQueryClient();
+  const { companyId } = useTenant();
+
+  return useMutation({
+    mutationFn: async ({ tableName, name, amount }: CreateStockItemDto) => {
+      const itemData = {
+        company_id: companyId,
+        name,
+        amount,
+        unit: 'kg',
+        ...(tableName === 'dyes' ? { color: null } : {}),
+      };
+      const { data, error } = await supabase
+        .from(tableName)
+        .insert(itemData)
+        .select()
+        .single();
+
+      if (error) throw new Error(error.message);
+      return data;
+    },
+    onSuccess: (_data, variables) =>
+      queryClient.invalidateQueries({ queryKey: [variables.tableName] }),
   });
 };
 
