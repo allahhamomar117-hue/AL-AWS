@@ -229,16 +229,9 @@ const EmployeesPage = () => {
   const salaryBaseAmount = Number(selectedEmployee?.base_salary ?? 0);
   const salaryAdditionAmount = Number(salaryAddition || 0);
   const salaryDeductionAmount = Number(salaryDeduction || 0);
-  const salaryAdvanceDeduction = Math.min(
-    selectedBalance,
-    Math.max(0, salaryBaseAmount + salaryAdditionAmount)
-  );
   const salaryNetAmount = Math.max(
     0,
-    salaryBaseAmount +
-      salaryAdditionAmount -
-      salaryDeductionAmount -
-      salaryAdvanceDeduction
+    salaryBaseAmount + salaryAdditionAmount - salaryDeductionAmount
   );
   const startCreateEmployee = () => {
     setEmployeeForm({ ...EMPTY_EMPLOYEE_FORM });
@@ -382,7 +375,6 @@ const EmployeesPage = () => {
       const baseSalary = Number(selectedEmployee.base_salary);
       const addition = Number(salaryAddition || 0);
       const deduction = Number(salaryDeduction || 0);
-      const debtRepayment = Math.min(selectedBalance, baseSalary + addition);
       if (
         !Number.isFinite(baseSalary) ||
         baseSalary < 0 ||
@@ -390,26 +382,19 @@ const EmployeesPage = () => {
         addition < 0 ||
         !Number.isFinite(deduction) ||
         deduction < 0 ||
-        deduction > baseSalary + addition - debtRepayment
+        deduction > baseSalary + addition
       ) {
         setError(
           'تحقق من الراتب والإضافة والخصم؛ الصافي لا يمكن أن يكون سالباً.'
         );
         return;
       }
-      const netAmount = baseSalary + addition - debtRepayment - deduction;
+      const netAmount = baseSalary + addition - deduction;
       if (netAmount > 0) {
         entries.push({
           type: 'salary',
           amount: netAmount,
           note: 'تم تسليم الراتب الشهري',
-        });
-      }
-      if (debtRepayment > 0) {
-        entries.push({
-          type: 'repayment',
-          amount: debtRepayment,
-          note: 'تم اقتطاع رصيد السلفة من الراتب',
         });
       }
       if (entries.length === 0) {

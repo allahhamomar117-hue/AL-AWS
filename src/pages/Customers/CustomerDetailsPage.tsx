@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import PageSkeleton from '../../shared/components/PageSkeleton';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   LuArrowRight,
   LuCirclePlus,
@@ -62,7 +62,8 @@ interface CustomerTransactionRecord {
 const CustomerDetailsPage: React.FC = () => {
   const { companyId, appSettings } = useTenant();
   const currencySymbol = appSettings.currency_symbol || '$';
-  const { id: customerId } = useParams<{ id: string }>();
+  const { id: customerId, lang } = useParams<{ id: string; lang: string }>();
+  const location = useLocation();
   const navigate = useNavigate();
   const { t, isArabic } = useLang();
 
@@ -238,6 +239,31 @@ const CustomerDetailsPage: React.FC = () => {
     }
   };
 
+  const handleDeleteCustomer = async () => {
+    if (
+      !customerId ||
+      !window.confirm(`هل تريد حذف العميل «${customerInfo.name}» نهائياً؟`)
+    )
+      return;
+    setMutationError('');
+    try {
+      const { error } = await supabase
+        .from('customers')
+        .delete()
+        .eq('id', customerId)
+        .eq('company_id', companyId);
+      if (error) throw new Error(error.message);
+      const customersPath = location.pathname.startsWith('/demo/')
+        ? `/demo/${lang || 'ar'}/customers`
+        : `/${lang || 'ar'}/customers`;
+      navigate(customersPath, { replace: true });
+    } catch (err) {
+      setMutationError(
+        err instanceof Error ? err.message : 'تعذر حذف العميل.'
+      );
+    }
+  };
+
   // دالة حذف عملية
   const handleDeleteTransaction = async (): Promise<boolean> => {
     if (!selectedTransactionToDelete || !customerId) return false;
@@ -379,8 +405,14 @@ const CustomerDetailsPage: React.FC = () => {
       <div className="flex flex-col gap-4 mb-8 bg-surface dark:bg-primaryDark p-4 sm:p-6 rounded-2xl shadow-sm">
         <div className="flex flex-col-reverse sm:flex-row sm:justify-between sm:items-center gap-4 border-b border-secondaryLighter dark:border-primary pb-4">
           <button
-            onClick={() => navigate(-1)}
-            className="text-secondary hover:text-primary transition-colors flex items-center gap-1 text-sm font-bold cursor-pointer"
+            onClick={() =>
+              navigate(
+                location.pathname.startsWith('/demo/')
+                  ? `/demo/${lang || 'ar'}/customers`
+                  : `/${lang || 'ar'}/customers`
+              )
+            }
+            className="flex h-10 items-center gap-2 rounded-xl border border-slate-300 px-4 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50"
           >
             <LuArrowRight size={18} className={isArabic ? '' : 'rotate-180'} />{' '}
             {t('customers.details.back')}
@@ -480,19 +512,25 @@ const CustomerDetailsPage: React.FC = () => {
           {mutationError}
         </p>
       )}
-      <div className="grid grid-cols-1 gap-3 mb-8 mt-6">
+      <div className="mt-6 mb-8 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <button
           onClick={() => setIsTransactionPopupOpen(true)}
-          className="w-full bg-[#023326] hover:bg-[#034433] text-surface py-3.5 rounded-xl font-bold flex items-center justify-center gap-2 transition-all cursor-pointer shadow-sm"
+          className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-emerald-800"
         >
           <LuCirclePlus size={20} /> {t('customers.details.add_op')}
         </button>
 
         <button
           onClick={() => setIsEditPopupOpen(true)}
-          className="w-full bg-secondaryLighter/30 hover:bg-secondaryLighter/50 dark:bg-primaryDark text-primary dark:text-surface py-3.5 rounded-xl font-bold flex items-center justify-center gap-2 transition-all cursor-pointer border border-secondaryLighter/40"
+          className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50"
         >
           <LuFilePenLine size={18} /> {t('customers.details.edit_customer')}
+        </button>
+        <button
+          onClick={() => void handleDeleteCustomer()}
+          className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 text-sm font-semibold text-rose-700 transition-colors hover:bg-rose-100"
+        >
+          <LuTrash2 size={18} /> حذف العميل
         </button>
       </div>
 

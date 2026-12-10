@@ -59,9 +59,8 @@ const CompaniesPage = () => {
     setCompanies(
       ((companyResult.data ?? []) as unknown as Company[]).map((company) => ({
         ...company,
-        user_count: loadedUsers.filter(
-          (user) => user.company_id === company.id
-        ).length,
+        user_count: loadedUsers.filter((user) => user.company_id === company.id)
+          .length,
       }))
     );
   };
@@ -247,7 +246,7 @@ const CompaniesPage = () => {
           {companies.map((company) => (
             <article
               key={company.id}
-              className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between"
+              className="grid gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm lg:grid-cols-[minmax(0,1fr)_minmax(360px,1.1fr)]"
             >
               <div className="flex min-w-0 items-center gap-3">
                 <img
@@ -262,6 +261,11 @@ const CompaniesPage = () => {
                   <h2 className="truncate font-bold text-slate-900">
                     {company.name}
                   </h2>
+                  {company.id === companyId && (
+                    <span className="mt-1 inline-flex rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-800">
+                      المعمل النشط حالياً
+                    </span>
+                  )}
                   <p dir="ltr" className="text-start text-xs text-slate-500">
                     {company.slug}
                   </p>
@@ -286,26 +290,42 @@ const CompaniesPage = () => {
                   </div>
                 </div>
               </div>
-              <div className="flex gap-2">
+              <div className="grid gap-2 sm:grid-cols-3">
                 <button
+                  type="button"
                   onClick={() =>
                     setExpandedCompanyId((current) =>
                       current === company.id ? null : company.id
                     )
                   }
-                  className="rounded-md border border-slate-300 px-3 py-2 text-sm font-bold text-slate-700"
+                  aria-expanded={expandedCompanyId === company.id}
+                  className="flex min-h-16 flex-col justify-center gap-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-start text-slate-800 transition hover:bg-slate-50"
                 >
-                  المستخدمون
+                  <span className="flex items-center justify-between gap-2 text-sm font-semibold">
+                    إدارة المستخدمين
+                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs tabular-nums text-slate-700">
+                      {company.user_count}
+                    </span>
+                  </span>
+                  <span className="text-xs font-normal text-slate-500">
+                    عرض الحسابات والصلاحيات
+                  </span>
                 </button>
                 <button
+                  type="button"
                   onClick={() => void switchCompany(company.id)}
-                  className="rounded-md border border-primary-200 px-3 py-2 text-sm font-bold text-primary-700 hover:bg-primary-50"
+                  disabled={company.id === companyId}
+                  className="flex min-h-16 flex-col justify-center gap-1 rounded-xl border border-slate-300 bg-slate-900 px-3 py-2 text-start text-white transition hover:bg-slate-700 disabled:cursor-default disabled:bg-slate-700"
                 >
-                  {company.id === companyId
-                    ? 'الشركة الحالية'
-                    : 'تبديل ومعاينة'}
+                  <span className="text-sm font-semibold">
+                    الدخول للمعمل ومعاينته
+                  </span>
+                  <span className="text-xs font-normal text-slate-300">
+                    عرض النظام ضمن هذا المعمل
+                  </span>
                 </button>
                 <button
+                  type="button"
                   onClick={() => void toggleCompany(company)}
                   disabled={company.slug === 'demo-factory'}
                   title={
@@ -313,13 +333,22 @@ const CompaniesPage = () => {
                       ? 'لا يمكن إيقاف حساب العرض التجريبي'
                       : undefined
                   }
-                  className="rounded-md border border-slate-300 px-3 py-2 text-sm font-bold text-slate-700"
+                  className={`flex min-h-16 flex-col justify-center gap-1 rounded-xl border px-3 py-2 text-start transition disabled:cursor-not-allowed disabled:opacity-60 ${company.is_active ? 'border-rose-200 bg-rose-50 text-rose-800 hover:bg-rose-100' : 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'}`}
                 >
-                  {company.slug === 'demo-factory'
-                    ? 'حساب تجريبي محمي'
-                    : company.is_active
-                      ? 'إيقاف المعمل'
-                      : 'تفعيل المعمل'}
+                  <span className="text-sm font-semibold">
+                    {company.slug === 'demo-factory'
+                      ? 'حساب تجريبي محمي'
+                      : company.is_active
+                        ? 'إيقاف الاشتراك'
+                        : 'تفعيل الاشتراك'}
+                  </span>
+                  <span className="text-xs font-normal opacity-80">
+                    {company.slug === 'demo-factory'
+                      ? 'لا يمكن إيقاف الاشتراك التجريبي'
+                      : company.is_active
+                        ? 'تعليق وصول مستخدمي المعمل'
+                        : 'إعادة تفعيل وصول المستخدمين'}
+                  </span>
                 </button>
               </div>
               {expandedCompanyId === company.id && (
@@ -335,7 +364,10 @@ const CompaniesPage = () => {
                           <p className="font-bold text-slate-800">
                             {user.full_name}
                           </p>
-                          <p dir="ltr" className="text-start text-xs text-slate-500">
+                          <p
+                            dir="ltr"
+                            className="text-start text-xs text-slate-500"
+                          >
                             {user.email}
                           </p>
                         </div>
@@ -351,7 +383,9 @@ const CompaniesPage = () => {
                                 value={user.role}
                                 onChange={(event) =>
                                   void updateUser(user, {
-                                    role: event.target.value as 'ADMIN' | 'STAFF',
+                                    role: event.target.value as
+                                      | 'ADMIN'
+                                      | 'STAFF',
                                   })
                                 }
                                 className="rounded-md border border-slate-300 bg-white px-2 py-1 text-sm"
@@ -367,7 +401,9 @@ const CompaniesPage = () => {
                                 }
                                 className="rounded-md border border-slate-300 px-3 py-1 text-sm font-bold"
                               >
-                                {user.is_active ? 'إيقاف المستخدم' : 'تفعيل المستخدم'}
+                                {user.is_active
+                                  ? 'إيقاف المستخدم'
+                                  : 'تفعيل المستخدم'}
                               </button>
                             </>
                           )}

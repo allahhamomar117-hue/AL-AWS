@@ -20,7 +20,8 @@ function AppContent() {
   const location = useLocation();
   const isDemoPath =
     location.pathname === '/demo' || location.pathname.startsWith('/demo/');
-  const isDemoQuery = new URLSearchParams(location.search).get('demo') === 'true';
+  const isDemoQuery =
+    new URLSearchParams(location.search).get('demo') === 'true';
   const isDemoGuest = isDemoPath || isDemoQuery;
   const requestedLanguage = location.pathname.split('/').filter(Boolean)[0];
   const demoLanguage = isLang(requestedLanguage) ? requestedLanguage : 'ar';

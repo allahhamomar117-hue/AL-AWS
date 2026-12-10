@@ -3,9 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import { MaterialSection } from './MaterialSection';
 import ProductSection from './ProductSection';
 import { LuPaintbrush, LuBox, LuSearch } from 'react-icons/lu';
-import InventoryMovementModal, {
-  type InventoryMovementItem,
-} from './InventoryMovementModal';
 import AddProductModal from './AddProductModal';
 import AddStockItemModal from './AddStockItemModal';
 
@@ -15,7 +12,6 @@ import {
   useGetProducts,
   useAddProduct,
   useAddStockItem,
-  usePatchInventory,
 } from './useInventory';
 
 import type { MaterialItem, DyeItem, CreateProductDto } from './useInventory';
@@ -24,13 +20,6 @@ import { useLang } from '../../shared/hooks/useLang';
 import PageSkeleton from '../../shared/components/PageSkeleton';
 
 type InventoryCategory = 'products' | 'materials' | 'dyes';
-type MovementDirection = 'add' | 'withdraw';
-
-interface MovementSelection {
-  category: InventoryCategory;
-  direction: MovementDirection;
-}
-
 const Inventory: React.FC = () => {
   const navigate = useNavigate();
   const { t, lang } = useLang();
@@ -44,9 +33,6 @@ const Inventory: React.FC = () => {
   // أول تحميل للصفحة: ننتظر الاستعلامات الثلاثة قبل عرض المحتوى
   const isInitialLoading = loadingMaterials || loadingDyes || loadingProducts;
 
-  const updateMaterialMutation = usePatchInventory('materials');
-  const updateDyeMutation = usePatchInventory('dyes');
-  const updateProductMutation = usePatchInventory('products');
   const addProductMutation = useAddProduct();
   const addStockItemMutation = useAddStockItem();
 
@@ -55,58 +41,8 @@ const Inventory: React.FC = () => {
     'materials' | 'dyes'
   >('materials');
   const [showStockItemModal, setShowStockItemModal] = useState(false);
-  const [movementSelection, setMovementSelection] =
-    useState<MovementSelection | null>(null);
   const [inventorySearch, setInventorySearch] = useState('');
   const [activeTab, setActiveTab] = useState<InventoryCategory>('products');
-
-  const handleStockMovement = async (
-    itemId: string | number,
-    amount: number
-  ): Promise<string | null> => {
-    if (!movementSelection) return 'تعذر تحديد نوع حركة المخزون.';
-    const updateStock = (
-      category: InventoryCategory,
-      id: string | number,
-      currentAmount: number
-    ) => {
-      const newAmount =
-        movementSelection.direction === 'add'
-          ? currentAmount + amount
-          : currentAmount - amount;
-      const mutation =
-        category === 'materials'
-          ? updateMaterialMutation
-          : category === 'dyes'
-            ? updateDyeMutation
-            : updateProductMutation;
-      return mutation.mutateAsync({ tableName: category, id, newAmount });
-    };
-
-    try {
-      if (movementSelection.category === 'products') {
-        const item = productsData.find(
-          (product) => String(product.id) === String(itemId)
-        );
-        if (!item) return 'المنتج المحدد غير موجود.';
-        await updateStock('products', item.id, item.stock);
-      } else if (movementSelection.category === 'materials') {
-        const item = materials.find(
-          (material) => String(material.id) === String(itemId)
-        );
-        if (!item) return 'المادة المحددة غير موجودة.';
-        await updateStock('materials', item.id, item.amount);
-      } else {
-        const item = dyesData.find((dye) => String(dye.id) === String(itemId));
-        if (!item) return 'الصباغ المحدد غير موجود.';
-        await updateStock('dyes', item.id, item.amount);
-      }
-      setMovementSelection(null);
-      return null;
-    } catch (caught: unknown) {
-      return caught instanceof Error ? caught.message : 'تعذر تحديث المخزون.';
-    }
-  };
 
   const handleAddProduct = async (
     newItem: CreateProductDto
@@ -145,23 +81,6 @@ const Inventory: React.FC = () => {
   const visibleProducts = productsData.filter((item) =>
     item.name.toLocaleLowerCase().includes(query)
   );
-  const movementItems: InventoryMovementItem[] = !movementSelection
-    ? []
-    : movementSelection.category === 'products'
-      ? productsData.map((item) => ({
-          id: item.id,
-          name: item.name,
-          amount: item.stock,
-          unit: t('inventory.pieces'),
-        }))
-      : (movementSelection.category === 'materials' ? materials : dyesData).map(
-          (item) => ({
-            id: item.id,
-            name: item.name,
-            amount: item.amount,
-            unit: item.unit,
-          })
-        );
 
   if (isInitialLoading) {
     return <PageSkeleton variant="cards" />;
@@ -173,7 +92,7 @@ const Inventory: React.FC = () => {
         {/* العناوين والترويسة */}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-2xl font-black text-slate-900">
+            <h1 className="ui-page-title">
               {t('inventory.title')}
             </h1>
             <p className="mt-1 text-sm text-slate-500">
@@ -223,26 +142,8 @@ const Inventory: React.FC = () => {
           onSave={handleAddStockItem}
         />
 
-        {movementSelection && (
-          <InventoryMovementModal
-            isOpen
-            onClose={() => setMovementSelection(null)}
-            onSave={handleStockMovement}
-            isSaving={
-              movementSelection.category === 'products'
-                ? updateProductMutation.isPending
-                : movementSelection.category === 'materials'
-                  ? updateMaterialMutation.isPending
-                  : updateDyeMutation.isPending
-            }
-            direction={movementSelection.direction}
-            sectionLabel={t(`inventory.${movementSelection.category}`)}
-            items={movementItems}
-          />
-        )}
-
         <section className="grid gap-3 sm:grid-cols-3">
-          <article className="rounded-xl border border-slate-200 bg-white p-4">
+          <article className="ui-stat-card">
             <p className="text-sm font-bold text-slate-500">
               {t('inventory.materials')}
             </p>
@@ -250,7 +151,7 @@ const Inventory: React.FC = () => {
               {materials.length}
             </p>
           </article>
-          <article className="rounded-xl border border-slate-200 bg-white p-4">
+          <article className="ui-stat-card">
             <p className="text-sm font-bold text-slate-500">
               {t('inventory.dyes')}
             </p>
@@ -258,7 +159,7 @@ const Inventory: React.FC = () => {
               {dyesData.length}
             </p>
           </article>
-          <article className="rounded-xl border border-slate-200 bg-white p-4">
+          <article className="ui-stat-card">
             <p className="text-sm font-bold text-slate-500">
               {t('inventory.products')}
             </p>
@@ -276,7 +177,7 @@ const Inventory: React.FC = () => {
               value={inventorySearch}
               onChange={(event) => setInventorySearch(event.target.value)}
               placeholder="ابحث عن صنف في المستودع"
-              className="h-10 w-full rounded-lg border border-slate-200 bg-white ps-10 pe-3 text-sm text-slate-800 outline-none focus:border-primary-500"
+              className="ui-input ps-10 pe-3 text-slate-800"
             />
           </label>
         </div>
@@ -290,19 +191,8 @@ const Inventory: React.FC = () => {
               defaultMaxStock={DEFAULT_MAX_MATERIAL}
               createLabel={t('inventory.add_stock_modal.add_material_button')}
               onCreate={() => openStockItemModal('materials')}
-              addLabel={t('inventory.movement.receive_button')}
-              withdrawLabel={t('inventory.movement.withdraw_button')}
-              onAdd={() =>
-                setMovementSelection({
-                  category: 'materials',
-                  direction: 'add',
-                })
-              }
-              onWithdraw={() =>
-                setMovementSelection({
-                  category: 'materials',
-                  direction: 'withdraw',
-                })
+              onOpenItem={(id) =>
+                navigate(`/${lang}/inventory/materials/${id}`)
               }
               queryKeyToInvalidate="materials"
               tableName="materials"
@@ -317,17 +207,7 @@ const Inventory: React.FC = () => {
               defaultMaxStock={DEFAULT_MAX_DYE}
               createLabel={t('inventory.add_stock_modal.add_dye_button')}
               onCreate={() => openStockItemModal('dyes')}
-              addLabel={t('inventory.movement.receive_button')}
-              withdrawLabel={t('inventory.movement.withdraw_button')}
-              onAdd={() =>
-                setMovementSelection({ category: 'dyes', direction: 'add' })
-              }
-              onWithdraw={() =>
-                setMovementSelection({
-                  category: 'dyes',
-                  direction: 'withdraw',
-                })
-              }
+              onOpenItem={(id) => navigate(`/${lang}/inventory/dyes/${id}`)}
               queryKeyToInvalidate="dyes"
               tableName="dyes"
             />

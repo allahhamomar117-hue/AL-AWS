@@ -264,23 +264,31 @@ export function usePatchInventory(queryKeyToInvalidate: string) {
       tableName,
       id,
       newAmount,
+      notes,
     }: {
       tableName: string;
       id: string | number;
       newAmount: number;
+      notes?: string;
     }) => {
       if (tableName === 'products') {
         await saveProductStock(
           companyId,
           id,
           newAmount,
-          'تعديل رصيد المنتج من المستودع'
+          notes ?? 'تعديل رصيد المنتج من المستودع'
         );
         return null;
       }
 
       if (tableName === 'materials' || tableName === 'dyes') {
-        await saveMaterialStock(companyId, tableName, id, newAmount);
+        await saveMaterialStock(
+          companyId,
+          tableName,
+          id,
+          newAmount,
+          notes ?? 'تعديل رصيد المستودع'
+        );
         return null;
       }
 

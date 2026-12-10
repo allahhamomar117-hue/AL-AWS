@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query'; // إضافة hook
-import { LuArrowDownToLine, LuArrowUpFromLine, LuPlus } from 'react-icons/lu';
+import { LuPlus } from 'react-icons/lu';
 import RawMaterialCard from './RawMaterialCard';
 import { useLang } from '../../shared/hooks/useLang';
 import { getStockPercentage } from './stockUtils';
@@ -20,12 +20,9 @@ interface MaterialSectionProps<T extends InventoryItem> {
   icon: React.ElementType;
   /** الحد الأقصى الافتراضي للمخزون عند غياب max_stock بقاعدة البيانات */
   defaultMaxStock: number;
-  addLabel: string;
   createLabel: string;
-  withdrawLabel: string;
   onCreate: () => void;
-  onAdd?: () => void;
-  onWithdraw?: () => void;
+  onOpenItem: (id: string | number) => void;
   tableName: 'materials' | 'dyes';
   queryKeyToInvalidate: string; // الخاصية المطلوبة
 }
@@ -37,12 +34,9 @@ export const MaterialSection = <T extends InventoryItem>({
   defaultMaxStock,
   tableName,
   queryKeyToInvalidate, // مستخدمة الآن
-  addLabel,
   createLabel,
-  withdrawLabel,
   onCreate,
-  onAdd,
-  onWithdraw,
+  onOpenItem,
 }: MaterialSectionProps<T>) => {
   const queryClient = useQueryClient(); // استخدام الـ client
   const { t } = useLang();
@@ -63,31 +57,11 @@ export const MaterialSection = <T extends InventoryItem>({
           <button
             type="button"
             onClick={onCreate}
-            className="flex min-h-10 items-center gap-2 rounded-lg border border-slate-300 px-3 text-xs font-bold text-slate-700 transition hover:bg-slate-100 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800 sm:text-sm"
+            className="ui-button ui-button-secondary px-3 text-sm"
           >
             <LuPlus aria-hidden="true" />
             {createLabel}
           </button>
-          {onAdd && (
-            <button
-              type="button"
-              onClick={onAdd}
-              className="flex min-h-10 items-center gap-2 rounded-lg bg-emerald-700 px-3 text-xs font-bold text-white transition hover:bg-emerald-800 sm:text-sm"
-            >
-              <LuArrowDownToLine aria-hidden="true" />
-              {addLabel}
-            </button>
-          )}
-          {onWithdraw && (
-            <button
-              type="button"
-              onClick={onWithdraw}
-              className="flex min-h-10 items-center gap-2 rounded-lg bg-rose-700 px-3 text-xs font-bold text-white transition hover:bg-rose-800 sm:text-sm"
-            >
-              <LuArrowUpFromLine aria-hidden="true" />
-              {withdrawLabel}
-            </button>
-          )}
         </div>
       </div>
       {safeData.length === 0 ? (
@@ -110,6 +84,7 @@ export const MaterialSection = <T extends InventoryItem>({
               )}
               icon={icon}
               isDye={tableName === 'dyes'}
+              onOpen={() => onOpenItem(item.id)}
             />
           ))}
         </div>

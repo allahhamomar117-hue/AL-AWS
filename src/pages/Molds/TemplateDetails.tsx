@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import PageSkeleton from '../../shared/components/PageSkeleton';
 import { useLang } from '../../shared/hooks/useLang';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useLocation, useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '../../utils/supabaseClient';
 import { useTenant } from '../../shared/contexts/TenantContext';
 import {
@@ -19,6 +19,8 @@ import { EditLogModal } from './EditLogModal';
 import { EditSpecsModal } from './EditSpecsModal';
 import type { TechnicalSpecs } from './EditSpecsModal';
 import { ActivateTemplateModal } from './ActivateTemplateModal';
+import { DeleteConfirmModal } from './DeleteConfirmModal';
+import ResponsiveModal from '../../shared/components/ResponsiveModal';
 
 interface SpecCardProps {
   title: string;
@@ -75,6 +77,7 @@ export const TemplateDetails: React.FC = () => {
   const { companyId } = useTenant();
   const { t } = useLang();
   const { id, lang } = useParams();
+  const location = useLocation();
   const navigate = useNavigate();
 
   // 1. الحالات الأساسية (تعتمد كلياً على الـ API)
@@ -118,8 +121,13 @@ export const TemplateDetails: React.FC = () => {
   // حالات التحكم بالمودالز
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
   const [isSpecsModalOpen, setIsSpecsModalOpen] = useState<boolean>(false);
+  const [isTemplateEditOpen, setIsTemplateEditOpen] = useState(false);
+  const [editTemplateTitle, setEditTemplateTitle] = useState('');
+  const [editTemplateDepartment, setEditTemplateDepartment] = useState('');
   const [isActivateModalOpen, setIsActivateModalOpen] =
     useState<boolean>(false);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [selectedLog, setSelectedLog] = useState<{
     id: string;
     date: string;
@@ -262,6 +270,64 @@ export const TemplateDetails: React.FC = () => {
     }
   };
 
+  const beginTemplateEdit = () => {
+    if (!templateHeader) return;
+    setEditTemplateTitle(templateHeader.title);
+    setEditTemplateDepartment(templateHeader.department);
+    setIsTemplateEditOpen(true);
+  };
+
+  const handleSaveTemplate = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!id || !templateHeader || !editTemplateTitle.trim()) return;
+    try {
+      const updates = {
+        title: editTemplateTitle.trim(),
+        department: editTemplateDepartment.trim(),
+      };
+      const { error } = await supabase
+        .from('molds')
+        .update(updates)
+        .eq('id', id)
+        .eq('company_id', companyId);
+      if (error) throw new Error(error.message);
+      setTemplateHeader({ ...templateHeader, ...updates });
+      setMutationError('');
+      setMutationNotice('تم تحديث بيانات القالب.');
+      setIsTemplateEditOpen(false);
+    } catch (caught) {
+      setMutationError(
+        caught instanceof Error ? caught.message : 'تعذر تحديث بيانات القالب.'
+      );
+    }
+  };
+
+  const handleDeleteTemplate = async () => {
+    if (!id) return;
+    setIsDeleting(true);
+    try {
+      const { error } = await supabase
+        .from('molds')
+        .delete()
+        .eq('id', id)
+        .eq('company_id', companyId);
+      if (error) throw new Error(error.message);
+      navigate(
+        location.pathname.startsWith('/demo/')
+          ? `/demo/${lang || 'ar'}/Molds`
+          : `/${lang || 'ar'}/Molds`,
+        { replace: true }
+      );
+    } catch (caught) {
+      setMutationError(
+        caught instanceof Error ? caught.message : 'تعذر حذف القالب.'
+      );
+    } finally {
+      setIsDeleting(false);
+      setIsDeleteModalOpen(false);
+    }
+  };
+
   const handleEditLog = (logId: string) => {
     const log = usageLog.find((item) => item.id === logId);
     if (log) {
@@ -358,7 +424,7 @@ export const TemplateDetails: React.FC = () => {
       `}</style>
 
       {/* شريط التنقل العلوي */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 w-full mb-6 print:hidden">
+      <div className="mb-6 flex w-full flex-col justify-between gap-3 print:hidden md:flex-row md:items-center">
         <button
           onClick={() => navigate(`/${lang || 'ar'}/Molds`)}
           className="flex items-center gap-2 text-primary dark:text-primaryLight cursor-pointer hover:opacity-80 transition-opacity font-bold text-sm"
@@ -367,20 +433,18 @@ export const TemplateDetails: React.FC = () => {
           <span>{t('molds.details.back')}</span>
         </button>
 
-        <div className="flex items-center gap-3 w-full md:w-auto justify-end flex-wrap">
+        <div className="flex w-full flex-wrap items-center justify-end gap-2 md:w-auto">
           <button
             onClick={() => window.print()}
-            className="group relative overflow-hidden flex items-center justify-center gap-2 cursor-pointer bg-surface dark:bg-primaryDark text-primary dark:text-surface border border-secondaryLighter dark:border-primary/20 px-5 py-3 rounded-2xl text-sm font-semibold shadow-md shadow-black/5 hover:shadow-lg hover:-translate-y-0.5 active:scale-[0.97] transition-all"
+            className="flex h-10 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
           >
-            <div className="relative z-10 w-8 h-8 rounded-xl bg-primary/10 dark:bg-white/10 flex items-center justify-center">
-              <FiPrinter size={16} />
-            </div>
-            <span className="relative z-10">{t('molds.details.print')}</span>
+            <FiPrinter size={16} />
+            <span>{t('molds.details.print')}</span>
           </button>
 
           <button
             onClick={() => setIsActivateModalOpen(true)}
-            className="bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white cursor-pointer px-6 py-2.5 rounded-xl font-bold flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-lg text-sm shadow-md"
+            className="flex h-10 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white transition hover:bg-emerald-800"
           >
             <FiActivity size={16} />
             <span>{t('molds.details.activate')}</span>
@@ -388,9 +452,23 @@ export const TemplateDetails: React.FC = () => {
 
           <button
             onClick={() => setIsSpecsModalOpen(true)}
-            className="bg-gradient-to-r from-primary to-primaryLight text-surface cursor-pointer px-6 py-2.5 rounded-xl font-bold flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-lg text-sm"
+            className="flex h-10 items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 text-sm font-semibold text-white transition hover:bg-slate-700"
           >
-            <span>{t('molds.details.edit_data')}</span>
+            <span>تعديل المواصفات الفنية</span>
+          </button>
+          <button
+            onClick={beginTemplateEdit}
+            className="flex h-10 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+          >
+            <span>{t('molds.edit_mold')}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setIsDeleteModalOpen(true)}
+            className="flex h-10 items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 text-sm font-semibold text-rose-700 transition hover:bg-rose-100"
+          >
+            <FiTrash2 size={16} />
+            <span>{t('molds.delete_mold')}</span>
           </button>
         </div>
       </div>
@@ -431,7 +509,7 @@ export const TemplateDetails: React.FC = () => {
           <span className="text-secondary dark:text-secondaryLight text-base font-normal">
             معرّف القالب:
           </span>
-          <span className="text-sm font-mono truncate max-w-[160px] sm:max-w-[200px]">
+          <span className="text-sm font-mono truncate max-w-40 sm:max-w-50">
             #{templateHeader.id}
           </span>
         </h1>
@@ -666,6 +744,44 @@ export const TemplateDetails: React.FC = () => {
         isOpen={isActivateModalOpen}
         onClose={() => setIsActivateModalOpen(false)}
         onSave={handleSaveNewActivationLog}
+      />
+      <ResponsiveModal
+        isOpen={isTemplateEditOpen}
+        onClose={() => setIsTemplateEditOpen(false)}
+        title={t('molds.edit_mold')}
+        size="sm"
+      >
+        <form onSubmit={(event) => void handleSaveTemplate(event)} className="space-y-4">
+          <label className="block text-sm font-semibold text-slate-700">
+            اسم القالب
+            <input
+              required
+              value={editTemplateTitle}
+              onChange={(event) => setEditTemplateTitle(event.target.value)}
+              className="mt-1 h-10 w-full rounded-xl border border-slate-300 px-3 text-sm"
+            />
+          </label>
+          <label className="block text-sm font-semibold text-slate-700">
+            القسم الفني / الماكينة
+            <input
+              value={editTemplateDepartment}
+              onChange={(event) => setEditTemplateDepartment(event.target.value)}
+              className="mt-1 h-10 w-full rounded-xl border border-slate-300 px-3 text-sm"
+            />
+          </label>
+          <button
+            type="submit"
+            className="h-10 w-full rounded-xl bg-slate-900 px-4 text-sm font-semibold text-white hover:bg-slate-700"
+          >
+            حفظ التعديلات
+          </button>
+        </form>
+      </ResponsiveModal>
+      <DeleteConfirmModal
+        isOpen={isDeleteModalOpen}
+        onClose={() => setIsDeleteModalOpen(false)}
+        onConfirm={() => void handleDeleteTemplate()}
+        isDeleting={isDeleting}
       />
     </div>
   );

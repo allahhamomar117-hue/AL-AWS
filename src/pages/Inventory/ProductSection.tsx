@@ -30,7 +30,7 @@ const ProductSection: React.FC<ProductSectionProps> = ({
           <button
             type="button"
             onClick={onAdd}
-            className="flex min-h-10 items-center gap-2 rounded-lg border border-slate-300 px-3 text-xs font-bold text-slate-700 transition hover:bg-slate-100 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800 sm:text-sm"
+            className="ui-button ui-button-secondary px-3 text-sm"
           >
             <LuPlus aria-hidden="true" />
             {addLabel}

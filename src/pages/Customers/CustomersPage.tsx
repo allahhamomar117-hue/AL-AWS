@@ -5,8 +5,6 @@ import {
   LuSearch,
   LuPrinter,
   LuFilter,
-  LuEye,
-  LuPencil,
   LuCreditCard,
 } from 'react-icons/lu';
 import { supabase } from '../../utils/supabaseClient';
@@ -71,10 +69,20 @@ const CustomerRow: React.FC<CustomerRowProps & { onNavigate: () => void }> = ({
 
   return (
     <div
+      role="button"
+      tabIndex={0}
+      aria-label={name}
+      onClick={onNavigate}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          onNavigate();
+        }
+      }}
       className={`
         ${TABLE_GRID_ROW} ${TABLE_PADDING}
         mb-2 rounded-xl border border-slate-200 bg-white
-        hover:bg-slate-50 transition-colors
+        cursor-pointer transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900
         lg:mb-0 lg:rounded-none lg:border-x-0 lg:border-t-0 lg:border-b lg:border-slate-100
       `}
     >
@@ -128,20 +136,8 @@ const CustomerRow: React.FC<CustomerRowProps & { onNavigate: () => void }> = ({
         </div>
       </Field>
 
-      <div className="flex justify-end gap-3 col-span-2 lg:col-span-1">
-        <button
-          onClick={onNavigate}
-          aria-label={t('common.edit')}
-          className="text-secondary hover:text-primary transition-colors cursor-pointer p-1"
-        >
-          <LuEye size={18} />
-        </button>
-        <button
-          aria-label={t('common.edit')}
-          className="text-secondary hover:text-primary transition-colors cursor-pointer p-1"
-        >
-          <LuPencil size={18} />
-        </button>
+      <div className="col-span-2 text-end text-xs font-semibold text-slate-500 lg:col-span-1">
+        عرض التفاصيل ←
       </div>
     </div>
   );
@@ -251,7 +247,7 @@ const CustomersPage: React.FC = () => {
   return (
     <div className="min-h-screen space-y-6 bg-slate-50 p-4 font-cairo sm:p-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <h1 className="text-2xl font-black text-slate-900">
+        <h1 className="ui-page-title">
           {t('customers.title')}
         </h1>
         <button
@@ -271,7 +267,7 @@ const CustomersPage: React.FC = () => {
       )}
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
+        <div className="ui-stat-card">
           <p className="text-sm font-bold text-slate-500">
             {t('customers.total_debts')}
           </p>
@@ -282,7 +278,7 @@ const CustomersPage: React.FC = () => {
             {totalReceivables.toLocaleString()} {currencySymbol}
           </h2>
         </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
+        <div className="ui-stat-card">
           <p className="text-sm font-bold text-slate-500">
             {t('customers.total_customers')}
           </p>
@@ -299,7 +295,7 @@ const CustomersPage: React.FC = () => {
             <input
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="h-10 w-full rounded-lg border border-slate-200 bg-white ps-10 pe-3 text-sm text-slate-800 outline-none focus:border-primary-500"
+              className="ui-input ps-10 pe-3 text-slate-800"
               placeholder={t('customers.search_placeholder')}
             />
           </div>

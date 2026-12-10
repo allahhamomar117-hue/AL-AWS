@@ -1,10 +1,6 @@
 import React from 'react';
 import { useLang } from '../../shared/hooks/useLang';
-import {
-  FiLayers,
-  FiEdit3,
-  FiTrash2, // ✅ تم استيراد أيقونة الحذف
-} from 'react-icons/fi';
+import { FiLayers } from 'react-icons/fi';
 import type { TemplateCardProps } from './types';
 
 // دالة لتحديد لون الطرف (الماكينة) بناءً على الرقم الموجود في الاسم
@@ -53,8 +49,6 @@ export const TemplateCard: React.FC<TemplateCardProps> = ({
   department,
   iconType,
   code,
-  onEdit, // ✅ استلام دالة التعديل
-  onDelete, // ✅ استلام دالة الحذف
 }) => {
   const { t } = useLang();
   return (
@@ -95,7 +89,7 @@ export const TemplateCard: React.FC<TemplateCardProps> = ({
         </p>
       </div>
 
-      {/* BOTTOM: عرض الماكينة مع الكود (إن وُجد) وأزرار التحكم */}
+      {/* BOTTOM: عرض الماكينة مع الكود (إن وُجد) */}
       <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
         <div className="flex flex-col gap-0.5">
           <span className="text-xs font-bold text-slate-800">
@@ -108,28 +102,6 @@ export const TemplateCard: React.FC<TemplateCardProps> = ({
           )}
         </div>
 
-        {/* ✅ أزرار التحكم (تعديل وحذف) متجاورة ومتناسقة */}
-        <div className="flex items-center gap-1">
-          {/* زر التعديل */}
-          <button
-            onClick={onEdit}
-            className="rounded-lg p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
-            title={t('molds.edit_mold')}
-          >
-            <FiEdit3 className="w-4 h-4" />
-          </button>
-
-          {/* زر الحذف */}
-          {onDelete && (
-            <button
-              onClick={onDelete}
-              className="rounded-lg p-2 text-rose-600 transition-colors hover:bg-rose-50"
-              title={t('molds.delete_mold')}
-            >
-              <FiTrash2 className="w-4 h-4" />
-            </button>
-          )}
-        </div>
       </div>
     </div>
   );

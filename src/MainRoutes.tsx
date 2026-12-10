@@ -4,6 +4,7 @@ import MainLayout from './MainLayout';
 import Dashboard from './pages/Dashboard/Dashboard';
 import Inventory from './pages/Inventory/inventory';
 import InventoryProductDetailsPage from './pages/Inventory/ProductDetailsPage';
+import StockItemDetailsPage from './pages/Inventory/StockItemDetailsPage';
 import Expenses from './pages/Expenses/Expenses';
 import Statistics from './pages/Statistics/Statistics';
 import MoldsDashboard from './pages/Molds/MoldsDashboard';
@@ -47,6 +48,8 @@ const MainRoutes = () => {
           path="inventory/products/:id"
           element={<InventoryProductDetailsPage />}
         />
+        <Route path="inventory/materials/:id" element={<StockItemDetailsPage />} />
+        <Route path="inventory/dyes/:id" element={<StockItemDetailsPage />} />
         <Route path="customer-custody" element={<CustomerCustodyPage />} />
         <Route path="expenses" element={<Expenses />} />
         <Route path="statistics" element={<Statistics />} />
@@ -73,6 +76,8 @@ const MainRoutes = () => {
           path="inventory/products/:id"
           element={<InventoryProductDetailsPage />}
         />
+        <Route path="inventory/materials/:id" element={<StockItemDetailsPage />} />
+        <Route path="inventory/dyes/:id" element={<StockItemDetailsPage />} />
         <Route path="customer-custody" element={<CustomerCustodyPage />} />
         <Route path="expenses" element={<Expenses />} />
         <Route path="statistics" element={<Statistics />} />

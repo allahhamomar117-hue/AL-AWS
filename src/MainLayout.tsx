@@ -100,9 +100,7 @@ const MainLayout = () => {
       />
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header
-          className="sticky top-0 z-30 flex min-h-16 items-center gap-3 border-b border-slate-200 bg-white px-4 text-slate-900 shadow-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 lg:hidden"
-        >
+        <header className="sticky top-0 z-30 flex min-h-16 items-center gap-3 border-b border-slate-200 bg-white px-4 text-slate-900 shadow-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 lg:hidden">
           <button
             onClick={() => setMobileOpen(true)}
             aria-label={t('nav.menu')}
@@ -133,8 +131,8 @@ const MainLayout = () => {
         {isDemoGuest && (
           <div className="sticky top-16 z-20 flex flex-col gap-2 border-b border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 sm:flex-row sm:items-center sm:justify-between lg:top-0">
             <p>
-              أنت تتصفح النسخة التجريبية الحية (للقراءة والاستعراض فقط) —
-              للعودة وتسجيل الدخول لحسابك
+              أنت تتصفح النسخة التجريبية الحية (للقراءة والاستعراض فقط) — للعودة
+              وتسجيل الدخول لحسابك
             </p>
             <button
               type="button"

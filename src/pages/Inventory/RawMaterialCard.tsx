@@ -11,6 +11,7 @@ interface RawMaterialCardProps {
   percentage: number;
   icon: React.ElementType;
   isDye?: boolean;
+  onOpen: () => void;
 }
 
 const RawMaterialCard: React.FC<RawMaterialCardProps> = ({
@@ -23,6 +24,7 @@ const RawMaterialCard: React.FC<RawMaterialCardProps> = ({
   percentage,
   icon: Icon,
   isDye,
+  onOpen,
 }) => {
   // حماية إضافية: حتى لو وصلت نسبة غير صالحة (NaN / سالبة / أكبر من 100)
   // يبقى الشريط ضمن حدوده بدل ما يظهر فارغاً أو يتجاوز الحاوية
@@ -31,7 +33,12 @@ const RawMaterialCard: React.FC<RawMaterialCardProps> = ({
     : 0;
 
   return (
-    <article className="relative flex min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white p-4 text-start transition-shadow hover:shadow-md dark:border-slate-700 dark:bg-slate-900">
+    <button
+      type="button"
+      onClick={onOpen}
+      className="relative flex min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white p-4 text-start transition-shadow hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 dark:border-slate-700 dark:bg-slate-900"
+      aria-label={`${name}: ${amount} ${unit}`}
+    >
       {statusLabel && (
         <span
           className={`absolute top-3 left-3 px-2 py-0.5 rounded text-[10px] font-bold ${
@@ -74,7 +81,7 @@ const RawMaterialCard: React.FC<RawMaterialCardProps> = ({
           aria-valuemax={100}
         />
       </div>
-    </article>
+    </button>
   );
 };
 
