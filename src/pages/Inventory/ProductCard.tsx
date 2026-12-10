@@ -49,59 +49,59 @@ const ProductCard: React.FC<ProductCardProps> = ({
   const lowStock = isWarning ?? isLowStock(stockPercentage);
 
   return (
-      <button
-        type="button"
-        onClick={onOpen}
-        aria-label={`${name}: ${t('inventory.stock_label')} ${stock}`}
-        className={`${cardBase} ${isScroll ? cardWidth : ''} flex flex-col group snap-start relative text-start`}
-      >
-        <div className="h-40 overflow-hidden relative rounded-t-2xl bg-secondaryLighter dark:bg-primary">
-          <img
-            src={imgSrc}
-            alt={name}
-            width={240}
-            height={160}
-            loading="lazy"
-            decoding="async"
-            onError={() => {
-              // المنتجات القديمة/المزروعة قد تحمل مسارات لم تعد موجودة
-              if (imgSrc !== PRODUCT_IMAGE_FALLBACK)
-                setImgSrc(PRODUCT_IMAGE_FALLBACK);
-            }}
-            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
-          />
-          {status && (
-            <span
-              className={`absolute top-2 right-2 px-2 py-1 rounded text-[10px] font-bold ${lowStock ? 'bg-error/10 text-error' : 'bg-success/10 text-success'}`}
-            >
-              {status}
-            </span>
-          )}
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-label={`${name}: ${t('inventory.stock_label')} ${stock}`}
+      className={`${cardBase} ${isScroll ? cardWidth : ''} flex flex-col group snap-start relative text-start`}
+    >
+      <div className="h-40 overflow-hidden relative rounded-t-2xl bg-secondaryLighter dark:bg-primary">
+        <img
+          src={imgSrc}
+          alt={name}
+          width={240}
+          height={160}
+          loading="lazy"
+          decoding="async"
+          onError={() => {
+            // المنتجات القديمة/المزروعة قد تحمل مسارات لم تعد موجودة
+            if (imgSrc !== PRODUCT_IMAGE_FALLBACK)
+              setImgSrc(PRODUCT_IMAGE_FALLBACK);
+          }}
+          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+        />
+        {status && (
+          <span
+            className={`absolute top-2 right-2 px-2 py-1 rounded text-[10px] font-bold ${lowStock ? 'bg-error/10 text-error' : 'bg-success/10 text-success'}`}
+          >
+            {status}
+          </span>
+        )}
+      </div>
+
+      <div className="p-4 flex flex-col items-center text-center flex-1">
+        <h4 className="font-bold text-primary dark:text-surface mb-2">
+          {name}
+        </h4>
+        <div className="text-xs mb-4 text-gray-700 dark:text-gray-300">
+          {t('inventory.stock_label')}{' '}
+          <span className="font-bold">{stock}</span>
         </div>
 
-        <div className="p-4 flex flex-col items-center text-center flex-1">
-          <h4 className="font-bold text-primary dark:text-surface mb-2">
-            {name}
-          </h4>
-          <div className="text-xs mb-4 text-gray-700 dark:text-gray-300">
-            {t('inventory.stock_label')}{' '}
-            <span className="font-bold">{stock}</span>
-          </div>
-
-          <div className="w-full flex items-center justify-between mt-auto pt-2 border-t border-secondaryLighter dark:border-secondaryDark relative">
-            <div className="h-1 w-full rounded-full bg-secondaryLighter dark:bg-primary overflow-hidden">
-              <div
-                className={`${lowStock ? 'bg-error' : 'bg-success'} h-full rounded-full transition-all duration-500`}
-                style={{ width: `${stockPercentage}%` }}
-                role="progressbar"
-                aria-valuenow={Math.round(stockPercentage)}
-                aria-valuemin={0}
-                aria-valuemax={100}
-              />
-            </div>
+        <div className="w-full flex items-center justify-between mt-auto pt-2 border-t border-secondaryLighter dark:border-secondaryDark relative">
+          <div className="h-1 w-full rounded-full bg-secondaryLighter dark:bg-primary overflow-hidden">
+            <div
+              className={`${lowStock ? 'bg-error' : 'bg-success'} h-full rounded-full transition-all duration-500`}
+              style={{ width: `${stockPercentage}%` }}
+              role="progressbar"
+              aria-valuenow={Math.round(stockPercentage)}
+              aria-valuemin={0}
+              aria-valuemax={100}
+            />
           </div>
         </div>
-      </button>
+      </div>
+    </button>
   );
 };
 

@@ -16,10 +16,7 @@ import EditProductModal from './EditProductModal';
 import InventoryMovementModal, {
   type InventoryMovementItem,
 } from './InventoryMovementModal';
-import {
-  useGetProducts,
-  usePatchInventory,
-} from './useInventory';
+import { useGetProducts, usePatchInventory } from './useInventory';
 import { PRODUCT_IMAGE_FALLBACK, resolveImageSrc } from './stockUtils';
 import { supabase } from '../../utils/supabaseClient';
 
@@ -119,7 +116,9 @@ const ProductDetailsPage: React.FC = () => {
         []) as unknown as InvoiceItemHistoryRow[];
       const adjustmentRows = (adjustmentResult.data ??
         []) as unknown as AdjustmentHistoryRow[];
-      const invoiceIds = [...new Set(invoiceItems.map((item) => item.invoice_id))];
+      const invoiceIds = [
+        ...new Set(invoiceItems.map((item) => item.invoice_id)),
+      ];
       let invoices: InvoiceHistoryRow[] = [];
 
       if (invoiceIds.length > 0) {
@@ -132,7 +131,9 @@ const ProductDetailsPage: React.FC = () => {
         invoices = (data ?? []) as unknown as InvoiceHistoryRow[];
       }
 
-      const invoiceById = new Map(invoices.map((invoice) => [invoice.id, invoice]));
+      const invoiceById = new Map(
+        invoices.map((invoice) => [invoice.id, invoice])
+      );
       const productionActivities: ProductActivity[] = productionRows.map(
         (run) => ({
           id: `production-${run.id}`,
@@ -164,9 +165,11 @@ const ProductDetailsPage: React.FC = () => {
         })
       );
 
-      return [...productionActivities, ...salesActivities, ...stockAdjustments].sort(
-        (left, right) => right.date.localeCompare(left.date)
-      );
+      return [
+        ...productionActivities,
+        ...salesActivities,
+        ...stockAdjustments,
+      ].sort((left, right) => right.date.localeCompare(left.date));
     },
   });
 
@@ -266,7 +269,9 @@ const ProductDetailsPage: React.FC = () => {
                 {t('inventory.stock_label')}
               </p>
               <p className="mt-1 text-4xl font-black tabular-nums text-slate-900">
-                {Number(product.stock).toLocaleString(lang === 'ar' ? 'ar-SY' : 'en-US')}
+                {Number(product.stock).toLocaleString(
+                  lang === 'ar' ? 'ar-SY' : 'en-US'
+                )}
                 <span className="ms-2 text-base font-bold text-slate-500">
                   {t('inventory.pieces')}
                 </span>
@@ -308,16 +313,22 @@ const ProductDetailsPage: React.FC = () => {
         <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
           <div className="flex items-center justify-between border-b border-slate-200 px-4 py-4">
             <h2 className="font-black text-slate-900">سجل حركات المنتج</h2>
-            <span className="text-xs text-slate-500">{activities.length} حركة</span>
+            <span className="text-xs text-slate-500">
+              {activities.length} حركة
+            </span>
           </div>
           {loadingActivities ? (
-            <p className="p-5 text-sm text-slate-500">جارٍ تحميل سجل الحركات...</p>
+            <p className="p-5 text-sm text-slate-500">
+              جارٍ تحميل سجل الحركات...
+            </p>
           ) : activityError ? (
             <p role="alert" className="p-5 text-sm text-rose-700">
               تعذر تحميل سجل الحركات: {activityError.message}
             </p>
           ) : activities.length === 0 ? (
-            <p className="p-5 text-sm text-slate-500">لا توجد حركات مسجلة لهذا المنتج.</p>
+            <p className="p-5 text-sm text-slate-500">
+              لا توجد حركات مسجلة لهذا المنتج.
+            </p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-140 text-start text-sm">
@@ -346,7 +357,9 @@ const ProductDetailsPage: React.FC = () => {
                         className={`whitespace-nowrap px-4 py-3 font-bold tabular-nums ${activity.type === 'مبيعات' || activity.quantity < 0 ? 'text-rose-600' : 'text-emerald-700'}`}
                       >
                         {activity.quantity > 0 ? '+' : ''}
-                        {activity.quantity.toLocaleString(lang === 'ar' ? 'ar-SY' : 'en-US')}{' '}
+                        {activity.quantity.toLocaleString(
+                          lang === 'ar' ? 'ar-SY' : 'en-US'
+                        )}{' '}
                         {t('inventory.pieces')}
                       </td>
                       <td className="px-4 py-3 text-slate-600">

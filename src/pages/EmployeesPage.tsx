@@ -195,10 +195,14 @@ const EmployeesPage = () => {
       transaction.type === 'salary' || transaction.type === 'bonus'
   );
   const salaryReceivedThisMonth = salaryTransactions
-    .filter((transaction) => transaction.transaction_date.startsWith(currentMonth))
+    .filter((transaction) =>
+      transaction.transaction_date.startsWith(currentMonth)
+    )
     .reduce((total, transaction) => total + Number(transaction.amount), 0);
   const salaryReceivedThisYear = salaryTransactions
-    .filter((transaction) => transaction.transaction_date.startsWith(currentYear))
+    .filter((transaction) =>
+      transaction.transaction_date.startsWith(currentYear)
+    )
     .reduce((total, transaction) => total + Number(transaction.amount), 0);
   const totalSalaryReceived = salaryTransactions.reduce(
     (total, transaction) => total + Number(transaction.amount),
