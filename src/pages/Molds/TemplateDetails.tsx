@@ -452,7 +452,7 @@ export const TemplateDetails: React.FC = () => {
 
           <button
             onClick={() => setIsSpecsModalOpen(true)}
-            className="flex h-10 items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 text-sm font-semibold text-white transition hover:bg-slate-700"
+            className="flex h-10 items-center justify-center gap-2 rounded-xl bg-brand px-4 text-sm font-semibold text-white shadow-sm shadow-brand/20 transition hover:bg-brand-hover"
           >
             <span>تعديل المواصفات الفنية</span>
           </button>
@@ -771,7 +771,7 @@ export const TemplateDetails: React.FC = () => {
           </label>
           <button
             type="submit"
-            className="h-10 w-full rounded-xl bg-slate-900 px-4 text-sm font-semibold text-white hover:bg-slate-700"
+            className="h-10 w-full rounded-xl bg-brand px-4 text-sm font-semibold text-white shadow-sm shadow-brand/20 transition hover:bg-brand-hover"
           >
             حفظ التعديلات
           </button>

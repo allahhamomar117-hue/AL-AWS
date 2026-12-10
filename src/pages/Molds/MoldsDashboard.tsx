@@ -291,7 +291,7 @@ const MoldsDashboard: React.FC = () => {
               role="tab"
               aria-selected={activeTab === id}
               onClick={() => setActiveTab(id)}
-              className={`min-h-12 rounded-lg border px-3 py-2 text-sm font-bold transition ${activeTab === id ? 'border-primary-700 bg-primary-700 text-white dark:border-primaryLight dark:bg-primaryLight dark:text-primary' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'}`}
+              className={`min-h-12 rounded-lg border px-3 py-2 text-sm font-bold transition ${activeTab === id ? 'border-brand bg-brand text-white' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'}`}
             >
               {label}
             </button>

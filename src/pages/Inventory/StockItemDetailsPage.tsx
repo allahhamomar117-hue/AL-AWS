@@ -356,7 +356,7 @@ const StockItemDetailsPage = () => {
             <button
               type="submit"
               disabled={isSaving}
-              className="h-10 flex-1 rounded-xl bg-slate-900 px-4 text-sm font-semibold text-white disabled:opacity-50"
+              className="h-10 flex-1 rounded-xl bg-brand px-4 text-sm font-semibold text-white shadow-sm shadow-brand/20 transition-colors hover:bg-brand-hover disabled:opacity-50"
             >
               حفظ التعديلات
             </button>

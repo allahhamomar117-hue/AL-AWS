@@ -475,7 +475,7 @@ const CompanySettingsPage = () => {
                 aria-selected={activeTab === tab}
                 disabled={disabled}
                 onClick={() => setActiveTab(tab)}
-                className={`min-h-11 rounded-lg px-2 py-2 text-sm font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${activeTab === tab ? 'bg-primary-600 text-white' : 'text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700'}`}
+                className={`min-h-11 rounded-lg px-2 py-2 text-sm font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${activeTab === tab ? 'bg-brand text-white' : 'text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700'}`}
               >
                 {label}
               </button>

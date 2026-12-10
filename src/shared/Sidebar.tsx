@@ -223,12 +223,12 @@ export default function Sidebar({
                     className={`
                       group relative flex items-center
                       ${showLabels ? 'gap-3 px-3' : 'justify-center'}
-                      min-h-11 border-s-2 py-2.5 rounded-lg cursor-pointer
+                      min-h-11 border-s-4 py-2.5 rounded-lg cursor-pointer
                       transition-colors duration-150 ease-out
                       hover:bg-slate-50
                       ${
                         isActive
-                          ? 'border-slate-900 bg-slate-100 font-bold text-slate-900 dark:border-slate-200 dark:bg-slate-800 dark:text-white'
+                          ? 'border-brand bg-brand-light font-bold text-brand dark:border-brand dark:bg-brand/20 dark:text-blue-200'
                           : 'border-transparent text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
                       }
                     `}
@@ -264,8 +264,8 @@ export default function Sidebar({
                 onMobileClose?.();
               }}
               className="
-              flex min-h-11 items-center justify-center gap-2 rounded-lg bg-slate-900 px-3 py-2.5
-              text-sm font-bold text-white transition-colors duration-150 hover:bg-slate-700 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white
+              flex min-h-11 items-center justify-center gap-2 rounded-lg bg-brand px-3 py-2.5
+              text-sm font-bold text-white shadow-sm shadow-brand/20 transition-colors duration-150 hover:bg-brand-hover dark:bg-brand dark:text-white dark:hover:bg-brand-active
             "
             >
               <FaPlus />
@@ -293,7 +293,7 @@ export default function Sidebar({
               ${showLabels ? 'gap-3 px-3' : 'justify-center'}
               ${
                 isActiveRoute('settings')
-                  ? 'bg-slate-100 font-bold text-slate-900 dark:bg-slate-800 dark:text-white'
+                  ? 'bg-brand-light font-bold text-brand dark:bg-brand/20 dark:text-blue-200'
                   : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white'
               }
             `}

@@ -93,7 +93,7 @@ const Login: React.FC = () => {
   return (
     <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-8 font-cairo sm:px-8">
       <div className="grid w-full max-w-5xl overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm lg:grid-cols-[0.9fr_1.1fr]">
-        <aside className="relative hidden min-h-140 flex-col justify-between overflow-hidden bg-slate-900 p-10 text-white lg:flex">
+        <aside className="relative hidden min-h-140 flex-col justify-between overflow-hidden bg-brand p-10 text-white lg:flex">
           <div className="absolute inset-x-0 top-0 h-1 bg-slate-500" />
           <div>
             <div className="inline-flex rounded-xl bg-slate-800/80 border border-slate-700/60 p-3 text-slate-300">
@@ -160,7 +160,7 @@ const Login: React.FC = () => {
                 dir="ltr"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-slate-500 focus:ring-2 focus:ring-slate-200"
+                className="h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-brand focus:ring-2 focus:ring-brand/20"
                 placeholder="admin@example.com"
               />
             </div>
@@ -175,7 +175,7 @@ const Login: React.FC = () => {
                 dir="ltr"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-slate-500 focus:ring-2 focus:ring-slate-200"
+                className="h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-brand focus:ring-2 focus:ring-brand/20"
                 placeholder="••••••••"
               />
             </div>
@@ -183,7 +183,7 @@ const Login: React.FC = () => {
             <button
               type="submit"
               disabled={loading}
-              className="mt-2 h-11 w-full rounded-lg bg-slate-900 px-4 text-sm font-bold text-white transition-colors hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
+              className="mt-2 h-11 w-full rounded-lg bg-brand px-4 text-sm font-bold text-white shadow-sm shadow-brand/20 transition-colors hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50"
             >
               {loading ? t('auth.logging_in') : t('auth.login')}
             </button>

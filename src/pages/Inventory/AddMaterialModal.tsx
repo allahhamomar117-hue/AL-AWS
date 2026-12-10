@@ -88,7 +88,7 @@ const AddMaterialModal: React.FC<AddMaterialModalProps> = ({
             <select
               value={currentMaterial} // نربط القيمة بالمتغير الديناميكي الذكي
               onChange={(e) => setSelectedMaterial(e.target.value)}
-              className="w-full p-3 bg-secondaryLighter/40 dark:bg-primary border border-secondaryLighter rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-error text-primary dark:text-surface cursor-pointer"
+              className="w-full p-3 bg-secondaryLighter/40 dark:bg-primary border border-secondaryLighter rounded-xl text-sm font-medium focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 text-primary dark:text-surface cursor-pointer"
             >
               {uniqueMaterialNames.map((name, index) => (
                 <option key={index} value={name} className="bg-surface dark:bg-primaryDark">
@@ -109,7 +109,7 @@ const AddMaterialModal: React.FC<AddMaterialModalProps> = ({
                 placeholder={t('inventory.withdraw_material_modal.amount_placeholder')}
                 value={withdrawAmount}
                 onChange={(e) => setWithdrawAmount(e.target.value)}
-                className="w-full p-3 pe-28 bg-secondaryLighter/40 dark:bg-primary border border-secondaryLighter rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-error text-primary dark:text-surface"
+                className="w-full p-3 pe-28 bg-secondaryLighter/40 dark:bg-primary border border-secondaryLighter rounded-xl text-sm font-medium focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 text-primary dark:text-surface"
               />
               <span className="absolute end-4 text-sm font-bold text-secondary dark:text-secondaryLight pointer-events-none">
                 {t('inventory.kg')}

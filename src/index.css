@@ -9,9 +9,10 @@
 
 :root {
   color-scheme: light;
-  --brand-primary: #0f172a;
-  --brand-primary-hover: #334155;
-  --brand-steel: #94a3b8;
+  --color-primary: #0044aa;
+  --brand-primary: var(--color-primary);
+  --brand-primary-hover: #003380;
+  --brand-steel: #b5b7ba;
   --brand-slate: #475569;
   --app-background: #f8fafc;
   --app-surface: #ffffff;
@@ -29,7 +30,15 @@
   }
 
   .ui-button-primary {
-    @apply bg-slate-900 text-white hover:bg-slate-700;
+    @apply bg-brand text-white shadow-sm hover:bg-brand-hover;
+    box-shadow: 0 1px 2px rgb(0 68 170 / 20%);
+  }
+
+  button.bg-brand,
+  button.bg-primary-600,
+  button.bg-primary-700 {
+    @apply shadow-sm;
+    box-shadow: 0 1px 2px rgb(0 68 170 / 20%);
   }
 
   .ui-button-success {
@@ -45,11 +54,11 @@
   }
 
   .ui-input {
-    @apply h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none focus:border-slate-500;
+    @apply h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none focus:border-brand focus:ring-2 focus:ring-brand/20;
   }
 
   .ui-stat-card {
-    @apply rounded-xl border border-slate-200 bg-white p-4;
+    @apply rounded-xl border border-slate-200/80 bg-white p-4 dark:border-slate-700 dark:bg-slate-800;
   }
 
   .ui-page-title {
@@ -89,7 +98,10 @@ body {
 }
 
 @media screen {
-  .dark [class~='bg-white']:not([class*='dark:bg-']):not([class*='print:bg-white']) {
+  .dark
+    [class~='bg-white']:not([class*='dark:bg-']):not(
+      [class*='print:bg-white']
+    ) {
     background-color: #1e293b;
   }
 

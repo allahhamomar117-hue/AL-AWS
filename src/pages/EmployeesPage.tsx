@@ -946,7 +946,7 @@ const EmployeesPage = () => {
                                   type="button"
                                   aria-pressed={debtAction === tab}
                                   onClick={() => setDebtAction(tab)}
-                                  className={`min-h-10 flex-1 rounded-md px-3 text-sm font-bold ${debtAction === tab ? 'bg-primary-600 text-white' : 'text-slate-600 hover:bg-slate-50'}`}
+                                  className={`min-h-10 flex-1 rounded-md px-3 text-sm font-bold ${debtAction === tab ? 'bg-brand text-white' : 'text-slate-600 hover:bg-slate-50'}`}
                                 >
                                   {label}
                                 </button>

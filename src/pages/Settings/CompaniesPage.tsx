@@ -315,7 +315,7 @@ const CompaniesPage = () => {
                   type="button"
                   onClick={() => void switchCompany(company.id)}
                   disabled={company.id === companyId}
-                  className="flex min-h-16 flex-col justify-center gap-1 rounded-xl border border-slate-300 bg-slate-900 px-3 py-2 text-start text-white transition hover:bg-slate-700 disabled:cursor-default disabled:bg-slate-700"
+                  className="flex min-h-16 flex-col justify-center gap-1 rounded-xl border border-brand bg-brand px-3 py-2 text-start text-white shadow-sm shadow-brand/20 transition hover:bg-brand-hover disabled:cursor-default disabled:bg-brand-active"
                 >
                   <span className="text-sm font-semibold">
                     الدخول للمعمل ومعاينته

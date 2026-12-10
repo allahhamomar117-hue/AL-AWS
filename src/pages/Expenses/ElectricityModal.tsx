@@ -109,7 +109,7 @@ const ElectricityModal: React.FC<ModalProps> = ({
               placeholder={currencySymbol}
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
-              className="w-full rounded-xl border border-secondaryLighter bg-background p-3 text-sm font-bold text-primary outline-none transition focus:ring-2 focus:ring-warning/30 dark:border-secondary/20 dark:bg-primary dark:text-surface"
+              className="w-full rounded-xl border border-secondaryLighter bg-background p-3 text-sm font-bold text-primary outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20 dark:border-secondary/20 dark:bg-primary dark:text-surface"
             />
           </div>
 
@@ -126,7 +126,7 @@ const ElectricityModal: React.FC<ModalProps> = ({
               type="month"
               value={month}
               onChange={(e) => setMonth(e.target.value)}
-              className="w-full rounded-xl border border-secondaryLighter bg-background p-3 text-sm text-primary outline-none transition focus:ring-2 focus:ring-warning/30 dark:border-secondary/20 dark:bg-primary dark:text-surface"
+              className="w-full rounded-xl border border-secondaryLighter bg-background p-3 text-sm text-primary outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20 dark:border-secondary/20 dark:bg-primary dark:text-surface"
             />
           </div>
         </div>
