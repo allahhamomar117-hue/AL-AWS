@@ -191,9 +191,11 @@ const Login: React.FC = () => {
           <button
             type="button"
             onClick={() => navigate('/demo')}
-            className="mt-3 h-11 w-full rounded-lg border border-slate-200 bg-white px-4 text-sm font-bold text-slate-700 transition hover:bg-slate-50"
+            className="mt-3 h-12 w-full rounded-lg border border-emerald-300 bg-emerald-50 px-4 text-sm font-bold text-emerald-900 transition hover:border-emerald-400 hover:bg-emerald-100"
           >
-            دخول مباشر للتجربة (بدون كلمة سر)
+            {isArabic
+              ? 'تصفح النسخة التجريبية الحية (Live Demo)'
+              : 'Browse the Live Demo'}
           </button>
         </section>
       </div>

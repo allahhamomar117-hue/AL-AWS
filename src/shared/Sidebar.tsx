@@ -335,7 +335,7 @@ export default function Sidebar({
                 className="flex min-h-10 items-center gap-3 rounded-lg px-3 py-2 text-sm text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
               >
                 <FaUsers />
-                {showLabels && <span>إدارة الشركات والمعامل</span>}
+                {showLabels && <span>إدارة المعامل (Super Admin)</span>}
               </button>
             )}
             {/* Settings — صار صفحة مستقلة تحتوي الحساب والتفضيلات */}

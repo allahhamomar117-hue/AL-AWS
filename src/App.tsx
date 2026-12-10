@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { BrowserRouter, useLocation } from 'react-router-dom';
+import { BrowserRouter, Navigate, useLocation } from 'react-router-dom';
 import MainRoutes from './MainRoutes.tsx';
 import { QueryClientProvider } from '@tanstack/react-query';
 import ScrollToTop from './ScrollToTop.tsx';
@@ -10,6 +10,7 @@ import LoadingSpinner from './shared/components/LoadingSpinner';
 import { TenantProvider } from './shared/contexts/TenantContext';
 import { initializeDarkMode } from './shared/hooks/useDarkMode';
 import { queryClient } from './shared/queryClient';
+import { isLang } from './i18n';
 
 initializeDarkMode();
 
@@ -17,8 +18,12 @@ function AppContent() {
   const [session, setSession] = useState<Session | null>(null);
   const [isInitializing, setIsInitializing] = useState(true);
   const location = useLocation();
-  const isDemoGuest =
+  const isDemoPath =
     location.pathname === '/demo' || location.pathname.startsWith('/demo/');
+  const isDemoQuery = new URLSearchParams(location.search).get('demo') === 'true';
+  const isDemoGuest = isDemoPath || isDemoQuery;
+  const requestedLanguage = location.pathname.split('/').filter(Boolean)[0];
+  const demoLanguage = isLang(requestedLanguage) ? requestedLanguage : 'ar';
 
   useEffect(() => {
     // جلب حالة تسجيل الدخول عند أول تحميل للتطبيق
@@ -44,6 +49,10 @@ function AppContent() {
   }
 
   if (!session && !isDemoGuest) return <Login />;
+
+  if (isDemoQuery && !isDemoPath) {
+    return <Navigate to={`/demo/${demoLanguage}`} replace />;
+  }
 
   const app = (
     <>

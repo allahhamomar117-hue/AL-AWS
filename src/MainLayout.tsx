@@ -133,15 +133,15 @@ const MainLayout = () => {
         {isDemoGuest && (
           <div className="sticky top-16 z-20 flex flex-col gap-2 border-b border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 sm:flex-row sm:items-center sm:justify-between lg:top-0">
             <p>
-              وضع المعاينة المباشرة (Demo Mode) — أنت تتصفح النظام بدون تسجيل
-              دخول؛ التعديل والحذف معطّلان لحماية بيانات العرض
+              أنت تتصفح النسخة التجريبية الحية (للقراءة والاستعراض فقط) —
+              للعودة وتسجيل الدخول لحسابك
             </p>
             <button
               type="button"
               onClick={() => navigate(`/${isLang(lang) ? lang : 'ar'}/login`)}
               className="shrink-0 font-bold text-amber-800 underline underline-offset-2"
             >
-              تسجيل الدخول بحساب شركة
+              اضغط هنا
             </button>
           </div>
         )}
