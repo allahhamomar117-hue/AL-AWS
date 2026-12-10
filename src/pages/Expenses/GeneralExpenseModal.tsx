@@ -87,7 +87,7 @@ const GeneralExpenseModal: React.FC<GeneralExpenseModalProps> = ({
         </label>
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="block text-sm font-bold text-slate-700 dark:text-slate-200">
-            {t('expenses.general_modal.amount')}
+            {t('expenses.general_modal.amount')} ($)
             <input
               required
               type="number"

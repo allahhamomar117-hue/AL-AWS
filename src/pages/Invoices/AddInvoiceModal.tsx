@@ -4,6 +4,7 @@ import { useLang } from '../../shared/hooks/useLang';
 import { LuFilePlus, LuArrowRight, LuTrash2, LuPlus } from 'react-icons/lu';
 import { supabase } from '../../utils/supabaseClient';
 import { useTenant } from '../../shared/contexts/TenantContext';
+import CustomerSelect from '../../shared/components/CustomerSelect';
 
 // تحديث الواجهة لتدعم مصفوفة من المنتجات بدلاً من منتج واحد
 export interface InvoiceItem {
@@ -82,8 +83,7 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
   const [invoiceType, setInvoiceType] = useState<InvoiceType>('none');
   const [isSaving, setIsSaving] = useState(false);
 
-  const [selectedCustomerId, setSelectedCustomerId] = useState('');
-  const [unlistedCustomerName, setUnlistedCustomerName] = useState('');
+  const [selectedCustomerName, setSelectedCustomerName] = useState('');
   const [notes, setNotes] = useState('');
   const [discount, setDiscount] = useState<string | number>('');
   const [vehicleNumber, setVehicleNumber] = useState('');
@@ -135,6 +135,7 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
         const { data: customersData, error: customersError } = await supabase
           .from('customers')
           .select('id, name, location')
+          .eq('company_id', companyId)
           .order('name', { ascending: true });
 
         if (!customersError && customersData) {
@@ -167,10 +168,7 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
         customer.name.trim().toLocaleLowerCase() ===
         initialData.customerName.trim().toLocaleLowerCase()
     );
-    setSelectedCustomerId(matchedCustomer?.id ?? '__quote_customer__');
-    setUnlistedCustomerName(
-      matchedCustomer ? '' : initialData.customerName.trim()
-    );
+    setSelectedCustomerName(matchedCustomer?.name ?? '');
     setInvoiceType('customer');
     setItems(initialData.items.map((item) => ({ ...item })));
     setDiscount('');
@@ -182,7 +180,7 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
   const handleCloseModal = () => {
     setInvoiceType('none');
     setItems([getEmptyItem()]); // إعادة التهيئة عند الإغلاق
-    setUnlistedCustomerName('');
+    setSelectedCustomerName('');
     onClose();
   };
 
@@ -211,11 +209,9 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
 
     if (isSaving) return; // منع الإرسال المزدوج (فواتير مكررة)
 
-    const client =
-      dbCustomers.find((c) => c.id === selectedCustomerId) ??
-      (selectedCustomerId === '__quote_customer__' && unlistedCustomerName
-        ? { id: '', name: unlistedCustomerName, location: null }
-        : undefined);
+    const client = dbCustomers.find(
+      (customer) => customer.name === selectedCustomerName
+    );
     if (!client) {
       alert(t('invoices.add.err_client'));
       return;
@@ -290,8 +286,7 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
       if (saved === false) return;
 
       // تفريغ الحقول وإعادة التهيئة
-      setSelectedCustomerId('');
-      setUnlistedCustomerName('');
+      setSelectedCustomerName('');
       setDiscount('');
       setNotes('');
       setVehicleNumber('');
@@ -375,32 +370,19 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
                   <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">
                     {t('invoices.add.choose_client')}
                   </label>
-                  <select
+                  <CustomerSelect
                     required
-                    value={selectedCustomerId}
-                    onChange={(e) => setSelectedCustomerId(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm text-gray-800 dark:text-surface focus:outline-none focus:ring-1 focus:ring-primary"
-                  >
-                    {loadingCustomers ? (
-                      <option value="">{t('invoices.add.loading')}</option>
-                    ) : (
-                      <>
-                        <option value="">
-                          {t('invoices.add.choose_from_clients')}
-                        </option>
-                        {selectedCustomerId === '__quote_customer__' && (
-                          <option value="__quote_customer__">
-                            {unlistedCustomerName}
-                          </option>
-                        )}
-                        {dbCustomers.map((c) => (
-                          <option key={c.id} value={c.id}>
-                            {c.name}
-                          </option>
-                        ))}
-                      </>
-                    )}
-                  </select>
+                    value={selectedCustomerName}
+                    onChange={setSelectedCustomerName}
+                    customers={dbCustomers.map((customer) => customer.name)}
+                    disabled={loadingCustomers || dbCustomers.length === 0}
+                    placeholder={
+                      loadingCustomers
+                        ? t('invoices.add.loading')
+                        : t('invoices.add.choose_from_clients')
+                    }
+                    className="!mt-0 rounded-xl border-gray-200 px-3 py-2 dark:border-primary/40 dark:bg-primary dark:text-surface"
+                  />
                 </div>
                 <div className="flex flex-col gap-1.5 text-right">
                   <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">

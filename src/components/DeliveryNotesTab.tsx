@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { LuPrinter } from 'react-icons/lu';
 import { useTenant } from '../shared/contexts/TenantContext';
+import CustomerSelect from '../shared/components/CustomerSelect';
 import { supabase } from '../utils/supabaseClient';
 
 interface CustomerOption {
@@ -261,11 +262,11 @@ const DeliveryNotesTab = () => {
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <label className="text-xs font-bold text-slate-600">
               اسم الزبون
-              <select
+              <CustomerSelect
                 required
                 value={customerName}
-                onChange={(event) => {
-                  const nextCustomer = event.target.value;
+                customers={customers.map((customer) => customer.name)}
+                onChange={(nextCustomer) => {
                   setCustomerName(nextCustomer);
                   if (!nextCustomer) {
                     setRuns([]);
@@ -274,19 +275,9 @@ const DeliveryNotesTab = () => {
                     setBatchNumber('1');
                   }
                 }}
-                disabled={loadingCustomers}
-                className="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal"
-              >
-                <option value="">اختر زبوناً</option>
-                {customers.map((customer, index) => (
-                  <option
-                    key={`${customer.name}-${index}`}
-                    value={customer.name}
-                  >
-                    {customer.name}
-                  </option>
-                ))}
-              </select>
+                disabled={loadingCustomers || customers.length === 0}
+                placeholder="اختر زبوناً مسجلاً"
+              />
             </label>
             <label className="text-xs font-bold text-slate-600">
               رقم الدفعة

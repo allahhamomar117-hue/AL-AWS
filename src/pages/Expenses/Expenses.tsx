@@ -487,7 +487,7 @@ const Expenses: React.FC = () => {
               {t('expenses.total')}
             </p>
             <p className="mt-1 text-xl font-black text-slate-900">
-              {totalPayments.toLocaleString()} {t('expenses.currency')}
+              $ {totalPayments.toLocaleString()}
             </p>
           </article>
           <article className="rounded-xl border border-slate-200 bg-white p-4">
@@ -598,7 +598,7 @@ const Expenses: React.FC = () => {
                       </div>
                     </td>
                     <td className="p-3 text-center font-bold text-primary dark:text-surface">
-                      {parseAmount(payment.amount).toLocaleString()}
+                      $ {parseAmount(payment.amount).toLocaleString()}
                     </td>
                     <td className="p-3 text-center text-secondary">
                       {payment.type}
@@ -655,7 +655,7 @@ const Expenses: React.FC = () => {
                       </div>
                     </div>
                     <p className="shrink-0 font-black text-slate-900">
-                      {parseAmount(payment.amount).toLocaleString()}
+                      $ {parseAmount(payment.amount).toLocaleString()}
                     </p>
                   </div>
                   <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3 text-sm text-slate-500">

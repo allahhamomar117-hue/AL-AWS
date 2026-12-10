@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { useLang } from '../../shared/hooks/useLang';
-import { useTenant } from '../../shared/contexts/TenantContext';
 import {
   LuWrench,
   LuX,
@@ -30,8 +29,7 @@ const MaintenanceModal: React.FC<ModalProps> = ({
   onAddPayment,
 }) => {
   const { t } = useLang();
-  const { appSettings } = useTenant();
-  const currencySymbol = appSettings.currency_symbol || '$';
+  const currencySymbol = '$';
   const [machine, setMachine] = useState('');
   const [description, setDescription] = useState('');
   const [amount, setAmount] = useState('');
@@ -141,7 +139,7 @@ const MaintenanceModal: React.FC<ModalProps> = ({
               <div className="rounded-lg bg-primaryLight/10 p-1.5 text-primaryLight">
                 <LuBanknote size={14} />
               </div>
-              {t('expenses.maintenance_modal.cost')}
+              {t('expenses.maintenance_modal.cost')} ({currencySymbol})
             </label>
 
             <input

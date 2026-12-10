@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { LuCheck, LuPlus, LuPrinter, LuTrash2 } from 'react-icons/lu';
 import { useTenant } from '../../shared/contexts/TenantContext';
+import CustomerSelect from '../../shared/components/CustomerSelect';
 import { supabase } from '../../utils/supabaseClient';
 import type { InvoicePrefill } from './AddInvoiceModal';
 
@@ -216,6 +217,10 @@ const PriceQuotesTab = ({ onConvertToInvoice }: PriceQuotesTabProps) => {
     event.preventDefault();
     if (isDemoGuest) {
       notifyDemoBlocked();
+      return;
+    }
+    if (!customers.some((customer) => customer.name === customerName)) {
+      setError('اختر زبوناً مسجلاً من القائمة.');
       return;
     }
     const hasInvalidItem = draftItems.some((item) => {
@@ -491,21 +496,13 @@ const PriceQuotesTab = ({ onConvertToInvoice }: PriceQuotesTabProps) => {
             </label>
             <label className="text-sm font-bold text-slate-700">
               اسم الزبون
-              <input
+              <CustomerSelect
                 required
-                list="quote-customers"
                 value={customerName}
-                onChange={(event) => setCustomerName(event.target.value)}
-                className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal"
+                customers={customers.map((customer) => customer.name)}
+                onChange={setCustomerName}
+                disabled={customers.length === 0}
               />
-              <datalist id="quote-customers">
-                {customers.map((customer, index) => (
-                  <option
-                    key={`${customer.name}-${index}`}
-                    value={customer.name}
-                  />
-                ))}
-              </datalist>
             </label>
             <label className="text-sm font-bold text-slate-700">
               تاريخ العرض

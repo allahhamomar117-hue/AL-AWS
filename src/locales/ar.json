@@ -433,7 +433,7 @@
     "cat_maintenance": "صيانة",
     "cat_other": "مصروفات نثرية / أخرى",
     "total": "إجمالي المصروفات",
-    "currency": "ليرة سورية",
+    "currency": "$",
     "payments_ops": "عمليات الدفع",
     "ops_recorded": "عملية مسجلة",
     "types": "أنواع المصروفات",

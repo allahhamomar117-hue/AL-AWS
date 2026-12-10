@@ -162,7 +162,7 @@ const EmployeesPage = () => {
       setSelectedEmployeeId((current) =>
         current && loadedEmployees.some((employee) => employee.id === current)
           ? current
-          : (loadedEmployees[0]?.id ?? null)
+          : null
       );
       setLoading(false);
     };
@@ -175,16 +175,6 @@ const EmployeesPage = () => {
 
   const selectedEmployee = employees.find(
     (employee) => employee.id === selectedEmployeeId
-  );
-  const activeEmployees = employees.filter((employee) => employee.is_active);
-  const monthlyPayroll = activeEmployees.reduce(
-    (total, employee) => total + Number(employee.base_salary),
-    0
-  );
-  const totalOutstanding = employees.reduce(
-    (total, employee) =>
-      total + Math.max(0, getEmployeeBalance(employee.id, transactions)),
-    0
   );
   const selectedTransactions = selectedEmployee
     ? transactions
@@ -265,7 +255,7 @@ const EmployeesPage = () => {
         current.filter((item) => item.employee_id !== employee.id)
       );
       if (selectedEmployeeId === employee.id) {
-        setSelectedEmployeeId(remainingEmployees[0]?.id ?? null);
+        setSelectedEmployeeId(null);
       }
       if (editingEmployeeId === employee.id) {
         setIsEmployeeFormOpen(false);
@@ -498,34 +488,6 @@ const EmployeesPage = () => {
           </p>
         )}
 
-        <section className="grid gap-3 sm:grid-cols-3">
-          <article className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
-            <p className="text-sm font-bold text-slate-500">الموظفون النشطون</p>
-            <p className="mt-1 text-xl font-black text-slate-900">
-              {loading ? '...' : activeEmployees.length}
-            </p>
-            <p className="mt-1 text-xs text-slate-500">موظف نشط</p>
-          </article>
-          <article className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
-            <p className="text-sm font-bold text-slate-500">
-              إجمالي الرواتب الشهرية
-            </p>
-            <p className="mt-1 text-xl font-black text-slate-900">
-              {loading ? '...' : formatAmount(monthlyPayroll, currencySymbol)}
-            </p>
-            <p className="mt-1 text-xs text-slate-500">للموظفين النشطين</p>
-          </article>
-          <article className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
-            <p className="text-sm font-bold text-slate-500">
-              الديون والسلف المتبقية
-            </p>
-            <p className="mt-1 text-xl font-black text-rose-700">
-              {loading ? '...' : formatAmount(totalOutstanding, currencySymbol)}
-            </p>
-            <p className="mt-1 text-xs text-slate-500">على جميع الموظفين</p>
-          </article>
-        </section>
-
         {isEmployeeFormOpen && (
           <div
             className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/45 p-4"
@@ -607,6 +569,20 @@ const EmployeesPage = () => {
                   />
                 </label>
               </div>
+              <label className="mt-4 flex items-center gap-2 text-sm font-bold text-slate-700">
+                <input
+                  type="checkbox"
+                  checked={employeeForm.is_active}
+                  onChange={(event) =>
+                    setEmployeeForm({
+                      ...employeeForm,
+                      is_active: event.target.checked,
+                    })
+                  }
+                  className="h-4 w-4 accent-primary-600"
+                />
+                موظف نشط
+              </label>
               <div className="mt-5 flex justify-end gap-3">
                 <button
                   type="button"
@@ -627,8 +603,8 @@ const EmployeesPage = () => {
           </div>
         )}
 
-        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12 lg:[direction:rtl]">
-          <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm lg:col-span-4">
+        <div>
+          {!selectedEmployee && <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
             <div className="mb-4 flex items-center justify-between gap-3">
               <h2 className="text-lg font-black text-slate-800">
                 قائمة الموظفين
@@ -675,7 +651,7 @@ const EmployeesPage = () => {
                 </p>
               </div>
             ) : (
-              <div className="max-h-[70vh] space-y-2 overflow-y-auto">
+              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                 {filteredEmployees.length === 0 && (
                   <p className="py-6 text-center text-sm text-slate-500">
                     لا توجد نتائج مطابقة للبحث.
@@ -686,97 +662,52 @@ const EmployeesPage = () => {
                     0,
                     getEmployeeBalance(employee.id, transactions)
                   );
-                  const isSelected = employee.id === selectedEmployeeId;
                   return (
                     <div
                       key={employee.id}
-                      className={`flex items-center gap-2 rounded-xl border p-3 ${
-                        isSelected
-                          ? 'border-primary-300 bg-slate-50'
-                          : 'border-slate-200 bg-white hover:border-slate-300'
-                      }`}
+                      className="rounded-xl border border-slate-200 bg-white p-3 hover:border-primary-300"
                     >
                       <button
                         type="button"
                         onClick={() => setSelectedEmployeeId(employee.id)}
-                        className="min-w-0 flex-1 text-start"
+                        className="w-full min-w-0 text-start"
                       >
                         <span className="block truncate font-bold text-slate-800">
                           {employee.full_name}
                         </span>
-                        <span className="mt-1 block text-xs font-bold text-slate-600">
-                          الراتب الثابت:{' '}
-                          {formatAmount(
-                            Number(employee.base_salary),
-                            currencySymbol
-                          )}
-                        </span>
-                        <span
-                          className={`mt-2 inline-flex rounded-full px-2 py-1 text-[11px] font-bold ${isSalaryPaidThisMonth(employee.id) ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'}`}
-                        >
-                          {isSalaryPaidThisMonth(employee.id)
-                            ? 'تم تسليم راتب الشهر'
-                            : 'بانتظار التسليم'}
-                        </span>
-                        <span
-                          className={`ms-1 inline-flex rounded-full px-2 py-1 text-[11px] font-bold ${balance > 0 ? 'bg-rose-50 text-rose-700' : 'bg-slate-100 text-slate-600'}`}
-                        >
-                          {balance > 0
-                            ? `عليه سلفة: ${formatAmount(balance, currencySymbol)}`
-                            : 'خالص'}
-                        </span>
-                        {employee.phone && (
-                          <span className="mt-1 block text-xs text-slate-500">
-                            {employee.phone}
+                        <span className="mt-2 flex flex-wrap gap-1.5">
+                          <span className={`rounded-full px-2 py-1 text-[11px] font-bold ${employee.is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>
+                            {employee.is_active ? 'نشط' : 'موقوف'}
                           </span>
-                        )}
+                          <span className={`rounded-full px-2 py-1 text-[11px] font-bold ${isSalaryPaidThisMonth(employee.id) ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'}`}>
+                            {isSalaryPaidThisMonth(employee.id) ? 'تم تسليم الراتب' : 'بانتظار الراتب'}
+                          </span>
+                          <span className={`rounded-full px-2 py-1 text-[11px] font-bold ${balance > 0 ? 'bg-rose-50 text-rose-700' : 'bg-slate-100 text-slate-600'}`}>
+                            {balance > 0 ? `سلفة ${formatAmount(balance, currencySymbol)}` : 'لا توجد سلفة'}
+                          </span>
+                        </span>
                       </button>
-                      <span
-                        className={`shrink-0 rounded-full px-2 py-1 text-[11px] font-bold ${
-                          employee.is_active
-                            ? 'bg-emerald-50 text-emerald-700'
-                            : 'bg-slate-100 text-slate-600'
-                        }`}
-                      >
-                        {employee.is_active ? 'نشط' : 'موقوف'}
-                      </span>
-                      {!isDemoGuest && (
-                        <div className="flex shrink-0 items-center gap-1">
-                          <button
-                            type="button"
-                            onClick={() => startEditEmployee(employee)}
-                            aria-label={`تعديل ${employee.full_name}`}
-                            title="تعديل الموظف"
-                            className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-white hover:text-primary-700"
-                          >
-                            <FaEdit />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => void deleteEmployee(employee)}
-                            aria-label={`حذف ${employee.full_name}`}
-                            title="حذف الموظف"
-                            disabled={deletingEmployeeId === employee.id}
-                            className="flex h-9 w-9 items-center justify-center rounded-lg text-rose-600 hover:bg-rose-50 hover:text-rose-700 disabled:opacity-50"
-                          >
-                            <FaTrashAlt />
-                          </button>
-                        </div>
-                      )}
                     </div>
                   );
                 })}
               </div>
             )}
-          </section>
+          </section>}
 
-          <section className="min-w-0 space-y-4 lg:col-span-8">
+          {selectedEmployee && <section className="min-w-0 space-y-4">
             {!selectedEmployee ? (
               <div className="rounded-2xl border border-slate-200 bg-white p-4 text-center text-slate-500 shadow-sm">
                 اختر موظفاً لعرض التفاصيل والحركات المالية.
               </div>
             ) : (
               <>
+                <button
+                  type="button"
+                  onClick={() => setSelectedEmployeeId(null)}
+                  className="flex h-10 items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 text-sm font-bold text-slate-700 hover:bg-slate-50"
+                >
+                  ← العودة لقائمة الموظفين
+                </button>
                 <article className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
                   <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                     <div>
@@ -1133,7 +1064,7 @@ const EmployeesPage = () => {
                 )}
               </>
             )}
-          </section>
+          </section>}
         </div>
       </div>
     </main>

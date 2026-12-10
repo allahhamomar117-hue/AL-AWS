@@ -123,7 +123,7 @@ const EditPaymentModal: React.FC<Props> = ({
 
           {/* المبلغ */}
           <div>
-            <label className="block mb-2 text-sm font-bold">{t('expenses.edit_modal.amount')}</label>
+            <label className="block mb-2 text-sm font-bold">{t('expenses.edit_modal.amount')} ($)</label>
 
             <input
               type="number"

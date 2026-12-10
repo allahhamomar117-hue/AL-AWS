@@ -6,6 +6,7 @@ import {
   LuFactory,
 } from 'react-icons/lu';
 import { useTenant } from '../shared/contexts/TenantContext';
+import CustomerSelect from '../shared/components/CustomerSelect';
 import { supabase } from '../utils/supabaseClient';
 
 type DepositMovementType = 'received' | 'consumed' | 'returned';
@@ -252,7 +253,6 @@ const CustomerCustodyPage = () => {
   const productionRunById = new Map(runs.map((run) => [run.id, run]));
   const customerNames = [
     ...new Set([
-      ...customers.map((customer) => customer.name),
       ...balances.map((balance) => balance.customerName),
       ...runs
         .filter((run) => run.process_type !== 'own_stock' && run.customer_name)
@@ -302,7 +302,9 @@ const CustomerCustodyPage = () => {
   );
   const selectedMachine = machines.find((machine) => machine.id === machineId);
   const machineCharge =
-    (Number(machineHours) || 0) * (Number(machineHourlyRate) || 0);
+    processType === 'own_stock'
+      ? 0
+      : (Number(machineHours) || 0) * (Number(machineHourlyRate) || 0);
   const runQuery = runSearch.trim().toLocaleLowerCase();
   const visibleRuns = runs.filter((run) =>
     [
@@ -326,7 +328,7 @@ const CustomerCustodyPage = () => {
     }
     const quantity = Number(depositKg);
     if (
-      !depositCustomer.trim() ||
+      !customers.some((customer) => customer.name === depositCustomer) ||
       !depositMaterial.trim() ||
       !Number.isFinite(quantity) ||
       quantity <= 0
@@ -419,7 +421,7 @@ const CustomerCustodyPage = () => {
     const produced = Number(producedQuantity);
     const delivered = Number(deliveredQuantity || producedQuantity);
     const hours = Number(machineHours || 0);
-    const charge = Number(machineCharge || 0);
+    const charge = processType === 'own_stock' ? 0 : Number(machineCharge || 0);
     const materialAmount = Number(materialCost || 0);
     if (
       !runMaterial.trim() ||
@@ -438,7 +440,8 @@ const CustomerCustodyPage = () => {
       charge < 0 ||
       !Number.isFinite(materialAmount) ||
       materialAmount < 0 ||
-      (processType !== 'own_stock' && !runCustomer.trim())
+      (processType !== 'own_stock' &&
+        !customers.some((customer) => customer.name === runCustomer))
     ) {
       setError('تحقق من الزبون والمواد والماكينة والكميات المدخلة.');
       return;
@@ -600,28 +603,18 @@ const CustomerCustodyPage = () => {
                     استلام مواد خام من زبون
                   </h2>
                 </div>
-                <datalist id="custody-customers">
-                  {customers.map((customer, index) => (
-                    <option
-                      key={`${customer.name}-${index}`}
-                      value={customer.name}
-                    />
-                  ))}
-                </datalist>
                 <form
                   onSubmit={registerDeposit}
                   className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5"
                 >
                   <label className="text-xs font-bold text-slate-600">
                     اسم الزبون
-                    <input
+                    <CustomerSelect
                       required
-                      list="custody-customers"
                       value={depositCustomer}
-                      onChange={(event) =>
-                        setDepositCustomer(event.target.value)
-                      }
-                      className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal"
+                      customers={customers.map((customer) => customer.name)}
+                      onChange={setDepositCustomer}
+                      disabled={customers.length === 0}
                     />
                   </label>
                   <label className="text-xs font-bold text-slate-600">
@@ -1034,7 +1027,12 @@ const CustomerCustodyPage = () => {
                       key={process.id}
                       type="button"
                       aria-pressed={processType === process.id}
-                      onClick={() => setProcessType(process.id)}
+                      onClick={() => {
+                        setProcessType(process.id);
+                        if (process.id === 'own_stock') {
+                          setMachineHourlyRate('');
+                        }
+                      }}
                       className={`min-h-28 rounded-xl border p-4 text-start transition ${
                         processType === process.id
                           ? 'border-primary-700 bg-primary-50 ring-2 ring-primary-200 dark:border-primaryLight dark:bg-slate-800 dark:ring-slate-600'
@@ -1055,12 +1053,12 @@ const CustomerCustodyPage = () => {
                 {processType !== 'own_stock' && (
                   <label className="text-xs font-bold text-slate-600">
                     اسم الزبون
-                    <input
+                    <CustomerSelect
                       required
-                      list="custody-customers"
                       value={runCustomer}
-                      onChange={(event) => setRunCustomer(event.target.value)}
-                      className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal"
+                      customers={customers.map((customer) => customer.name)}
+                      onChange={setRunCustomer}
+                      disabled={customers.length === 0}
                     />
                   </label>
                 )}
@@ -1208,27 +1206,31 @@ const CustomerCustodyPage = () => {
                     className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal"
                   />
                 </label>
-                <label className="text-xs font-bold text-slate-600">
-                  أجرة الساعة ({currencySymbol})
-                  <input
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={machineHourlyRate}
-                    onChange={(event) =>
-                      setMachineHourlyRate(event.target.value)
-                    }
-                    className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal"
-                  />
-                </label>
-                <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm dark:border-emerald-900 dark:bg-emerald-950/40">
-                  <p className="text-xs font-bold text-emerald-800 dark:text-emerald-200">
-                    إجمالي أجرة الماكينة
-                  </p>
-                  <p className="mt-1 font-black tabular-nums text-emerald-900 dark:text-emerald-100">
-                    {formatNumber(machineCharge)} {currencySymbol}
-                  </p>
-                </div>
+                {processType !== 'own_stock' && (
+                  <>
+                    <label className="text-xs font-bold text-slate-600">
+                      أجرة الساعة ({currencySymbol})
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        value={machineHourlyRate}
+                        onChange={(event) =>
+                          setMachineHourlyRate(event.target.value)
+                        }
+                        className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal"
+                      />
+                    </label>
+                    <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm dark:border-emerald-900 dark:bg-emerald-950/40">
+                      <p className="text-xs font-bold text-emerald-800 dark:text-emerald-200">
+                        إجمالي أجرة الماكينة
+                      </p>
+                      <p className="mt-1 font-black tabular-nums text-emerald-900 dark:text-emerald-100">
+                        {formatNumber(machineCharge)} {currencySymbol}
+                      </p>
+                    </div>
+                  </>
+                )}
                 {processType === 'factory_material_for_client' && (
                   <label className="text-xs font-bold text-slate-600">
                     تكلفة المواد على الزبون ({currencySymbol})

@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { LuCheck, LuTrash2 } from 'react-icons/lu';
 import { useTenant } from '../../shared/contexts/TenantContext';
+import CustomerSelect from '../../shared/components/CustomerSelect';
 import { supabase } from '../../utils/supabaseClient';
 
 interface TrialMachine {
@@ -116,7 +117,7 @@ const MoldTrialsSection = () => {
     );
     const parsedAmount = Number(amount);
     if (
-      !customerName.trim() ||
+      !customers.some((customer) => customer.name === customerName) ||
       !moldName.trim() ||
       !selectedMachine ||
       !Number.isFinite(parsedAmount) ||
@@ -269,20 +270,15 @@ const MoldTrialsSection = () => {
           <h3 className="mb-3 text-sm font-black text-slate-800">
             تسجيل تجربة قالب جديدة
           </h3>
-          <datalist id="trial-customers">
-            {customers.map((customer, index) => (
-              <option key={`${customer.name}-${index}`} value={customer.name} />
-            ))}
-          </datalist>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <label className="text-xs font-bold text-slate-600">
               اسم الزبون
-              <input
+              <CustomerSelect
                 required
-                list="trial-customers"
                 value={customerName}
-                onChange={(event) => setCustomerName(event.target.value)}
-                className="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal"
+                customers={customers.map((customer) => customer.name)}
+                onChange={setCustomerName}
+                disabled={customers.length === 0}
               />
             </label>
             <label className="text-xs font-bold text-slate-600">

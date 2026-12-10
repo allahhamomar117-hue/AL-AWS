@@ -558,44 +558,6 @@ const InvoicesPage: React.FC = () => {
             </button>
           )}
         </header>
-        {activeTab === 'invoices' && (
-          <>
-            <section className="grid gap-3 sm:grid-cols-2">
-              <article className="rounded-xl border border-slate-200 bg-white p-4">
-                <p className="text-sm font-bold text-slate-500">
-                  الفواتير الأخيرة
-                </p>
-                <p className="mt-1 text-2xl font-black text-slate-900">
-                  {recentInvoices.length}
-                </p>
-              </article>
-              <article className="rounded-xl border border-slate-200 bg-white p-4">
-                <p className="text-sm font-bold text-slate-500">
-                  إجمالي المبالغ المعروضة
-                </p>
-                <p
-                  className="mt-1 text-2xl font-black text-slate-900"
-                  dir="ltr"
-                >
-                  {currencySymbol}
-                  {recentInvoiceTotal.toLocaleString(undefined, {
-                    maximumFractionDigits: 2,
-                  })}
-                </p>
-              </article>
-            </section>
-            <label className="relative block">
-              <span className="sr-only">البحث في الفواتير</span>
-              <input
-                type="search"
-                value={invoiceSearch}
-                onChange={(event) => setInvoiceSearch(event.target.value)}
-                placeholder="ابحث برقم الفاتورة أو العميل أو التاريخ"
-                className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800 outline-none focus:border-primary-500"
-              />
-            </label>
-          </>
-        )}
         <nav
           aria-label="أقسام الفواتير"
           className="sticky top-16 z-30 grid grid-cols-1 gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-sm sm:grid-cols-3 lg:top-0"
@@ -637,7 +599,44 @@ const InvoicesPage: React.FC = () => {
             إشعارات التسليم (دفعات الشحن)
           </button>
         </nav>
-
+        {activeTab === 'invoices' && (
+          <>
+            <section className="grid gap-3 sm:grid-cols-2">
+              <article className="rounded-xl border border-slate-200 bg-white p-4">
+                <p className="text-sm font-bold text-slate-500">
+                  الفواتير الأخيرة
+                </p>
+                <p className="mt-1 text-2xl font-black text-slate-900">
+                  {recentInvoices.length}
+                </p>
+              </article>
+              <article className="rounded-xl border border-slate-200 bg-white p-4">
+                <p className="text-sm font-bold text-slate-500">
+                  إجمالي المبالغ المعروضة
+                </p>
+                <p
+                  className="mt-1 text-2xl font-black text-slate-900"
+                  dir="ltr"
+                >
+                  {currencySymbol}
+                  {recentInvoiceTotal.toLocaleString(undefined, {
+                    maximumFractionDigits: 2,
+                  })}
+                </p>
+              </article>
+            </section>
+            <label className="relative block">
+              <span className="sr-only">البحث في الفواتير</span>
+              <input
+                type="search"
+                value={invoiceSearch}
+                onChange={(event) => setInvoiceSearch(event.target.value)}
+                placeholder="ابحث برقم الفاتورة أو العميل أو التاريخ"
+                className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800 outline-none focus:border-primary-500"
+              />
+            </label>
+          </>
+        )}
         {activeTab === 'quotes' ? (
           <PriceQuotesTab
             onConvertToInvoice={(draft) => {

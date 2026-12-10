@@ -4,6 +4,8 @@ import ResponsiveModal from '../../shared/components/ResponsiveModal';
 import { useLang } from '../../shared/hooks/useLang';
 import { supabase } from '../../utils/supabaseClient'; // استدعاء عميل سوبابيز المشترك
 import { formatInvoiceNumber } from './invoiceNumber';
+import { useTenant } from '../../shared/contexts/TenantContext';
+import CustomerSelect from '../../shared/components/CustomerSelect';
 
 interface EditInvoiceItemModalProps {
   isOpen: boolean;
@@ -35,6 +37,7 @@ const EditInvoiceItemModal: React.FC<EditInvoiceItemModalProps> = ({
   onSave,
 }) => {
   const { t } = useLang();
+  const { companyId } = useTenant();
   const [client, setClient] = useState('');
   const [amount, setAmount] = useState<number>(0);
   const [date, setDate] = useState('');
@@ -53,6 +56,7 @@ const EditInvoiceItemModal: React.FC<EditInvoiceItemModalProps> = ({
         const { data, error } = await supabase
           .from('customers')
           .select('id, name, location')
+          .eq('company_id', companyId)
           .order('name', { ascending: true });
 
         if (!error && data) {
@@ -67,7 +71,7 @@ const EditInvoiceItemModal: React.FC<EditInvoiceItemModalProps> = ({
     };
 
     fetchCustomers();
-  }, [isOpen]);
+  }, [isOpen, companyId]);
 
   // 2. تحديث الحقول فور فتح المودال ببيانات الفاتورة المختارة للاتساق
   useEffect(() => {
@@ -82,6 +86,7 @@ const EditInvoiceItemModal: React.FC<EditInvoiceItemModalProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!dbCustomers.some((customer) => customer.name === client)) return;
     setIsSubmitting(true);
     try {
       await onSave(invoiceData.id, { client, amount, date });
@@ -109,28 +114,19 @@ const EditInvoiceItemModal: React.FC<EditInvoiceItemModalProps> = ({
           <label className="block text-xs font-bold text-gray-700 dark:text-secondaryLight mb-1.5">
             {t('invoices.modals.client_label')}
           </label>
-          <select
+          <CustomerSelect
             required
             value={client}
-            onChange={(e) => setClient(e.target.value)}
-            className="w-full text-xs p-3 border border-secondaryLight dark:border-primary/40 rounded-xl bg-gray-50 dark:bg-primary text-gray-900 dark:text-surface focus:outline-none focus:border-primary dark:focus:border-primaryLight transition font-medium"
-          >
-            {loadingCustomers ? (
-              <option value="">{t('invoices.modals.loading_clients')}</option>
-            ) : (
-              <>
-                <option value="" disabled>
-                  {t('invoices.modals.choose_client')}
-                </option>
-                {dbCustomers.map((c) => (
-                  // نستخدم الاسم كـ value ليتوافق مع حقل client_name النصي المخزن بالفاتورة
-                  <option key={c.id} value={c.name}>
-                    {c.name}
-                  </option>
-                ))}
-              </>
-            )}
-          </select>
+            onChange={setClient}
+            customers={dbCustomers.map((customer) => customer.name)}
+            disabled={loadingCustomers || dbCustomers.length === 0}
+            placeholder={
+              loadingCustomers
+                ? t('invoices.modals.loading_clients')
+                : t('invoices.modals.choose_client')
+            }
+            className="!mt-0 p-3 text-xs"
+          />
         </div>
 
         {/* حقل تعديل التاريخ */}
