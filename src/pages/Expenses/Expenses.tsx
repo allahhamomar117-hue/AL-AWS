@@ -300,8 +300,14 @@ const Expenses: React.FC = () => {
           p_notes: `توريد من مصروف: ${item.name}`,
         }
       );
-      if (receiptError && !['PGRST202', 'PGRST205', '42P01'].includes(receiptError.code)) {
-        console.error('Unable to record warehouse receipt:', receiptError.message);
+      if (
+        receiptError &&
+        !['PGRST202', 'PGRST205', '42P01'].includes(receiptError.code)
+      ) {
+        console.error(
+          'Unable to record warehouse receipt:',
+          receiptError.message
+        );
       }
     }
 

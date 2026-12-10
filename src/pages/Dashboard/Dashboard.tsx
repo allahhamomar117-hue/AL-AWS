@@ -178,8 +178,7 @@ const initialMetrics: DashboardMetrics = {
 const sumField = (
   rows: NumericValueRow[],
   field: keyof NumericValueRow
-): number =>
-  rows.reduce((total, row) => total + Number(row[field] ?? 0), 0);
+): number => rows.reduce((total, row) => total + Number(row[field] ?? 0), 0);
 
 const MetricCard = ({
   title,
@@ -248,25 +247,33 @@ const DashboardContent = () => {
           .limit(8),
         supabase
           .from('customer_transactions')
-          .select('id, customer_id, type, title, amount, date, linked_invoice_id')
+          .select(
+            'id, customer_id, type, title, amount, date, linked_invoice_id'
+          )
           .eq('company_id', companyId)
           .order('date', { ascending: false })
           .limit(8),
         supabase
           .from('delivery_notes')
-          .select('id, customer_name, quantity_kg, quantity_pieces, delivery_date, created_at')
+          .select(
+            'id, customer_name, quantity_kg, quantity_pieces, delivery_date, created_at'
+          )
           .eq('company_id', companyId)
           .order('created_at', { ascending: false })
           .limit(8),
         supabase
           .from('production_runs')
-          .select('id, process_type, customer_name, product_name, produced_quantity, input_kg, run_date, created_at')
+          .select(
+            'id, process_type, customer_name, product_name, produced_quantity, input_kg, run_date, created_at'
+          )
           .eq('company_id', companyId)
           .order('created_at', { ascending: false })
           .limit(8),
         supabase
           .from('customer_material_deposits')
-          .select('id, customer_name, material_name, movement_type, quantity_kg, movement_date, created_at')
+          .select(
+            'id, customer_name, material_name, movement_type, quantity_kg, movement_date, created_at'
+          )
           .eq('company_id', companyId)
           .order('created_at', { ascending: false })
           .limit(8),
@@ -290,30 +297,46 @@ const DashboardContent = () => {
           .limit(8),
         supabase
           .from('employee_transactions')
-          .select('id, employee_id, type, amount, transaction_date, note, created_at')
+          .select(
+            'id, employee_id, type, amount, transaction_date, note, created_at'
+          )
           .eq('company_id', companyId)
           .order('created_at', { ascending: false })
           .limit(8),
         supabase
           .from('mold_trials')
-          .select('id, mold_name, machine_name, amount, currency, trial_date, created_at')
+          .select(
+            'id, mold_name, machine_name, amount, currency, trial_date, created_at'
+          )
           .eq('company_id', companyId)
           .order('created_at', { ascending: false })
           .limit(8),
       ]);
 
       const invoices = (invoiceResult.data ?? []) as unknown as InvoiceRow[];
-      const customerTransactions = (customerTransactionResult.data ?? []) as unknown as CustomerTransactionActivityRow[];
-      const deliveries = (deliveryResult.data ?? []) as unknown as DeliveryNoteActivityRow[];
+      const customerTransactions = (customerTransactionResult.data ??
+        []) as unknown as CustomerTransactionActivityRow[];
+      const deliveries = (deliveryResult.data ??
+        []) as unknown as DeliveryNoteActivityRow[];
       const runs = (runResult.data ?? []) as unknown as ProductionActivityRow[];
-      const custody = (custodyResult.data ?? []) as unknown as CustodyActivityRow[];
-      const adjustments = (stockResult.data ?? []) as unknown as StockAdjustmentActivityRow[];
-      const materialAdjustments = (materialStockResult.data ?? []) as unknown as MaterialStockAdjustmentActivityRow[];
-      const expenses = (expenseResult.data ?? []) as unknown as ExpenseActivityRow[];
-      const transactions = (employeeResult.data ?? []) as unknown as EmployeeTransactionActivityRow[];
-      const trials = (trialResult.data ?? []) as unknown as MoldTrialActivityRow[];
-      const employeeIds = [...new Set(transactions.map((row) => row.employee_id))];
-      const customerIds = [...new Set(customerTransactions.map((row) => row.customer_id))];
+      const custody = (custodyResult.data ??
+        []) as unknown as CustodyActivityRow[];
+      const adjustments = (stockResult.data ??
+        []) as unknown as StockAdjustmentActivityRow[];
+      const materialAdjustments = (materialStockResult.data ??
+        []) as unknown as MaterialStockAdjustmentActivityRow[];
+      const expenses = (expenseResult.data ??
+        []) as unknown as ExpenseActivityRow[];
+      const transactions = (employeeResult.data ??
+        []) as unknown as EmployeeTransactionActivityRow[];
+      const trials = (trialResult.data ??
+        []) as unknown as MoldTrialActivityRow[];
+      const employeeIds = [
+        ...new Set(transactions.map((row) => row.employee_id)),
+      ];
+      const customerIds = [
+        ...new Set(customerTransactions.map((row) => row.customer_id)),
+      ];
       const productIds = [...new Set(adjustments.map((row) => row.product_id))];
       const [employeeNamesResult, customerNamesResult, productNamesResult] =
         await Promise.all([
@@ -339,9 +362,12 @@ const DashboardContent = () => {
                 .in('id', productIds)
             : Promise.resolve({ data: [], error: null }),
         ]);
-      const employeeNames = (employeeNamesResult.data ?? []) as unknown as EmployeeNameRow[];
-      const customerNames = (customerNamesResult.data ?? []) as unknown as CustomerNameRow[];
-      const productNames = (productNamesResult.data ?? []) as unknown as ProductNameRow[];
+      const employeeNames = (employeeNamesResult.data ??
+        []) as unknown as EmployeeNameRow[];
+      const customerNames = (customerNamesResult.data ??
+        []) as unknown as CustomerNameRow[];
+      const productNames = (productNamesResult.data ??
+        []) as unknown as ProductNameRow[];
       const employeeNameById = new Map(
         employeeNames.map((employee) => [employee.id, employee.full_name])
       );
@@ -388,7 +414,11 @@ const DashboardContent = () => {
         ...adjustments.map((adjustment) => ({
           id: `stock-${adjustment.id}`,
           kind: 'inventory' as const,
-          title: t(Number(adjustment.quantity) < 0 ? 'dashboard.activity_stock_withdrawal' : 'dashboard.activity_stock_supply'),
+          title: t(
+            Number(adjustment.quantity) < 0
+              ? 'dashboard.activity_stock_withdrawal'
+              : 'dashboard.activity_stock_supply'
+          ),
           description: `${productNameById.get(adjustment.product_id) || t('common.none')} · ${formatQuantity(Math.abs(Number(adjustment.quantity)), lang)} ${t('dashboard.units.pieces')} · ${adjustment.notes || t('dashboard.activity_stock_adjustment')}`,
           date: adjustment.created_at,
           sortDate: adjustment.created_at,
@@ -396,7 +426,11 @@ const DashboardContent = () => {
         ...materialAdjustments.map((adjustment) => ({
           id: `material-stock-${adjustment.id}`,
           kind: 'inventory' as const,
-          title: t(Number(adjustment.quantity) < 0 ? 'dashboard.activity_stock_withdrawal' : 'dashboard.activity_stock_supply'),
+          title: t(
+            Number(adjustment.quantity) < 0
+              ? 'dashboard.activity_stock_withdrawal'
+              : 'dashboard.activity_stock_supply'
+          ),
           description: `${adjustment.item_name} · ${formatQuantity(Math.abs(Number(adjustment.quantity)), lang)} ${t('dashboard.units.kg')} · ${adjustment.notes || t('dashboard.activity_stock_adjustment')}`,
           date: adjustment.created_at,
           sortDate: adjustment.created_at,
@@ -441,8 +475,10 @@ const DashboardContent = () => {
       ];
 
       return activities
-        .sort((left, right) =>
-          new Date(right.sortDate).getTime() - new Date(left.sortDate).getTime()
+        .sort(
+          (left, right) =>
+            new Date(right.sortDate).getTime() -
+            new Date(left.sortDate).getTime()
         )
         .slice(0, 8);
     },
@@ -463,30 +499,15 @@ const DashboardContent = () => {
         expensesResult,
         moldsResult,
       ] = await Promise.all([
-        supabase
-          .from('products')
-          .select('stock')
-          .eq('company_id', companyId),
-        supabase
-          .from('materials')
-          .select('amount')
-          .eq('company_id', companyId),
+        supabase.from('products').select('stock').eq('company_id', companyId),
+        supabase.from('materials').select('amount').eq('company_id', companyId),
         supabase
           .from('customers')
           .select('balance')
           .eq('company_id', companyId),
-        supabase
-          .from('invoices')
-          .select('amount')
-          .eq('company_id', companyId),
-        supabase
-          .from('expenses')
-          .select('amount')
-          .eq('company_id', companyId),
-        supabase
-          .from('molds')
-          .select('status')
-          .eq('company_id', companyId),
+        supabase.from('invoices').select('amount').eq('company_id', companyId),
+        supabase.from('expenses').select('amount').eq('company_id', companyId),
+        supabase.from('molds').select('status').eq('company_id', companyId),
       ]);
 
       const queryError = [
@@ -505,17 +526,23 @@ const DashboardContent = () => {
         return;
       }
 
-      const products = (productsResult.data ?? []) as unknown as NumericValueRow[];
-      const materials = (materialsResult.data ?? []) as unknown as NumericValueRow[];
-      const customers = (customersResult.data ?? []) as unknown as NumericValueRow[];
-      const invoices = (invoicesResult.data ?? []) as unknown as NumericValueRow[];
-      const expenses = (expensesResult.data ?? []) as unknown as NumericValueRow[];
+      const products = (productsResult.data ??
+        []) as unknown as NumericValueRow[];
+      const materials = (materialsResult.data ??
+        []) as unknown as NumericValueRow[];
+      const customers = (customersResult.data ??
+        []) as unknown as NumericValueRow[];
+      const invoices = (invoicesResult.data ??
+        []) as unknown as NumericValueRow[];
+      const expenses = (expensesResult.data ??
+        []) as unknown as NumericValueRow[];
       const molds = (moldsResult.data ?? []) as unknown as MoldStatusRow[];
       setMetrics({
         finishedGoods: sumField(products, 'stock'),
         rawMaterials: sumField(materials, 'amount'),
         receivables: customers.reduce(
-          (total, customer) => total + Math.max(Number(customer.balance ?? 0), 0),
+          (total, customer) =>
+            total + Math.max(Number(customer.balance ?? 0), 0),
           0
         ),
         sales: sumField(invoices, 'amount'),
@@ -555,12 +582,51 @@ const DashboardContent = () => {
     path: string;
     isMoney?: boolean;
   }> = [
-    { key: 'finishedGoods', title: t('dashboard.metrics.finished_goods'), detail: t('dashboard.units.pieces'), icon: FaBox, path: 'inventory' },
-    { key: 'rawMaterials', title: t('dashboard.metrics.raw_materials'), detail: t('dashboard.units.kg'), icon: FaCubes, path: 'inventory' },
-    { key: 'receivables', title: t('dashboard.metrics.receivables'), detail: appSettings.currency_symbol, icon: FaUsers, path: 'customers', isMoney: true },
-    { key: 'sales', title: t('dashboard.metrics.sales'), detail: appSettings.currency_symbol, icon: FaClipboardList, path: 'invoices', isMoney: true },
-    { key: 'expenses', title: t('dashboard.metrics.expenses'), detail: appSettings.currency_symbol, icon: FaMoneyBill, path: 'expenses', isMoney: true },
-    { key: 'activeMolds', title: t('dashboard.metrics.active_molds'), detail: t('dashboard.units.templates'), icon: FaCubes, path: 'Molds' },
+    {
+      key: 'finishedGoods',
+      title: t('dashboard.metrics.finished_goods'),
+      detail: t('dashboard.units.pieces'),
+      icon: FaBox,
+      path: 'inventory',
+    },
+    {
+      key: 'rawMaterials',
+      title: t('dashboard.metrics.raw_materials'),
+      detail: t('dashboard.units.kg'),
+      icon: FaCubes,
+      path: 'inventory',
+    },
+    {
+      key: 'receivables',
+      title: t('dashboard.metrics.receivables'),
+      detail: appSettings.currency_symbol,
+      icon: FaUsers,
+      path: 'customers',
+      isMoney: true,
+    },
+    {
+      key: 'sales',
+      title: t('dashboard.metrics.sales'),
+      detail: appSettings.currency_symbol,
+      icon: FaClipboardList,
+      path: 'invoices',
+      isMoney: true,
+    },
+    {
+      key: 'expenses',
+      title: t('dashboard.metrics.expenses'),
+      detail: appSettings.currency_symbol,
+      icon: FaMoneyBill,
+      path: 'expenses',
+      isMoney: true,
+    },
+    {
+      key: 'activeMolds',
+      title: t('dashboard.metrics.active_molds'),
+      detail: t('dashboard.units.templates'),
+      icon: FaCubes,
+      path: 'Molds',
+    },
   ];
 
   return (
@@ -583,18 +649,32 @@ const DashboardContent = () => {
         </header>
 
         {loadError ? (
-          <div className="rounded-xl border border-error/30 bg-error/5 p-5 text-sm font-medium text-error" role="alert">
+          <div
+            className="rounded-xl border border-error/30 bg-error/5 p-5 text-sm font-medium text-error"
+            role="alert"
+          >
             {t('dashboard.load_error')}
           </div>
         ) : (
-          <section aria-label={t('dashboard.metrics_title')} className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <section
+            aria-label={t('dashboard.metrics_title')}
+            className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3"
+          >
             {metricCards.map((card) => (
               <MetricCard
                 key={card.key}
                 title={card.title}
-                value={loading ? '...' : card.isMoney
-                  ? formatMoney(metrics[card.key], appSettings.currency_symbol, lang)
-                  : formatNumber(metrics[card.key], lang)}
+                value={
+                  loading
+                    ? '...'
+                    : card.isMoney
+                      ? formatMoney(
+                          metrics[card.key],
+                          appSettings.currency_symbol,
+                          lang
+                        )
+                      : formatNumber(metrics[card.key], lang)
+                }
                 detail={card.detail}
                 icon={card.icon}
                 onClick={() => navigate(`/${lang}/${card.path}`)}
@@ -610,20 +690,36 @@ const DashboardContent = () => {
             </h2>
           </div>
           {loadError ? (
-            <p className="p-5 text-sm text-secondary dark:text-secondaryLight">{t('dashboard.load_error')}</p>
+            <p className="p-5 text-sm text-secondary dark:text-secondaryLight">
+              {t('dashboard.load_error')}
+            </p>
           ) : loadingActivities ? (
-            <p className="p-5 text-sm text-secondary dark:text-secondaryLight">{t('common.loading')}</p>
+            <p className="p-5 text-sm text-secondary dark:text-secondaryLight">
+              {t('common.loading')}
+            </p>
           ) : activities.length === 0 ? (
-            <p className="p-5 text-sm text-secondary dark:text-secondaryLight">{t('dashboard.no_activity')}</p>
+            <p className="p-5 text-sm text-secondary dark:text-secondaryLight">
+              {t('dashboard.no_activity')}
+            </p>
           ) : (
             <ul className="divide-y divide-secondaryLighter/70 dark:divide-primary/30">
               {activities.map((activity) => (
-                <li key={activity.id} className="flex items-start justify-between gap-4 px-4 py-4 sm:px-5">
+                <li
+                  key={activity.id}
+                  className="flex items-start justify-between gap-4 px-4 py-4 sm:px-5"
+                >
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-bold text-primary dark:text-surface">{activity.title}</p>
-                    <p className="mt-1 text-xs leading-5 text-secondary dark:text-secondaryLight">{activity.description}</p>
+                    <p className="truncate text-sm font-bold text-primary dark:text-surface">
+                      {activity.title}
+                    </p>
+                    <p className="mt-1 text-xs leading-5 text-secondary dark:text-secondaryLight">
+                      {activity.description}
+                    </p>
                   </div>
-                  <time className="shrink-0 text-xs tabular-nums text-secondary dark:text-secondaryLight" dateTime={activity.date}>
+                  <time
+                    className="shrink-0 text-xs tabular-nums text-secondary dark:text-secondaryLight"
+                    dateTime={activity.date}
+                  >
                     {formatDate(activity.date)}
                   </time>
                 </li>

@@ -8,7 +8,9 @@ import {
 import { queryClient } from '../shared/queryClient';
 
 const fetchAndInvalidateDashboard: typeof fetch = async (input, init) => {
-  const method = (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase();
+  const method = (
+    init?.method ?? (input instanceof Request ? input.method : 'GET')
+  ).toUpperCase();
   const requestUrl = input instanceof Request ? input.url : String(input);
   const response = await fetch(input, init);
 

@@ -43,7 +43,9 @@ export interface CreateStockItemDto {
 }
 
 const isMissingStockAuditSchema = (error: { code?: string }): boolean =>
-  error.code === 'PGRST202' || error.code === 'PGRST205' || error.code === '42P01';
+  error.code === 'PGRST202' ||
+  error.code === 'PGRST205' ||
+  error.code === '42P01';
 
 export const saveProductStock = async (
   companyId: string,
@@ -219,7 +221,12 @@ export const useAddStockItem = () => {
   const { companyId } = useTenant();
 
   return useMutation({
-    mutationFn: async ({ tableName, name, amount, color }: CreateStockItemDto) => {
+    mutationFn: async ({
+      tableName,
+      name,
+      amount,
+      color,
+    }: CreateStockItemDto) => {
       const itemData = {
         company_id: companyId,
         name,
