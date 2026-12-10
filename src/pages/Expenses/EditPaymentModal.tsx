@@ -77,7 +77,9 @@ const EditPaymentModal: React.FC<Props> = ({
               {t('expenses.edit_payment_title')}
             </h2>
 
-            <p className="text-sm text-secondary mt-1">{t('expenses.edit_modal.subtitle')}</p>
+            <p className="text-sm text-secondary mt-1">
+              {t('expenses.edit_modal.subtitle')}
+            </p>
           </div>
 
           <button
@@ -98,7 +100,9 @@ const EditPaymentModal: React.FC<Props> = ({
         <div className="space-y-4">
           {/* الفئة */}
           <div>
-            <label className="block mb-2 text-sm font-bold">{t('expenses.edit_modal.category')}</label>
+            <label className="block mb-2 text-sm font-bold">
+              {t('expenses.edit_modal.category')}
+            </label>
 
             <input
               type="text"
@@ -123,7 +127,9 @@ const EditPaymentModal: React.FC<Props> = ({
 
           {/* المبلغ */}
           <div>
-            <label className="block mb-2 text-sm font-bold">{t('expenses.edit_modal.amount')} ($)</label>
+            <label className="block mb-2 text-sm font-bold">
+              {t('expenses.edit_modal.amount')} ($)
+            </label>
 
             <input
               type="number"
@@ -148,7 +154,9 @@ const EditPaymentModal: React.FC<Props> = ({
 
           {/* الوصف */}
           <div>
-            <label className="block mb-2 text-sm font-bold">{t('expenses.edit_modal.description')}</label>
+            <label className="block mb-2 text-sm font-bold">
+              {t('expenses.edit_modal.description')}
+            </label>
 
             <input
               type="text"
@@ -173,7 +181,9 @@ const EditPaymentModal: React.FC<Props> = ({
 
           {/* التاريخ */}
           <div>
-            <label className="block mb-2 text-sm font-bold">{t('expenses.edit_modal.date')}</label>
+            <label className="block mb-2 text-sm font-bold">
+              {t('expenses.edit_modal.date')}
+            </label>
 
             <input
               type="date"

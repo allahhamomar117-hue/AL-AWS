@@ -302,9 +302,7 @@ const InvoiceViewPage: React.FC = () => {
     },
   ];
 
-  const visibleColumns = columns.filter(
-    (col) => col.isAlwaysVisible || col.show
-  );
+  const visibleColumns = columns;
 
   if (loading) {
     return <PageSkeleton variant="document" />;
@@ -385,12 +383,12 @@ const InvoiceViewPage: React.FC = () => {
               {company?.name || t('invoices.view.factory')}
             </p>
             <p className="text-[10px] text-gray-500">
-              {invoiceContact.address || t('invoices.view.address')}
+              {t('invoices.view.address')}: {invoiceContact.address || '—'}
             </p>
             <p className="text-[10px] text-gray-500">
               {t('invoices.view.phone')}{' '}
               <span className="font-mono text-gray-900 font-bold">
-                {invoiceContact.phone}
+                {invoiceContact.phone || '—'}
               </span>
             </p>
           </div>
@@ -436,17 +434,15 @@ const InvoiceViewPage: React.FC = () => {
           <h3 className="text-base font-bold text-gray-900 mb-0.5">
             {invoiceData.clientName}
           </h3>
-          <p className="text-xs text-gray-600">{invoiceData.clientAddress}</p>
-          {invoiceData.paymentMethod && (
-            <p className="mt-1 text-xs text-gray-600">
-              طريقة الدفع: {invoiceData.paymentMethod}
-            </p>
-          )}
-          {invoiceData.vehicleNumber && (
-            <p className="mt-1 text-xs text-gray-600 font-bold">
-              رقم السيارة: {invoiceData.vehicleNumber}
-            </p>
-          )}
+          <p className="text-xs text-gray-600">
+            {t('invoices.view.address')}: {invoiceData.clientAddress || '—'}
+          </p>
+          <p className="mt-1 text-xs text-gray-600">
+            طريقة الدفع: {invoiceData.paymentMethod || '—'}
+          </p>
+          <p className="mt-1 text-xs text-gray-600 font-bold">
+            رقم السيارة: {invoiceData.vehicleNumber || '—'}
+          </p>
         </div>
 
         <div className="overflow-x-auto rounded-lg border border-gray-100 mb-5">
@@ -476,14 +472,22 @@ const InvoiceViewPage: React.FC = () => {
                           <div className="font-bold text-gray-900 text-xs">
                             {item.title}
                           </div>
-                          {item.subTitle && (
+                          {item.subTitle ? (
                             <div className="text-gray-400 text-[10px] mt-0.5">
-                              {item.subTitle}
+                              الوصف الإضافي: {item.subTitle}
+                            </div>
+                          ) : (
+                            <div className="text-gray-400 text-[10px] mt-0.5">
+                              الوصف الإضافي: —
                             </div>
                           )}
-                          {item.reference && (
+                          {item.reference ? (
                             <div className="text-gray-400 text-[9px] font-mono">
-                              {item.reference}
+                              المرجع: {item.reference}
+                            </div>
+                          ) : (
+                            <div className="text-gray-400 text-[9px] font-mono">
+                              المرجع: —
                             </div>
                           )}
                         </td>
@@ -515,9 +519,16 @@ const InvoiceViewPage: React.FC = () => {
                         key={col.id}
                         className={`p-2.5 text-xs ${col.align} text-gray-600`}
                       >
-                        {item[col.id as keyof InvoiceItem] || (
-                          <span className="text-gray-300 italic">-</span>
-                        )}
+                        {(() => {
+                          const value = item[col.id as keyof InvoiceItem];
+                          return value === undefined ||
+                            value === null ||
+                            String(value).trim() === '' ? (
+                            <span className="text-gray-400">—</span>
+                          ) : (
+                            value
+                          );
+                        })()}
                       </td>
                     );
                   })}
@@ -557,14 +568,12 @@ const InvoiceViewPage: React.FC = () => {
           </div>
         </div>
 
-        {invoiceData.notes && (
-          <div className="text-right border-t border-gray-100 pt-3 mt-3 text-xs text-gray-500">
-            <span className="font-bold block text-gray-700 mb-1">
-              {t('invoices.view.notes')}
-            </span>
-            <p>{invoiceData.notes}</p>
-          </div>
-        )}
+        <div className="text-right border-t border-gray-100 pt-3 mt-3 text-xs text-gray-500">
+          <span className="font-bold block text-gray-700 mb-1">
+            {t('invoices.view.notes')}
+          </span>
+          <p>{invoiceData.notes || '—'}</p>
+        </div>
 
         <div className="text-center mt-6 pt-4 border-t border-gray-50 text-[10px] text-gray-400 font-medium">
           {t('invoices.view.footer')}

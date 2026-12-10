@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   LuArrowDownToLine,
   LuArrowUpFromLine,
@@ -100,6 +101,7 @@ const formatNumber = (value: number, digits = 2): string =>
   );
 
 const CustomerCustodyPage = () => {
+  const queryClient = useQueryClient();
   const { companyId, appSettings, isDemoGuest, notifyDemoBlocked } =
     useTenant();
   const currencySymbol = appSettings.currency_symbol || '$';
@@ -479,6 +481,10 @@ const CustomerCustodyPage = () => {
         p_notes: runNotes.trim() || null,
       });
       if (runError) throw new Error(runError.message);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['products'] }),
+        queryClient.invalidateQueries({ queryKey: ['materials'] }),
+      ]);
       setRunCustomer('');
       setRunMaterial('');
       setInputKg('');

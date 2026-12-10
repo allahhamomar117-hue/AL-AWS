@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from 'react-router-dom';
 import { MaterialSection } from './MaterialSection';
 import ProductSection from './ProductSection';
 import { LuPaintbrush, LuBox, LuSearch } from 'react-icons/lu';
@@ -32,8 +32,8 @@ interface MovementSelection {
 }
 
 const Inventory: React.FC = () => {
-  const queryClient = useQueryClient();
-  const { t } = useLang();
+  const navigate = useNavigate();
+  const { t, lang } = useLang();
 
   const { data: materials = [], isLoading: loadingMaterials } =
     useGetMaterials();
@@ -133,13 +133,6 @@ const Inventory: React.FC = () => {
   const openStockItemModal = (category: 'materials' | 'dyes') => {
     setStockItemCategory(category);
     setShowStockItemModal(true);
-  };
-
-  // +++ الدالة الجديدة لتحديث المنتجات +++
-  const handleRefreshProducts = () => {
-    // نفترض أن الـ queryKey المستخدم في useGetProducts هو ['products']
-    // إذا كان مختلفاً في ملف useInventory.ts، قم بتعديله هنا
-    queryClient.invalidateQueries({ queryKey: ['products'] });
   };
 
   const query = inventorySearch.trim().toLocaleLowerCase();
@@ -356,7 +349,9 @@ const Inventory: React.FC = () => {
                   direction: 'withdraw',
                 })
               }
-              onRefresh={handleRefreshProducts} // <--- تمرير دالة التحديث هنا
+              onOpenProduct={(product) =>
+                navigate(`/${lang}/inventory/products/${product.id}`)
+              }
             />
           )}
         </div>

@@ -156,6 +156,7 @@ export const useAddStockItem = () => {
 
 export function usePatchInventory(queryKeyToInvalidate: string) {
   const queryClient = useQueryClient();
+  const { companyId } = useTenant();
 
   return useMutation({
     mutationFn: async ({
@@ -167,6 +168,20 @@ export function usePatchInventory(queryKeyToInvalidate: string) {
       id: string | number;
       newAmount: number;
     }) => {
+      if (tableName === 'products') {
+        const { error } = await supabase.rpc(
+          'record_product_stock_adjustment',
+          {
+            p_company_id: companyId,
+            p_product_id: String(id),
+            p_new_stock: newAmount,
+            p_notes: 'تعديل رصيد المنتج من المستودع',
+          }
+        );
+        if (error) throw new Error(error.message);
+        return null;
+      }
+
       // ديناميكية الحقل: إذا كان الجدول للمنتجات نحدث الـ stock، وإلا نحدث الـ amount
       const updateData =
         tableName === 'products' ? { stock: newAmount } : { amount: newAmount };

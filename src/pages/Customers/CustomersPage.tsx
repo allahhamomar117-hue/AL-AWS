@@ -100,7 +100,7 @@ const CustomerRow: React.FC<CustomerRowProps & { onNavigate: () => void }> = ({
 
       <Field label={t('customers.col_balance')}>
         <div
-          className={`text-start font-bold truncate ${isZero ? 'text-slate-600 dark:text-slate-300' : isNegative ? 'text-error' : 'text-success'}`}
+          className={`text-start font-bold truncate ${isZero ? 'text-slate-600 dark:text-slate-300' : isNegative ? 'text-rose-600' : 'text-emerald-600'}`}
         >
           <span dir="ltr">
             {normalizedBalance.toLocaleString()} {currencySymbol}
@@ -240,9 +240,9 @@ const CustomersPage: React.FC = () => {
       (c.phone && c.phone.includes(searchQuery))
   );
 
-  const totalDebts = customers
-    .filter((c) => c.balance < 0)
-    .reduce((sum, c) => sum + Math.abs(c.balance), 0);
+  const totalReceivables = customers
+    .filter((customer) => customer.balance > 0)
+    .reduce((sum, customer) => sum + customer.balance, 0);
 
   if (loading) {
     return <PageSkeleton variant="page" />;
@@ -276,10 +276,10 @@ const CustomersPage: React.FC = () => {
             {t('customers.total_debts')}
           </p>
           <h2
-            className="mt-1 text-2xl font-black text-rose-700 text-start"
+            className="mt-1 text-2xl font-black text-emerald-600 text-start"
             dir="ltr"
           >
-            {totalDebts.toLocaleString()} {currencySymbol}
+            {totalReceivables.toLocaleString()} {currencySymbol}
           </h2>
         </div>
         <div className="rounded-xl border border-slate-200 bg-white p-4">

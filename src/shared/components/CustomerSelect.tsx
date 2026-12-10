@@ -24,7 +24,9 @@ const CustomerSelect = ({
   const [query, setQuery] = useState(value);
   const [isOpen, setIsOpen] = useState(false);
   const filteredCustomers = customers.filter((customer) =>
-    customer.toLocaleLowerCase('ar').includes(query.trim().toLocaleLowerCase('ar'))
+    customer
+      .toLocaleLowerCase('ar')
+      .includes(query.trim().toLocaleLowerCase('ar'))
   );
 
   useEffect(() => {

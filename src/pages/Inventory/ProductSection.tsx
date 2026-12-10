@@ -14,7 +14,7 @@ interface ProductSectionProps {
   withdrawLabel: string;
   onReceive: () => void;
   onWithdraw: () => void;
-  onRefresh: () => void; // إضافة دالة التحديث للمكون
+  onOpenProduct: (product: ProductItem) => void;
 }
 
 const ProductSection: React.FC<ProductSectionProps> = ({
@@ -26,7 +26,7 @@ const ProductSection: React.FC<ProductSectionProps> = ({
   withdrawLabel,
   onReceive,
   onWithdraw,
-  onRefresh,
+  onOpenProduct,
 }) => {
   const { t } = useLang();
 
@@ -67,12 +67,11 @@ const ProductSection: React.FC<ProductSectionProps> = ({
           data.map((item, i) => (
             <ProductCard
               key={item.id || i}
-              id={item.id || i}
               name={item.name}
               image={item.image}
               stock={String(item.stock)}
               maxStock={item.max_stock}
-              onRefresh={onRefresh} // تمرير الدالة للبطاقة
+              onOpen={() => onOpenProduct(item)}
             />
           ))
         ) : (

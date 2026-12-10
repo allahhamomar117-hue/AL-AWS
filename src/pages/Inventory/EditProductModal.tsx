@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { supabase } from '../../supabaseClient';
 import ResponsiveModal from '../../shared/components/ResponsiveModal';
 import { useLang } from '../../shared/hooks/useLang';
+import { useTenant } from '../../shared/contexts/TenantContext';
 import { PRODUCT_IMAGE_FALLBACK } from './stockUtils';
 
 interface ModalProps {
@@ -20,6 +21,7 @@ const EditProductModal: React.FC<ModalProps> = ({
   currentData,
 }) => {
   const { t } = useLang();
+  const { companyId } = useTenant();
   const [formData, setFormData] = useState({ name: '', stock: '', image: '' });
   const [isLoading, setIsLoading] = useState(false);
   const [addAmount, setAddAmount] = useState('');
@@ -72,6 +74,10 @@ const EditProductModal: React.FC<ModalProps> = ({
     setIsLoading(true);
 
     try {
+      const newStock = Number(formData.stock);
+      if (!Number.isFinite(newStock) || newStock < 0) {
+        throw new Error('أدخل رصيداً صحيحاً غير سالب.');
+      }
       let finalImageUrl = previewImage; // مبدئياً الرابط هو الرابط الحالي (القديم أو الفراغ إذا تم الحذف)
 
       // إذا قام المستخدم باختيار ملف صورة جديد، نقوم برفعه أولاً إلى Supabase Storage
@@ -105,14 +111,26 @@ const EditProductModal: React.FC<ModalProps> = ({
         .from('products')
         .update({
           name: formData.name,
-          stock: Number(formData.stock),
           image: finalImageUrl, // حفظ الرابط الجديد أو القديم أو الفارغ
         })
-        .eq('id', productId);
+        .eq('id', productId)
+        .eq('company_id', companyId);
 
       if (error) {
         alert(t('inventory.edit_product_modal.err_db') + error.message);
       } else {
+        if (newStock !== Number(currentData.stock)) {
+          const { error: stockError } = await supabase.rpc(
+            'record_product_stock_adjustment',
+            {
+              p_company_id: companyId,
+              p_product_id: String(productId),
+              p_new_stock: newStock,
+              p_notes: 'تعديل رصيد المنتج من شاشة تعديل البيانات',
+            }
+          );
+          if (stockError) throw new Error(stockError.message);
+        }
         alert(t('inventory.edit_product_modal.success'));
         onSuccess?.();
         onClose();

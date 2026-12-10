@@ -120,7 +120,7 @@
     "title": "Customer Management",
     "subtitle": "Track and manage customer and contracted company records live",
     "add": "Add new customer",
-    "total_debts": "Total outstanding balance",
+    "total_debts": "Customer receivables",
     "total_customers": "Total registered customers",
     "search_placeholder": "Search by customer name or phone number...",
     "filter": "Filter",

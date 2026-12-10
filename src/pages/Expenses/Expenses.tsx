@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import PageSkeleton from '../../shared/components/PageSkeleton';
+import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { useLang } from '../../shared/hooks/useLang';
 import ElectricityModal from './ElectricityModal';
@@ -97,6 +98,7 @@ const getTypeIcon = (initial: string) => {
 };
 
 const Expenses: React.FC = () => {
+  const queryClient = useQueryClient();
   const { companyId } = useTenant();
   const [isElectricityModalOpen, setIsElectricityModalOpen] = useState(false);
   const [isMaterialsModalOpen, setIsMaterialsModalOpen] = useState(false);
@@ -248,7 +250,8 @@ const Expenses: React.FC = () => {
 
     const { data: existingItems, error: searchError } = await supabase
       .from(tableName)
-      .select('*')
+      .select('id, amount, color')
+      .eq('company_id', companyId)
       .eq('name', item.name);
 
     if (searchError) {
@@ -268,7 +271,8 @@ const Expenses: React.FC = () => {
       const { error } = await supabase
         .from(tableName)
         .update(updateData)
-        .eq('id', currentItem.id);
+        .eq('id', currentItem.id)
+        .eq('company_id', companyId);
 
       if (error) throw new Error(error.message);
     } else {
@@ -287,6 +291,8 @@ const Expenses: React.FC = () => {
 
       if (error) throw new Error(error.message);
     }
+
+    await queryClient.invalidateQueries({ queryKey: [tableName] });
   };
 
   // --- 4. دالة خاصة مجمعة للمواد ---

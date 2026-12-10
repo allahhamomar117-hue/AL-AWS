@@ -50,7 +50,9 @@ const GeneralExpenseModal: React.FC<GeneralExpenseModalProps> = ({
       }
     } catch (submitError: unknown) {
       setError(
-        submitError instanceof Error ? submitError.message : t('expenses.err_add')
+        submitError instanceof Error
+          ? submitError.message
+          : t('expenses.err_add')
       );
     } finally {
       setIsSaving(false);
