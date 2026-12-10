@@ -199,7 +199,24 @@ const PriceQuotesTab = ({ onConvertToInvoice }: PriceQuotesTabProps) => {
       setError('لا يحتوي عرض السعر على بنود قابلة للتحويل.');
       return;
     }
-    onConvertToInvoice({ customerName: quote.customer_name, items });
+    onConvertToInvoice({
+      customerName: quote.customer_name,
+      items: items.map((item, index) => {
+        const quoteItem = quoteItems.filter(
+          (entry) => entry.price_quote_id === quote.id
+        )[index];
+        return {
+          ...item,
+          item_subtitle: [
+            item.item_subtitle,
+            quoteItem?.note ? `ملاحظة: ${quoteItem.note}` : '',
+          ]
+            .filter(Boolean)
+            .join(' · '),
+        };
+      }),
+      notes: [quote.title, quote.intro_text].filter(Boolean).join('\n\n'),
+    });
   };
 
   const updateDraftItem = (
@@ -735,7 +752,7 @@ const PriceQuotesTab = ({ onConvertToInvoice }: PriceQuotesTabProps) => {
                     disabled={isDemoGuest}
                     className="flex h-9 items-center gap-2 rounded-lg bg-emerald-700 px-3 text-sm font-bold text-white hover:bg-emerald-800 disabled:opacity-50"
                   >
-                    <LuCheck /> اعتماد وتحويل لفاتورة
+                    <LuCheck /> تحويل إلى فاتورة معتمدة
                   </button>
                 </div>
               </div>

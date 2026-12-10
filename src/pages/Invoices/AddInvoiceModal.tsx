@@ -36,6 +36,7 @@ export interface NewInvoiceFormData {
 export interface InvoicePrefill {
   customerName: string;
   items: InvoiceItem[];
+  notes?: string;
 }
 
 interface AddInvoiceModalProps {
@@ -56,6 +57,26 @@ interface DatabaseProduct {
   id: number;
   name: string;
   stock: number;
+}
+
+interface InvoiceQuote {
+  id: string;
+  title: string;
+  intro_text: string;
+  customer_name: string;
+  quote_date: string;
+  created_at: string;
+}
+
+interface InvoiceQuoteItem {
+  id: string;
+  price_quote_id: string;
+  item_name: string;
+  machine_name: string;
+  production_hours: number;
+  total_kg: number;
+  machine_rent: number;
+  note: string | null;
 }
 
 type InvoiceType = 'none' | 'products' | 'customer';
@@ -79,6 +100,10 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
 
   const [dbProducts, setDbProducts] = useState<DatabaseProduct[]>([]);
   const [loadingProducts, setLoadingProducts] = useState<boolean>(false);
+  const [invoiceQuotes, setInvoiceQuotes] = useState<InvoiceQuote[]>([]);
+  const [invoiceQuoteItems, setInvoiceQuoteItems] = useState<InvoiceQuoteItem[]>([]);
+  const [loadingQuotes, setLoadingQuotes] = useState(false);
+  const [selectedImportQuoteId, setSelectedImportQuoteId] = useState('');
 
   const [invoiceType, setInvoiceType] = useState<InvoiceType>('none');
   const [isSaving, setIsSaving] = useState(false);
@@ -112,6 +137,7 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
 
       setLoadingCustomers(true);
       setLoadingProducts(true);
+      setLoadingQuotes(true);
 
       try {
         const { data: appSettings } = await supabase
@@ -150,12 +176,32 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
         if (!productsError && productsData) {
           setDbProducts(productsData);
         }
+
+        const [quotesResult, quoteItemsResult] = await Promise.all([
+          supabase
+            .from('price_quotes')
+            .select('id, title, intro_text, customer_name, quote_date, created_at')
+            .eq('company_id', companyId)
+            .order('quote_date', { ascending: false })
+            .order('created_at', { ascending: false }),
+          supabase
+            .from('price_quote_items')
+            .select(
+              'id, price_quote_id, item_name, machine_name, production_hours, total_kg, machine_rent, note'
+            )
+            .eq('company_id', companyId),
+        ]);
+        setInvoiceQuotes((quotesResult.data ?? []) as unknown as InvoiceQuote[]);
+        setInvoiceQuoteItems(
+          (quoteItemsResult.data ?? []) as unknown as InvoiceQuoteItem[]
+        );
       } catch (err) {
         console.error('Unexpected error:', err);
       }
 
       setLoadingCustomers(false);
       setLoadingProducts(false);
+      setLoadingQuotes(false);
     };
 
     fetchData();
@@ -172,7 +218,8 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
     setInvoiceType('customer');
     setItems(initialData.items.map((item) => ({ ...item })));
     setDiscount('');
-    setNotes('');
+    setNotes(initialData.notes ?? '');
+    setSelectedImportQuoteId('');
   }, [isOpen, initialData, loadingCustomers, dbCustomers]);
 
   if (!isOpen) return null;
@@ -202,6 +249,56 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
   const removeItem = (index: number) => {
     const newItems = items.filter((_, i) => i !== index);
     setItems(newItems);
+  };
+
+  const filteredInvoiceQuotes = invoiceQuotes.filter(
+    (quote) =>
+      !selectedCustomerName ||
+      quote.customer_name.trim().toLocaleLowerCase() ===
+        selectedCustomerName.trim().toLocaleLowerCase()
+  );
+
+  const importInvoiceQuote = (quoteId: string) => {
+    setSelectedImportQuoteId(quoteId);
+    const quote = invoiceQuotes.find((entry) => entry.id === quoteId);
+    if (!quote) return;
+
+    const matchedCustomer = dbCustomers.find(
+      (customer) =>
+        customer.name.trim().toLocaleLowerCase() ===
+        quote.customer_name.trim().toLocaleLowerCase()
+    );
+    const importedItems = invoiceQuoteItems
+      .filter((item) => item.price_quote_id === quote.id)
+      .map((item) => {
+        const totalKg = Number(item.total_kg) || 0;
+        const productionHours = Number(item.production_hours) || 0;
+        const machineRent = Number(item.machine_rent) || 0;
+        const subtitle = [
+          item.machine_name,
+          item.note ? `ملاحظة: ${item.note}` : '',
+        ]
+          .filter(Boolean)
+          .join(' · ');
+
+        return {
+          ...getEmptyItem(),
+          item_title: item.item_name,
+          item_subtitle: subtitle,
+          item_material_qty: `${totalKg} كغ`,
+          item_weight: `${totalKg} كغ`,
+          item_time: `${productionHours} ساعة`,
+          item_total_time: `${productionHours} ساعة`,
+          item_quantity: totalKg,
+          item_price: totalKg > 0 ? machineRent / totalKg : 0,
+        };
+      });
+
+    if (importedItems.length === 0) return;
+    setSelectedCustomerName(matchedCustomer?.name ?? quote.customer_name);
+    setInvoiceType('customer');
+    setItems(importedItems);
+    setNotes([quote.title, quote.intro_text].filter(Boolean).join('\n\n'));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -364,6 +461,45 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-6">
+              <div className="flex flex-col gap-1.5 text-right">
+                <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">
+                  استيراد بيانات من عرض سعر محفوظ
+                </label>
+                <select
+                  value={selectedImportQuoteId}
+                  onChange={(event) => importInvoiceQuote(event.target.value)}
+                  disabled={loadingQuotes || invoiceQuotes.length === 0}
+                  className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-800 dark:border-primary/40 dark:bg-primary dark:text-surface"
+                >
+                  <option value="">
+                    {loadingQuotes
+                      ? 'جارٍ تحميل عروض الأسعار...'
+                      : filteredInvoiceQuotes.length > 0
+                        ? 'اختر عرض سعر لاستيراد بياناته'
+                        : selectedCustomerName
+                          ? 'لا توجد عروض محفوظة لهذا الزبون'
+                          : 'لا توجد عروض أسعار محفوظة'}
+                  </option>
+                  {filteredInvoiceQuotes.map((quote) => {
+                    const itemCount = invoiceQuoteItems.filter(
+                      (item) => item.price_quote_id === quote.id
+                    ).length;
+                    const date = new Date(quote.quote_date).toLocaleDateString(
+                      'ar'
+                    );
+                    const customerLabel = selectedCustomerName
+                      ? ''
+                      : `${quote.customer_name} · `;
+                    return (
+                      <option key={quote.id} value={quote.id}>
+                        {customerLabel}
+                        {quote.title} · {date} · {itemCount} بند
+                      </option>
+                    );
+                  })}
+                </select>
+              </div>
+
               {/* القسم الأول: بيانات العميل والخصم */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-gray-50 dark:bg-primary/5 p-4 rounded-xl border border-gray-100 dark:border-primary/20">
                 <div className="flex flex-col gap-1.5 text-right">
@@ -381,7 +517,7 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
                         ? t('invoices.add.loading')
                         : t('invoices.add.choose_from_clients')
                     }
-                    className="!mt-0 rounded-xl border-gray-200 px-3 py-2 dark:border-primary/40 dark:bg-primary dark:text-surface"
+                    className="mt-0! rounded-xl border-gray-200 px-3 py-2 dark:border-primary/40 dark:bg-primary dark:text-surface"
                   />
                 </div>
                 <div className="flex flex-col gap-1.5 text-right">

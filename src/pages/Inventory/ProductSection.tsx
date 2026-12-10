@@ -1,5 +1,5 @@
 import React from 'react';
-import { LuArrowDownToLine, LuArrowUpFromLine, LuPlus } from 'react-icons/lu';
+import { LuPlus } from 'react-icons/lu';
 import ProductCard from './ProductCard';
 import { useLang } from '../../shared/hooks/useLang';
 
@@ -10,10 +10,6 @@ interface ProductSectionProps {
   data?: ProductItem[];
   addLabel: string;
   onAdd: () => void;
-  receiveLabel: string;
-  withdrawLabel: string;
-  onReceive: () => void;
-  onWithdraw: () => void;
   onOpenProduct: (product: ProductItem) => void;
 }
 
@@ -22,10 +18,6 @@ const ProductSection: React.FC<ProductSectionProps> = ({
   data = [],
   addLabel,
   onAdd,
-  receiveLabel,
-  withdrawLabel,
-  onReceive,
-  onWithdraw,
   onOpenProduct,
 }) => {
   const { t } = useLang();
@@ -35,22 +27,6 @@ const ProductSection: React.FC<ProductSectionProps> = ({
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3 text-slate-900">
         <h3 className="text-lg font-bold">{title}</h3>
         <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={onReceive}
-            className="flex min-h-10 items-center gap-2 rounded-lg bg-emerald-700 px-3 text-xs font-bold text-white transition hover:bg-emerald-800 sm:text-sm"
-          >
-            <LuArrowDownToLine aria-hidden="true" />
-            {receiveLabel}
-          </button>
-          <button
-            type="button"
-            onClick={onWithdraw}
-            className="flex min-h-10 items-center gap-2 rounded-lg bg-rose-700 px-3 text-xs font-bold text-white transition hover:bg-rose-800 sm:text-sm"
-          >
-            <LuArrowUpFromLine aria-hidden="true" />
-            {withdrawLabel}
-          </button>
           <button
             type="button"
             onClick={onAdd}

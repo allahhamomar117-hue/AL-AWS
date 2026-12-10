@@ -339,17 +339,6 @@ const Inventory: React.FC = () => {
               data={visibleProducts}
               addLabel={t('inventory.add_product')}
               onAdd={() => setShowProductModal(true)}
-              receiveLabel={t('inventory.movement.receive_button')}
-              withdrawLabel={t('inventory.movement.withdraw_button')}
-              onReceive={() =>
-                setMovementSelection({ category: 'products', direction: 'add' })
-              }
-              onWithdraw={() =>
-                setMovementSelection({
-                  category: 'products',
-                  direction: 'withdraw',
-                })
-              }
               onOpenProduct={(product) =>
                 navigate(`/${lang}/inventory/products/${product.id}`)
               }
