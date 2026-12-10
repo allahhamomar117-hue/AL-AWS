@@ -21,6 +21,7 @@ import {
 } from 'react-icons/lu';
 import { FaMoneyBillWave } from 'react-icons/fa';
 import { useTenant } from '../../shared/contexts/TenantContext';
+import { saveMaterialStockAdjustment } from '../Inventory/useInventory';
 
 // --- Types ---
 interface PaymentRow {
@@ -58,11 +59,6 @@ interface ExpensePayload {
   initial: string;
   date?: string;
   color?: string;
-}
-
-interface InventoryUpdateData {
-  amount: number;
-  color?: string | null;
 }
 
 interface InventoryInsertData {
@@ -260,21 +256,21 @@ const Expenses: React.FC = () => {
 
     if (existingItems && existingItems.length > 0) {
       const currentItem = existingItems[0];
-      const updateData: InventoryUpdateData = {
-        amount: Number(currentItem.amount) + Number(item.qty),
-      };
-
-      if (item.isDye) {
-        updateData.color = item.color || currentItem.color;
+      await saveMaterialStockAdjustment(
+        companyId,
+        tableName,
+        currentItem.id,
+        Number(currentItem.amount) + Number(item.qty),
+        `توريد من مصروف: ${item.name}`
+      );
+      if (item.isDye && item.color) {
+        const { error } = await supabase
+          .from(tableName)
+          .update({ color: item.color })
+          .eq('id', currentItem.id)
+          .eq('company_id', companyId);
+        if (error) throw new Error(error.message);
       }
-
-      const { error } = await supabase
-        .from(tableName)
-        .update(updateData)
-        .eq('id', currentItem.id)
-        .eq('company_id', companyId);
-
-      if (error) throw new Error(error.message);
     } else {
       const insertData: InventoryInsertData = {
         company_id: companyId,
@@ -284,12 +280,29 @@ const Expenses: React.FC = () => {
       };
 
       if (item.isDye) {
-        insertData.color = item.color || null;
+        insertData.color = item.color || '#2563eb';
       }
 
-      const { error } = await supabase.from(tableName).insert([insertData]);
+      const { data: createdItem, error } = await supabase
+        .from(tableName)
+        .insert([insertData])
+        .select('id')
+        .single();
 
       if (error) throw new Error(error.message);
+      const { error: receiptError } = await supabase.rpc(
+        'record_inventory_stock_receipt',
+        {
+          p_company_id: companyId,
+          p_table_name: tableName,
+          p_item_id: String(createdItem.id),
+          p_quantity: Number(item.qty),
+          p_notes: `توريد من مصروف: ${item.name}`,
+        }
+      );
+      if (receiptError && !['PGRST202', 'PGRST205', '42P01'].includes(receiptError.code)) {
+        console.error('Unable to record warehouse receipt:', receiptError.message);
+      }
     }
 
     await queryClient.invalidateQueries({ queryKey: [tableName] });

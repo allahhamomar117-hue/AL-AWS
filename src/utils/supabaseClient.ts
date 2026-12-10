@@ -5,6 +5,23 @@ import {
   getEnvCredentials,
   type AppEnv,
 } from './appEnv';
+import { queryClient } from '../shared/queryClient';
+
+const fetchAndInvalidateDashboard: typeof fetch = async (input, init) => {
+  const method = (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase();
+  const requestUrl = input instanceof Request ? input.url : String(input);
+  const response = await fetch(input, init);
+
+  if (
+    response.ok &&
+    requestUrl.includes('/rest/v1/') &&
+    ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)
+  ) {
+    void queryClient.invalidateQueries({ queryKey: ['dashboardActivity'] });
+  }
+
+  return response;
+};
 
 /**
  * عملاء Supabase حسب البيئة.
@@ -39,7 +56,8 @@ export const getSupabaseClient = (env: AppEnv): SupabaseClient => {
   // قيم بديلة صالحة الشكل حتى لا ينهار التطبيق عند غياب المفاتيح
   const client = createClient(
     url || 'https://unconfigured.supabase.co',
-    anonKey || 'unconfigured'
+    anonKey || 'unconfigured',
+    { global: { fetch: fetchAndInvalidateDashboard } }
   );
 
   clientCache.set(env, client);

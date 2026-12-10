@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { BrowserRouter, useLocation } from 'react-router-dom';
 import MainRoutes from './MainRoutes.tsx';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import ScrollToTop from './ScrollToTop.tsx';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from './utils/supabaseClient';
@@ -9,9 +9,9 @@ import Login from './pages/Temp/Login.tsx';
 import LoadingSpinner from './shared/components/LoadingSpinner';
 import { TenantProvider } from './shared/contexts/TenantContext';
 import { initializeDarkMode } from './shared/hooks/useDarkMode';
+import { queryClient } from './shared/queryClient';
 
 initializeDarkMode();
-const queryClient = new QueryClient();
 
 function AppContent() {
   const [session, setSession] = useState<Session | null>(null);

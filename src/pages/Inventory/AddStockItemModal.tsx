@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import ResponsiveModal from '../../shared/components/ResponsiveModal';
 import { useLang } from '../../shared/hooks/useLang';
 
@@ -7,7 +7,7 @@ interface AddStockItemModalProps {
   category: 'materials' | 'dyes';
   isSaving: boolean;
   onClose: () => void;
-  onSave: (name: string, amount: number) => void;
+  onSave: (name: string, amount: number, color?: string) => void;
 }
 
 const AddStockItemModal: React.FC<AddStockItemModalProps> = ({
@@ -20,15 +20,8 @@ const AddStockItemModal: React.FC<AddStockItemModalProps> = ({
   const { t } = useLang();
   const [name, setName] = useState('');
   const [amount, setAmount] = useState('');
+  const [color, setColor] = useState('#2563eb');
   const [error, setError] = useState('');
-
-  useEffect(() => {
-    if (isOpen) {
-      setName('');
-      setAmount('');
-      setError('');
-    }
-  }, [category, isOpen]);
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -38,7 +31,7 @@ const AddStockItemModal: React.FC<AddStockItemModalProps> = ({
       return;
     }
     setError('');
-    onSave(name.trim(), quantity);
+    onSave(name.trim(), quantity, category === 'dyes' ? color : undefined);
   };
 
   return (
@@ -59,6 +52,17 @@ const AddStockItemModal: React.FC<AddStockItemModalProps> = ({
             className="mt-1 h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal text-slate-900 outline-none focus:border-primary-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
           />
         </label>
+        {category === 'dyes' && (
+          <label className="flex items-center justify-between gap-3 text-sm font-bold text-slate-700 dark:text-slate-200">
+            {t('inventory.add_stock_modal.color')}
+            <input
+              type="color"
+              value={color}
+              onChange={(event) => setColor(event.target.value)}
+              className="h-10 w-14 cursor-pointer rounded border border-slate-300 bg-white p-1 dark:border-slate-700 dark:bg-slate-800"
+            />
+          </label>
+        )}
         <label className="block text-sm font-bold text-slate-700 dark:text-slate-200">
           {t('inventory.add_stock_modal.quantity')}
           <div className="relative mt-1">

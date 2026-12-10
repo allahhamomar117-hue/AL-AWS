@@ -39,7 +39,94 @@ export interface CreateStockItemDto {
   tableName: 'materials' | 'dyes';
   name: string;
   amount: number;
+  color?: string;
 }
+
+const isMissingStockAuditSchema = (error: { code?: string }): boolean =>
+  error.code === 'PGRST202' || error.code === 'PGRST205' || error.code === '42P01';
+
+export const saveProductStock = async (
+  companyId: string,
+  id: string | number,
+  newStock: number,
+  notes: string
+): Promise<void> => {
+  const { error: rpcError } = await supabase.rpc(
+    'record_product_stock_adjustment',
+    {
+      p_company_id: companyId,
+      p_product_id: String(id),
+      p_new_stock: newStock,
+      p_notes: notes,
+    }
+  );
+
+  if (!rpcError) return;
+  if (!isMissingStockAuditSchema(rpcError)) throw new Error(rpcError.message);
+
+  const { data, error: updateError } = await supabase
+    .from('products')
+    .update({ stock: newStock })
+    .eq('id', id)
+    .eq('company_id', companyId)
+    .select('id')
+    .maybeSingle();
+  if (updateError) throw new Error(updateError.message);
+  if (!data) throw new Error('المنتج غير موجود في مخزون الشركة.');
+};
+
+const saveMaterialStock = async (
+  companyId: string,
+  tableName: 'materials' | 'dyes',
+  id: string | number,
+  newAmount: number,
+  notes = 'تعديل رصيد المستودع'
+): Promise<void> => {
+  const { error: rpcError } = await supabase.rpc(
+    'record_inventory_stock_adjustment',
+    {
+      p_company_id: companyId,
+      p_table_name: tableName,
+      p_item_id: String(id),
+      p_new_amount: newAmount,
+      p_notes: notes,
+    }
+  );
+
+  if (!rpcError) return;
+  if (!isMissingStockAuditSchema(rpcError)) throw new Error(rpcError.message);
+
+  const { data, error: updateError } = await supabase
+    .from(tableName)
+    .update({ amount: newAmount })
+    .eq('id', id)
+    .eq('company_id', companyId)
+    .select('id')
+    .maybeSingle();
+  if (updateError) throw new Error(updateError.message);
+  if (!data) throw new Error('عنصر المستودع غير موجود في الشركة.');
+};
+
+export const saveMaterialStockAdjustment = saveMaterialStock;
+
+const recordInitialMaterialStock = async (
+  companyId: string,
+  tableName: 'materials' | 'dyes',
+  id: string | number,
+  amount: number,
+  notes: string
+): Promise<void> => {
+  const { error } = await supabase.rpc('record_inventory_stock_receipt', {
+    p_company_id: companyId,
+    p_table_name: tableName,
+    p_item_id: String(id),
+    p_quantity: amount,
+    p_notes: notes,
+  });
+  if (error && !isMissingStockAuditSchema(error)) {
+    console.error('Unable to record initial warehouse stock:', error.message);
+  }
+};
 
 // --- Queries ---
 export const useGetMaterials = () => {
@@ -132,13 +219,13 @@ export const useAddStockItem = () => {
   const { companyId } = useTenant();
 
   return useMutation({
-    mutationFn: async ({ tableName, name, amount }: CreateStockItemDto) => {
+    mutationFn: async ({ tableName, name, amount, color }: CreateStockItemDto) => {
       const itemData = {
         company_id: companyId,
         name,
         amount,
         unit: 'kg',
-        ...(tableName === 'dyes' ? { color: null } : {}),
+        ...(tableName === 'dyes' ? { color: color || '#2563eb' } : {}),
       };
       const { data, error } = await supabase
         .from(tableName)
@@ -147,6 +234,13 @@ export const useAddStockItem = () => {
         .single();
 
       if (error) throw new Error(error.message);
+      await recordInitialMaterialStock(
+        companyId,
+        tableName,
+        data.id,
+        amount,
+        'إضافة مخزون ابتدائي'
+      );
       return data;
     },
     onSuccess: (_data, variables) =>
@@ -169,16 +263,17 @@ export function usePatchInventory(queryKeyToInvalidate: string) {
       newAmount: number;
     }) => {
       if (tableName === 'products') {
-        const { error } = await supabase.rpc(
-          'record_product_stock_adjustment',
-          {
-            p_company_id: companyId,
-            p_product_id: String(id),
-            p_new_stock: newAmount,
-            p_notes: 'تعديل رصيد المنتج من المستودع',
-          }
+        await saveProductStock(
+          companyId,
+          id,
+          newAmount,
+          'تعديل رصيد المنتج من المستودع'
         );
-        if (error) throw new Error(error.message);
+        return null;
+      }
+
+      if (tableName === 'materials' || tableName === 'dyes') {
+        await saveMaterialStock(companyId, tableName, id, newAmount);
         return null;
       }
 

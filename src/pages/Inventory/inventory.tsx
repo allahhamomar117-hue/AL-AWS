@@ -120,9 +120,9 @@ const Inventory: React.FC = () => {
     }
   };
 
-  const handleAddStockItem = (name: string, amount: number) => {
+  const handleAddStockItem = (name: string, amount: number, color?: string) => {
     addStockItemMutation.mutate(
-      { tableName: stockItemCategory, name, amount },
+      { tableName: stockItemCategory, name, amount, color },
       {
         onSuccess: () => setShowStockItemModal(false),
         onError: (error) => alert(error.message),
@@ -215,6 +215,7 @@ const Inventory: React.FC = () => {
           onSave={handleAddProduct}
         />
         <AddStockItemModal
+          key={showStockItemModal ? stockItemCategory : 'closed'}
           isOpen={showStockItemModal}
           category={stockItemCategory}
           isSaving={addStockItemMutation.isPending}

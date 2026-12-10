@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import type { IconType } from 'react-icons';
 import {
@@ -23,7 +24,16 @@ interface DashboardMetrics {
 
 interface DashboardActivity {
   id: string;
-  kind: 'invoice' | 'production' | 'expense';
+  kind:
+    | 'invoice'
+    | 'delivery'
+    | 'production'
+    | 'custody'
+    | 'inventory'
+    | 'expense'
+    | 'employee'
+    | 'customer'
+    | 'mold_trial';
   title: string;
   description: string;
   date: string;
@@ -46,6 +56,31 @@ interface InvoiceRow {
   client_name: string | null;
   amount: number | string | null;
   date: string;
+  created_at?: string | null;
+}
+
+interface CustomerTransactionActivityRow {
+  id: string;
+  customer_id: string;
+  type: string;
+  title: string;
+  amount: number | string;
+  date: string;
+  linked_invoice_id: string | null;
+}
+
+interface CustomerNameRow {
+  id: string;
+  name: string;
+}
+
+interface DeliveryNoteActivityRow {
+  id: string;
+  customer_name: string;
+  quantity_kg: number | string;
+  quantity_pieces: number | string;
+  delivery_date: string;
+  created_at: string;
 }
 
 interface ExpenseActivityRow {
@@ -63,6 +98,64 @@ interface ProductionActivityRow {
   produced_quantity: number | string;
   input_kg: number | string;
   run_date: string;
+  created_at: string;
+}
+
+interface CustodyActivityRow {
+  id: string;
+  customer_name: string;
+  material_name: string;
+  movement_type: string;
+  quantity_kg: number | string;
+  movement_date: string;
+  created_at: string;
+}
+
+interface StockAdjustmentActivityRow {
+  id: string;
+  product_id: string;
+  quantity: number | string;
+  notes: string | null;
+  created_at: string;
+}
+
+interface ProductNameRow {
+  id: string | number;
+  name: string;
+}
+
+interface MaterialStockAdjustmentActivityRow {
+  id: string;
+  table_name: 'materials' | 'dyes';
+  item_name: string;
+  quantity: number | string;
+  notes: string | null;
+  created_at: string;
+}
+
+interface EmployeeTransactionActivityRow {
+  id: string;
+  employee_id: string;
+  type: string;
+  amount: number | string;
+  transaction_date: string;
+  note: string | null;
+  created_at: string | null;
+}
+
+interface EmployeeNameRow {
+  id: string;
+  full_name: string;
+}
+
+interface MoldTrialActivityRow {
+  id: string;
+  mold_name: string;
+  machine_name: string;
+  amount: number | string;
+  currency: string;
+  trial_date: string;
+  created_at: string;
 }
 
 interface MetricCardProps {
@@ -124,9 +217,236 @@ const DashboardContent = () => {
   const { t, lang } = useLang();
   const { companyId, appSettings } = useTenant();
   const [metrics, setMetrics] = useState(initialMetrics);
-  const [activities, setActivities] = useState<DashboardActivity[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
+
+  const { data: activities = [], isLoading: loadingActivities } = useQuery({
+    queryKey: [
+      'dashboardActivity',
+      companyId,
+      lang,
+      appSettings.currency_symbol,
+    ],
+    queryFn: async (): Promise<DashboardActivity[]> => {
+      const [
+        invoiceResult,
+        customerTransactionResult,
+        deliveryResult,
+        runResult,
+        custodyResult,
+        stockResult,
+        materialStockResult,
+        expenseResult,
+        employeeResult,
+        trialResult,
+      ] = await Promise.all([
+        supabase
+          .from('invoices')
+          .select('id, invoice_number, client_name, amount, date, created_at')
+          .eq('company_id', companyId)
+          .order('created_at', { ascending: false })
+          .limit(8),
+        supabase
+          .from('customer_transactions')
+          .select('id, customer_id, type, title, amount, date, linked_invoice_id')
+          .eq('company_id', companyId)
+          .order('date', { ascending: false })
+          .limit(8),
+        supabase
+          .from('delivery_notes')
+          .select('id, customer_name, quantity_kg, quantity_pieces, delivery_date, created_at')
+          .eq('company_id', companyId)
+          .order('created_at', { ascending: false })
+          .limit(8),
+        supabase
+          .from('production_runs')
+          .select('id, process_type, customer_name, product_name, produced_quantity, input_kg, run_date, created_at')
+          .eq('company_id', companyId)
+          .order('created_at', { ascending: false })
+          .limit(8),
+        supabase
+          .from('customer_material_deposits')
+          .select('id, customer_name, material_name, movement_type, quantity_kg, movement_date, created_at')
+          .eq('company_id', companyId)
+          .order('created_at', { ascending: false })
+          .limit(8),
+        supabase
+          .from('product_stock_adjustments')
+          .select('id, product_id, quantity, notes, created_at')
+          .eq('company_id', companyId)
+          .order('created_at', { ascending: false })
+          .limit(8),
+        supabase
+          .from('inventory_stock_adjustments')
+          .select('id, table_name, item_name, quantity, notes, created_at')
+          .eq('company_id', companyId)
+          .order('created_at', { ascending: false })
+          .limit(8),
+        supabase
+          .from('expenses')
+          .select('id, title, amount, date')
+          .eq('company_id', companyId)
+          .order('date', { ascending: false })
+          .limit(8),
+        supabase
+          .from('employee_transactions')
+          .select('id, employee_id, type, amount, transaction_date, note, created_at')
+          .eq('company_id', companyId)
+          .order('created_at', { ascending: false })
+          .limit(8),
+        supabase
+          .from('mold_trials')
+          .select('id, mold_name, machine_name, amount, currency, trial_date, created_at')
+          .eq('company_id', companyId)
+          .order('created_at', { ascending: false })
+          .limit(8),
+      ]);
+
+      const invoices = (invoiceResult.data ?? []) as unknown as InvoiceRow[];
+      const customerTransactions = (customerTransactionResult.data ?? []) as unknown as CustomerTransactionActivityRow[];
+      const deliveries = (deliveryResult.data ?? []) as unknown as DeliveryNoteActivityRow[];
+      const runs = (runResult.data ?? []) as unknown as ProductionActivityRow[];
+      const custody = (custodyResult.data ?? []) as unknown as CustodyActivityRow[];
+      const adjustments = (stockResult.data ?? []) as unknown as StockAdjustmentActivityRow[];
+      const materialAdjustments = (materialStockResult.data ?? []) as unknown as MaterialStockAdjustmentActivityRow[];
+      const expenses = (expenseResult.data ?? []) as unknown as ExpenseActivityRow[];
+      const transactions = (employeeResult.data ?? []) as unknown as EmployeeTransactionActivityRow[];
+      const trials = (trialResult.data ?? []) as unknown as MoldTrialActivityRow[];
+      const employeeIds = [...new Set(transactions.map((row) => row.employee_id))];
+      const customerIds = [...new Set(customerTransactions.map((row) => row.customer_id))];
+      const productIds = [...new Set(adjustments.map((row) => row.product_id))];
+      const [employeeNamesResult, customerNamesResult, productNamesResult] =
+        await Promise.all([
+          employeeIds.length
+            ? supabase
+                .from('employees')
+                .select('id, full_name')
+                .eq('company_id', companyId)
+                .in('id', employeeIds)
+            : Promise.resolve({ data: [], error: null }),
+          customerIds.length
+            ? supabase
+                .from('customers')
+                .select('id, name')
+                .eq('company_id', companyId)
+                .in('id', customerIds)
+            : Promise.resolve({ data: [], error: null }),
+          productIds.length
+            ? supabase
+                .from('products')
+                .select('id, name')
+                .eq('company_id', companyId)
+                .in('id', productIds)
+            : Promise.resolve({ data: [], error: null }),
+        ]);
+      const employeeNames = (employeeNamesResult.data ?? []) as unknown as EmployeeNameRow[];
+      const customerNames = (customerNamesResult.data ?? []) as unknown as CustomerNameRow[];
+      const productNames = (productNamesResult.data ?? []) as unknown as ProductNameRow[];
+      const employeeNameById = new Map(
+        employeeNames.map((employee) => [employee.id, employee.full_name])
+      );
+      const customerNameById = new Map(
+        customerNames.map((customer) => [customer.id, customer.name])
+      );
+      const productNameById = new Map(
+        productNames.map((product) => [String(product.id), product.name])
+      );
+
+      const activities: DashboardActivity[] = [
+        ...invoices.map((invoice) => ({
+          id: `invoice-${invoice.id}`,
+          kind: 'invoice' as const,
+          title: `${t('dashboard.activity_invoice')} #${invoice.invoice_number}`,
+          description: `${invoice.client_name || t('common.none')} · ${formatMoney(invoice.amount, appSettings.currency_symbol, lang)}`,
+          date: invoice.created_at || invoice.date,
+          sortDate: invoice.created_at || invoice.date,
+        })),
+        ...deliveries.map((note) => ({
+          id: `delivery-${note.id}`,
+          kind: 'delivery' as const,
+          title: t('dashboard.activity_delivery'),
+          description: `${note.customer_name} · ${formatQuantity(note.quantity_pieces, lang)} ${t('dashboard.units.pieces')} · ${formatQuantity(note.quantity_kg, lang)} ${t('dashboard.units.kg')}`,
+          date: note.created_at || note.delivery_date,
+          sortDate: note.created_at || note.delivery_date,
+        })),
+        ...runs.map((run) => ({
+          id: `run-${run.id}`,
+          kind: 'production' as const,
+          title: t('dashboard.activity_production'),
+          description: `${run.product_name} · ${formatQuantity(run.produced_quantity, lang)} ${t('dashboard.units.pieces')} · ${formatQuantity(run.input_kg, lang)} ${t('dashboard.units.kg')}`,
+          date: run.created_at || run.run_date,
+          sortDate: run.created_at || run.run_date,
+        })),
+        ...custody.map((movement) => ({
+          id: `custody-${movement.id}`,
+          kind: 'custody' as const,
+          title: t(`dashboard.activity_custody_${movement.movement_type}`),
+          description: `${movement.customer_name} · ${movement.material_name} · ${formatQuantity(movement.quantity_kg, lang)} ${t('dashboard.units.kg')}`,
+          date: movement.created_at || movement.movement_date,
+          sortDate: movement.created_at || movement.movement_date,
+        })),
+        ...adjustments.map((adjustment) => ({
+          id: `stock-${adjustment.id}`,
+          kind: 'inventory' as const,
+          title: t(Number(adjustment.quantity) < 0 ? 'dashboard.activity_stock_withdrawal' : 'dashboard.activity_stock_supply'),
+          description: `${productNameById.get(adjustment.product_id) || t('common.none')} · ${formatQuantity(Math.abs(Number(adjustment.quantity)), lang)} ${t('dashboard.units.pieces')} · ${adjustment.notes || t('dashboard.activity_stock_adjustment')}`,
+          date: adjustment.created_at,
+          sortDate: adjustment.created_at,
+        })),
+        ...materialAdjustments.map((adjustment) => ({
+          id: `material-stock-${adjustment.id}`,
+          kind: 'inventory' as const,
+          title: t(Number(adjustment.quantity) < 0 ? 'dashboard.activity_stock_withdrawal' : 'dashboard.activity_stock_supply'),
+          description: `${adjustment.item_name} · ${formatQuantity(Math.abs(Number(adjustment.quantity)), lang)} ${t('dashboard.units.kg')} · ${adjustment.notes || t('dashboard.activity_stock_adjustment')}`,
+          date: adjustment.created_at,
+          sortDate: adjustment.created_at,
+        })),
+        ...expenses.map((expense) => ({
+          id: `expense-${expense.id}`,
+          kind: 'expense' as const,
+          title: expense.title,
+          description: `${t('dashboard.activity_expense')} · ${formatMoney(expense.amount, appSettings.currency_symbol, lang)}`,
+          date: expense.date,
+          sortDate: expense.date,
+        })),
+        ...transactions.map((transaction) => ({
+          id: `employee-${transaction.id}`,
+          kind: 'employee' as const,
+          title: t(`dashboard.activity_employee_${transaction.type}`),
+          description: `${employeeNameById.get(transaction.employee_id) || t('common.none')} · ${formatMoney(transaction.amount, appSettings.currency_symbol, lang)}${transaction.note ? ` · ${transaction.note}` : ''}`,
+          date: transaction.created_at || transaction.transaction_date,
+          sortDate: transaction.created_at || transaction.transaction_date,
+        })),
+        ...customerTransactions
+          .filter(
+            (transaction) =>
+              transaction.type !== 'purchase' || !transaction.linked_invoice_id
+          )
+          .map((transaction) => ({
+            id: `customer-${transaction.id}`,
+            kind: 'customer' as const,
+            title: t('dashboard.activity_customer_transaction'),
+            description: `${customerNameById.get(transaction.customer_id) || t('common.none')} · ${transaction.title} · ${formatMoney(Math.abs(Number(transaction.amount)), appSettings.currency_symbol, lang)}`,
+            date: transaction.date,
+            sortDate: transaction.date,
+          })),
+        ...trials.map((trial) => ({
+          id: `mold-trial-${trial.id}`,
+          kind: 'mold_trial' as const,
+          title: t('dashboard.activity_mold_trial'),
+          description: `${trial.mold_name} · ${trial.machine_name} · ${formatMoney(trial.amount, trial.currency, lang)}`,
+          date: trial.created_at || trial.trial_date,
+          sortDate: trial.created_at || trial.trial_date,
+        })),
+      ];
+
+      return activities
+        .sort((left, right) =>
+          new Date(right.sortDate).getTime() - new Date(left.sortDate).getTime()
+        )
+        .slice(0, 8);
+    },
+  });
 
   useEffect(() => {
     let active = true;
@@ -142,9 +462,6 @@ const DashboardContent = () => {
         invoicesResult,
         expensesResult,
         moldsResult,
-        recentInvoicesResult,
-        recentRunsResult,
-        recentExpensesResult,
       ] = await Promise.all([
         supabase
           .from('products')
@@ -170,26 +487,6 @@ const DashboardContent = () => {
           .from('molds')
           .select('status')
           .eq('company_id', companyId),
-        supabase
-          .from('invoices')
-          .select('id, invoice_number, client_name, amount, date')
-          .eq('company_id', companyId)
-          .order('date', { ascending: false })
-          .limit(6),
-        supabase
-          .from('production_runs')
-          .select(
-            'id, process_type, customer_name, product_name, produced_quantity, input_kg, run_date'
-          )
-          .eq('company_id', companyId)
-          .order('run_date', { ascending: false })
-          .limit(6),
-        supabase
-          .from('expenses')
-          .select('id, title, amount, date')
-          .eq('company_id', companyId)
-          .order('date', { ascending: false })
-          .limit(6),
       ]);
 
       const queryError = [
@@ -199,9 +496,6 @@ const DashboardContent = () => {
         invoicesResult.error,
         expensesResult.error,
         moldsResult.error,
-        recentInvoicesResult.error,
-        recentRunsResult.error,
-        recentExpensesResult.error,
       ].find((error) => error !== null);
 
       if (!active) return;
@@ -217,10 +511,6 @@ const DashboardContent = () => {
       const invoices = (invoicesResult.data ?? []) as unknown as NumericValueRow[];
       const expenses = (expensesResult.data ?? []) as unknown as NumericValueRow[];
       const molds = (moldsResult.data ?? []) as unknown as MoldStatusRow[];
-      const recentInvoices = (recentInvoicesResult.data ?? []) as unknown as InvoiceRow[];
-      const recentRuns = (recentRunsResult.data ?? []) as unknown as ProductionActivityRow[];
-      const recentExpenses = (recentExpensesResult.data ?? []) as unknown as ExpenseActivityRow[];
-
       setMetrics({
         finishedGoods: sumField(products, 'stock'),
         rawMaterials: sumField(materials, 'amount'),
@@ -233,36 +523,6 @@ const DashboardContent = () => {
         activeMolds: molds.filter((mold) => mold.status === 'ready').length,
       });
 
-      const invoiceActivities: DashboardActivity[] = recentInvoices.map((invoice) => ({
-        id: `invoice-${invoice.id}`,
-        kind: 'invoice',
-        title: `${t('dashboard.activity_invoice')} #${invoice.invoice_number}`,
-        description: `${invoice.client_name || t('common.none')} · ${formatMoney(invoice.amount, appSettings.currency_symbol, lang)}`,
-        date: invoice.date,
-        sortDate: invoice.date,
-      }));
-      const productionActivities: DashboardActivity[] = recentRuns.map((run) => ({
-        id: `run-${run.id}`,
-        kind: 'production',
-        title: t('dashboard.activity_production'),
-        description: `${run.product_name} · ${formatQuantity(run.produced_quantity, lang)} ${t('dashboard.units.pieces')} · ${formatQuantity(run.input_kg, lang)} ${t('dashboard.units.kg')}`,
-        date: run.run_date,
-        sortDate: run.run_date,
-      }));
-      const expenseActivities: DashboardActivity[] = recentExpenses.map((expense) => ({
-        id: `expense-${expense.id}`,
-        kind: 'expense',
-        title: expense.title,
-        description: `${t('dashboard.activity_expense')} · ${formatMoney(expense.amount, appSettings.currency_symbol, lang)}`,
-        date: expense.date,
-        sortDate: expense.date,
-      }));
-
-      setActivities(
-        [...invoiceActivities, ...productionActivities, ...expenseActivities]
-          .sort((left, right) => right.sortDate.localeCompare(left.sortDate))
-          .slice(0, 6)
-      );
       setLoading(false);
     };
 
@@ -273,12 +533,17 @@ const DashboardContent = () => {
   }, [appSettings.currency_symbol, companyId, lang, t]);
 
   const formatDate = (value: string) => {
-    const parsedDate = new Date(`${value}T00:00:00`);
+    const parsedDate = value.includes('T')
+      ? new Date(value)
+      : new Date(`${value}T00:00:00`);
     if (Number.isNaN(parsedDate.getTime())) return value;
     return new Intl.DateTimeFormat(lang === 'ar' ? 'ar' : 'en', {
       year: 'numeric',
       month: 'short',
       day: 'numeric',
+      ...(value.includes('T')
+        ? { hour: 'numeric' as const, minute: '2-digit' as const }
+        : {}),
     }).format(parsedDate);
   };
 
@@ -346,7 +611,7 @@ const DashboardContent = () => {
           </div>
           {loadError ? (
             <p className="p-5 text-sm text-secondary dark:text-secondaryLight">{t('dashboard.load_error')}</p>
-          ) : loading ? (
+          ) : loadingActivities ? (
             <p className="p-5 text-sm text-secondary dark:text-secondaryLight">{t('common.loading')}</p>
           ) : activities.length === 0 ? (
             <p className="p-5 text-sm text-secondary dark:text-secondaryLight">{t('dashboard.no_activity')}</p>

@@ -12,6 +12,7 @@ import PriceQuotesTab from './PriceQuotesTab';
 import DeliveryNotesTab from '../../components/DeliveryNotesTab';
 import type { InvoicePrefill, NewInvoiceFormData } from './AddInvoiceModal';
 import { useTenant } from '../../shared/contexts/TenantContext';
+import { saveProductStock } from '../Inventory/useInventory';
 import {
   formatInvoiceNumber,
   getNextInvoiceNumber,
@@ -411,17 +412,18 @@ const InvoicesPage: React.FC = () => {
               .from('products')
               .select('stock')
               .eq('id', item.product_id)
+              .eq('company_id', companyId)
               .single();
 
             if (fetchError) throw new Error(fetchError.message);
             if (productData) {
-              const newStock = productData.stock - item.item_quantity;
-              const { error: stockError } = await supabase
-                .from('products')
-                .update({ stock: newStock })
-                .eq('id', item.product_id)
-                .eq('company_id', companyId);
-              if (stockError) throw new Error(stockError.message);
+              const newStock = Number(productData.stock) - item.item_quantity;
+              await saveProductStock(
+                companyId,
+                item.product_id,
+                newStock,
+                `خصم فاتورة رقم ${insertedInvoice.invoice_number}`
+              );
             }
           }
         }

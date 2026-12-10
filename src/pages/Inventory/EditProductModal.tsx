@@ -4,6 +4,7 @@ import ResponsiveModal from '../../shared/components/ResponsiveModal';
 import { useLang } from '../../shared/hooks/useLang';
 import { useTenant } from '../../shared/contexts/TenantContext';
 import { PRODUCT_IMAGE_FALLBACK } from './stockUtils';
+import { saveProductStock } from './useInventory';
 
 interface ModalProps {
   isOpen: boolean;
@@ -120,16 +121,12 @@ const EditProductModal: React.FC<ModalProps> = ({
         alert(t('inventory.edit_product_modal.err_db') + error.message);
       } else {
         if (newStock !== Number(currentData.stock)) {
-          const { error: stockError } = await supabase.rpc(
-            'record_product_stock_adjustment',
-            {
-              p_company_id: companyId,
-              p_product_id: String(productId),
-              p_new_stock: newStock,
-              p_notes: 'تعديل رصيد المنتج من شاشة تعديل البيانات',
-            }
+          await saveProductStock(
+            companyId,
+            productId,
+            newStock,
+            'تعديل رصيد المنتج من شاشة تعديل البيانات'
           );
-          if (stockError) throw new Error(stockError.message);
         }
         alert(t('inventory.edit_product_modal.success'));
         onSuccess?.();
