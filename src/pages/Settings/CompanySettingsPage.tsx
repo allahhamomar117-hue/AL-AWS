@@ -600,7 +600,7 @@ const CompanySettingsPage = () => {
                             event.currentTarget.src = '/logo.png';
                           }}
                           alt={name || 'شعار الشركة'}
-                          className="h-20 w-36 rounded-xl border border-slate-200 bg-white object-contain p-2 dark:border-slate-700 dark:bg-slate-800"
+                          className="h-20 w-36 rounded-xl border border-slate-200 bg-white object-contain p-2 dark:border-slate-700"
                         />
                         <input
                           ref={logoInputRef}

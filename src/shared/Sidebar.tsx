@@ -33,61 +33,6 @@ export default function Sidebar({
   const logoSrc = company?.logo_url || appSettings.logo_url || '/logo.png';
 
   const [collapsed, setCollapsed] = useState(false);
-  const [processedLogoSrc, setProcessedLogoSrc] = useState(logoSrc);
-
-  useEffect(() => {
-    let active = true;
-    setProcessedLogoSrc(logoSrc);
-
-    const image = new Image();
-    image.crossOrigin = 'anonymous';
-    image.onload = () => {
-      try {
-        const canvas = document.createElement('canvas');
-        canvas.width = image.naturalWidth;
-        canvas.height = image.naturalHeight;
-        const context = canvas.getContext('2d');
-        if (!context || !canvas.width || !canvas.height) return;
-
-        context.drawImage(image, 0, 0);
-        const imageData = context.getImageData(
-          0,
-          0,
-          canvas.width,
-          canvas.height
-        );
-        const pixels = imageData.data;
-        for (let index = 0; index < pixels.length; index += 4) {
-          const red = pixels[index];
-          const green = pixels[index + 1];
-          const blue = pixels[index + 2];
-          if (
-            red !== undefined &&
-            green !== undefined &&
-            blue !== undefined &&
-            red >= 232 &&
-            green >= 232 &&
-            blue >= 232 &&
-            Math.max(red, green, blue) - Math.min(red, green, blue) <= 18
-          ) {
-            pixels[index + 3] = 0;
-          }
-        }
-        context.putImageData(imageData, 0, 0);
-        if (active) setProcessedLogoSrc(canvas.toDataURL('image/png'));
-      } catch {
-        if (active) setProcessedLogoSrc(logoSrc);
-      }
-    };
-    image.onerror = () => {
-      if (active) setProcessedLogoSrc(logoSrc);
-    };
-    image.src = logoSrc;
-
-    return () => {
-      active = false;
-    };
-  }, [logoSrc]);
 
   // حل مشكلة /ar/ وطريقة استخراج اللغة الحالية من الرابط
   const segments = location.pathname.split('/').filter(Boolean);
@@ -247,18 +192,18 @@ export default function Sidebar({
                 onClick={goHome}
                 aria-label={t('nav.dashboard')}
                 className="
-                mb-5 flex min-h-14 w-full items-center justify-center rounded-lg bg-slate-900 px-4 py-3
-                transition-colors duration-150 hover:bg-slate-800
+                mb-5 flex min-h-14 w-full items-center justify-center rounded-lg bg-transparent px-4 py-3
+                transition-colors duration-150 hover:bg-transparent
               "
               >
                 <img
                   key={logoSrc}
-                  src={processedLogoSrc}
+                  src={logoSrc}
                   onError={(event) => {
                     event.currentTarget.src = '/logo.png';
                   }}
                   alt={`${company?.name || 'AL-AWS'} Logo`}
-                  className="mx-auto h-9 w-auto max-w-42.5 object-contain"
+                  className="mx-auto h-10 max-h-11 w-auto max-w-42.5 object-contain"
                 />
               </button>
             )}
