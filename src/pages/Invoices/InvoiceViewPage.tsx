@@ -252,7 +252,9 @@ const InvoiceViewPage: React.FC = () => {
       ) {
         return Number(value) > 0;
       }
-      return value !== undefined && value !== null && String(value).trim() !== '';
+      return (
+        value !== undefined && value !== null && String(value).trim() !== ''
+      );
     });
   };
 
@@ -508,13 +510,17 @@ const InvoiceViewPage: React.FC = () => {
             {invoiceData.paidAmount > 0 && (
               <>
                 <div className="print-summary w-full sm:w-64 flex justify-between items-center rounded-md border border-gray-200 bg-white p-2 text-xs">
-                  <span className="font-medium text-gray-600">المبلغ المدفوع</span>
+                  <span className="font-medium text-gray-600">
+                    المبلغ المدفوع
+                  </span>
                   <span className="font-bold font-mono text-gray-900">
                     {currencySymbol} {invoiceData.paidAmount.toFixed(2)}
                   </span>
                 </div>
                 <div className="print-summary w-full sm:w-64 flex justify-between items-center rounded-md border border-[#0044AA]/25 bg-[#F8FAFC] p-2 text-xs">
-                  <span className="font-bold text-[#0B1F3A]">الرصيد المتبقي</span>
+                  <span className="font-bold text-[#0B1F3A]">
+                    الرصيد المتبقي
+                  </span>
                   <span className="font-black font-mono text-[#0044AA]">
                     {currencySymbol}{' '}
                     {Math.max(
