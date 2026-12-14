@@ -332,7 +332,6 @@ const InvoiceViewPage: React.FC = () => {
   return (
     // الاتجاه موروث من <html dir> — فالطباعة تتبع اللغة المختارة
     <main className="print-page-shell min-h-screen bg-transparent p-4 font-cairo flex flex-col items-center select-none print:bg-white print:p-0">
-
       <div className="no-print w-full max-w-2xl flex justify-between items-center mb-4">
         <button
           type="button"
@@ -346,9 +345,7 @@ const InvoiceViewPage: React.FC = () => {
         <PrintButton>{t('invoices.view.print')}</PrintButton>
       </div>
 
-      <div
-        className="w-full max-w-2xl"
-      >
+      <div className="w-full max-w-2xl">
         <PrintLayout
           title={t('invoices.view.invoice')}
           companyName={company?.name || t('invoices.view.factory')}
@@ -361,160 +358,164 @@ const InvoiceViewPage: React.FC = () => {
           )}
           notes={invoiceData.notes}
         >
+          <div className="mb-5 rounded-e-lg border border-[#0044AA]/25 border-s-4 bg-[#F8FAFC] p-4">
+            <span className="text-[10px] text-gray-400 font-medium block mb-0.5">
+              {t('invoices.view.bill_to')}
+            </span>
+            <h3 className="text-base font-bold text-gray-900 mb-0.5">
+              {invoiceData.clientName}
+            </h3>
+            <p className="text-xs text-gray-600">
+              {t('invoices.view.address')}: {invoiceData.clientAddress || '—'}
+            </p>
+            <p className="mt-1 text-xs text-gray-600">
+              طريقة الدفع: {invoiceData.paymentMethod || '—'}
+            </p>
+            <p className="mt-1 text-xs text-gray-600 font-bold">
+              رقم السيارة: {invoiceData.vehicleNumber || '—'}
+            </p>
+          </div>
 
-        <div className="mb-5 rounded-e-lg border border-[#0044AA]/25 border-s-4 bg-[#F8FAFC] p-4">
-          <span className="text-[10px] text-gray-400 font-medium block mb-0.5">
-            {t('invoices.view.bill_to')}
-          </span>
-          <h3 className="text-base font-bold text-gray-900 mb-0.5">
-            {invoiceData.clientName}
-          </h3>
-          <p className="text-xs text-gray-600">
-            {t('invoices.view.address')}: {invoiceData.clientAddress || '—'}
-          </p>
-          <p className="mt-1 text-xs text-gray-600">
-            طريقة الدفع: {invoiceData.paymentMethod || '—'}
-          </p>
-          <p className="mt-1 text-xs text-gray-600 font-bold">
-            رقم السيارة: {invoiceData.vehicleNumber || '—'}
-          </p>
-        </div>
-
-        <div className="mb-5 overflow-x-auto rounded-lg border border-gray-100">
-          <table className="print-zebra w-full border-collapse text-xs text-right">
-            <thead>
-              <tr className="bg-brand text-[11px] text-white">
-                {visibleColumns.map((col, index) => (
-                  <th
-                    key={col.id}
-                    className={`p-2.5 ${col.align} ${index === 0 ? 'rounded-r-lg' : ''} ${index === visibleColumns.length - 1 ? 'rounded-l-lg' : ''}`}
-                  >
-                    {col.label}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-              <tbody className="divide-y divide-gray-100 font-medium text-gray-700">
-              {invoiceData.items.map((item) => (
-                <tr
-                  key={item.id}
-                  className="hover:bg-gray-50/50 transition-colors"
-                >
-                  {visibleColumns.map((col) => {
-                    if (col.id === 'title') {
-                      return (
-                        <td key={col.id} className="p-2.5 text-right">
-                          <div className="font-bold text-gray-900 text-xs">
-                            {item.title}
-                          </div>
-                          {item.subTitle ? (
-                            <div className="text-gray-400 text-[10px] mt-0.5">
-                              الوصف الإضافي: {item.subTitle}
-                            </div>
-                          ) : (
-                            <div className="text-gray-400 text-[10px] mt-0.5">
-                              الوصف الإضافي: —
-                            </div>
-                          )}
-                          {item.reference ? (
-                            <div className="text-gray-400 text-[9px] font-mono">
-                              المرجع: {item.reference}
-                            </div>
-                          ) : (
-                            <div className="text-gray-400 text-[9px] font-mono">
-                              المرجع: —
-                            </div>
-                          )}
-                        </td>
-                      );
-                    }
-                    if (col.id === 'price' || col.id === 'total') {
-                      return (
-                        <td
-                          key={col.id}
-                          className={`p-2.5 font-mono text-xs ${col.align} ${col.id === 'total' ? 'font-bold text-primary-700' : ''}`}
-                        >
-                          {currencySymbol}{' '}
-                          {Number(item[col.id as keyof InvoiceItem]).toFixed(2)}
-                        </td>
-                      );
-                    }
-                    if (col.id === 'quantity') {
-                      return (
-                        <td
-                          key={col.id}
-                          className="p-2.5 text-center font-bold text-gray-900 text-xs"
-                        >
-                          {item.quantity.toLocaleString()}
-                        </td>
-                      );
-                    }
-                    return (
-                      <td
-                        key={col.id}
-                        className={`p-2.5 text-xs ${col.align} text-gray-600`}
-                      >
-                        {(() => {
-                          const value = item[col.id as keyof InvoiceItem];
-                          return value === undefined ||
-                            value === null ||
-                            String(value).trim() === '' ? (
-                            <span className="text-gray-400">—</span>
-                          ) : (
-                            value
-                          );
-                        })()}
-                      </td>
-                    );
-                  })}
+          <div className="mb-5 overflow-x-auto rounded-lg border border-gray-100">
+            <table className="print-zebra w-full border-collapse text-xs text-right">
+              <thead>
+                <tr className="bg-brand text-[11px] text-white">
+                  {visibleColumns.map((col, index) => (
+                    <th
+                      key={col.id}
+                      className={`p-2.5 ${col.align} ${index === 0 ? 'rounded-r-lg' : ''} ${index === visibleColumns.length - 1 ? 'rounded-l-lg' : ''}`}
+                    >
+                      {col.label}
+                    </th>
+                  ))}
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody className="divide-y divide-gray-100 font-medium text-gray-700">
+                {invoiceData.items.map((item) => (
+                  <tr
+                    key={item.id}
+                    className="hover:bg-gray-50/50 transition-colors"
+                  >
+                    {visibleColumns.map((col) => {
+                      if (col.id === 'title') {
+                        return (
+                          <td key={col.id} className="p-2.5 text-right">
+                            <div className="font-bold text-gray-900 text-xs">
+                              {item.title}
+                            </div>
+                            {item.subTitle ? (
+                              <div className="text-gray-400 text-[10px] mt-0.5">
+                                الوصف الإضافي: {item.subTitle}
+                              </div>
+                            ) : (
+                              <div className="text-gray-400 text-[10px] mt-0.5">
+                                الوصف الإضافي: —
+                              </div>
+                            )}
+                            {item.reference ? (
+                              <div className="text-gray-400 text-[9px] font-mono">
+                                المرجع: {item.reference}
+                              </div>
+                            ) : (
+                              <div className="text-gray-400 text-[9px] font-mono">
+                                المرجع: —
+                              </div>
+                            )}
+                          </td>
+                        );
+                      }
+                      if (col.id === 'price' || col.id === 'total') {
+                        return (
+                          <td
+                            key={col.id}
+                            className={`p-2.5 font-mono text-xs ${col.align} ${col.id === 'total' ? 'font-bold text-primary-700' : ''}`}
+                          >
+                            {currencySymbol}{' '}
+                            {Number(item[col.id as keyof InvoiceItem]).toFixed(
+                              2
+                            )}
+                          </td>
+                        );
+                      }
+                      if (col.id === 'quantity') {
+                        return (
+                          <td
+                            key={col.id}
+                            className="p-2.5 text-center font-bold text-gray-900 text-xs"
+                          >
+                            {item.quantity.toLocaleString()}
+                          </td>
+                        );
+                      }
+                      return (
+                        <td
+                          key={col.id}
+                          className={`p-2.5 text-xs ${col.align} text-gray-600`}
+                        >
+                          {(() => {
+                            const value = item[col.id as keyof InvoiceItem];
+                            return value === undefined ||
+                              value === null ||
+                              String(value).trim() === '' ? (
+                              <span className="text-gray-400">—</span>
+                            ) : (
+                              value
+                            );
+                          })()}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
 
-        <div className="flex flex-col items-end gap-2 mb-6">
-          <div className="print-summary w-full sm:w-64 flex justify-between items-center bg-gray-50 p-2 rounded-md text-xs">
-            <span className="text-gray-500 font-medium">
-              {t('invoices.view.subtotal')}
-            </span>
-            <span className="font-bold font-mono text-gray-900">
-              {currencySymbol} {invoiceData.subTotal.toFixed(2)}
-            </span>
-          </div>
-          <div className="print-summary w-full sm:w-64 flex justify-between items-center bg-gray-50 p-2 rounded-md text-xs">
-            <span className="text-gray-500 font-medium">
-              {t('invoices.view.discount')}
-            </span>
-            <span className="font-bold font-mono text-gray-900">
-              {currencySymbol} {invoiceData.discount.toFixed(2)}
-            </span>
-          </div>
-          <div className="print-summary w-full sm:w-64 flex justify-between items-center bg-primary-800 p-3 rounded-lg text-white shadow-sm">
-            <div className="flex items-center gap-1.5">
-              <LuWallet className="w-4 h-4 opacity-80" />
-              <span className="text-[10px] font-bold opacity-90">
-                {t('invoices.view.grand_total')}
+          <div className="flex flex-col items-end gap-2 mb-6">
+            <div className="print-summary w-full sm:w-64 flex justify-between items-center bg-gray-50 p-2 rounded-md text-xs">
+              <span className="text-gray-500 font-medium">
+                {t('invoices.view.subtotal')}
+              </span>
+              <span className="font-bold font-mono text-gray-900">
+                {currencySymbol} {invoiceData.subTotal.toFixed(2)}
               </span>
             </div>
-            <span className="text-base font-black font-mono">
-              {currencySymbol} {invoiceData.finalTotal.toFixed(2)}
-            </span>
+            <div className="print-summary w-full sm:w-64 flex justify-between items-center bg-gray-50 p-2 rounded-md text-xs">
+              <span className="text-gray-500 font-medium">
+                {t('invoices.view.discount')}
+              </span>
+              <span className="font-bold font-mono text-gray-900">
+                {currencySymbol} {invoiceData.discount.toFixed(2)}
+              </span>
+            </div>
+            <div className="print-summary w-full sm:w-64 flex justify-between items-center bg-primary-800 p-3 rounded-lg text-white shadow-sm">
+              <div className="flex items-center gap-1.5">
+                <LuWallet className="w-4 h-4 opacity-80" />
+                <span className="text-[10px] font-bold opacity-90">
+                  {t('invoices.view.grand_total')}
+                </span>
+              </div>
+              <span className="text-base font-black font-mono">
+                {currencySymbol} {invoiceData.finalTotal.toFixed(2)}
+              </span>
+            </div>
+            <div className="print-summary w-full sm:w-64 flex justify-between items-center rounded-md border border-gray-200 bg-white p-2 text-xs">
+              <span className="font-medium text-gray-600">المبلغ المدفوع</span>
+              <span className="font-bold font-mono text-gray-900">
+                {currencySymbol} {invoiceData.paidAmount.toFixed(2)}
+              </span>
+            </div>
+            <div className="print-summary w-full sm:w-64 flex justify-between items-center rounded-md border border-[#0044AA]/25 bg-[#F8FAFC] p-2 text-xs">
+              <span className="font-bold text-[#0B1F3A]">الرصيد المتبقي</span>
+              <span className="font-black font-mono text-[#0044AA]">
+                {currencySymbol}{' '}
+                {Math.max(
+                  0,
+                  invoiceData.finalTotal - invoiceData.paidAmount
+                ).toFixed(2)}
+              </span>
+            </div>
           </div>
-          <div className="print-summary w-full sm:w-64 flex justify-between items-center rounded-md border border-gray-200 bg-white p-2 text-xs">
-            <span className="font-medium text-gray-600">المبلغ المدفوع</span>
-            <span className="font-bold font-mono text-gray-900">
-              {currencySymbol} {invoiceData.paidAmount.toFixed(2)}
-            </span>
-          </div>
-          <div className="print-summary w-full sm:w-64 flex justify-between items-center rounded-md border border-[#0044AA]/25 bg-[#F8FAFC] p-2 text-xs">
-            <span className="font-bold text-[#0B1F3A]">الرصيد المتبقي</span>
-            <span className="font-black font-mono text-[#0044AA]">
-              {currencySymbol}{' '}
-              {Math.max(0, invoiceData.finalTotal - invoiceData.paidAmount).toFixed(2)}
-            </span>
-          </div>
-        </div>
         </PrintLayout>
       </div>
     </main>

@@ -322,105 +322,105 @@ const PriceQuotesTab = ({ onConvertToInvoice }: PriceQuotesTabProps) => {
   };
 
   const printQuote = (quote: PriceQuote, items: PriceQuoteItem[]) => (
-      <PrintLayout
-        title="عرض سعر"
-        companyName={company?.name || 'AL AWS'}
-        logoUrl={company?.logo_url || appSettings.logo_url}
-        address={invoiceSettings.address}
-        phone={invoiceSettings.phone}
-        documentNumber={quote.id}
-        date={quote.quote_date}
-        className="print-only quote-print-document mx-auto w-full max-w-[210mm] shadow-xl sm:p-12"
-      >
-        <div className="mb-6 border-b border-slate-200 pb-5 text-center">
-          <p className="mb-1 text-xs font-bold text-primary-700">
-            عرض سعر قبل الاعتماد
-          </p>
-          <h1 className="text-3xl font-black leading-tight">{quote.title}</h1>
-          <p className="mt-2 text-sm text-slate-600">
-            الزبون:{' '}
-            <span className="font-bold text-slate-900">
-              {quote.customer_name}
-            </span>
-          </p>
-        </div>
-        <p className="my-6 whitespace-pre-wrap text-sm leading-7 text-slate-700">
-          {quote.intro_text}
+    <PrintLayout
+      title="عرض سعر"
+      companyName={company?.name || 'AL AWS'}
+      logoUrl={company?.logo_url || appSettings.logo_url}
+      address={invoiceSettings.address}
+      phone={invoiceSettings.phone}
+      documentNumber={quote.id}
+      date={quote.quote_date}
+      className="print-only quote-print-document mx-auto w-full max-w-[210mm] shadow-xl sm:p-12"
+    >
+      <div className="mb-6 border-b border-slate-200 pb-5 text-center">
+        <p className="mb-1 text-xs font-bold text-primary-700">
+          عرض سعر قبل الاعتماد
         </p>
+        <h1 className="text-3xl font-black leading-tight">{quote.title}</h1>
+        <p className="mt-2 text-sm text-slate-600">
+          الزبون:{' '}
+          <span className="font-bold text-slate-900">
+            {quote.customer_name}
+          </span>
+        </p>
+      </div>
+      <p className="my-6 whitespace-pre-wrap text-sm leading-7 text-slate-700">
+        {quote.intro_text}
+      </p>
 
-        <div className="space-y-5">
-          {items.map((item, index) => {
-            const values = getCalculations(item);
-            const hours = Number(item.production_hours);
-            const totalKg = Number(item.total_kg);
-            const rent = Number(item.machine_rent);
-            return (
-              <section key={item.id} className="break-inside-avoid">
-                <h2 className="mb-3 rounded-lg bg-sky-50 px-4 py-3 text-base font-black text-sky-950">
-                  {new Intl.NumberFormat('ar').format(index + 1)}.{' '}
-                  {item.item_name}
-                </h2>
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                  <div className="rounded-lg border border-slate-200 p-3">
-                    <p className="text-xs font-bold text-slate-500">
-                      مدة الإنتاج
-                    </p>
-                    <p className="mt-1 text-sm font-bold">
-                      إنتاج {formatNumber(hours)} ساعة → {formatNumber(totalKg)}{' '}
-                      كيلوغرام
-                    </p>
-                  </div>
-                  <div className="rounded-lg border border-slate-200 p-3">
-                    <p className="text-xs font-bold text-slate-500">
-                      الإنتاج بالكيلوغرام في الساعة
-                    </p>
-                    <p className="mt-1 text-sm font-bold">
-                      {formatNumber(totalKg)} ÷ {formatNumber(hours)} ={' '}
-                      {formatNumber(values.kgPerHour)}
-                    </p>
-                  </div>
-                  <div className="rounded-lg border border-slate-200 p-3">
-                    <p className="text-xs font-bold text-slate-500">
-                      إيجار الماكينة
-                    </p>
-                    <p className="mt-1 text-sm font-bold">
-                      {item.machine_name} لمدة {formatNumber(hours)} ساعة →{' '}
-                      {formatNumber(rent)} {currencySymbol}
-                    </p>
-                  </div>
-                  <div className="rounded-lg border border-slate-200 p-3">
-                    <p className="text-xs font-bold text-slate-500">
-                      أجرة الساعة ({currencySymbol})
-                    </p>
-                    <p className="mt-1 text-sm font-bold">
-                      {formatNumber(rent)} ÷ {formatNumber(hours)} ={' '}
-                      {formatNumber(values.hourlyRate)}
-                    </p>
-                  </div>
-                  <div className="col-span-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 sm:col-span-2">
-                    <p className="text-xs font-bold text-emerald-800">
-                      أجرة تصنيع الكيلو ({currencySymbol})
-                    </p>
-                    <p className="mt-1 text-base font-black text-emerald-950">
-                      {formatNumber(values.hourlyRate)} ÷{' '}
-                      {formatNumber(values.kgPerHour)} ≈{' '}
-                      {formatNumber(values.costPerKg)} {currencySymbol} / كغ
-                    </p>
-                  </div>
-                </div>
-                {item.note && (
-                  <p className="mt-2 border-r-4 border-sky-400 bg-sky-50/70 px-3 py-2 text-sm leading-6 text-slate-700">
-                    <span className="font-bold">ملاحظة:</span> {item.note}
+      <div className="space-y-5">
+        {items.map((item, index) => {
+          const values = getCalculations(item);
+          const hours = Number(item.production_hours);
+          const totalKg = Number(item.total_kg);
+          const rent = Number(item.machine_rent);
+          return (
+            <section key={item.id} className="break-inside-avoid">
+              <h2 className="mb-3 rounded-lg bg-sky-50 px-4 py-3 text-base font-black text-sky-950">
+                {new Intl.NumberFormat('ar').format(index + 1)}.{' '}
+                {item.item_name}
+              </h2>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                <div className="rounded-lg border border-slate-200 p-3">
+                  <p className="text-xs font-bold text-slate-500">
+                    مدة الإنتاج
                   </p>
-                )}
-              </section>
-            );
-          })}
-        </div>
-        <footer className="mt-10 border-t border-slate-300 pt-4 text-center text-xs text-slate-500">
-          مع التقدير، {company?.name || 'إدارة الشركة'}
-        </footer>
-      </PrintLayout>
+                  <p className="mt-1 text-sm font-bold">
+                    إنتاج {formatNumber(hours)} ساعة → {formatNumber(totalKg)}{' '}
+                    كيلوغرام
+                  </p>
+                </div>
+                <div className="rounded-lg border border-slate-200 p-3">
+                  <p className="text-xs font-bold text-slate-500">
+                    الإنتاج بالكيلوغرام في الساعة
+                  </p>
+                  <p className="mt-1 text-sm font-bold">
+                    {formatNumber(totalKg)} ÷ {formatNumber(hours)} ={' '}
+                    {formatNumber(values.kgPerHour)}
+                  </p>
+                </div>
+                <div className="rounded-lg border border-slate-200 p-3">
+                  <p className="text-xs font-bold text-slate-500">
+                    إيجار الماكينة
+                  </p>
+                  <p className="mt-1 text-sm font-bold">
+                    {item.machine_name} لمدة {formatNumber(hours)} ساعة →{' '}
+                    {formatNumber(rent)} {currencySymbol}
+                  </p>
+                </div>
+                <div className="rounded-lg border border-slate-200 p-3">
+                  <p className="text-xs font-bold text-slate-500">
+                    أجرة الساعة ({currencySymbol})
+                  </p>
+                  <p className="mt-1 text-sm font-bold">
+                    {formatNumber(rent)} ÷ {formatNumber(hours)} ={' '}
+                    {formatNumber(values.hourlyRate)}
+                  </p>
+                </div>
+                <div className="col-span-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 sm:col-span-2">
+                  <p className="text-xs font-bold text-emerald-800">
+                    أجرة تصنيع الكيلو ({currencySymbol})
+                  </p>
+                  <p className="mt-1 text-base font-black text-emerald-950">
+                    {formatNumber(values.hourlyRate)} ÷{' '}
+                    {formatNumber(values.kgPerHour)} ≈{' '}
+                    {formatNumber(values.costPerKg)} {currencySymbol} / كغ
+                  </p>
+                </div>
+              </div>
+              {item.note && (
+                <p className="mt-2 border-r-4 border-sky-400 bg-sky-50/70 px-3 py-2 text-sm leading-6 text-slate-700">
+                  <span className="font-bold">ملاحظة:</span> {item.note}
+                </p>
+              )}
+            </section>
+          );
+        })}
+      </div>
+      <footer className="mt-10 border-t border-slate-300 pt-4 text-center text-xs text-slate-500">
+        مع التقدير، {company?.name || 'إدارة الشركة'}
+      </footer>
+    </PrintLayout>
   );
 
   return (

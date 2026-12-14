@@ -320,3 +320,15 @@ body {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+@media screen {
+  :is(article, section, div)[class~='bg-white'][class*='rounded'][class*='border'] {
+    background-color: rgb(255 255 255 / 88%);
+    backdrop-filter: blur(1.5px);
+  }
+
+  .dark
+    :is(article, section, div)[class~='bg-white'][class*='rounded'][class*='border'] {
+    background-color: rgb(13 27 48 / 88%);
+  }
+}

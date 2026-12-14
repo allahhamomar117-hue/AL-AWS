@@ -81,7 +81,10 @@ function App() {
           <AppContent />
         </BrowserRouter>
       </QueryClientProvider>
-      <div id="print-root" className="hidden print:block w-full bg-white text-navy-900" />
+      <div
+        id="print-root"
+        className="hidden print:block w-full bg-white text-navy-900"
+      />
     </>
   );
 }

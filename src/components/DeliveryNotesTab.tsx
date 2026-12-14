@@ -46,8 +46,7 @@ const DeliveryNotesTab = () => {
     invoiceSettings,
     isDemoGuest,
     notifyDemoBlocked,
-  } =
-    useTenant();
+  } = useTenant();
   const [customers, setCustomers] = useState<CustomerOption[]>([]);
   const [customerName, setCustomerName] = useState('');
   const [runs, setRuns] = useState<ProductionRun[]>([]);

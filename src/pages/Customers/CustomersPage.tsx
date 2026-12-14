@@ -1,11 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import PageSkeleton from '../../shared/components/PageSkeleton';
 import { useNavigate, useParams } from 'react-router-dom';
-import {
-  LuSearch,
-  LuFilter,
-  LuCreditCard,
-} from 'react-icons/lu';
+import { LuSearch, LuFilter, LuCreditCard } from 'react-icons/lu';
 import { supabase } from '../../utils/supabaseClient';
 import { useLang } from '../../shared/hooks/useLang';
 import AddCustomerPopup from './AddCustomerPopup';
@@ -247,149 +243,159 @@ const CustomersPage: React.FC = () => {
 
   return (
     <>
-    <div className="min-h-screen space-y-6 bg-transparent p-4 font-cairo sm:p-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <h1 className="ui-page-title">
-          {t('customers.title')}
-        </h1>
-        <div className="flex flex-wrap gap-2">
-          <PrintButton>طباعة قائمة العملاء</PrintButton>
-          <button
-            onClick={() => setIsModalOpen(true)}
-            className="flex h-10 w-full shrink-0 items-center justify-center gap-2 rounded-lg bg-primary-600 px-4 font-bold text-white transition-colors hover:bg-primary-700 sm:w-auto"
+      <div className="min-h-screen space-y-6 bg-transparent p-4 font-cairo sm:p-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+          <h1 className="ui-page-title">{t('customers.title')}</h1>
+          <div className="flex flex-wrap gap-2">
+            <PrintButton>طباعة قائمة العملاء</PrintButton>
+            <button
+              onClick={() => setIsModalOpen(true)}
+              className="flex h-10 w-full shrink-0 items-center justify-center gap-2 rounded-lg bg-primary-600 px-4 font-bold text-white transition-colors hover:bg-primary-700 sm:w-auto"
+            >
+              <LuCreditCard /> {t('customers.add')}
+            </button>
+          </div>
+        </div>
+        {mutationError && (
+          <p
+            role="alert"
+            className="rounded-lg bg-rose-50 p-3 text-sm text-rose-700"
           >
-            <LuCreditCard /> {t('customers.add')}
-          </button>
-        </div>
-      </div>
-      {mutationError && (
-        <p
-          role="alert"
-          className="rounded-lg bg-rose-50 p-3 text-sm text-rose-700"
-        >
-          {mutationError}
-        </p>
-      )}
-
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <div className="ui-stat-card">
-          <p className="text-sm font-bold text-slate-500">
-            {t('customers.total_debts')}
+            {mutationError}
           </p>
-          <h2
-            className="mt-1 text-2xl font-black text-emerald-600 text-start"
-            dir="ltr"
-          >
-            {totalReceivables.toLocaleString()} {currencySymbol}
-          </h2>
-        </div>
-        <div className="ui-stat-card">
-          <p className="text-sm font-bold text-slate-500">
-            {t('customers.total_customers')}
-          </p>
-          <h2 className="mt-1 text-2xl font-black text-slate-900">
-            {customers.length}
-          </h2>
-        </div>
-      </div>
-
-      <div className="space-y-3">
-        <div className="flex flex-wrap gap-2 rounded-xl border border-slate-200 bg-white p-3">
-          <div className="relative min-w-45 flex-1">
-            <LuSearch className="absolute inset-s-3 top-3 text-secondary" />
-            <input
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="ui-input ps-10 pe-3 text-slate-800"
-              placeholder={t('customers.search_placeholder')}
-            />
-          </div>
-          <button className="flex h-10 items-center gap-2 rounded-lg border border-slate-200 px-4 text-sm text-slate-600 hover:bg-slate-50">
-            <LuFilter /> {t('customers.filter')}
-          </button>
-        </div>
-
-        <div
-          className={`${TABLE_GRID_HEAD} ${TABLE_PADDING} rounded-t-lg bg-slate-100 text-sm font-bold text-slate-600`}
-        >
-          <div className="col-span-2 text-start">
-            {t('customers.col_customer')}
-          </div>
-          <div className="text-start">{t('customers.col_phone')}</div>
-          <div className="text-start">{t('customers.col_balance')}</div>
-          <div className="text-start">{t('customers.col_last_payment')}</div>
-          <div className="text-start">{t('customers.col_notes')}</div>
-          <div className="text-end">{t('common.actions')}</div>
-        </div>
-
-        {filteredCustomers.length === 0 ? (
-          <div className="p-10 text-center text-secondary text-sm">
-            {t('customers.empty')}
-          </div>
-        ) : (
-          filteredCustomers.map((customer) => (
-            <CustomerRow
-              key={customer.id}
-              id={customer.id}
-              initials={customer.initials}
-              name={customer.name}
-              location={customer.location}
-              balance={customer.balance}
-              lastPayment={customer.lastPayment}
-              phone={customer.phone}
-              notes={customer.notes}
-              onNavigate={() =>
-                navigate(`/${lang || 'ar'}/customers/${customer.id}`)
-              }
-            />
-          ))
         )}
-      </div>
 
-      <AddCustomerPopup
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        onSave={handleSaveCustomer}
-      />
-    </div>
-    <PrintLayout
-      title="قائمة العملاء"
-      companyName={company?.name || 'AL AWS'}
-      logoUrl={company?.logo_url || appSettings.logo_url}
-      address={invoiceSettings.address}
-      phone={invoiceSettings.phone}
-      date={new Date().toLocaleDateString(lang === 'ar' ? 'ar-SY' : 'en-GB')}
-      className="print-only"
-    >
-      <table className="print-zebra w-full border-collapse text-right text-xs">
-        <thead>
-          <tr>
-            <th className="border border-slate-300 p-2">العميل</th>
-            <th className="border border-slate-300 p-2">الهاتف</th>
-            <th className="border border-slate-300 p-2">الموقع</th>
-            <th className="border border-slate-300 p-2">الرصيد</th>
-            <th className="border border-slate-300 p-2">آخر دفعة</th>
-            <th className="border border-slate-300 p-2">ملاحظات</th>
-          </tr>
-        </thead>
-        <tbody>
-          {filteredCustomers.map((customer) => (
-            <tr key={customer.id}>
-              <td className="border border-slate-200 p-2">{customer.name}</td>
-              <td className="border border-slate-200 p-2" dir="ltr">{customer.phone || '—'}</td>
-              <td className="border border-slate-200 p-2">{customer.location || '—'}</td>
-              <td className="border border-slate-200 p-2 text-left font-mono">{customer.balance.toLocaleString()} {currencySymbol}</td>
-              <td className="border border-slate-200 p-2">{customer.lastPayment || '—'}</td>
-              <td className="border border-slate-200 p-2">{customer.notes || '—'}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <div className="print-summary mt-4 flex justify-between rounded-md border border-[#0044AA]/25 bg-[#F8FAFC] p-3 text-sm font-black">
-        <span>إجمالي الذمم المدينة</span>
-        <span>{totalReceivables.toLocaleString()} {currencySymbol}</span>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="ui-stat-card">
+            <p className="text-sm font-bold text-slate-500">
+              {t('customers.total_debts')}
+            </p>
+            <h2
+              className="mt-1 text-2xl font-black text-emerald-600 text-start"
+              dir="ltr"
+            >
+              {totalReceivables.toLocaleString()} {currencySymbol}
+            </h2>
+          </div>
+          <div className="ui-stat-card">
+            <p className="text-sm font-bold text-slate-500">
+              {t('customers.total_customers')}
+            </p>
+            <h2 className="mt-1 text-2xl font-black text-slate-900">
+              {customers.length}
+            </h2>
+          </div>
+        </div>
+
+        <div className="space-y-3">
+          <div className="flex flex-wrap gap-2 rounded-xl border border-slate-200 bg-white p-3">
+            <div className="relative min-w-45 flex-1">
+              <LuSearch className="absolute inset-s-3 top-3 text-secondary" />
+              <input
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="ui-input ps-10 pe-3 text-slate-800"
+                placeholder={t('customers.search_placeholder')}
+              />
+            </div>
+            <button className="flex h-10 items-center gap-2 rounded-lg border border-slate-200 px-4 text-sm text-slate-600 hover:bg-slate-50">
+              <LuFilter /> {t('customers.filter')}
+            </button>
+          </div>
+
+          <div
+            className={`${TABLE_GRID_HEAD} ${TABLE_PADDING} rounded-t-lg bg-slate-100 text-sm font-bold text-slate-600`}
+          >
+            <div className="col-span-2 text-start">
+              {t('customers.col_customer')}
+            </div>
+            <div className="text-start">{t('customers.col_phone')}</div>
+            <div className="text-start">{t('customers.col_balance')}</div>
+            <div className="text-start">{t('customers.col_last_payment')}</div>
+            <div className="text-start">{t('customers.col_notes')}</div>
+            <div className="text-end">{t('common.actions')}</div>
+          </div>
+
+          {filteredCustomers.length === 0 ? (
+            <div className="p-10 text-center text-secondary text-sm">
+              {t('customers.empty')}
+            </div>
+          ) : (
+            filteredCustomers.map((customer) => (
+              <CustomerRow
+                key={customer.id}
+                id={customer.id}
+                initials={customer.initials}
+                name={customer.name}
+                location={customer.location}
+                balance={customer.balance}
+                lastPayment={customer.lastPayment}
+                phone={customer.phone}
+                notes={customer.notes}
+                onNavigate={() =>
+                  navigate(`/${lang || 'ar'}/customers/${customer.id}`)
+                }
+              />
+            ))
+          )}
+        </div>
+
+        <AddCustomerPopup
+          isOpen={isModalOpen}
+          onClose={() => setIsModalOpen(false)}
+          onSave={handleSaveCustomer}
+        />
       </div>
-    </PrintLayout>
+      <PrintLayout
+        title="قائمة العملاء"
+        companyName={company?.name || 'AL AWS'}
+        logoUrl={company?.logo_url || appSettings.logo_url}
+        address={invoiceSettings.address}
+        phone={invoiceSettings.phone}
+        date={new Date().toLocaleDateString(lang === 'ar' ? 'ar-SY' : 'en-GB')}
+        className="print-only"
+      >
+        <table className="print-zebra w-full border-collapse text-right text-xs">
+          <thead>
+            <tr>
+              <th className="border border-slate-300 p-2">العميل</th>
+              <th className="border border-slate-300 p-2">الهاتف</th>
+              <th className="border border-slate-300 p-2">الموقع</th>
+              <th className="border border-slate-300 p-2">الرصيد</th>
+              <th className="border border-slate-300 p-2">آخر دفعة</th>
+              <th className="border border-slate-300 p-2">ملاحظات</th>
+            </tr>
+          </thead>
+          <tbody>
+            {filteredCustomers.map((customer) => (
+              <tr key={customer.id}>
+                <td className="border border-slate-200 p-2">{customer.name}</td>
+                <td className="border border-slate-200 p-2" dir="ltr">
+                  {customer.phone || '—'}
+                </td>
+                <td className="border border-slate-200 p-2">
+                  {customer.location || '—'}
+                </td>
+                <td className="border border-slate-200 p-2 text-left font-mono">
+                  {customer.balance.toLocaleString()} {currencySymbol}
+                </td>
+                <td className="border border-slate-200 p-2">
+                  {customer.lastPayment || '—'}
+                </td>
+                <td className="border border-slate-200 p-2">
+                  {customer.notes || '—'}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <div className="print-summary mt-4 flex justify-between rounded-md border border-[#0044AA]/25 bg-[#F8FAFC] p-3 text-sm font-black">
+          <span>إجمالي الذمم المدينة</span>
+          <span>
+            {totalReceivables.toLocaleString()} {currencySymbol}
+          </span>
+        </div>
+      </PrintLayout>
     </>
   );
 };

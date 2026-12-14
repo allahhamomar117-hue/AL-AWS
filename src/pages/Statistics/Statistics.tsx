@@ -184,206 +184,216 @@ function Statistics() {
 
   return (
     <>
-    <div className="no-print min-h-screen bg-transparent font-cairo dark:bg-transparent">
-      <div className="mx-auto max-w-7xl space-y-5 px-4 py-5">
-        {/* Header */}
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div>
-            <h1 className="mb-1 text-2xl font-black text-primary dark:text-surface">
-              {t('statistics.title')}
-            </h1>
-            <p className="text-sm text-secondary dark:text-secondaryLight">
-              {t('statistics.subtitle')}
-            </p>
-          </div>
-
-          <PrintButton>{t('statistics.export')}</PrintButton>
-        </div>
-
-        {/* Hero Card */}
-        <div className="rounded-2xl bg-linear-to-br from-primary to-primary/80 p-4 text-white shadow-lg sm:p-5">
-          <div className="relative z-10">
-            <p className="mb-2 text-sm text-white/75">
-              {t('statistics.total_expenses')}
-            </p>
-            <h2 className="mb-3 wrap-break-word text-2xl font-black sm:text-3xl">
-              {stats.totalAmount.toLocaleString()} {currencySymbol}
-            </h2>
-            <div className="flex flex-wrap gap-2">
-              <div className="rounded-lg bg-white/10 px-3 py-1.5 text-xs font-bold">
-                {t('statistics.payments_listed', { count: payments.length })}
-              </div>
-              <div className="rounded-lg bg-white/10 px-3 py-1.5 text-xs font-bold">
-                {t('statistics.live_updated')}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Stats Cards */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {statsCards.map((card, index) => {
-            const style = getCardStyle(card.color);
-            return (
-              <div
-                key={index}
-                className={`rounded-xl border ${style.border} bg-surface p-4 transition-shadow duration-300 hover:shadow-lg dark:bg-primaryDark`}
-              >
-                <div>
-                  <div
-                    className={`mb-3 flex h-10 w-10 items-center justify-center rounded-xl ${style.bg} ${style.text} text-xs font-black`}
-                  >
-                    {currencySymbol}
-                  </div>
-                  <p className="mb-1 text-sm text-secondary">{card.title}</p>
-                  <h3 className="mb-1 wrap-break-word text-xl font-black text-primary dark:text-surface">
-                    {card.amount}
-                  </h3>
-                  <p className="text-xs text-secondary">{card.desc}</p>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Main Content */}
-        <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-          {/* Chart */}
-          <div className="rounded-2xl border border-secondaryLighter bg-surface p-4 dark:border-primary/30 dark:bg-primaryDark sm:p-5 xl:col-span-2">
-            <div className="mb-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-              <div>
-                <h2 className="mb-1 text-lg font-black text-primary dark:text-surface">
-                  {t('statistics.distribution')}
-                </h2>
-                <p className="text-secondary text-sm">
-                  {t('statistics.distribution_sub')}
-                </p>
-              </div>
-              <div className="flex gap-2 shrink-0">
-                <button className="h-9 cursor-pointer rounded-lg bg-primary px-3 text-sm font-bold text-white">
-                  {t('statistics.periodic')}
-                </button>
-              </div>
-            </div>
-
-            <div className="flex h-56 items-end justify-between gap-2 sm:h-72 sm:gap-4">
-              {[40, 70, 55, 90, 60, 80, 50].map((height, index) => (
-                <div
-                  key={index}
-                  className="flex-1 flex flex-col items-center gap-3 h-full justify-end"
-                >
-                  <div
-                    className="w-full rounded-t-xl bg-linear-to-t from-primary to-primary/50 transition-opacity duration-300 hover:opacity-80"
-                    style={{ height: `${height}%` }}
-                  ></div>
-                  <span className="text-xs text-secondary font-bold">
-                    {
-                      (
-                        t('statistics.weekdays', {
-                          returnObjects: true,
-                        }) as string[]
-                      )[index]
-                    }
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Recent Payments */}
-          <div className="rounded-2xl border border-secondaryLighter bg-surface p-4 dark:border-primary/30 dark:bg-primaryDark sm:p-5">
-            <div className="mb-4">
-              <h2 className="mb-1 text-lg font-black text-primary dark:text-surface">
-                {t('statistics.recent')}
-              </h2>
-              <p className="text-secondary text-sm">
-                {t('statistics.recent_sub')}
+      <div className="no-print min-h-screen bg-transparent font-cairo dark:bg-transparent">
+        <div className="mx-auto max-w-7xl space-y-5 px-4 py-5">
+          {/* Header */}
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            <div>
+              <h1 className="mb-1 text-2xl font-black text-primary dark:text-surface">
+                {t('statistics.title')}
+              </h1>
+              <p className="text-sm text-secondary dark:text-secondaryLight">
+                {t('statistics.subtitle')}
               </p>
             </div>
 
-            <div className="space-y-3">
-              {recentPayments.length === 0 ? (
-                <p className="text-center text-sm text-secondary py-10">
-                  {t('statistics.no_records')}
-                </p>
-              ) : (
-                recentPayments.map((payment, index) => (
+            <PrintButton>{t('statistics.export')}</PrintButton>
+          </div>
+
+          {/* Hero Card */}
+          <div className="rounded-2xl bg-linear-to-br from-primary to-primary/80 p-4 text-white shadow-lg sm:p-5">
+            <div className="relative z-10">
+              <p className="mb-2 text-sm text-white/75">
+                {t('statistics.total_expenses')}
+              </p>
+              <h2 className="mb-3 wrap-break-word text-2xl font-black sm:text-3xl">
+                {stats.totalAmount.toLocaleString()} {currencySymbol}
+              </h2>
+              <div className="flex flex-wrap gap-2">
+                <div className="rounded-lg bg-white/10 px-3 py-1.5 text-xs font-bold">
+                  {t('statistics.payments_listed', { count: payments.length })}
+                </div>
+                <div className="rounded-lg bg-white/10 px-3 py-1.5 text-xs font-bold">
+                  {t('statistics.live_updated')}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Stats Cards */}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {statsCards.map((card, index) => {
+              const style = getCardStyle(card.color);
+              return (
+                <div
+                  key={index}
+                  className={`rounded-xl border ${style.border} bg-surface p-4 transition-shadow duration-300 hover:shadow-lg dark:bg-primaryDark`}
+                >
+                  <div>
+                    <div
+                      className={`mb-3 flex h-10 w-10 items-center justify-center rounded-xl ${style.bg} ${style.text} text-xs font-black`}
+                    >
+                      {currencySymbol}
+                    </div>
+                    <p className="mb-1 text-sm text-secondary">{card.title}</p>
+                    <h3 className="mb-1 wrap-break-word text-xl font-black text-primary dark:text-surface">
+                      {card.amount}
+                    </h3>
+                    <p className="text-xs text-secondary">{card.desc}</p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Main Content */}
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+            {/* Chart */}
+            <div className="rounded-2xl border border-secondaryLighter bg-surface p-4 dark:border-primary/30 dark:bg-primaryDark sm:p-5 xl:col-span-2">
+              <div className="mb-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                <div>
+                  <h2 className="mb-1 text-lg font-black text-primary dark:text-surface">
+                    {t('statistics.distribution')}
+                  </h2>
+                  <p className="text-secondary text-sm">
+                    {t('statistics.distribution_sub')}
+                  </p>
+                </div>
+                <div className="flex gap-2 shrink-0">
+                  <button className="h-9 cursor-pointer rounded-lg bg-primary px-3 text-sm font-bold text-white">
+                    {t('statistics.periodic')}
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex h-56 items-end justify-between gap-2 sm:h-72 sm:gap-4">
+                {[40, 70, 55, 90, 60, 80, 50].map((height, index) => (
                   <div
                     key={index}
-                    className="rounded-xl border border-secondaryLighter p-3 transition-colors duration-300 hover:bg-background dark:border-primary/20 dark:hover:bg-primary/30"
+                    className="flex-1 flex flex-col items-center gap-3 h-full justify-end"
                   >
-                    <div className="flex items-start justify-between mb-3 gap-3">
-                      <div className="min-w-0">
-                        <h3 className="mb-1 text-sm font-black text-primary dark:text-surface">
-                          {payment.title}
-                        </h3>
-                        <p className="text-xs text-secondary">{payment.date}</p>
-                      </div>
-                      <span className="whitespace-nowrap rounded-lg bg-primary/10 px-2 py-1 text-xs font-bold text-primary">
-                        {payment.category}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center justify-between">
-                      <p className="text-sm text-secondary">
-                        {t('statistics.payment_value')}
-                      </p>
-                      <h4 className="wrap-break-word text-sm font-black text-primary dark:text-surface">
-                        {payment.amount} {currencySymbol}
-                      </h4>
-                    </div>
+                    <div
+                      className="w-full rounded-t-xl bg-linear-to-t from-primary to-primary/50 transition-opacity duration-300 hover:opacity-80"
+                      style={{ height: `${height}%` }}
+                    ></div>
+                    <span className="text-xs text-secondary font-bold">
+                      {
+                        (
+                          t('statistics.weekdays', {
+                            returnObjects: true,
+                          }) as string[]
+                        )[index]
+                      }
+                    </span>
                   </div>
-                ))
-              )}
+                ))}
+              </div>
+            </div>
+
+            {/* Recent Payments */}
+            <div className="rounded-2xl border border-secondaryLighter bg-surface p-4 dark:border-primary/30 dark:bg-primaryDark sm:p-5">
+              <div className="mb-4">
+                <h2 className="mb-1 text-lg font-black text-primary dark:text-surface">
+                  {t('statistics.recent')}
+                </h2>
+                <p className="text-secondary text-sm">
+                  {t('statistics.recent_sub')}
+                </p>
+              </div>
+
+              <div className="space-y-3">
+                {recentPayments.length === 0 ? (
+                  <p className="text-center text-sm text-secondary py-10">
+                    {t('statistics.no_records')}
+                  </p>
+                ) : (
+                  recentPayments.map((payment, index) => (
+                    <div
+                      key={index}
+                      className="rounded-xl border border-secondaryLighter p-3 transition-colors duration-300 hover:bg-background dark:border-primary/20 dark:hover:bg-primary/30"
+                    >
+                      <div className="flex items-start justify-between mb-3 gap-3">
+                        <div className="min-w-0">
+                          <h3 className="mb-1 text-sm font-black text-primary dark:text-surface">
+                            {payment.title}
+                          </h3>
+                          <p className="text-xs text-secondary">
+                            {payment.date}
+                          </p>
+                        </div>
+                        <span className="whitespace-nowrap rounded-lg bg-primary/10 px-2 py-1 text-xs font-bold text-primary">
+                          {payment.category}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center justify-between">
+                        <p className="text-sm text-secondary">
+                          {t('statistics.payment_value')}
+                        </p>
+                        <h4 className="wrap-break-word text-sm font-black text-primary dark:text-surface">
+                          {payment.amount} {currencySymbol}
+                        </h4>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
             </div>
           </div>
         </div>
       </div>
-    </div>
-    <PrintLayout
-      title="تقرير المصروفات والإحصائيات"
-      companyName={company?.name || 'AL AWS'}
-      logoUrl={company?.logo_url || appSettings.logo_url}
-      address={invoiceSettings.address}
-      phone={invoiceSettings.phone}
-      date={new Date().toLocaleDateString()}
-      className="print-only"
-    >
-      <div className="mb-5 grid grid-cols-2 gap-3">
-        {[
-          ['مصروفات اليوم', stats.todayAmount, stats.todayCount],
-          ['مصروفات الشهر', stats.monthAmount, stats.monthCount],
-          ['مصروفات السنة', stats.yearAmount, stats.yearCount],
-          ['إجمالي المصروفات', stats.totalAmount, stats.totalCount],
-        ].map(([label, amount, count]) => (
-          <div key={label} className="rounded-md border border-slate-200 p-3">
-            <p className="text-xs text-slate-500">{label}</p>
-            <p className="mt-1 font-black">{Number(amount).toLocaleString()} {currencySymbol}</p>
-            <p className="mt-1 text-xs text-slate-500">{Number(count)} حركة</p>
-          </div>
-        ))}
-      </div>
-      <table className="print-zebra w-full border-collapse text-right text-xs">
-        <thead>
-          <tr>
-            <th className="border border-slate-300 p-2">التاريخ</th>
-            <th className="border border-slate-300 p-2">التصنيف</th>
-            <th className="border border-slate-300 p-2">البيان</th>
-            <th className="border border-slate-300 p-2">المبلغ</th>
-          </tr>
-        </thead>
-        <tbody>
-          {payments.map((payment) => (
-            <tr key={payment.id}>
-              <td className="border border-slate-200 p-2">{payment.date}</td>
-              <td className="border border-slate-200 p-2">{payment.initial}</td>
-              <td className="border border-slate-200 p-2">{payment.title}</td>
-              <td className="border border-slate-200 p-2 text-left font-mono">{Number(payment.amount).toLocaleString()} {currencySymbol}</td>
-            </tr>
+      <PrintLayout
+        title="تقرير المصروفات والإحصائيات"
+        companyName={company?.name || 'AL AWS'}
+        logoUrl={company?.logo_url || appSettings.logo_url}
+        address={invoiceSettings.address}
+        phone={invoiceSettings.phone}
+        date={new Date().toLocaleDateString()}
+        className="print-only"
+      >
+        <div className="mb-5 grid grid-cols-2 gap-3">
+          {[
+            ['مصروفات اليوم', stats.todayAmount, stats.todayCount],
+            ['مصروفات الشهر', stats.monthAmount, stats.monthCount],
+            ['مصروفات السنة', stats.yearAmount, stats.yearCount],
+            ['إجمالي المصروفات', stats.totalAmount, stats.totalCount],
+          ].map(([label, amount, count]) => (
+            <div key={label} className="rounded-md border border-slate-200 p-3">
+              <p className="text-xs text-slate-500">{label}</p>
+              <p className="mt-1 font-black">
+                {Number(amount).toLocaleString()} {currencySymbol}
+              </p>
+              <p className="mt-1 text-xs text-slate-500">
+                {Number(count)} حركة
+              </p>
+            </div>
           ))}
-        </tbody>
-      </table>
-    </PrintLayout>
+        </div>
+        <table className="print-zebra w-full border-collapse text-right text-xs">
+          <thead>
+            <tr>
+              <th className="border border-slate-300 p-2">التاريخ</th>
+              <th className="border border-slate-300 p-2">التصنيف</th>
+              <th className="border border-slate-300 p-2">البيان</th>
+              <th className="border border-slate-300 p-2">المبلغ</th>
+            </tr>
+          </thead>
+          <tbody>
+            {payments.map((payment) => (
+              <tr key={payment.id}>
+                <td className="border border-slate-200 p-2">{payment.date}</td>
+                <td className="border border-slate-200 p-2">
+                  {payment.initial}
+                </td>
+                <td className="border border-slate-200 p-2">{payment.title}</td>
+                <td className="border border-slate-200 p-2 text-left font-mono">
+                  {Number(payment.amount).toLocaleString()} {currencySymbol}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </PrintLayout>
     </>
   );
 }

@@ -243,9 +243,7 @@ const MoldsDashboard: React.FC = () => {
       <div className="mx-auto max-w-7xl space-y-6 p-4 text-right sm:p-6 lg:p-8">
         {/* Page Title */}
         <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
-          <h1 className="ui-page-title">
-            {t('molds.title')}
-          </h1>
+          <h1 className="ui-page-title">{t('molds.title')}</h1>
 
           {activeTab !== 'trials' && (
             <button
@@ -442,7 +440,6 @@ const MoldsDashboard: React.FC = () => {
         onClose={() => setIsModalOpen(false)}
         onSave={handleCreateTemplate}
       />
-
     </div>
   );
 };

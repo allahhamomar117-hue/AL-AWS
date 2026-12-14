@@ -187,7 +187,12 @@ const StockItemDetailsPage = () => {
   }
 
   const movementItems = [
-    { id: item.id, name: item.name, amount: Number(item.amount), unit: item.unit },
+    {
+      id: item.id,
+      name: item.name,
+      amount: Number(item.amount),
+      unit: item.unit,
+    },
   ];
 
   return (
@@ -218,7 +223,9 @@ const StockItemDetailsPage = () => {
                 <h1 className="text-2xl font-black text-slate-900">
                   {item.name}
                 </h1>
-                <p className="mt-1 text-sm text-slate-500">الوحدة: {item.unit}</p>
+                <p className="mt-1 text-sm text-slate-500">
+                  الوحدة: {item.unit}
+                </p>
               </div>
             </div>
             <div className="text-start">
@@ -232,7 +239,10 @@ const StockItemDetailsPage = () => {
           </div>
 
           {error && (
-            <p role="alert" className="mt-4 rounded-lg bg-rose-50 p-3 text-sm text-rose-700">
+            <p
+              role="alert"
+              className="mt-4 rounded-lg bg-rose-50 p-3 text-sm text-rose-700"
+            >
               {error}
             </p>
           )}
@@ -302,7 +312,8 @@ const StockItemDetailsPage = () => {
                         className={`px-5 py-3 text-start font-bold tabular-nums ${adjustment.quantity < 0 ? 'text-rose-700' : 'text-emerald-700'}`}
                       >
                         {adjustment.quantity > 0 ? '+' : ''}
-                        {Number(adjustment.quantity).toLocaleString()} {item.unit}
+                        {Number(adjustment.quantity).toLocaleString()}{' '}
+                        {item.unit}
                       </td>
                       <td className="px-5 py-3 text-slate-600">
                         {adjustment.notes || 'تعديل رصيد المخزون'}
