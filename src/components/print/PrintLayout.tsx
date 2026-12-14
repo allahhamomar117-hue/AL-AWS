@@ -34,9 +34,13 @@ const PrintLayout = ({
 
   const documentContent = (
     <article
-      className={`print-document rounded-lg bg-white p-6 text-[#0B1F3A] ${className}`}
+      className={`print-document relative isolate overflow-hidden rounded-lg bg-white p-6 text-[#0B1F3A] ${className}`}
     >
-      <header className="mb-6 flex items-start justify-between gap-5 border-b-2 border-[#0044AA] pb-4 print-brand-rule">
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 pointer-events-none z-0 bg-[url('/images/factory-pattern.jpg')] bg-repeat bg-size-[500px_auto] opacity-[0.14] [print-color-adjust:exact]"
+      />
+      <header className="relative z-10 mb-6 flex items-start justify-between gap-5 border-b-2 border-[#0044AA] pb-4 print-brand-rule">
         <div className="flex min-w-0 items-center gap-4">
           <img
             src={logoUrl || '/logo.png'}
@@ -76,9 +80,9 @@ const PrintLayout = ({
         </div>
       </header>
 
-      <div className="min-w-0">{children}</div>
+      <div className="relative z-10 min-w-0">{children}</div>
 
-      <footer className="mt-8 border-t border-slate-200 pt-4">
+      <footer className="relative z-10 mt-8 border-t border-slate-200 pt-4">
         {notes && (
           <div className="mb-5 rounded-md border border-slate-200 bg-slate-50 p-3 text-xs leading-6">
             <strong className="mb-1 block">ملاحظات وشروط</strong>
