@@ -240,18 +240,24 @@ body {
   }
 
   .print-document {
-    display: block !important;
+    box-sizing: border-box !important;
+    display: flex !important;
+    flex-direction: column !important;
     width: 100% !important;
     max-width: none !important;
-    min-height: 0 !important;
+    min-height: 277mm !important;
     margin: 0 !important;
-    padding: 0 !important;
+    padding: 3mm !important;
     overflow: visible !important;
     border: 0 !important;
     border-radius: 0 !important;
     box-shadow: none !important;
     background: #ffffff !important;
     color: #0b1f3a !important;
+  }
+
+  .print-document .print-content {
+    flex: 1 0 auto;
   }
 
   .print-document table {

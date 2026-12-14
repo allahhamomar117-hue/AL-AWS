@@ -10,6 +10,8 @@ interface PrintLayoutProps {
   documentNumber?: string | number | null;
   date?: string | null;
   notes?: string | null;
+  qrCodeData?: string | null;
+  showQr?: boolean;
   className?: string;
   children: ReactNode;
 }
@@ -23,6 +25,8 @@ const PrintLayout = ({
   documentNumber,
   date,
   notes,
+  qrCodeData,
+  showQr = false,
   className = '',
   children,
 }: PrintLayoutProps) => {
@@ -38,7 +42,11 @@ const PrintLayout = ({
     >
       <div
         aria-hidden="true"
-        className="absolute inset-0 pointer-events-none z-0 bg-[url('/images/factory-pattern.jpg')] bg-repeat bg-size-[500px_auto] opacity-[0.05] [print-color-adjust:exact]"
+        className="absolute inset-x-0 top-0 z-0 h-2 bg-[#0044AA]"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-0 bg-[url('/images/factory-pattern.jpg')] bg-repeat bg-size-[500px_auto] opacity-[0.035] [print-color-adjust:exact]"
       />
       <header className="relative z-10 mb-6 flex items-start justify-between gap-5 border-b-2 border-[#0044AA] pb-4 print-brand-rule">
         <div className="flex min-w-0 items-center gap-4">
@@ -61,7 +69,7 @@ const PrintLayout = ({
             )}
           </div>
         </div>
-        <div className="shrink-0 text-left">
+        <div className="shrink-0 rounded-md border border-[#0044AA]/25 bg-[#EFF6FF] px-4 py-3 text-left">
           <h1 className="text-xl font-black text-[#0044AA]">{title}</h1>
           {documentNumber !== undefined && documentNumber !== null && (
             <p className="mt-2 text-xs text-slate-600">
@@ -80,7 +88,7 @@ const PrintLayout = ({
         </div>
       </header>
 
-      <div className="relative z-10 min-w-0">{children}</div>
+      <div className="print-content relative z-10 min-w-0">{children}</div>
 
       <footer className="relative z-10 mt-8 border-t border-slate-200 pt-4">
         {notes && (
@@ -89,7 +97,9 @@ const PrintLayout = ({
             <p className="whitespace-pre-wrap">{notes}</p>
           </div>
         )}
-        <div className="print-signatures grid grid-cols-2 gap-8 text-center text-xs">
+        <div
+          className={`print-signatures grid ${showQr ? 'grid-cols-3' : 'grid-cols-2'} items-end gap-5 text-center text-xs`}
+        >
           <div className="pt-6">
             <div className="border-t border-slate-400 pt-2">توقيع المستلم</div>
           </div>
@@ -98,6 +108,24 @@ const PrintLayout = ({
               ختم وتوقيع إدارة المعمل
             </div>
           </div>
+          {showQr && (
+            <div className="flex flex-col items-center gap-1">
+              {qrCodeData ? (
+                <img
+                  src={qrCodeData}
+                  alt="رمز الاستجابة السريعة"
+                  className="h-[76px] w-[76px] border border-slate-200 bg-white object-contain p-1"
+                />
+              ) : (
+                <div className="flex h-[76px] w-[76px] items-center justify-center border border-dashed border-slate-300 text-[10px] font-semibold text-slate-400">
+                  QR Code
+                </div>
+              )}
+              <span className="text-[9px] text-slate-500">
+                امسح للتواصل / التحقق
+              </span>
+            </div>
+          )}
         </div>
         <p className="mt-5 text-center text-[10px] font-semibold text-slate-500">
           شكراً لثقتكم، ونسعد بخدمتكم دائماً

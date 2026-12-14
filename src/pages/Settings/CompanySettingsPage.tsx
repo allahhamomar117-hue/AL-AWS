@@ -8,6 +8,11 @@ import { useTenant } from '../../shared/contexts/TenantContext';
 import { useDarkMode } from '../../shared/hooks/useDarkMode';
 import { SkeletonShimmer } from '../../shared/components/PageSkeleton';
 import { supabase } from '../../utils/supabaseClient';
+import QRCode from 'qrcode';
+import {
+  readInvoiceQrSettings,
+  writeInvoiceQrSettings,
+} from '../../utils/invoiceQrSettings';
 
 interface MemberRow {
   id: string;
@@ -74,10 +79,15 @@ const CompanySettingsPage = () => {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [logoBusy, setLogoBusy] = useState(false);
+  const [qrCodeData, setQrCodeData] = useState<string | null>(null);
+  const [qrEnabled, setQrEnabled] = useState(true);
+  const [qrText, setQrText] = useState('');
+  const [qrBusy, setQrBusy] = useState(false);
   const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<SettingsTab>('appearance');
   const [darkMode, toggleDarkMode] = useDarkMode();
   const logoInputRef = useRef<HTMLInputElement>(null);
+  const qrInputRef = useRef<HTMLInputElement>(null);
   const logoSrc = company?.logo_url || appSettings.logo_url || '/logo.png';
 
   useEffect(() => {
@@ -149,6 +159,21 @@ const CompanySettingsPage = () => {
           ? appData.currency_symbol
           : '$'
       );
+      const qrCache = readInvoiceQrSettings(companyId);
+      const loadedQrData =
+        typeof appData?.qr_code_data === 'string'
+          ? appData.qr_code_data
+          : qrCache.data;
+      const loadedQrEnabled =
+        typeof appData?.qr_code_enabled === 'boolean'
+          ? appData.qr_code_enabled
+          : qrCache.enabled;
+      setQrCodeData(loadedQrData);
+      setQrEnabled(loadedQrEnabled);
+      writeInvoiceQrSettings(companyId, {
+        data: loadedQrData,
+        enabled: loadedQrEnabled,
+      });
       setAddress(
         typeof invoiceData?.address === 'string' ? invoiceData.address : ''
       );
@@ -186,6 +211,8 @@ const CompanySettingsPage = () => {
             currency_symbol: currency.trim(),
             expense_categories: expenseCategories,
             payment_methods: paymentMethods,
+            qr_code_data: qrCodeData,
+            qr_code_enabled: qrEnabled,
           })
           .eq('id', 1)
           .eq('company_id', companyId),
@@ -213,6 +240,87 @@ const CompanySettingsPage = () => {
       );
     } finally {
       setBusy(false);
+    }
+  };
+
+  const saveQrSettings = async (
+    data: string | null,
+    enabled: boolean
+  ): Promise<void> => {
+    setQrCodeData(data);
+    setQrEnabled(enabled);
+    writeInvoiceQrSettings(companyId, { data, enabled });
+    const { error: saveError } = await supabase
+      .from('app_settings')
+      .update({ qr_code_data: data, qr_code_enabled: enabled })
+      .eq('id', 1)
+      .eq('company_id', companyId);
+    if (saveError) {
+      throw new Error(
+        `تعذر حفظ الإعداد في قاعدة البيانات: ${saveError.message}`
+      );
+    }
+    await refreshTenant();
+  };
+
+  const generateQrCode = async () => {
+    const value = qrText.trim();
+    if (!value) {
+      setError('أدخل رابطاً أو نصاً لإنشاء رمز QR.');
+      return;
+    }
+    setQrBusy(true);
+    setError('');
+    try {
+      const data = await QRCode.toDataURL(value, {
+        errorCorrectionLevel: 'M',
+        margin: 1,
+        width: 256,
+      });
+      await saveQrSettings(data, qrEnabled);
+      setNotice('تم إنشاء رمز QR وحفظه.');
+    } catch (caught: unknown) {
+      setError(
+        caught instanceof Error ? caught.message : 'تعذر إنشاء رمز QR.'
+      );
+    } finally {
+      setQrBusy(false);
+    }
+  };
+
+  const uploadQrImage = async (file: File) => {
+    const supportedTypes = [
+      'image/png',
+      'image/jpeg',
+      'image/svg+xml',
+      'image/webp',
+    ];
+    if (!supportedTypes.includes(file.type)) {
+      setError('اختر صورة بصيغة PNG أو JPG أو SVG أو WebP.');
+      return;
+    }
+    if (file.size > 1024 * 1024) {
+      setError('يجب ألا يتجاوز حجم صورة QR ميغابايت واحداً.');
+      return;
+    }
+    setQrBusy(true);
+    setError('');
+    try {
+      const data = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          if (typeof reader.result === 'string') resolve(reader.result);
+          else reject(new Error('تعذرت قراءة الصورة.'));
+        };
+        reader.onerror = () => reject(new Error('تعذرت قراءة الصورة.'));
+        reader.readAsDataURL(file);
+      });
+      await saveQrSettings(data, qrEnabled);
+      setNotice('تم حفظ صورة رمز QR.');
+    } catch (caught: unknown) {
+      setError(caught instanceof Error ? caught.message : 'تعذر حفظ صورة QR.');
+    } finally {
+      setQrBusy(false);
     }
   };
 
@@ -632,6 +740,106 @@ const CompanySettingsPage = () => {
                       className="h-10 rounded-xl bg-primary-600 px-5 text-sm font-bold text-white hover:bg-primary-700 disabled:opacity-50"
                     >
                       {busy ? 'جارٍ الحفظ...' : 'حفظ الإعدادات'}
+                    </button>
+                  </div>
+                </section>
+              )}
+
+              {activeTab === 'appearance' && (
+                <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+                  <h2 className="mb-4 text-lg font-bold text-slate-800">
+                    رمز الاستجابة السريعة (QR Code) للفواتير
+                  </h2>
+                  <div className="flex flex-wrap items-center gap-4">
+                    <div className="flex h-24 w-24 items-center justify-center border border-dashed border-slate-300 bg-white p-2">
+                      {qrCodeData ? (
+                        <img
+                          src={qrCodeData}
+                          alt="معاينة رمز QR"
+                          className="h-full w-full object-contain"
+                        />
+                      ) : (
+                        <span className="text-xs text-slate-400">QR Code</span>
+                      )}
+                    </div>
+                    <div className="flex min-w-0 flex-1 flex-col gap-3">
+                      <label className="flex items-center gap-3 text-sm font-bold text-slate-700">
+                        <input
+                          type="checkbox"
+                          checked={qrEnabled}
+                          onChange={(event) => {
+                            const enabled = event.target.checked;
+                            void saveQrSettings(qrCodeData, enabled).catch(
+                              (caught: unknown) =>
+                                setError(
+                                  caught instanceof Error
+                                    ? caught.message
+                                    : 'تعذر حفظ حالة رمز QR.'
+                                )
+                            );
+                          }}
+                          className="h-4 w-4 accent-[#0044AA]"
+                        />
+                        إظهار مكان QR في الفواتير
+                      </label>
+                      <div className="flex flex-wrap gap-2">
+                        <input
+                          ref={qrInputRef}
+                          type="file"
+                          accept="image/png,image/jpeg,image/svg+xml,image/webp"
+                          className="hidden"
+                          onChange={(event) => {
+                            const file = event.target.files?.[0];
+                            if (file) void uploadQrImage(file);
+                            event.target.value = '';
+                          }}
+                        />
+                        <button
+                          type="button"
+                          disabled={qrBusy}
+                          onClick={() => qrInputRef.current?.click()}
+                          className="h-10 rounded-lg border border-slate-300 px-3 text-sm font-bold text-slate-700 disabled:opacity-50"
+                        >
+                          رفع صورة / استبدال
+                        </button>
+                        {qrCodeData && (
+                          <button
+                            type="button"
+                            disabled={qrBusy}
+                            onClick={() => {
+                              void saveQrSettings(null, qrEnabled)
+                                .then(() => setNotice('تم حذف رمز QR.'))
+                                .catch((caught: unknown) =>
+                                  setError(
+                                    caught instanceof Error
+                                      ? caught.message
+                                      : 'تعذر حذف رمز QR.'
+                                  )
+                                );
+                            }}
+                            className="h-10 rounded-lg border border-rose-200 px-3 text-sm font-bold text-rose-700 disabled:opacity-50"
+                          >
+                            حذف
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+                    <input
+                      value={qrText}
+                      onChange={(event) => setQrText(event.target.value)}
+                      placeholder="أدخل رابطاً أو نصاً لإنشاء QR"
+                      dir="auto"
+                      className="h-10 min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                    />
+                    <button
+                      type="button"
+                      disabled={qrBusy}
+                      onClick={() => void generateQrCode()}
+                      className="h-10 rounded-lg bg-brand px-4 text-sm font-bold text-white disabled:opacity-50"
+                    >
+                      {qrBusy ? 'جارٍ الحفظ...' : 'إنشاء رمز QR'}
                     </button>
                   </div>
                 </section>

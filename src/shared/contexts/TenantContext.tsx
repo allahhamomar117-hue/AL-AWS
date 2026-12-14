@@ -7,6 +7,7 @@ import {
 } from 'react';
 import PageLoader from '../../components/ui/PageLoader';
 import { supabase } from '../../utils/supabaseClient';
+import { readInvoiceQrSettings } from '../../utils/invoiceQrSettings';
 
 export type CompanyRole = 'SUPER_ADMIN' | 'ADMIN' | 'STAFF' | 'DEMO_VIEWER';
 
@@ -36,7 +37,12 @@ interface JoinedMembership extends CompanyMembership {
 interface TenantContextValue {
   membership: CompanyMembership;
   company: Company | null;
-  appSettings: { logo_url: string | null; currency_symbol: string };
+  appSettings: {
+    logo_url: string | null;
+    currency_symbol: string;
+    qr_code_data: string | null;
+    qr_code_enabled: boolean;
+  };
   invoiceSettings: { address: string | null; phone: string | null };
   companyId: string;
   isDemoGuest: boolean;
@@ -81,7 +87,7 @@ export function TenantProvider({
           .maybeSingle(),
         supabase
           .from('app_settings')
-          .select('logo_url, currency_symbol')
+          .select('logo_url, currency_symbol, qr_code_data, qr_code_enabled')
           .eq('id', 1)
           .eq('company_id', targetCompanyId)
           .maybeSingle(),
@@ -99,6 +105,7 @@ export function TenantProvider({
       throw new Error(invoiceSettingsResult.error.message);
     if (!companyResult.data) throw new Error('تعذر تحديث بيانات الشركة.');
     const refreshedCompany = companyResult.data;
+    const qrCache = readInvoiceQrSettings(targetCompanyId);
 
     setTenant((current) =>
       current && current.companyId === targetCompanyId
@@ -114,6 +121,10 @@ export function TenantProvider({
             appSettings: {
               logo_url: appSettingsResult.data?.logo_url ?? null,
               currency_symbol: appSettingsResult.data?.currency_symbol ?? '$',
+              qr_code_data:
+                appSettingsResult.data?.qr_code_data ?? qrCache.data,
+              qr_code_enabled:
+                appSettingsResult.data?.qr_code_enabled ?? qrCache.enabled,
             },
             invoiceSettings: {
               address: invoiceSettingsResult.data?.address ?? null,
@@ -151,7 +162,7 @@ export function TenantProvider({
         }
         const { data: appSettings } = await supabase
           .from('app_settings')
-          .select('logo_url, currency_symbol')
+          .select('logo_url, currency_symbol, qr_code_data, qr_code_enabled')
           .eq('id', 1)
           .eq('company_id', demoCompany.id)
           .maybeSingle();
@@ -165,6 +176,7 @@ export function TenantProvider({
           ...demoCompany,
           logo_url: demoCompany.logo_url ?? appSettings?.logo_url ?? null,
         };
+        const qrCache = readInvoiceQrSettings(demoCompany.id);
 
         setTenant({
           membership: {
@@ -179,6 +191,8 @@ export function TenantProvider({
           appSettings: {
             logo_url: appSettings?.logo_url ?? null,
             currency_symbol: appSettings?.currency_symbol ?? '$',
+            qr_code_data: appSettings?.qr_code_data ?? qrCache.data,
+            qr_code_enabled: appSettings?.qr_code_enabled ?? qrCache.enabled,
           },
           invoiceSettings: {
             address: invoiceSettings?.address ?? null,
@@ -258,10 +272,11 @@ export function TenantProvider({
         }
         const { data: appSettings } = await supabase
           .from('app_settings')
-          .select('logo_url, currency_symbol')
+          .select('logo_url, currency_symbol, qr_code_data, qr_code_enabled')
           .eq('id', 1)
           .eq('company_id', company.id)
           .maybeSingle();
+        const qrCache = readInvoiceQrSettings(company.id);
         const { data: invoiceSettings } = await supabase
           .from('invoice_settings')
           .select('address, phone')
@@ -274,6 +289,8 @@ export function TenantProvider({
           appSettings: {
             logo_url: appSettings?.logo_url ?? null,
             currency_symbol: appSettings?.currency_symbol ?? '$',
+            qr_code_data: appSettings?.qr_code_data ?? qrCache.data,
+            qr_code_enabled: appSettings?.qr_code_enabled ?? qrCache.enabled,
           },
           invoiceSettings: {
             address: invoiceSettings?.address ?? null,
@@ -329,7 +346,7 @@ export function TenantProvider({
 
       const { data: appSettings } = await supabase
         .from('app_settings')
-        .select('logo_url, currency_symbol')
+        .select('logo_url, currency_symbol, qr_code_data, qr_code_enabled')
         .eq('id', 1)
         .eq('company_id', joined.company_id)
         .maybeSingle();
@@ -345,6 +362,7 @@ export function TenantProvider({
             logo_url: joinedCompany.logo_url ?? appSettings?.logo_url ?? null,
           }
         : null;
+      const qrCache = readInvoiceQrSettings(joined.company_id);
 
       setTenant({
         membership: {
@@ -359,6 +377,8 @@ export function TenantProvider({
         appSettings: {
           logo_url: appSettings?.logo_url ?? null,
           currency_symbol: appSettings?.currency_symbol ?? '$',
+          qr_code_data: appSettings?.qr_code_data ?? qrCache.data,
+          qr_code_enabled: appSettings?.qr_code_enabled ?? qrCache.enabled,
         },
         invoiceSettings: {
           address: invoiceSettings?.address ?? null,

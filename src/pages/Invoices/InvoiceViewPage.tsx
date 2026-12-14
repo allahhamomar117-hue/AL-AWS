@@ -61,7 +61,7 @@ const InvoiceViewPage: React.FC = () => {
   const { t, isArabic } = useLang();
   const { id } = useParams<{ id: string }>();
   const location = useLocation();
-  const { company, companyId } = useTenant();
+  const { company, companyId, appSettings } = useTenant();
   const routerState = location.state as LocationRouterState | null;
 
   const [invoiceData, setInvoiceData] = useState<FullInvoiceData | null>(null);
@@ -357,8 +357,10 @@ const InvoiceViewPage: React.FC = () => {
             isArabic ? 'ar-SY' : 'en-GB'
           )}
           notes={invoiceData.notes}
+          qrCodeData={appSettings.qr_code_data}
+          showQr={appSettings.qr_code_enabled}
         >
-          <div className="mb-5 rounded-e-lg border border-[#0044AA]/25 border-s-4 bg-[#F8FAFC] p-4">
+          <div className="mb-6 rounded-e-lg border border-[#0044AA]/25 border-s-4 bg-[#EFF6FF] p-4 leading-6">
             <span className="text-[10px] text-gray-400 font-medium block mb-0.5">
               {t('invoices.view.bill_to')}
             </span>
@@ -488,10 +490,10 @@ const InvoiceViewPage: React.FC = () => {
                 {currencySymbol} {invoiceData.discount.toFixed(2)}
               </span>
             </div>
-            <div className="print-summary w-full sm:w-64 flex justify-between items-center bg-primary-800 p-3 rounded-lg text-white shadow-sm">
+            <div className="print-summary w-full sm:w-64 flex justify-between items-center rounded-lg border border-[#0044AA] bg-[#EFF6FF] p-3 text-[#0044AA]">
               <div className="flex items-center gap-1.5">
                 <LuWallet className="w-4 h-4 opacity-80" />
-                <span className="text-[10px] font-bold opacity-90">
+                <span className="text-[10px] font-bold">
                   {t('invoices.view.grand_total')}
                 </span>
               </div>

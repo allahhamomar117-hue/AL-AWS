@@ -329,6 +329,8 @@ const PriceQuotesTab = ({ onConvertToInvoice }: PriceQuotesTabProps) => {
       logoUrl={company?.logo_url || appSettings.logo_url}
       address={invoiceSettings.address}
       phone={invoiceSettings.phone}
+      qrCodeData={appSettings.qr_code_data}
+      showQr={appSettings.qr_code_enabled}
       documentNumber={quote.id}
       date={quote.quote_date}
       className="print-only quote-print-document mx-auto w-full max-w-[210mm] shadow-xl sm:p-12"
