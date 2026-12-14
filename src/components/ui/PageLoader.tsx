@@ -1,7 +1,20 @@
 import { useState } from 'react';
 
+const DEFAULT_LOGO_SRC = '/logo1.png';
+
 const PageLoader = () => {
   const [logoFailed, setLogoFailed] = useState(false);
+  const [logoSrc, setLogoSrc] = useState(() => {
+    try {
+      return (
+        (typeof window !== 'undefined' &&
+          window.localStorage.getItem('company_logo_url')) ||
+        DEFAULT_LOGO_SRC
+      );
+    } catch {
+      return DEFAULT_LOGO_SRC;
+    }
+  });
 
   return (
     <main
@@ -17,9 +30,15 @@ const PageLoader = () => {
           </span>
         ) : (
           <img
-            src="/logo.png"
+            src={logoSrc}
             alt="AL-AWS"
-            onError={() => setLogoFailed(true)}
+            onError={() => {
+              if (logoSrc !== DEFAULT_LOGO_SRC) {
+                setLogoSrc(DEFAULT_LOGO_SRC);
+                return;
+              }
+              setLogoFailed(true);
+            }}
             className="mx-auto mb-4 h-14 w-auto object-contain"
           />
         )}

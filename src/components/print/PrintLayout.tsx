@@ -51,7 +51,7 @@ const PrintLayout = ({
       <header className="relative z-10 mb-6 flex items-start justify-between gap-5 border-b-2 border-[#0044AA] pb-4 print-brand-rule">
         <div className="flex min-w-0 items-center gap-4">
           <img
-            src={logoUrl || '/logo.png'}
+            src={logoUrl || '/logo1.png'}
             alt={`شعار ${companyName}`}
             className="print-company-logo h-16 w-20 shrink-0 object-contain"
           />

@@ -88,7 +88,7 @@ const CompanySettingsPage = () => {
   const [darkMode, toggleDarkMode] = useDarkMode();
   const logoInputRef = useRef<HTMLInputElement>(null);
   const qrInputRef = useRef<HTMLInputElement>(null);
-  const logoSrc = company?.logo_url || appSettings.logo_url || '/logo.png';
+  const logoSrc = company?.logo_url || appSettings.logo_url || '/logo1.png';
 
   useEffect(() => {
     if (!canManage || isDemoGuest) return;
@@ -704,7 +704,7 @@ const CompanySettingsPage = () => {
                         <img
                           src={logoSrc}
                           onError={(event) => {
-                            event.currentTarget.src = '/logo.png';
+                            event.currentTarget.src = '/logo1.png';
                           }}
                           alt={name || 'شعار الشركة'}
                           className="h-20 w-36 rounded-xl border border-slate-200 bg-white object-contain p-2 dark:border-slate-700"

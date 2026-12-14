@@ -30,7 +30,7 @@ export default function Sidebar({
   const { t, isArabic } = useLang();
   const { company, appSettings, membership, isDemoGuest, notifyDemoBlocked } =
     useTenant();
-  const logoSrc = company?.logo_url || appSettings.logo_url || '/logo.png';
+  const logoSrc = company?.logo_url || appSettings.logo_url || '/logo1.png';
 
   const [collapsed, setCollapsed] = useState(false);
 
@@ -201,7 +201,7 @@ export default function Sidebar({
                   key={logoSrc}
                   src={logoSrc}
                   onError={(event) => {
-                    event.currentTarget.src = '/logo.png';
+                    event.currentTarget.src = '/logo1.png';
                   }}
                   alt={`${company?.name || 'AL-AWS'} Logo`}
                   className="mx-auto h-10 max-h-11 w-auto max-w-42.5 object-contain"

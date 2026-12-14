@@ -66,6 +66,21 @@ export function TenantProvider({
 }: TenantProviderProps) {
   const [tenant, setTenant] = useState<TenantContextValue | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!tenant) return;
+    try {
+      const logoUrl = tenant.company?.logo_url || tenant.appSettings.logo_url;
+      if (logoUrl) {
+        localStorage.setItem('company_logo_url', logoUrl);
+      } else {
+        localStorage.removeItem('company_logo_url');
+      }
+    } catch {
+      // Storage can be unavailable in restricted browser contexts.
+    }
+  }, [tenant]);
+
   const updateCompany = (
     updates: Partial<Pick<Company, 'name' | 'logo_url'>>
   ) => {

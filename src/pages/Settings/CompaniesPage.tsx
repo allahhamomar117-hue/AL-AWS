@@ -250,9 +250,9 @@ const CompaniesPage = () => {
             >
               <div className="flex min-w-0 items-center gap-3">
                 <img
-                  src={company.logo_url || '/logo.png'}
+                  src={company.logo_url || '/logo1.png'}
                   onError={(event) => {
-                    event.currentTarget.src = '/logo.png';
+                    event.currentTarget.src = '/logo1.png';
                   }}
                   alt=""
                   className="h-11 w-11 rounded-md border border-slate-200 object-contain"

@@ -13,7 +13,7 @@ const MainLayout = () => {
   const location = useLocation();
   const { i18n, t } = useTranslation();
   const { company, appSettings, isDemoGuest } = useTenant();
-  const logoSrc = company?.logo_url || appSettings.logo_url || '/logo.png';
+  const logoSrc = company?.logo_url || appSettings.logo_url || '/logo1.png';
   const navigate = useNavigate();
   const [demoNotice, setDemoNotice] = useState(false);
 
@@ -121,7 +121,7 @@ const MainLayout = () => {
             key={logoSrc}
             src={logoSrc}
             onError={(event) => {
-              event.currentTarget.src = '/logo.png';
+              event.currentTarget.src = '/logo1.png';
             }}
             alt={company?.name || 'AL AWS'}
             className="h-9 w-auto max-w-20 shrink-0 object-contain"
