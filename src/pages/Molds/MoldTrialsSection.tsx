@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { LuCheck, LuTrash2 } from 'react-icons/lu';
+import { SkeletonShimmer } from '../../shared/components/PageSkeleton';
 import { useTenant } from '../../shared/contexts/TenantContext';
 import CustomerSelect from '../../shared/components/CustomerSelect';
 import { supabase } from '../../utils/supabaseClient';
@@ -389,7 +390,11 @@ const MoldTrialsSection = () => {
 
       <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white dark:border-primary/20 dark:bg-primary">
         {loading ? (
-          <p className="p-4 text-sm text-slate-500">جارٍ تحميل التجارب...</p>
+          <div role="status" aria-busy="true" className="space-y-3 p-4">
+            {Array.from({ length: 5 }, (_, index) => (
+              <SkeletonShimmer key={index} className="h-8 w-full" />
+            ))}
+          </div>
         ) : trials.length === 0 ? (
           <p className="p-4 text-sm text-slate-500">
             لا توجد تجارب قوالب مسجلة.

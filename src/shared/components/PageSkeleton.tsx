@@ -17,8 +17,17 @@ type Variant =
   | 'detail' // صفحة تفاصيل (ترويسة عريضة + كروت + سجل)
   | 'document'; // مستند مركزي (عرض الفاتورة)
 
+export const SkeletonShimmer: React.FC<{ className?: string }> = ({
+  className = '',
+}) => (
+  <div
+    aria-hidden="true"
+    className={`animate-pulse rounded-xl bg-slate-200/70 dark:bg-slate-700/70 ${className}`}
+  />
+);
+
 const Box: React.FC<{ className?: string }> = ({ className = '' }) => (
-  <div className={`bg-secondaryLighter/60 dark:bg-primary/40 rounded-lg ${className}`} />
+  <SkeletonShimmer className={className} />
 );
 
 const Card: React.FC<{ className?: string; children?: React.ReactNode }> = ({
@@ -26,7 +35,7 @@ const Card: React.FC<{ className?: string; children?: React.ReactNode }> = ({
   children,
 }) => (
   <div
-    className={`bg-surface dark:bg-primaryDark border border-secondaryLighter/60 dark:border-primary/30 rounded-2xl p-4 sm:p-5 ${className}`}
+    className={`rounded-2xl border border-slate-200/80 bg-white/90 p-4 shadow-sm backdrop-blur-[1.5px] dark:border-slate-700 dark:bg-[#0D1B30]/90 sm:p-5 ${className}`}
   >
     {children}
   </div>
@@ -59,7 +68,7 @@ const StatCards: React.FC<{ count?: number }> = ({ count = 4 }) => (
 );
 
 const TableBlock: React.FC<{ rows?: number }> = ({ rows = 6 }) => (
-  <div className="bg-surface dark:bg-primaryDark border border-secondaryLighter/60 dark:border-primary/30 rounded-2xl overflow-hidden">
+  <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white/90 shadow-sm backdrop-blur-[1.5px] dark:border-slate-700 dark:bg-[#0D1B30]/90">
     {/* رأس الجدول — يظهر على الشاشات الكبيرة فقط، تماماً مثل الجداول الحقيقية */}
     <div className="hidden lg:flex items-center gap-4 p-4 bg-secondaryLighter/20 dark:bg-primary/20">
       {['w-32', 'w-24', 'w-20', 'w-20', 'w-24'].map((w, i) => (
@@ -71,8 +80,8 @@ const TableBlock: React.FC<{ rows?: number }> = ({ rows = 6 }) => (
         <div key={i} className="flex items-center gap-3 sm:gap-4 p-4">
           <Box className="w-10 h-10 rounded-lg shrink-0" />
           <div className="flex-1 min-w-0 space-y-2">
-            <Box className="h-4 w-1/2 max-w-[220px]" />
-            <Box className="h-3 w-1/3 max-w-[160px]" />
+            <Box className="h-4 w-1/2 max-w-55" />
+              <Box className="h-3 w-1/3 max-w-40" />
           </div>
           <Box className="hidden sm:block h-4 w-20 shrink-0" />
           <Box className="h-8 w-8 rounded-lg shrink-0" />
@@ -85,7 +94,7 @@ const TableBlock: React.FC<{ rows?: number }> = ({ rows = 6 }) => (
 const CardGrid: React.FC<{ count?: number }> = ({ count = 8 }) => (
   <div className="grid gap-4 sm:gap-6 grid-cols-[repeat(auto-fit,minmax(160px,1fr))] sm:grid-cols-[repeat(auto-fit,minmax(230px,1fr))]">
     {Array.from({ length: count }).map((_, i) => (
-      <Card key={i} className="!p-0 overflow-hidden">
+      <Card key={i} className="p-0! overflow-hidden">
         <Box className="h-32 w-full rounded-none" />
         <div className="p-4 space-y-2">
           <Box className="h-4 w-3/4 mx-auto" />
@@ -107,14 +116,14 @@ const PageSkeleton: React.FC<{ variant?: Variant; rows?: number }> = ({
       role="status"
       aria-busy="true"
       aria-live="polite"
-      className="min-h-screen bg-background dark:bg-primary p-4 sm:p-6 lg:p-8 font-cairo animate-pulse"
+      className="min-h-screen bg-transparent p-4 font-cairo sm:p-6 lg:p-8"
     >
       {/* النص الوحيد — مخفي بصرياً وبيحترم اللغة الحالية */}
       <span className="sr-only">{t('common.loading')}</span>
 
       {variant === 'document' ? (
         <div className="w-full max-w-2xl mx-auto">
-          <Card className="!p-6 sm:!p-8">
+          <Card className="p-6! sm:p-8!">
             <div className="flex flex-col sm:flex-row justify-between gap-4 mb-6">
               <div className="space-y-2">
                 <Box className="h-8 w-32" />

@@ -3,6 +3,7 @@ import { FaEdit, FaPlus, FaTrashAlt, FaUserTie } from 'react-icons/fa';
 import PrintLayout from '../components/print/PrintLayout';
 import PrintButton from '../components/ui/PrintButton';
 import { useTenant } from '../shared/contexts/TenantContext';
+import { SkeletonShimmer } from '../shared/components/PageSkeleton';
 import { supabase } from '../utils/supabaseClient';
 
 type TransactionType =
@@ -680,9 +681,18 @@ const EmployeesPage = () => {
                   </select>
                 </div>
                 {loading ? (
-                  <p className="py-8 text-center text-sm text-slate-500">
-                    جارٍ تحميل الموظفين...
-                  </p>
+                  <div
+                    role="status"
+                    aria-busy="true"
+                    className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3"
+                  >
+                    {Array.from({ length: 6 }, (_, index) => (
+                      <SkeletonShimmer
+                        key={index}
+                        className="h-28 w-full rounded-xl border border-slate-200/80 bg-white/90 dark:border-slate-700 dark:bg-[#0D1B30]/90"
+                      />
+                    ))}
+                  </div>
                 ) : employees.length === 0 ? (
                   <div className="py-8 text-center">
                     <FaUserTie className="mx-auto mb-3 text-3xl text-slate-300" />

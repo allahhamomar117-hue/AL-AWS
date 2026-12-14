@@ -4,6 +4,7 @@ import { useLang } from '../../shared/hooks/useLang';
 import { LuFilePlus, LuArrowRight, LuTrash2, LuPlus } from 'react-icons/lu';
 import { supabase } from '../../utils/supabaseClient';
 import { useTenant } from '../../shared/contexts/TenantContext';
+import { SkeletonShimmer } from '../../shared/components/PageSkeleton';
 import CustomerSelect from '../../shared/components/CustomerSelect';
 
 // تحديث الواجهة لتدعم مصفوفة من المنتجات بدلاً من منتج واحد
@@ -465,6 +466,11 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
                 <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">
                   استيراد بيانات من عرض سعر محفوظ
                 </label>
+                {loadingQuotes && (
+                  <div role="status" aria-busy="true">
+                    <SkeletonShimmer className="h-4 w-40" />
+                  </div>
+                )}
                 <select
                   value={selectedImportQuoteId}
                   onChange={(event) => importInvoiceQuote(event.target.value)}
@@ -472,13 +478,11 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
                   className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-800 dark:border-primary/40 dark:bg-primary dark:text-surface"
                 >
                   <option value="">
-                    {loadingQuotes
-                      ? 'جارٍ تحميل عروض الأسعار...'
-                      : filteredInvoiceQuotes.length > 0
-                        ? 'اختر عرض سعر لاستيراد بياناته'
-                        : selectedCustomerName
-                          ? 'لا توجد عروض محفوظة لهذا الزبون'
-                          : 'لا توجد عروض أسعار محفوظة'}
+                    {filteredInvoiceQuotes.length > 0
+                      ? 'اختر عرض سعر لاستيراد بياناته'
+                      : selectedCustomerName
+                        ? 'لا توجد عروض محفوظة لهذا الزبون'
+                        : 'لا توجد عروض أسعار محفوظة'}
                   </option>
                   {filteredInvoiceQuotes.map((quote) => {
                     const itemCount = invoiceQuoteItems.filter(

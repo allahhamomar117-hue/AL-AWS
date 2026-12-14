@@ -7,6 +7,7 @@ import {
   LuFactory,
 } from 'react-icons/lu';
 import { useTenant } from '../shared/contexts/TenantContext';
+import { SkeletonShimmer } from '../shared/components/PageSkeleton';
 import CustomerSelect from '../shared/components/CustomerSelect';
 import { supabase } from '../utils/supabaseClient';
 
@@ -507,7 +508,7 @@ const CustomerCustodyPage = () => {
   };
 
   return (
-    <main className="min-h-screen bg-background p-4 font-cairo sm:p-6">
+    <main className="min-h-screen bg-transparent p-4 font-cairo sm:p-6">
       <div className="mx-auto max-w-7xl space-y-5">
         <header className="flex flex-wrap items-start justify-between gap-3">
           <div>
@@ -683,9 +684,11 @@ const CustomerCustodyPage = () => {
                 </h2>
               </div>
               {loading ? (
-                <p className="p-4 text-sm text-slate-500">
-                  جارٍ تحميل الأرصدة...
-                </p>
+                <div role="status" aria-busy="true" className="space-y-3 p-4">
+                  {Array.from({ length: 4 }, (_, index) => (
+                    <SkeletonShimmer key={index} className="h-8 w-full" />
+                  ))}
+                </div>
               ) : balances.length === 0 ? (
                 <p className="p-4 text-sm text-slate-500">
                   لا توجد أمانات مواد مسجلة.
@@ -1313,9 +1316,11 @@ const CustomerCustodyPage = () => {
               </div>
             </div>
             {loading ? (
-              <p className="p-4 text-sm text-slate-500">
-                جارٍ تحميل أوامر التشغيل...
-              </p>
+              <div role="status" aria-busy="true" className="space-y-3 p-4">
+                {Array.from({ length: 5 }, (_, index) => (
+                  <SkeletonShimmer key={index} className="h-8 w-full" />
+                ))}
+              </div>
             ) : visibleRuns.length === 0 ? (
               <p className="p-4 text-sm text-slate-500">
                 {runs.length === 0

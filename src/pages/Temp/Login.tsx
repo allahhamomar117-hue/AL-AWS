@@ -91,7 +91,7 @@ const Login: React.FC = () => {
   };
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-8 font-cairo sm:px-8">
+    <main className="flex min-h-screen items-center justify-center bg-transparent px-4 py-8 font-cairo sm:px-8">
       <div className="grid w-full max-w-5xl overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm lg:grid-cols-[0.9fr_1.1fr]">
         <aside className="relative hidden min-h-140 flex-col justify-between overflow-hidden bg-brand p-10 text-white lg:flex">
           <div className="absolute inset-x-0 top-0 h-1 bg-slate-500" />

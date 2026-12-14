@@ -388,7 +388,7 @@ export const TemplateDetails: React.FC = () => {
 
   if (!templateHeader) {
     return (
-      <div className="p-8 text-center font-cairo text-secondary dark:text-secondaryLight bg-background dark:bg-primary min-h-screen flex flex-col justify-center items-center">
+      <div className="flex min-h-screen flex-col items-center justify-center bg-transparent p-8 text-center font-cairo text-secondary dark:text-secondaryLight">
         <p className="text-xl font-bold">
           عذراً، هذا القالب غير موجود في النظام أو تم حذفه.
         </p>

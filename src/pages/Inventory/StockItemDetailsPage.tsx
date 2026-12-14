@@ -9,7 +9,9 @@ import {
   LuTrash2,
 } from 'react-icons/lu';
 import ResponsiveModal from '../../shared/components/ResponsiveModal';
-import PageSkeleton from '../../shared/components/PageSkeleton';
+import PageSkeleton, {
+  SkeletonShimmer,
+} from '../../shared/components/PageSkeleton';
 import { useTenant } from '../../shared/contexts/TenantContext';
 import { useLang } from '../../shared/hooks/useLang';
 import { supabase } from '../../utils/supabaseClient';
@@ -284,7 +286,11 @@ const StockItemDetailsPage = () => {
             <h2 className="font-bold text-slate-900">سجل حركات الصنف</h2>
           </div>
           {adjustmentsLoading ? (
-            <p className="p-5 text-sm text-slate-500">جارٍ تحميل الحركات...</p>
+            <div role="status" aria-busy="true" className="space-y-3 p-5">
+              {Array.from({ length: 4 }, (_, index) => (
+                <SkeletonShimmer key={index} className="h-8 w-full" />
+              ))}
+            </div>
           ) : adjustmentsError ? (
             <p role="alert" className="p-5 text-sm text-rose-700">
               {adjustmentsError.message}

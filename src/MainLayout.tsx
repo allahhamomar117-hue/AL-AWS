@@ -5,7 +5,6 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FaBars } from 'react-icons/fa';
 import { isLang } from './i18n';
-import FactoryBackground from './components/ui/FactoryBackground';
 import Sidebar from './shared/Sidebar';
 import { useTenant } from './shared/contexts/TenantContext';
 
@@ -95,7 +94,6 @@ const MainLayout = () => {
         window.dispatchEvent(new Event('demo-action-blocked'));
       }}
     >
-      <FactoryBackground />
       <Sidebar
         mobileOpen={mobileOpen}
         onMobileClose={() => setMobileOpen(false)}

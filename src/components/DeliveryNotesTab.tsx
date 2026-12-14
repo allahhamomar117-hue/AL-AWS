@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import PrintLayout from './print/PrintLayout';
 import PrintButton from './ui/PrintButton';
+import { SkeletonShimmer } from '../shared/components/PageSkeleton';
 import { useTenant } from '../shared/contexts/TenantContext';
 import CustomerSelect from '../shared/components/CustomerSelect';
 import { supabase } from '../utils/supabaseClient';
@@ -418,7 +419,11 @@ const DeliveryNotesTab = () => {
           <span className="text-xs text-slate-500">{notes.length} دفعة</span>
         </div>
         {loadingCustomerData ? (
-          <p className="p-4 text-sm text-slate-500">جارٍ تحميل الإشعارات...</p>
+          <div role="status" aria-busy="true" className="space-y-3 p-4">
+            {Array.from({ length: 4 }, (_, index) => (
+              <SkeletonShimmer key={index} className="h-8 w-full" />
+            ))}
+          </div>
         ) : notes.length === 0 ? (
           <p className="p-4 text-sm text-slate-500">
             لا توجد دفعات تسليم لهذا الزبون.

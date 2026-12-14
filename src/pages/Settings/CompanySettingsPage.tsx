@@ -6,6 +6,7 @@ import { useAuthUser } from '../../shared/hooks/useAuthUser';
 import LogoutConfirmModal from '../../shared/components/LogoutConfirmModal';
 import { useTenant } from '../../shared/contexts/TenantContext';
 import { useDarkMode } from '../../shared/hooks/useDarkMode';
+import { SkeletonShimmer } from '../../shared/components/PageSkeleton';
 import { supabase } from '../../utils/supabaseClient';
 
 interface MemberRow {
@@ -425,7 +426,7 @@ const CompanySettingsPage = () => {
   };
 
   return (
-    <main className="min-h-screen bg-background p-4 font-cairo sm:p-5">
+    <main className="min-h-screen bg-transparent p-4 font-cairo sm:p-5">
       <div className="mx-auto max-w-5xl">
         <header className="mb-6">
           <h1 className="text-2xl font-black text-primary-800">
@@ -1002,9 +1003,17 @@ const CompanySettingsPage = () => {
                     isArabic ? 'text-right' : 'text-left'
                   }`}
                 >
-                  {isLoadingUser
-                    ? t('common.loading')
-                    : userEmail || t('settings.no_email')}
+                  {isLoadingUser ? (
+                    <span
+                      role="status"
+                      aria-label={t('common.loading')}
+                      className="inline-flex align-middle"
+                    >
+                      <SkeletonShimmer className="h-4 w-40" />
+                    </span>
+                  ) : (
+                    userEmail || t('settings.no_email')
+                  )}
                 </p>
               </div>
               {!isDemoGuest && (

@@ -10,7 +10,9 @@ import {
 } from 'react-icons/lu';
 import { useTenant } from '../../shared/contexts/TenantContext';
 import { useLang } from '../../shared/hooks/useLang';
-import PageSkeleton from '../../shared/components/PageSkeleton';
+import PageSkeleton, {
+  SkeletonShimmer,
+} from '../../shared/components/PageSkeleton';
 import DeleteProductModal from './DeleteProductModal';
 import EditProductModal from './EditProductModal';
 import InventoryMovementModal, {
@@ -318,9 +320,11 @@ const ProductDetailsPage: React.FC = () => {
             </span>
           </div>
           {loadingActivities ? (
-            <p className="p-5 text-sm text-slate-500">
-              جارٍ تحميل سجل الحركات...
-            </p>
+            <div role="status" aria-busy="true" className="space-y-3 p-5">
+              {Array.from({ length: 4 }, (_, index) => (
+                <SkeletonShimmer key={index} className="h-8 w-full" />
+              ))}
+            </div>
           ) : activityError ? (
             <p role="alert" className="p-5 text-sm text-rose-700">
               تعذر تحميل سجل الحركات: {activityError.message}

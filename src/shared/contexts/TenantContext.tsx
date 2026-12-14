@@ -5,7 +5,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import LoadingSpinner from '../components/LoadingSpinner';
+import PageLoader from '../../components/ui/PageLoader';
 import { supabase } from '../../utils/supabaseClient';
 
 export type CompanyRole = 'SUPER_ADMIN' | 'ADMIN' | 'STAFF' | 'DEMO_VIEWER';
@@ -389,7 +389,7 @@ export function TenantProvider({
     );
   }
 
-  if (!tenant) return <LoadingSpinner fullScreen />;
+  if (!tenant) return <PageLoader />;
 
   return (
     <TenantContext.Provider value={tenant}>{children}</TenantContext.Provider>

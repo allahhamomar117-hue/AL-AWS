@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { LuCheck, LuPlus, LuTrash2 } from 'react-icons/lu';
 import PrintLayout from '../../components/print/PrintLayout';
 import PrintButton from '../../components/ui/PrintButton';
+import { SkeletonShimmer } from '../../shared/components/PageSkeleton';
 import { useTenant } from '../../shared/contexts/TenantContext';
 import CustomerSelect from '../../shared/components/CustomerSelect';
 import { supabase } from '../../utils/supabaseClient';
@@ -681,7 +682,14 @@ const PriceQuotesTab = ({ onConvertToInvoice }: PriceQuotesTabProps) => {
           <h2 className="font-black text-slate-900">عروض الأسعار السابقة</h2>
         </div>
         {loading ? (
-          <p className="p-5 text-sm text-slate-500">جارٍ تحميل العروض...</p>
+          <div role="status" aria-busy="true" className="space-y-4 p-5">
+            {Array.from({ length: 4 }, (_, index) => (
+              <div key={index} className="space-y-2">
+                <SkeletonShimmer className="h-4 w-1/3" />
+                <SkeletonShimmer className="h-3 w-1/2" />
+              </div>
+            ))}
+          </div>
         ) : quotes.length === 0 ? (
           <p className="p-5 text-sm text-slate-500">
             لا توجد عروض أسعار محفوظة بعد.

@@ -167,7 +167,7 @@ const CompaniesPage = () => {
   }
 
   return (
-    <main className="min-h-screen bg-background p-4 font-cairo sm:p-8">
+    <main className="min-h-screen bg-transparent p-4 font-cairo sm:p-8">
       <div className="mx-auto max-w-5xl">
         <h1 className="mb-6 text-2xl font-black text-primary-800">
           إدارة المعامل (Super Admin)

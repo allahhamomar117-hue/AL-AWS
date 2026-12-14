@@ -11,6 +11,7 @@ import {
 } from 'react-icons/fa';
 import { useLang } from '../../shared/hooks/useLang';
 import { useTenant } from '../../shared/contexts/TenantContext';
+import { SkeletonShimmer } from '../../shared/components/PageSkeleton';
 import { supabase } from '../../utils/supabaseClient';
 
 interface DashboardMetrics {
@@ -161,6 +162,7 @@ interface MoldTrialActivityRow {
 interface MetricCardProps {
   title: string;
   value: string;
+  loading: boolean;
   detail: string;
   icon: IconType;
   onClick: () => void;
@@ -183,6 +185,7 @@ const sumField = (
 const MetricCard = ({
   title,
   value,
+  loading,
   detail,
   icon: Icon,
   onClick,
@@ -201,7 +204,7 @@ const MetricCard = ({
           {title}
         </span>
         <span className="mt-1 block wrap-break-word text-xl font-black tabular-nums text-primary dark:text-surface sm:text-2xl">
-          {value}
+          {loading ? <SkeletonShimmer className="h-7 w-24" /> : value}
         </span>
       </span>
     </span>
@@ -630,7 +633,7 @@ const DashboardContent = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-background p-4 font-cairo transition-colors sm:p-6 dark:bg-primary">
+    <div className="min-h-screen bg-transparent p-4 font-cairo transition-colors sm:p-6">
       <div className="mx-auto max-w-7xl space-y-6">
         <header className="flex flex-wrap items-end justify-between gap-3">
           <div>
@@ -642,9 +645,7 @@ const DashboardContent = () => {
             </p>
           </div>
           {loading && (
-            <span className="text-sm text-secondary dark:text-secondaryLight">
-              {t('common.loading')}
-            </span>
+            <SkeletonShimmer className="h-4 w-20" />
           )}
         </header>
 
@@ -665,9 +666,7 @@ const DashboardContent = () => {
                 key={card.key}
                 title={card.title}
                 value={
-                  loading
-                    ? '...'
-                    : card.isMoney
+                  card.isMoney
                       ? formatMoney(
                           metrics[card.key],
                           appSettings.currency_symbol,
@@ -675,6 +674,7 @@ const DashboardContent = () => {
                         )
                       : formatNumber(metrics[card.key], lang)
                 }
+                loading={loading}
                 detail={card.detail}
                 icon={card.icon}
                 onClick={() => navigate(`/${lang}/${card.path}`)}
@@ -694,9 +694,14 @@ const DashboardContent = () => {
               {t('dashboard.load_error')}
             </p>
           ) : loadingActivities ? (
-            <p className="p-5 text-sm text-secondary dark:text-secondaryLight">
-              {t('common.loading')}
-            </p>
+            <div role="status" aria-busy="true" className="space-y-4 p-5">
+              {Array.from({ length: 4 }, (_, index) => (
+                <div key={index} className="space-y-2">
+                  <SkeletonShimmer className="h-4 w-2/5" />
+                  <SkeletonShimmer className="h-3 w-4/5" />
+                </div>
+              ))}
+            </div>
           ) : activities.length === 0 ? (
             <p className="p-5 text-sm text-secondary dark:text-secondaryLight">
               {t('dashboard.no_activity')}

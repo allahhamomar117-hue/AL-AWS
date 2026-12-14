@@ -6,7 +6,8 @@ import ScrollToTop from './ScrollToTop.tsx';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from './utils/supabaseClient';
 import Login from './pages/Temp/Login.tsx';
-import LoadingSpinner from './shared/components/LoadingSpinner';
+import FactoryBackground from './components/ui/FactoryBackground';
+import PageLoader from './components/ui/PageLoader';
 import { TenantProvider } from './shared/contexts/TenantContext';
 import { initializeDarkMode } from './shared/hooks/useDarkMode';
 import { queryClient } from './shared/queryClient';
@@ -45,8 +46,7 @@ function AppContent() {
 
   // 1. شاشة تحميل أثناء التأكد من هوية المستخدم
   if (isInitializing) {
-    // قبل معرفة الجلسة ما في layout بعد، فمنستخدم دوّارة تملأ الشاشة
-    return <LoadingSpinner fullScreen />;
+    return <PageLoader />;
   }
 
   if (!session && !isDemoGuest) return <Login />;
@@ -77,9 +77,12 @@ function App() {
   return (
     <>
       <QueryClientProvider client={queryClient}>
-        <BrowserRouter>
-          <AppContent />
-        </BrowserRouter>
+        <FactoryBackground />
+        <div className="relative z-10 min-h-screen">
+          <BrowserRouter>
+            <AppContent />
+          </BrowserRouter>
+        </div>
       </QueryClientProvider>
       <div
         id="print-root"
