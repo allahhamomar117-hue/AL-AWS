@@ -3,6 +3,7 @@ import PageSkeleton from '../../shared/components/PageSkeleton';
 import { supabase } from '../../utils/supabaseClient'; // استدعاء العميل الموحد والآمن
 import { useLang } from '../../shared/hooks/useLang';
 import { useTenant } from '../../shared/contexts/TenantContext';
+import PrintLayout from '../../components/print/PrintLayout';
 
 // --- Interfaces ---
 interface DBExpense {
@@ -24,7 +25,7 @@ interface RecentPaymentItem {
 
 function Statistics() {
   const { t } = useLang();
-  const { appSettings } = useTenant();
+  const { appSettings, company, invoiceSettings } = useTenant();
   const currencySymbol = appSettings.currency_symbol || '$';
   const [payments, setPayments] = useState<DBExpense[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -181,7 +182,8 @@ function Statistics() {
   }
 
   return (
-    <div className="min-h-screen bg-background font-cairo dark:bg-primary">
+    <>
+    <div className="no-print min-h-screen bg-background font-cairo dark:bg-primary">
       <div className="mx-auto max-w-7xl space-y-5 px-4 py-5">
         {/* Header */}
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
@@ -196,7 +198,7 @@ function Statistics() {
 
           <button
             onClick={() => window.print()}
-            className="flex h-10 w-full shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl bg-linear-to-r from-primary to-primaryLight px-4 text-sm font-bold text-surface transition-all duration-300 hover:shadow-lg active:scale-95 lg:w-auto"
+            className="no-print flex h-10 w-full shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl bg-linear-to-r from-primary to-primaryLight px-4 text-sm font-bold text-surface transition-all duration-300 hover:shadow-lg active:scale-95 lg:w-auto"
           >
             {t('statistics.export')}
           </button>
@@ -342,6 +344,51 @@ function Statistics() {
         </div>
       </div>
     </div>
+    <PrintLayout
+      title="تقرير المصروفات والإحصائيات"
+      companyName={company?.name || 'AL AWS'}
+      logoUrl={company?.logo_url || appSettings.logo_url}
+      address={invoiceSettings.address}
+      phone={invoiceSettings.phone}
+      date={new Date().toLocaleDateString()}
+      className="print-only"
+    >
+      <div className="mb-5 grid grid-cols-2 gap-3">
+        {[
+          ['مصروفات اليوم', stats.todayAmount, stats.todayCount],
+          ['مصروفات الشهر', stats.monthAmount, stats.monthCount],
+          ['مصروفات السنة', stats.yearAmount, stats.yearCount],
+          ['إجمالي المصروفات', stats.totalAmount, stats.totalCount],
+        ].map(([label, amount, count]) => (
+          <div key={label} className="rounded-md border border-slate-200 p-3">
+            <p className="text-xs text-slate-500">{label}</p>
+            <p className="mt-1 font-black">{Number(amount).toLocaleString()} {currencySymbol}</p>
+            <p className="mt-1 text-xs text-slate-500">{Number(count)} حركة</p>
+          </div>
+        ))}
+      </div>
+      <table className="print-zebra w-full border-collapse text-right text-xs">
+        <thead>
+          <tr>
+            <th className="border border-slate-300 p-2">التاريخ</th>
+            <th className="border border-slate-300 p-2">التصنيف</th>
+            <th className="border border-slate-300 p-2">البيان</th>
+            <th className="border border-slate-300 p-2">المبلغ</th>
+          </tr>
+        </thead>
+        <tbody>
+          {payments.map((payment) => (
+            <tr key={payment.id}>
+              <td className="border border-slate-200 p-2">{payment.date}</td>
+              <td className="border border-slate-200 p-2">{payment.initial}</td>
+              <td className="border border-slate-200 p-2">{payment.title}</td>
+              <td className="border border-slate-200 p-2 text-left font-mono">{Number(payment.amount).toLocaleString()} {currencySymbol}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </PrintLayout>
+    </>
   );
 }
 

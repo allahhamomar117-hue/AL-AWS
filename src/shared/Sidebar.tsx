@@ -118,7 +118,7 @@ export default function Sidebar({
       {mobileOpen && (
         <div
           onClick={onMobileClose}
-          className="fixed inset-0 z-40 bg-slate-950/30 backdrop-blur-[1px] lg:hidden"
+          className="no-print fixed inset-0 z-40 bg-slate-950/30 backdrop-blur-[1px] lg:hidden"
           aria-hidden="true"
         />
       )}
@@ -132,6 +132,7 @@ export default function Sidebar({
         aria-label={t('nav.menu')}
         aria-hidden={!mobileOpen && isMobile}
         className={`
+          no-print
           ${collapsed ? 'lg:w-20' : 'lg:w-64'}
           w-72 max-w-[85vw]
           border-e border-slate-200 bg-white text-slate-800 shadow-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100

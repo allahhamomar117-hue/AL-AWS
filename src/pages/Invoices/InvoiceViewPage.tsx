@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import PageSkeleton from '../../shared/components/PageSkeleton';
+import PrintLayout from '../../components/print/PrintLayout';
 import { LuPrinter, LuArrowRight, LuWallet } from 'react-icons/lu';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { supabase } from '../../utils/supabaseClient';
@@ -28,6 +29,7 @@ interface FullInvoiceData {
   subTotal: number;
   discount: number;
   finalTotal: number;
+  paidAmount: number;
   notes: string;
   paymentMethod?: string;
   vehicleNumber?: string;
@@ -108,6 +110,7 @@ const InvoiceViewPage: React.FC = () => {
           subTotal: itemTotalValue,
           discount: discountValue,
           finalTotal: finalTotalValue,
+          paidAmount: 0,
           notes: routerState.notes || '',
           paymentMethod: undefined,
           date: new Date().toISOString().split('T')[0],
@@ -216,6 +219,7 @@ const InvoiceViewPage: React.FC = () => {
               subTotal: calculatedSubTotal,
               discount: discAmt,
               finalTotal: finalAmt,
+              paidAmount: Number(data.paid_amount) || 0,
               notes: data.notes || '',
               paymentMethod: data.payment_method || undefined,
               vehicleNumber: data.vehicle_number || undefined,
@@ -326,31 +330,9 @@ const InvoiceViewPage: React.FC = () => {
 
   return (
     // الاتجاه موروث من <html dir> — فالطباعة تتبع اللغة المختارة
-    <div className="min-h-screen bg-[#f3f4f6] p-4 font-cairo flex flex-col items-center select-none print:bg-white print:p-0">
-      <style>{`
-        @media print {
-          body * {
-            visibility: hidden;
-          }
-          #printable-invoice, #printable-invoice * {
-            visibility: visible;
-          }
-          #printable-invoice {
-            position: absolute !important;
-            inset-inline-start: 0 !important;
-            top: 0 !important;
-            width: 100% !important;
-            max-width: 100% !important;
-            margin: 0 !important;
-            padding: 10mm !important;
-            box-shadow: none !important;
-            border: none !important;
-            background-color: white !important;
-          }
-        }
-      `}</style>
+    <main className="print-page-shell min-h-screen bg-[#f3f4f6] p-4 font-cairo flex flex-col items-center select-none print:bg-white print:p-0">
 
-      <div className="w-full max-w-2xl flex justify-between items-center mb-4 print:hidden">
+      <div className="no-print w-full max-w-2xl flex justify-between items-center mb-4">
         <button
           type="button"
           onClick={() => navigate(-1)}
@@ -371,63 +353,22 @@ const InvoiceViewPage: React.FC = () => {
       </div>
 
       <div
-        id="printable-invoice"
-        className="w-full max-w-2xl bg-white rounded-xl border border-gray-100 shadow-md p-5 md:p-8 text-start text-gray-800 print:shadow-none print:border-none print:w-full"
+        className="w-full max-w-2xl"
       >
-        <div className="flex flex-col sm:flex-row justify-between items-start gap-4 border-b border-gray-100 pb-4 mb-4">
-          <div className="text-start w-full sm:w-auto flex flex-col gap-0.5">
-            <h2 className="text-3xl md:text-4xl font-black text-primary-700 mb-1 leading-none">
-              {t('invoices.view.invoice')}
-            </h2>
-            <p className="font-bold text-sm text-gray-900">
-              {company?.name || t('invoices.view.factory')}
-            </p>
-            <p className="text-[10px] text-gray-500">
-              {t('invoices.view.address')}: {invoiceContact.address || '—'}
-            </p>
-            <p className="text-[10px] text-gray-500">
-              {t('invoices.view.phone')}{' '}
-              <span className="font-mono text-gray-900 font-bold">
-                {invoiceContact.phone || '—'}
-              </span>
-            </p>
-          </div>
+        <PrintLayout
+          title={t('invoices.view.invoice')}
+          companyName={company?.name || t('invoices.view.factory')}
+          logoUrl={company?.logo_url}
+          address={invoiceContact.address}
+          phone={invoiceContact.phone}
+          documentNumber={`${invoicePrefix}${invoiceData.invoiceNumber}`}
+          date={new Date(invoiceData.date).toLocaleDateString(
+            isArabic ? 'ar-SY' : 'en-GB'
+          )}
+          notes={invoiceData.notes}
+        >
 
-          <div className="w-full sm:w-auto flex flex-col items-start sm:items-end gap-1.5">
-            <div className="mb-2">
-              <img
-                src={company?.logo_url || '/logo.png'}
-                onError={(event) => {
-                  event.currentTarget.src = '/logo.png';
-                }}
-                alt={t('invoices.view.logo_alt')}
-                className="h-12 md:h-16 w-auto object-contain"
-              />
-            </div>{' '}
-            <div className="space-y-0.5 text-[10px] text-gray-500 mt-0.5">
-              <p>
-                {t('invoices.view.invoice_no')}{' '}
-                <span className="font-mono text-gray-900 font-bold">
-                  #{invoicePrefix}
-                  {invoiceData.invoiceNumber}
-                </span>
-              </p>
-              <p>
-                {t('invoices.view.date')}{' '}
-                <span
-                  className="text-gray-900 font-bold font-mono"
-                  style={{ direction: 'ltr', display: 'inline-block' }}
-                >
-                  {new Date(invoiceData.date).toLocaleDateString(
-                    isArabic ? 'ar-SY' : 'en-GB'
-                  )}
-                </span>
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <div className="border-s-4 border-primary-600 bg-gray-50/80 rounded-e-lg p-4 mb-5">
+        <div className="mb-5 rounded-e-lg border border-[#0044AA]/25 border-s-4 bg-[#F8FAFC] p-4">
           <span className="text-[10px] text-gray-400 font-medium block mb-0.5">
             {t('invoices.view.bill_to')}
           </span>
@@ -445,10 +386,10 @@ const InvoiceViewPage: React.FC = () => {
           </p>
         </div>
 
-        <div className="overflow-x-auto rounded-lg border border-gray-100 mb-5">
-          <table className="w-full border-collapse text-xs text-right">
+        <div className="mb-5 overflow-x-auto rounded-lg border border-gray-100">
+          <table className="print-zebra w-full border-collapse text-xs text-right">
             <thead>
-              <tr className="bg-primary-800 text-white text-[11px]">
+              <tr className="bg-brand text-[11px] text-white">
                 {visibleColumns.map((col, index) => (
                   <th
                     key={col.id}
@@ -459,7 +400,7 @@ const InvoiceViewPage: React.FC = () => {
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100 font-medium text-gray-700">
+              <tbody className="divide-y divide-gray-100 font-medium text-gray-700">
               {invoiceData.items.map((item) => (
                 <tr
                   key={item.id}
@@ -539,7 +480,7 @@ const InvoiceViewPage: React.FC = () => {
         </div>
 
         <div className="flex flex-col items-end gap-2 mb-6">
-          <div className="w-full sm:w-64 flex justify-between items-center bg-gray-50 p-2 rounded-md text-xs">
+          <div className="print-summary w-full sm:w-64 flex justify-between items-center bg-gray-50 p-2 rounded-md text-xs">
             <span className="text-gray-500 font-medium">
               {t('invoices.view.subtotal')}
             </span>
@@ -547,7 +488,7 @@ const InvoiceViewPage: React.FC = () => {
               {currencySymbol} {invoiceData.subTotal.toFixed(2)}
             </span>
           </div>
-          <div className="w-full sm:w-64 flex justify-between items-center bg-gray-50 p-2 rounded-md text-xs">
+          <div className="print-summary w-full sm:w-64 flex justify-between items-center bg-gray-50 p-2 rounded-md text-xs">
             <span className="text-gray-500 font-medium">
               {t('invoices.view.discount')}
             </span>
@@ -555,7 +496,7 @@ const InvoiceViewPage: React.FC = () => {
               {currencySymbol} {invoiceData.discount.toFixed(2)}
             </span>
           </div>
-          <div className="w-full sm:w-64 flex justify-between items-center bg-primary-800 p-3 rounded-lg text-white shadow-sm">
+          <div className="print-summary w-full sm:w-64 flex justify-between items-center bg-primary-800 p-3 rounded-lg text-white shadow-sm">
             <div className="flex items-center gap-1.5">
               <LuWallet className="w-4 h-4 opacity-80" />
               <span className="text-[10px] font-bold opacity-90">
@@ -566,20 +507,23 @@ const InvoiceViewPage: React.FC = () => {
               {currencySymbol} {invoiceData.finalTotal.toFixed(2)}
             </span>
           </div>
+          <div className="print-summary w-full sm:w-64 flex justify-between items-center rounded-md border border-gray-200 bg-white p-2 text-xs">
+            <span className="font-medium text-gray-600">المبلغ المدفوع</span>
+            <span className="font-bold font-mono text-gray-900">
+              {currencySymbol} {invoiceData.paidAmount.toFixed(2)}
+            </span>
+          </div>
+          <div className="print-summary w-full sm:w-64 flex justify-between items-center rounded-md border border-[#0044AA]/25 bg-[#F8FAFC] p-2 text-xs">
+            <span className="font-bold text-[#0B1F3A]">الرصيد المتبقي</span>
+            <span className="font-black font-mono text-[#0044AA]">
+              {currencySymbol}{' '}
+              {Math.max(0, invoiceData.finalTotal - invoiceData.paidAmount).toFixed(2)}
+            </span>
+          </div>
         </div>
-
-        <div className="text-right border-t border-gray-100 pt-3 mt-3 text-xs text-gray-500">
-          <span className="font-bold block text-gray-700 mb-1">
-            {t('invoices.view.notes')}
-          </span>
-          <p>{invoiceData.notes || '—'}</p>
-        </div>
-
-        <div className="text-center mt-6 pt-4 border-t border-gray-50 text-[10px] text-gray-400 font-medium">
-          {t('invoices.view.footer')}
-        </div>
+        </PrintLayout>
       </div>
-    </div>
+    </main>
   );
 };
 

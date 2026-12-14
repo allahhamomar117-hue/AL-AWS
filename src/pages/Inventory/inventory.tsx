@@ -2,7 +2,9 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { MaterialSection } from './MaterialSection';
 import ProductSection from './ProductSection';
-import { LuPaintbrush, LuBox, LuSearch } from 'react-icons/lu';
+import { LuPaintbrush, LuBox, LuSearch, LuPrinter } from 'react-icons/lu';
+import PrintLayout from '../../components/print/PrintLayout';
+import { useTenant } from '../../shared/contexts/TenantContext';
 import AddProductModal from './AddProductModal';
 import AddStockItemModal from './AddStockItemModal';
 
@@ -23,6 +25,7 @@ type InventoryCategory = 'products' | 'materials' | 'dyes';
 const Inventory: React.FC = () => {
   const navigate = useNavigate();
   const { t, lang } = useLang();
+  const { company, appSettings, invoiceSettings } = useTenant();
 
   const { data: materials = [], isLoading: loadingMaterials } =
     useGetMaterials();
@@ -87,6 +90,7 @@ const Inventory: React.FC = () => {
   }
 
   return (
+    <>
     <div className="min-h-screen bg-slate-50 p-4 sm:p-6 lg:p-8">
       <div className="mx-auto w-full max-w-7xl space-y-6">
         {/* العناوين والترويسة */}
@@ -99,6 +103,13 @@ const Inventory: React.FC = () => {
               {t('inventory.subtitle')}
             </p>
           </div>
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="no-print inline-flex h-10 items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 text-sm font-bold text-slate-700 hover:bg-slate-50"
+          >
+            <LuPrinter aria-hidden="true" /> طباعة الجرد
+          </button>
         </div>
 
         <nav
@@ -227,6 +238,48 @@ const Inventory: React.FC = () => {
         </div>
       </div>
     </div>
+    <PrintLayout
+      title={`كشف الجرد - ${activeTab === 'products' ? t('inventory.products') : activeTab === 'dyes' ? t('inventory.dyes') : t('inventory.materials')}`}
+      companyName={company?.name || 'AL AWS'}
+      logoUrl={company?.logo_url || appSettings.logo_url}
+      address={invoiceSettings.address}
+      phone={invoiceSettings.phone}
+      date={new Date().toLocaleDateString(lang === 'ar' ? 'ar-SY' : 'en-GB')}
+      className="print-only"
+    >
+      <p className="mb-3 text-sm font-bold">
+        عدد الأصناف: {activeTab === 'products' ? visibleProducts.length : activeTab === 'dyes' ? visibleDyes.length : visibleMaterials.length}
+      </p>
+      <table className="print-zebra w-full border-collapse text-right text-xs">
+        <thead>
+          <tr>
+            <th className="border border-slate-300 p-2">#</th>
+            <th className="border border-slate-300 p-2">الصنف</th>
+            <th className="border border-slate-300 p-2">الكمية المتاحة</th>
+            {activeTab !== 'products' && <th className="border border-slate-300 p-2">الوحدة</th>}
+          </tr>
+        </thead>
+        <tbody>
+          {activeTab === 'products'
+            ? visibleProducts.map((item, index) => (
+                <tr key={item.id}>
+                  <td className="border border-slate-200 p-2">{index + 1}</td>
+                  <td className="border border-slate-200 p-2">{item.name}</td>
+                  <td className="border border-slate-200 p-2 font-mono">{item.stock}</td>
+                </tr>
+              ))
+            : (activeTab === 'dyes' ? visibleDyes : visibleMaterials).map((item, index) => (
+                <tr key={item.id}>
+                  <td className="border border-slate-200 p-2">{index + 1}</td>
+                  <td className="border border-slate-200 p-2">{item.name}</td>
+                  <td className="border border-slate-200 p-2 font-mono">{item.amount}</td>
+                  <td className="border border-slate-200 p-2">{item.unit}</td>
+                </tr>
+              ))}
+        </tbody>
+      </table>
+    </PrintLayout>
+    </>
   );
 };
 

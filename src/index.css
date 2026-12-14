@@ -93,6 +93,10 @@ body {
   color: #0f172a;
 }
 
+.print-only {
+  display: none;
+}
+
 .dark body {
   color: #e2e8f0;
 }
@@ -164,32 +168,128 @@ body {
 
 @media print {
   @page {
-    size: A4;
-    margin: 0;
+    size: A4 portrait;
+    margin: 12mm 14mm;
   }
 
-  body * {
+  *,
+  *::before,
+  *::after {
+    print-color-adjust: exact !important;
+    -webkit-print-color-adjust: exact !important;
+  }
+
+  html,
+  body,
+  #root {
+    min-height: 0 !important;
+    background: #ffffff !important;
+    color: #0b1f3a !important;
+  }
+
+  .no-print,
+  button,
+  input,
+  select,
+  textarea,
+  [role='tablist'],
+  [role='tab'],
+  .status-badge {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+    position: absolute !important;
+    inset: 0 auto auto 0 !important;
+    width: 100% !important;
+    background: #ffffff !important;
+  }
+
+  body:has(.print-only) #root * {
     visibility: hidden !important;
   }
 
-  .price-quote-print,
-  .price-quote-print * {
+  body:has(.print-only) #root .print-only,
+  body:has(.print-only) #root .print-only * {
     visibility: visible !important;
   }
 
-  .price-quote-print {
-    position: absolute !important;
-    inset: 0 auto auto 0 !important;
-    width: 210mm !important;
-    min-height: 297mm !important;
-    max-width: none !important;
-    margin: 0 !important;
-    padding: 12mm !important;
-    box-shadow: none !important;
+  body:has(.quote-print-document) #root * {
+    visibility: hidden !important;
   }
 
-  .no-print {
-    display: none !important;
+  body:has(.quote-print-document) #root .quote-print-document,
+  body:has(.quote-print-document) #root .quote-print-document * {
+    visibility: visible !important;
+  }
+
+  .quote-preview-backdrop {
+    position: static !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+  }
+
+  .print-document {
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+    color: #0b1f3a !important;
+  }
+
+  .print-document table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+  }
+
+  .print-document thead {
+    display: table-header-group;
+  }
+
+  .print-document tr,
+  .print-summary,
+  .print-signatures,
+  .break-inside-avoid {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  .print-document th {
+    background-color: #0044aa !important;
+    color: #ffffff !important;
+  }
+
+  .print-document .print-brand-rule {
+    border-color: #0044aa !important;
+  }
+
+  .print-document .print-company-logo {
+    max-width: 34mm !important;
+    max-height: 22mm !important;
+    object-fit: contain !important;
+  }
+
+  .print-page-shell,
+  .print-page-shell main,
+  .print-page-shell section {
+    min-height: 0 !important;
+    height: auto !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    color: #0b1f3a !important;
+  }
+
+  .print-document .print-zebra tbody tr:nth-child(even) {
+    background-color: #f8fafc !important;
   }
 }
 

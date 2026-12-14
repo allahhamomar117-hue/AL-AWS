@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { LuPrinter } from 'react-icons/lu';
+import PrintLayout from './print/PrintLayout';
 import { useTenant } from '../shared/contexts/TenantContext';
 import CustomerSelect from '../shared/components/CustomerSelect';
 import { supabase } from '../utils/supabaseClient';
@@ -38,7 +39,14 @@ const formatNumber = (value: number, digits = 2): string =>
   );
 
 const DeliveryNotesTab = () => {
-  const { companyId, company, appSettings, isDemoGuest, notifyDemoBlocked } =
+  const {
+    companyId,
+    company,
+    appSettings,
+    invoiceSettings,
+    isDemoGuest,
+    notifyDemoBlocked,
+  } =
     useTenant();
   const [customers, setCustomers] = useState<CustomerOption[]>([]);
   const [customerName, setCustomerName] = useState('');
@@ -212,15 +220,6 @@ const DeliveryNotesTab = () => {
 
   return (
     <section className="mx-auto max-w-6xl space-y-4 font-cairo">
-      <style>{`
-        @page { size: A5 portrait; margin: 10mm; }
-        @media print {
-          body * { visibility: hidden !important; }
-          .delivery-note-print, .delivery-note-print * { visibility: visible !important; }
-          .delivery-note-print { display: block !important; position: fixed; inset: 0; width: 100%; min-height: 100%; padding: 8mm; color: #111827; background: #fff; }
-        }
-      `}</style>
-
       {error && (
         <p
           role="alert"
@@ -465,7 +464,7 @@ const DeliveryNotesTab = () => {
                         onClick={() => printDeliveryNote(note.id)}
                         title="طباعة إشعار التسليم"
                         aria-label={`طباعة إشعار الدفعة رقم ${note.batch_number}`}
-                        className="inline-flex h-9 items-center gap-2 rounded-lg border border-slate-300 px-3 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                        className="no-print inline-flex h-9 items-center gap-2 rounded-lg border border-slate-300 px-3 text-xs font-bold text-slate-700 hover:bg-slate-50"
                       >
                         <LuPrinter /> طباعة إشعار التسليم
                       </button>
@@ -479,18 +478,16 @@ const DeliveryNotesTab = () => {
       </section>
 
       {noteBeingPrinted && (
-        <article className="delivery-note-print hidden">
-          <header className="flex items-center justify-between border-b-2 border-slate-800 pb-4">
-            <div>
-              <h1 className="text-2xl font-black">إشعار تسليم</h1>
-              <p className="mt-1 text-sm">{company?.name ?? 'المعمل'}</p>
-            </div>
-            <img
-              src={company?.logo_url || appSettings.logo_url || '/logo.png'}
-              alt="شعار المعمل"
-              className="h-16 max-w-32 object-contain"
-            />
-          </header>
+        <PrintLayout
+          title="سند تسليم أمانات"
+          companyName={company?.name ?? 'AL AWS'}
+          logoUrl={company?.logo_url || appSettings.logo_url}
+          address={invoiceSettings.address}
+          phone={invoiceSettings.phone}
+          documentNumber={noteBeingPrinted.batch_number}
+          date={noteBeingPrinted.delivery_date}
+          className="print-only"
+        >
           <div className="mt-5 flex items-center justify-between rounded-lg border border-slate-300 px-4 py-3">
             <strong>الدفعة رقم {noteBeingPrinted.batch_number}</strong>
             <span>التاريخ: {noteBeingPrinted.delivery_date}</span>
@@ -500,7 +497,7 @@ const DeliveryNotesTab = () => {
               <strong>الزبون:</strong> {noteBeingPrinted.customer_name}
             </p>
             <p>
-              <strong>الصنف:</strong>{' '}
+              <strong>القالب / الصنف:</strong>{' '}
               {runById.get(noteBeingPrinted.production_run_id)?.product_name ??
                 '—'}
             </p>
@@ -518,12 +515,11 @@ const DeliveryNotesTab = () => {
             <p>
               <strong>رقم السيارة:</strong> {noteBeingPrinted.vehicle_number}
             </p>
+            <p>
+              <strong>الصباغ:</strong> غير محدد في بيانات التشغيل
+            </p>
           </div>
-          <footer className="mt-16 grid grid-cols-2 gap-8 text-center text-sm">
-            <p className="border-t border-slate-500 pt-2">أمين المستودع</p>
-            <p className="border-t border-slate-500 pt-2">السائق المستلم</p>
-          </footer>
-        </article>
+        </PrintLayout>
       )}
     </section>
   );

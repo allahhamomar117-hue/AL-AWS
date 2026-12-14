@@ -1,5 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { FaEdit, FaPlus, FaTrashAlt, FaUserTie } from 'react-icons/fa';
+import { LuPrinter } from 'react-icons/lu';
+import PrintLayout from '../components/print/PrintLayout';
 import { useTenant } from '../shared/contexts/TenantContext';
 import { supabase } from '../utils/supabaseClient';
 
@@ -89,7 +91,8 @@ const getEmployeeBalance = (
   }, 0);
 
 const EmployeesPage = () => {
-  const { companyId, isDemoGuest, appSettings } = useTenant();
+  const { companyId, isDemoGuest, appSettings, company, invoiceSettings } =
+    useTenant();
   const currencySymbol = appSettings.currency_symbol || '$';
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [transactions, setTransactions] = useState<EmployeeTransaction[]>([]);
@@ -123,6 +126,8 @@ const EmployeesPage = () => {
   );
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [receiptTransaction, setReceiptTransaction] =
+    useState<EmployeeTransaction | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -461,7 +466,16 @@ const EmployeesPage = () => {
     }
   };
 
+  const printEmployeeReceipt = (transaction: EmployeeTransaction) => {
+    setReceiptTransaction(transaction);
+    window.requestAnimationFrame(() => {
+      window.print();
+      setReceiptTransaction(null);
+    });
+  };
+
   return (
+    <>
     <main className="min-h-screen bg-slate-50 p-4 font-cairo sm:p-6">
       <div className="mx-auto max-w-7xl space-y-6">
         <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -1073,6 +1087,9 @@ const EmployeesPage = () => {
                                   <th className="px-3 py-3 font-bold">
                                     ملاحظة
                                   </th>
+                                  <th className="no-print px-3 py-3 font-bold">
+                                    إيصال
+                                  </th>
                                 </tr>
                               </thead>
                               <tbody>
@@ -1096,6 +1113,21 @@ const EmployeesPage = () => {
                                     </td>
                                     <td className="max-w-55 truncate px-3 py-3 text-slate-500">
                                       {transaction.note || '—'}
+                                    </td>
+                                    <td className="no-print px-3 py-3">
+                                      {(transaction.type === 'salary' ||
+                                        transaction.type === 'advance') && (
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            printEmployeeReceipt(transaction)
+                                          }
+                                          className="inline-flex h-8 items-center gap-1 rounded-md border border-slate-300 px-2 text-xs font-bold text-slate-700"
+                                        >
+                                          <LuPrinter aria-hidden="true" />
+                                          طباعة إيصال
+                                        </button>
+                                      )}
                                     </td>
                                   </tr>
                                 ))}
@@ -1130,6 +1162,18 @@ const EmployeesPage = () => {
                                     {transaction.note}
                                   </p>
                                 )}
+                                {(transaction.type === 'salary' ||
+                                  transaction.type === 'advance') && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      printEmployeeReceipt(transaction)
+                                    }
+                                    className="no-print mt-3 inline-flex h-9 items-center gap-2 rounded-md border border-slate-300 px-3 text-xs font-bold text-slate-700"
+                                  >
+                                    <LuPrinter aria-hidden="true" /> طباعة إيصال
+                                  </button>
+                                )}
                               </article>
                             ))}
                           </div>
@@ -1144,6 +1188,33 @@ const EmployeesPage = () => {
         </div>
       </div>
     </main>
+    {receiptTransaction && selectedEmployee && (
+      <PrintLayout
+        title={
+          receiptTransaction.type === 'salary' ? 'إيصال راتب' : 'إيصال سلفة'
+        }
+        companyName={company?.name || 'AL AWS'}
+        logoUrl={company?.logo_url || appSettings.logo_url}
+        address={invoiceSettings.address}
+        phone={invoiceSettings.phone}
+        documentNumber={receiptTransaction.id.slice(0, 8)}
+        date={formatDate(receiptTransaction.transaction_date)}
+        notes={receiptTransaction.note}
+        className="print-only"
+      >
+        <div className="grid grid-cols-2 gap-3 rounded-md border border-[#0044AA]/25 bg-[#F8FAFC] p-4 text-sm">
+          <p><strong>اسم الموظف:</strong> {selectedEmployee.full_name}</p>
+          <p><strong>رقم الهاتف:</strong> {selectedEmployee.phone || '—'}</p>
+          <p><strong>نوع الحركة:</strong> {TRANSACTION_LABELS[receiptTransaction.type]}</p>
+          <p><strong>التاريخ:</strong> {formatDate(receiptTransaction.transaction_date)}</p>
+          <p className="col-span-2 border-t border-slate-200 pt-3 text-lg">
+            <strong>المبلغ المستلم:</strong>{' '}
+            {formatAmount(Number(receiptTransaction.amount), currencySymbol)}
+          </p>
+        </div>
+      </PrintLayout>
+    )}
+    </>
   );
 };
 

@@ -17,6 +17,7 @@ import {
   LuClock,
   LuPencil,
   LuTrash2,
+  LuPrinter,
 } from 'react-icons/lu';
 import { supabase } from '../../utils/supabaseClient'; // تأكد من مسار الاستدعاء بحسب مشروعك
 import { useLang } from '../../shared/hooks/useLang';
@@ -26,6 +27,7 @@ import EditTransactionPopup from './EditTransactionPopup';
 import DeleteTransactionPopup from './DeleteTransactionPopup';
 import type { CustomerEditData } from './EditCustomerPopup';
 import { useTenant } from '../../shared/contexts/TenantContext';
+import PrintLayout from '../../components/print/PrintLayout';
 
 // --- Types ---
 interface Transaction {
@@ -60,7 +62,7 @@ interface CustomerTransactionRecord {
 }
 
 const CustomerDetailsPage: React.FC = () => {
-  const { companyId, appSettings } = useTenant();
+  const { companyId, appSettings, company, invoiceSettings } = useTenant();
   const currencySymbol = appSettings.currency_symbol || '$';
   const { id: customerId, lang } = useParams<{ id: string; lang: string }>();
   const location = useLocation();
@@ -394,13 +396,28 @@ const CustomerDetailsPage: React.FC = () => {
       amount: tx.amount,
       paid_amount: tx.paid_amount || 0,
     }));
+  const statementRows = [...transactions]
+    .sort((left, right) => left.date.localeCompare(right.date))
+    .reduce<Array<Transaction & { runningBalance: number }>>(
+      (rows, transaction) => {
+        const openingBalance =
+          rows.length > 0 ? rows[rows.length - 1].runningBalance : 0;
+        rows.push({
+          ...transaction,
+          runningBalance: openingBalance + transaction.amount,
+        });
+        return rows;
+      },
+      []
+    );
 
   if (loading) {
     return <PageSkeleton variant="detail" />;
   }
 
   return (
-    <div className="p-4 sm:p-6 font-cairo bg-background dark:bg-primary min-h-screen text-start">
+    <>
+    <div className="no-print p-4 sm:p-6 font-cairo bg-background dark:bg-primary min-h-screen text-start">
       {/* العلوية / الهيدر ومعلومات العميل الأساسية */}
       <div className="flex flex-col gap-4 mb-8 bg-surface dark:bg-primaryDark p-4 sm:p-6 rounded-2xl shadow-sm">
         <div className="flex flex-col-reverse sm:flex-row sm:justify-between sm:items-center gap-4 border-b border-secondaryLighter dark:border-primary pb-4">
@@ -512,7 +529,7 @@ const CustomerDetailsPage: React.FC = () => {
           {mutationError}
         </p>
       )}
-      <div className="mt-6 mb-8 grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div className="mt-6 mb-8 grid grid-cols-1 gap-3 sm:grid-cols-4">
         <button
           onClick={() => setIsTransactionPopupOpen(true)}
           className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-emerald-800"
@@ -531,6 +548,13 @@ const CustomerDetailsPage: React.FC = () => {
           className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 text-sm font-semibold text-rose-700 transition-colors hover:bg-rose-100"
         >
           <LuTrash2 size={18} /> حذف العميل
+        </button>
+        <button
+          type="button"
+          onClick={() => window.print()}
+          className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-[#0044AA]/25 bg-white px-3 text-sm font-semibold text-[#0044AA] transition-colors hover:bg-slate-50"
+        >
+          <LuPrinter size={18} /> طباعة كشف الحساب
         </button>
       </div>
 
@@ -686,6 +710,71 @@ const CustomerDetailsPage: React.FC = () => {
         onSave={handleEditTransactionSave}
       />
     </div>
+    <PrintLayout
+      title="كشف حساب عميل"
+      companyName={company?.name || 'AL AWS'}
+      logoUrl={company?.logo_url || appSettings.logo_url}
+      address={invoiceSettings.address}
+      phone={invoiceSettings.phone}
+      documentNumber={customerInfo.name}
+      date={new Date().toLocaleDateString(isArabic ? 'ar-SY' : 'en-GB')}
+      notes={customerInfo.notes}
+      className="print-only"
+    >
+      <div className="mb-4 grid grid-cols-2 gap-3 rounded-md border border-[#0044AA]/25 bg-[#F8FAFC] p-3 text-sm">
+        <p><strong>العميل:</strong> {customerInfo.name}</p>
+        <p><strong>الهاتف:</strong> {customerInfo.phone || '—'}</p>
+        <p><strong>الرصيد الافتتاحي:</strong> 0 {currencySymbol}</p>
+        <p><strong>الرصيد النهائي المستحق:</strong> {totalBalance.toLocaleString()} {currencySymbol}</p>
+      </div>
+      <table className="print-zebra w-full border-collapse text-right text-xs">
+        <thead>
+          <tr>
+            <th className="border border-slate-300 p-2">التاريخ</th>
+            <th className="border border-slate-300 p-2">البيان</th>
+            <th className="border border-slate-300 p-2">نوع الحركة</th>
+            <th className="border border-slate-300 p-2">المبلغ</th>
+            <th className="border border-slate-300 p-2">المدفوع</th>
+            <th className="border border-slate-300 p-2">الرصيد</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td className="border border-slate-200 p-2">—</td>
+            <td className="border border-slate-200 p-2">رصيد افتتاحي</td>
+            <td className="border border-slate-200 p-2">—</td>
+            <td className="border border-slate-200 p-2">—</td>
+            <td className="border border-slate-200 p-2">—</td>
+            <td className="border border-slate-200 p-2 font-bold">0 {currencySymbol}</td>
+          </tr>
+          {statementRows.map((transaction) => (
+            <tr key={transaction.id}>
+              <td className="border border-slate-200 p-2 whitespace-nowrap">
+                {new Date(transaction.date).toLocaleDateString(isArabic ? 'ar-SY' : 'en-GB')}
+              </td>
+              <td className="border border-slate-200 p-2">{transaction.title}</td>
+              <td className="border border-slate-200 p-2">
+                {transaction.type === 'payment' ? 'دفعة' : 'فاتورة / مشتريات'}
+              </td>
+              <td className="border border-slate-200 p-2 font-mono">
+                {Math.abs(transaction.amount).toLocaleString()} {currencySymbol}
+              </td>
+              <td className="border border-slate-200 p-2 font-mono">
+                {(transaction.paid_amount || 0).toLocaleString()} {currencySymbol}
+              </td>
+              <td className="border border-slate-200 p-2 font-mono font-bold">
+                {transaction.runningBalance.toLocaleString()} {currencySymbol}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <div className="print-summary mt-4 flex justify-between rounded-md border border-[#0044AA]/25 bg-[#F8FAFC] p-3 text-sm font-black">
+        <span>الرصيد النهائي المستحق</span>
+        <span>{totalBalance.toLocaleString()} {currencySymbol}</span>
+      </div>
+    </PrintLayout>
+    </>
   );
 };
 

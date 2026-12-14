@@ -85,7 +85,7 @@ const MainLayout = () => {
   return (
     // الاتجاه يأتي من <html dir> — لا حاجة لـ flex-row-reverse
     <div
-      className="flex min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100"
+      className="print-page-shell flex min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100"
       onClickCapture={blockDemoWrite}
       onSubmitCapture={(event) => {
         if (!isDemoGuest) return;
@@ -100,7 +100,7 @@ const MainLayout = () => {
       />
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex min-h-16 items-center gap-3 border-b border-slate-200 bg-white px-4 text-slate-900 shadow-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 lg:hidden">
+        <header className="no-print sticky top-0 z-30 flex min-h-16 items-center gap-3 border-b border-slate-200 bg-white px-4 text-slate-900 shadow-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 lg:hidden">
           <button
             onClick={() => setMobileOpen(true)}
             aria-label={t('nav.menu')}
@@ -129,7 +129,7 @@ const MainLayout = () => {
         </header>
 
         {isDemoGuest && (
-          <div className="sticky top-16 z-20 flex flex-col gap-2 border-b border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 sm:flex-row sm:items-center sm:justify-between lg:top-0">
+          <div className="no-print sticky top-16 z-20 flex flex-col gap-2 border-b border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 sm:flex-row sm:items-center sm:justify-between lg:top-0">
             <p>
               أنت تتصفح النسخة التجريبية الحية (للقراءة والاستعراض فقط) — للعودة
               وتسجيل الدخول لحسابك
@@ -146,7 +146,7 @@ const MainLayout = () => {
         {demoNotice && (
           <div
             role="status"
-            className="fixed bottom-5 left-1/2 z-100 -translate-x-1/2 rounded-lg bg-slate-900 px-4 py-3 text-sm font-bold text-white shadow-sm"
+            className="no-print fixed bottom-5 left-1/2 z-100 -translate-x-1/2 rounded-lg bg-slate-900 px-4 py-3 text-sm font-bold text-white shadow-sm"
           >
             هذه الميزة متاحة في النسخة الكاملة فقط.
           </div>

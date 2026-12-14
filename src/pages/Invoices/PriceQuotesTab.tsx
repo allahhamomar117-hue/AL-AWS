@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { LuCheck, LuPlus, LuPrinter, LuTrash2 } from 'react-icons/lu';
+import PrintLayout from '../../components/print/PrintLayout';
 import { useTenant } from '../../shared/contexts/TenantContext';
 import CustomerSelect from '../../shared/components/CustomerSelect';
 import { supabase } from '../../utils/supabaseClient';
@@ -321,7 +322,7 @@ const PriceQuotesTab = ({ onConvertToInvoice }: PriceQuotesTabProps) => {
 
   const printQuote = (quote: PriceQuote, items: PriceQuoteItem[]) => (
     <div className="quote-preview-backdrop fixed inset-0 z-100 overflow-y-auto bg-black/60 p-3 sm:p-6">
-      <div className="quote-preview-actions mx-auto mb-3 flex max-w-[210mm] justify-end gap-2">
+      <div className="quote-preview-actions no-print mx-auto mb-3 flex max-w-[210mm] justify-end gap-2">
         <button
           type="button"
           onClick={() => window.print()}
@@ -337,39 +338,16 @@ const PriceQuotesTab = ({ onConvertToInvoice }: PriceQuotesTabProps) => {
           إغلاق
         </button>
       </div>
-      <article
-        className="price-quote-print mx-auto min-h-[297mm] w-full max-w-[210mm] bg-white p-6 text-slate-900 shadow-xl sm:p-12"
-        dir="rtl"
+      <PrintLayout
+        title="عرض سعر"
+        companyName={company?.name || 'AL AWS'}
+        logoUrl={company?.logo_url || appSettings.logo_url}
+        address={invoiceSettings.address}
+        phone={invoiceSettings.phone}
+        documentNumber={quote.id}
+        date={quote.quote_date}
+        className="quote-print-document mx-auto min-h-[297mm] w-full max-w-[210mm] shadow-xl sm:p-12"
       >
-        <div className="-mx-6 -mt-6 mb-8 h-2 bg-primary-700 sm:-mx-12 sm:-mt-12" />
-        <header className="mb-8 flex items-center justify-between gap-5 border-b-2 border-primary-700 pb-5">
-          <div className="flex min-w-0 items-center gap-4">
-            <img
-              src={company?.logo_url || appSettings.logo_url || '/logo.png'}
-              alt="شعار الشركة"
-              className="h-20 w-24 shrink-0 object-contain"
-            />
-            <div className="min-w-0">
-              <p className="text-xl font-black text-slate-900">
-                {company?.name || 'الشركة'}
-              </p>
-              {invoiceSettings.address && (
-                <p className="mt-1 text-xs text-slate-600">
-                  {invoiceSettings.address}
-                </p>
-              )}
-              {invoiceSettings.phone && (
-                <p className="mt-1 text-xs text-slate-600" dir="ltr">
-                  {invoiceSettings.phone}
-                </p>
-              )}
-            </div>
-          </div>
-          <div className="shrink-0 text-left text-sm text-slate-600" dir="ltr">
-            <span className="font-bold">التاريخ</span>
-            <p className="mt-1 font-mono text-slate-900">{quote.quote_date}</p>
-          </div>
-        </header>
         <div className="mb-6 border-b border-slate-200 pb-5 text-center">
           <p className="mb-1 text-xs font-bold text-primary-700">
             عرض سعر قبل الاعتماد
@@ -458,7 +436,7 @@ const PriceQuotesTab = ({ onConvertToInvoice }: PriceQuotesTabProps) => {
         <footer className="mt-10 border-t border-slate-300 pt-4 text-center text-xs text-slate-500">
           مع التقدير، {company?.name || 'إدارة الشركة'}
         </footer>
-      </article>
+      </PrintLayout>
     </div>
   );
 

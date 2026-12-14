@@ -4,6 +4,7 @@ import { useLang } from '../../shared/hooks/useLang';
 import { useLocation, useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '../../utils/supabaseClient';
 import { useTenant } from '../../shared/contexts/TenantContext';
+import PrintLayout from '../../components/print/PrintLayout';
 import {
   FiArrowRight,
   FiPrinter,
@@ -74,7 +75,7 @@ const SpecCard: React.FC<SpecCardProps> = ({
 );
 
 export const TemplateDetails: React.FC = () => {
-  const { companyId } = useTenant();
+  const { companyId, company, appSettings, invoiceSettings } = useTenant();
   const { t } = useLang();
   const { id, lang } = useParams();
   const location = useLocation();
@@ -400,31 +401,13 @@ export const TemplateDetails: React.FC = () => {
   }
 
   return (
+    <>
     <div
       id="printable-template-area"
-      className="min-h-screen bg-background dark:bg-primary font-cairo p-4 md:p-8 text-primary dark:text-surface transition-colors duration-300"
+      className="no-print min-h-screen bg-background dark:bg-primary font-cairo p-4 md:p-8 text-primary dark:text-surface transition-colors duration-300"
     >
-      <style>{`
-        @media print {
-          body * { visibility: hidden !important; }
-          #printable-template-area, #printable-template-area * { visibility: visible !important; }
-          #printable-template-area {
-            position: absolute !important;
-            top: 0 !important;
-            left: 0 !important;
-            right: 0 !important;
-            width: 100% !important;
-            max-width: 100% !important;
-            margin: 0 !important;
-            padding: 0 !important;
-            display: block !important;
-          }
-          .print\\:hidden { display: none !important; visibility: hidden !important; }
-        }
-      `}</style>
-
       {/* شريط التنقل العلوي */}
-      <div className="mb-6 flex w-full flex-col justify-between gap-3 print:hidden md:flex-row md:items-center">
+      <div className="no-print mb-6 flex w-full flex-col justify-between gap-3 md:flex-row md:items-center">
         <button
           onClick={() => navigate(`/${lang || 'ar'}/Molds`)}
           className="flex items-center gap-2 text-primary dark:text-primaryLight cursor-pointer hover:opacity-80 transition-opacity font-bold text-sm"
@@ -784,6 +767,45 @@ export const TemplateDetails: React.FC = () => {
         isDeleting={isDeleting}
       />
     </div>
+    <PrintLayout
+      title="بطاقة مواصفات قالب"
+      companyName={company?.name || 'AL AWS'}
+      logoUrl={company?.logo_url || appSettings.logo_url}
+      address={invoiceSettings.address}
+      phone={invoiceSettings.phone}
+      documentNumber={templateHeader.id}
+      date={new Date().toLocaleDateString()}
+      notes={templateHeader.notes}
+      className="print-only"
+    >
+      <div className="mb-4 rounded-md border border-[#0044AA]/25 bg-[#F8FAFC] p-3 text-sm">
+        <p><strong>القالب:</strong> {templateHeader.title}</p>
+        <p className="mt-1"><strong>القسم / الماكينة:</strong> {templateHeader.department}</p>
+      </div>
+      <table className="print-zebra w-full border-collapse text-right text-xs">
+        <thead><tr><th className="border border-slate-300 p-2">المواصفة</th><th className="border border-slate-300 p-2">القيمة</th></tr></thead>
+        <tbody>
+          {[
+            ['قوة الإغلاق', currentSpecs.clampForce],
+            ['درجة الحرارة', `${currentSpecs.temperature} C°`],
+            ['نوع المواد المستخدمة', currentSpecs.materialType],
+            ['سماكة القالب', `${currentSpecs.moldThickness} mm`],
+            ['ضغط الحقن', `${currentSpecs.injectionPressure} Bar`],
+            ['كمية المواد', currentSpecs.materialAmount],
+            ['زمن التبريد', `${currentSpecs.coolingTime} SEC`],
+            ['زمن الهواء', `${currentSpecs.airTime} SEC`],
+            ['مشوار القاذف', currentSpecs.ejectorStroke],
+            ['مشوار العربة', currentSpecs.carriageStroke],
+          ].map(([label, value]) => (
+            <tr key={label}>
+              <td className="border border-slate-200 p-2">{label}</td>
+              <td className="border border-slate-200 p-2 font-bold">{value}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </PrintLayout>
+    </>
   );
 };
 

@@ -12,6 +12,7 @@ import { useLang } from '../../shared/hooks/useLang';
 import AddCustomerPopup from './AddCustomerPopup';
 import type { NewCustomerData } from './AddCustomerPopup';
 import { useTenant } from '../../shared/contexts/TenantContext';
+import PrintLayout from '../../components/print/PrintLayout';
 
 interface CustomerRowProps {
   id: string;
@@ -144,7 +145,7 @@ const CustomerRow: React.FC<CustomerRowProps & { onNavigate: () => void }> = ({
 };
 
 const CustomersPage: React.FC = () => {
-  const { companyId, appSettings } = useTenant();
+  const { companyId, appSettings, company, invoiceSettings } = useTenant();
   const currencySymbol = appSettings.currency_symbol || '$';
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [customers, setCustomers] = useState<CustomerRowProps[]>([]);
@@ -245,6 +246,7 @@ const CustomersPage: React.FC = () => {
   }
 
   return (
+    <>
     <div className="min-h-screen space-y-6 bg-slate-50 p-4 font-cairo sm:p-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <h1 className="ui-page-title">
@@ -304,7 +306,7 @@ const CustomersPage: React.FC = () => {
           </button>
           <button
             onClick={() => window.print()}
-            className="flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50"
+            className="no-print flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50"
           >
             <LuPrinter />
           </button>
@@ -353,6 +355,45 @@ const CustomersPage: React.FC = () => {
         onSave={handleSaveCustomer}
       />
     </div>
+    <PrintLayout
+      title="قائمة العملاء"
+      companyName={company?.name || 'AL AWS'}
+      logoUrl={company?.logo_url || appSettings.logo_url}
+      address={invoiceSettings.address}
+      phone={invoiceSettings.phone}
+      date={new Date().toLocaleDateString(lang === 'ar' ? 'ar-SY' : 'en-GB')}
+      className="print-only"
+    >
+      <table className="print-zebra w-full border-collapse text-right text-xs">
+        <thead>
+          <tr>
+            <th className="border border-slate-300 p-2">العميل</th>
+            <th className="border border-slate-300 p-2">الهاتف</th>
+            <th className="border border-slate-300 p-2">الموقع</th>
+            <th className="border border-slate-300 p-2">الرصيد</th>
+            <th className="border border-slate-300 p-2">آخر دفعة</th>
+            <th className="border border-slate-300 p-2">ملاحظات</th>
+          </tr>
+        </thead>
+        <tbody>
+          {filteredCustomers.map((customer) => (
+            <tr key={customer.id}>
+              <td className="border border-slate-200 p-2">{customer.name}</td>
+              <td className="border border-slate-200 p-2" dir="ltr">{customer.phone || '—'}</td>
+              <td className="border border-slate-200 p-2">{customer.location || '—'}</td>
+              <td className="border border-slate-200 p-2 text-left font-mono">{customer.balance.toLocaleString()} {currencySymbol}</td>
+              <td className="border border-slate-200 p-2">{customer.lastPayment || '—'}</td>
+              <td className="border border-slate-200 p-2">{customer.notes || '—'}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <div className="print-summary mt-4 flex justify-between rounded-md border border-[#0044AA]/25 bg-[#F8FAFC] p-3 text-sm font-black">
+        <span>إجمالي الذمم المدينة</span>
+        <span>{totalReceivables.toLocaleString()} {currencySymbol}</span>
+      </div>
+    </PrintLayout>
+    </>
   );
 };
 
