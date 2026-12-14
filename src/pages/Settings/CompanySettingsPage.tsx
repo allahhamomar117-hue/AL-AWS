@@ -280,9 +280,7 @@ const CompanySettingsPage = () => {
       await saveQrSettings(data, qrEnabled);
       setNotice('تم إنشاء رمز QR وحفظه.');
     } catch (caught: unknown) {
-      setError(
-        caught instanceof Error ? caught.message : 'تعذر إنشاء رمز QR.'
-      );
+      setError(caught instanceof Error ? caught.message : 'تعذر إنشاء رمز QR.');
     } finally {
       setQrBusy(false);
     }

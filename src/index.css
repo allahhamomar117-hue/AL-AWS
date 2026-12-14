@@ -171,8 +171,20 @@ body {
 }
 
 @media screen {
-  :is(div, section, article)[class*='rounded'][class*='border'][class~='bg-white']:not([class*='hover:bg-']),
-  :is(div, section, article)[class*='rounded'][class*='border'][class~='bg-surface']:not([class*='hover:bg-']) {
+  :is(
+      div,
+      section,
+      article
+    )[class*='rounded'][class*='border'][class~='bg-white']:not(
+      [class*='hover:bg-']
+    ),
+  :is(
+      div,
+      section,
+      article
+    )[class*='rounded'][class*='border'][class~='bg-surface']:not(
+      [class*='hover:bg-']
+    ) {
     background-color: rgb(255 255 255 / 90%);
     border-color: rgb(226 232 240 / 80%);
     box-shadow: 0 1px 2px rgb(15 23 42 / 5%);
@@ -180,9 +192,21 @@ body {
   }
 
   .dark
-    :is(div, section, article)[class*='rounded'][class*='border'][class~='bg-white']:not([class*='hover:bg-']),
+    :is(
+      div,
+      section,
+      article
+    )[class*='rounded'][class*='border'][class~='bg-white']:not(
+      [class*='hover:bg-']
+    ),
   .dark
-    :is(div, section, article)[class*='rounded'][class*='border'][class~='bg-surface']:not([class*='hover:bg-']) {
+    :is(
+      div,
+      section,
+      article
+    )[class*='rounded'][class*='border'][class~='bg-surface']:not(
+      [class*='hover:bg-']
+    ) {
     background-color: rgb(13 27 48 / 90%);
     border-color: rgb(51 65 85 / 80%);
   }

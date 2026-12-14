@@ -193,7 +193,7 @@ export default function Sidebar({
                 onClick={goHome}
                 aria-label={t('nav.dashboard')}
                 className="
-                mb-5 flex min-h-14 w-full items-center justify-center rounded-lg bg-transparent px-4 py-3
+                mb-3 flex min-h-14 w-full items-center justify-center rounded-lg bg-transparent px-4 py-3
                 transition-colors duration-150 hover:bg-transparent
               "
               >
@@ -207,6 +207,13 @@ export default function Sidebar({
                   className="mx-auto h-10 max-h-11 w-auto max-w-42.5 object-contain"
                 />
               </button>
+            )}
+
+            {showLabels && (
+              <div
+                aria-hidden="true"
+                className="mx-auto mb-4 h-0.5 w-3/4 rounded-full bg-gradient-to-r from-transparent via-[#0044AA]/40 to-transparent"
+              />
             )}
 
             {/* MENU */}

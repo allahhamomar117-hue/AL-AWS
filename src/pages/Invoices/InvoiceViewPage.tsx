@@ -242,12 +242,18 @@ const InvoiceViewPage: React.FC = () => {
 
   const hasData = (key: keyof InvoiceItem) => {
     if (!invoiceData || !invoiceData.items) return false;
-    return invoiceData.items.some(
-      (item) =>
-        item[key] !== undefined &&
-        item[key] !== null &&
-        String(item[key]).trim() !== ''
-    );
+    return invoiceData.items.some((item) => {
+      const value = item[key];
+      if (
+        key === 'materialQty' ||
+        key === 'itemWeight' ||
+        key === 'itemTime' ||
+        key === 'totalTime'
+      ) {
+        return Number(value) > 0;
+      }
+      return value !== undefined && value !== null && String(value).trim() !== '';
+    });
   };
 
   const columns = [
@@ -255,7 +261,7 @@ const InvoiceViewPage: React.FC = () => {
       id: 'title',
       label: t('invoices.cols.description'),
       align: 'text-right',
-      isAlwaysVisible: true,
+      show: true,
     },
     {
       id: 'materialType',
@@ -273,7 +279,7 @@ const InvoiceViewPage: React.FC = () => {
       id: 'quantity',
       label: t('invoices.cols.quantity'),
       align: 'text-center',
-      isAlwaysVisible: true,
+      show: true,
     },
     {
       id: 'itemWeight',
@@ -297,17 +303,17 @@ const InvoiceViewPage: React.FC = () => {
       id: 'price',
       label: t('invoices.cols.price'),
       align: 'text-center',
-      isAlwaysVisible: true,
+      show: true,
     },
     {
       id: 'total',
       label: t('invoices.cols.total'),
       align: 'text-left',
-      isAlwaysVisible: true,
+      show: true,
     },
   ];
 
-  const visibleColumns = columns;
+  const visibleColumns = columns.filter((column) => column.show);
 
   if (loading) {
     return <PageSkeleton variant="document" />;
@@ -370,12 +376,16 @@ const InvoiceViewPage: React.FC = () => {
             <p className="text-xs text-gray-600">
               {t('invoices.view.address')}: {invoiceData.clientAddress || '—'}
             </p>
-            <p className="mt-1 text-xs text-gray-600">
-              طريقة الدفع: {invoiceData.paymentMethod || '—'}
-            </p>
-            <p className="mt-1 text-xs text-gray-600 font-bold">
-              رقم السيارة: {invoiceData.vehicleNumber || '—'}
-            </p>
+            {invoiceData.paymentMethod && (
+              <p className="mt-1 text-xs text-gray-600">
+                طريقة الدفع: {invoiceData.paymentMethod}
+              </p>
+            )}
+            {invoiceData.vehicleNumber && (
+              <p className="mt-1 text-xs text-gray-600 font-bold">
+                رقم السيارة: {invoiceData.vehicleNumber}
+              </p>
+            )}
           </div>
 
           <div className="mb-5 overflow-x-auto rounded-lg border border-gray-100">
@@ -405,22 +415,14 @@ const InvoiceViewPage: React.FC = () => {
                             <div className="font-bold text-gray-900 text-xs">
                               {item.title}
                             </div>
-                            {item.subTitle ? (
+                            {item.subTitle?.trim() && (
                               <div className="text-gray-400 text-[10px] mt-0.5">
                                 الوصف الإضافي: {item.subTitle}
                               </div>
-                            ) : (
-                              <div className="text-gray-400 text-[10px] mt-0.5">
-                                الوصف الإضافي: —
-                              </div>
                             )}
-                            {item.reference ? (
+                            {item.reference?.trim() && (
                               <div className="text-gray-400 text-[9px] font-mono">
                                 المرجع: {item.reference}
-                              </div>
-                            ) : (
-                              <div className="text-gray-400 text-[9px] font-mono">
-                                المرجع: —
                               </div>
                             )}
                           </td>
@@ -482,14 +484,16 @@ const InvoiceViewPage: React.FC = () => {
                 {currencySymbol} {invoiceData.subTotal.toFixed(2)}
               </span>
             </div>
-            <div className="print-summary w-full sm:w-64 flex justify-between items-center bg-gray-50 p-2 rounded-md text-xs">
-              <span className="text-gray-500 font-medium">
-                {t('invoices.view.discount')}
-              </span>
-              <span className="font-bold font-mono text-gray-900">
-                {currencySymbol} {invoiceData.discount.toFixed(2)}
-              </span>
-            </div>
+            {invoiceData.discount > 0 && (
+              <div className="print-summary w-full sm:w-64 flex justify-between items-center bg-gray-50 p-2 rounded-md text-xs">
+                <span className="text-gray-500 font-medium">
+                  {t('invoices.view.discount')}
+                </span>
+                <span className="font-bold font-mono text-gray-900">
+                  {currencySymbol} {invoiceData.discount.toFixed(2)}
+                </span>
+              </div>
+            )}
             <div className="print-summary w-full sm:w-64 flex justify-between items-center rounded-lg border border-[#0044AA] bg-[#EFF6FF] p-3 text-[#0044AA]">
               <div className="flex items-center gap-1.5">
                 <LuWallet className="w-4 h-4 opacity-80" />
@@ -501,22 +505,26 @@ const InvoiceViewPage: React.FC = () => {
                 {currencySymbol} {invoiceData.finalTotal.toFixed(2)}
               </span>
             </div>
-            <div className="print-summary w-full sm:w-64 flex justify-between items-center rounded-md border border-gray-200 bg-white p-2 text-xs">
-              <span className="font-medium text-gray-600">المبلغ المدفوع</span>
-              <span className="font-bold font-mono text-gray-900">
-                {currencySymbol} {invoiceData.paidAmount.toFixed(2)}
-              </span>
-            </div>
-            <div className="print-summary w-full sm:w-64 flex justify-between items-center rounded-md border border-[#0044AA]/25 bg-[#F8FAFC] p-2 text-xs">
-              <span className="font-bold text-[#0B1F3A]">الرصيد المتبقي</span>
-              <span className="font-black font-mono text-[#0044AA]">
-                {currencySymbol}{' '}
-                {Math.max(
-                  0,
-                  invoiceData.finalTotal - invoiceData.paidAmount
-                ).toFixed(2)}
-              </span>
-            </div>
+            {invoiceData.paidAmount > 0 && (
+              <>
+                <div className="print-summary w-full sm:w-64 flex justify-between items-center rounded-md border border-gray-200 bg-white p-2 text-xs">
+                  <span className="font-medium text-gray-600">المبلغ المدفوع</span>
+                  <span className="font-bold font-mono text-gray-900">
+                    {currencySymbol} {invoiceData.paidAmount.toFixed(2)}
+                  </span>
+                </div>
+                <div className="print-summary w-full sm:w-64 flex justify-between items-center rounded-md border border-[#0044AA]/25 bg-[#F8FAFC] p-2 text-xs">
+                  <span className="font-bold text-[#0B1F3A]">الرصيد المتبقي</span>
+                  <span className="font-black font-mono text-[#0044AA]">
+                    {currencySymbol}{' '}
+                    {Math.max(
+                      0,
+                      invoiceData.finalTotal - invoiceData.paidAmount
+                    ).toFixed(2)}
+                  </span>
+                </div>
+              </>
+            )}
           </div>
         </PrintLayout>
       </div>

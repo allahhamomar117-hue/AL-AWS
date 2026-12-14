@@ -3,12 +3,9 @@ export interface InvoiceQrSettings {
   enabled: boolean;
 }
 
-const getStorageKey = (companyId: string) =>
-  `alaws:invoice-qr:${companyId}`;
+const getStorageKey = (companyId: string) => `alaws:invoice-qr:${companyId}`;
 
-export const readInvoiceQrSettings = (
-  companyId: string
-): InvoiceQrSettings => {
+export const readInvoiceQrSettings = (companyId: string): InvoiceQrSettings => {
   try {
     const stored = localStorage.getItem(getStorageKey(companyId));
     if (!stored) return { data: null, enabled: true };
