@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import PageSkeleton from '../../shared/components/PageSkeleton';
 import PrintLayout from '../../components/print/PrintLayout';
-import { LuPrinter, LuArrowRight, LuWallet } from 'react-icons/lu';
+import { LuArrowRight, LuWallet } from 'react-icons/lu';
+import PrintButton from '../../components/ui/PrintButton';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { supabase } from '../../utils/supabaseClient';
 import { useLang } from '../../shared/hooks/useLang';
@@ -314,7 +315,7 @@ const InvoiceViewPage: React.FC = () => {
 
   if (!invoiceData) {
     return (
-      <div className="min-h-screen bg-[#f3f4f6] flex flex-col items-center justify-center font-cairo gap-4">
+      <div className="min-h-screen bg-transparent flex flex-col items-center justify-center gap-4 font-cairo">
         <div className="text-sm text-gray-500">
           {t('invoices.view.not_found')}
         </div>
@@ -330,7 +331,7 @@ const InvoiceViewPage: React.FC = () => {
 
   return (
     // الاتجاه موروث من <html dir> — فالطباعة تتبع اللغة المختارة
-    <main className="print-page-shell min-h-screen bg-[#f3f4f6] p-4 font-cairo flex flex-col items-center select-none print:bg-white print:p-0">
+    <main className="print-page-shell min-h-screen bg-transparent p-4 font-cairo flex flex-col items-center select-none print:bg-white print:p-0">
 
       <div className="no-print w-full max-w-2xl flex justify-between items-center mb-4">
         <button
@@ -342,14 +343,7 @@ const InvoiceViewPage: React.FC = () => {
           <span>{t('invoices.view.back_list')}</span>
         </button>
 
-        <button
-          type="button"
-          onClick={() => window.print()}
-          className="flex items-center gap-1.5 bg-primary-600 px-3 py-1.5 rounded-lg text-white text-xs font-bold hover:bg-primary-700 transition active:scale-95 shadow-sm cursor-pointer"
-        >
-          <LuPrinter className="w-3.5 h-3.5" />
-          <span>{t('invoices.view.print')}</span>
-        </button>
+        <PrintButton>{t('invoices.view.print')}</PrintButton>
       </div>
 
       <div

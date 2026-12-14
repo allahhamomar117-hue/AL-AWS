@@ -2,8 +2,9 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { MaterialSection } from './MaterialSection';
 import ProductSection from './ProductSection';
-import { LuPaintbrush, LuBox, LuSearch, LuPrinter } from 'react-icons/lu';
+import { LuPaintbrush, LuBox, LuSearch } from 'react-icons/lu';
 import PrintLayout from '../../components/print/PrintLayout';
+import PrintButton from '../../components/ui/PrintButton';
 import { useTenant } from '../../shared/contexts/TenantContext';
 import AddProductModal from './AddProductModal';
 import AddStockItemModal from './AddStockItemModal';
@@ -91,7 +92,7 @@ const Inventory: React.FC = () => {
 
   return (
     <>
-    <div className="min-h-screen bg-slate-50 p-4 sm:p-6 lg:p-8">
+    <div className="min-h-screen bg-transparent p-4 sm:p-6 lg:p-8">
       <div className="mx-auto w-full max-w-7xl space-y-6">
         {/* العناوين والترويسة */}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -103,13 +104,7 @@ const Inventory: React.FC = () => {
               {t('inventory.subtitle')}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="no-print inline-flex h-10 items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 text-sm font-bold text-slate-700 hover:bg-slate-50"
-          >
-            <LuPrinter aria-hidden="true" /> طباعة الجرد
-          </button>
+          <PrintButton>طباعة الجرد</PrintButton>
         </div>
 
         <nav

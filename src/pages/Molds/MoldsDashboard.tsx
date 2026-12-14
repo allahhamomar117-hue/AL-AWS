@@ -239,7 +239,7 @@ const MoldsDashboard: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 font-cairo">
+    <div className="min-h-screen bg-transparent font-cairo">
       <div className="mx-auto max-w-7xl space-y-6 p-4 text-right sm:p-6 lg:p-8">
         {/* Page Title */}
         <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">

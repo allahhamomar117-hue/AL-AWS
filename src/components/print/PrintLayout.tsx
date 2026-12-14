@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 
 interface PrintLayoutProps {
   title: string;
@@ -24,10 +25,17 @@ const PrintLayout = ({
   notes,
   className = '',
   children,
-}: PrintLayoutProps) => (
-  <article
-    className={`print-document rounded-lg bg-white p-6 text-[#0B1F3A] ${className}`}
-  >
+}: PrintLayoutProps) => {
+  const [printRoot, setPrintRoot] = useState<HTMLElement | null>(null);
+
+  useEffect(() => {
+    setPrintRoot(document.getElementById('print-root'));
+  }, []);
+
+  const documentContent = (
+    <article
+      className={`print-document rounded-lg bg-white p-6 text-[#0B1F3A] ${className}`}
+    >
     <header className="mb-6 flex items-start justify-between gap-5 border-b-2 border-[#0044AA] pb-4 print-brand-rule">
       <div className="flex min-w-0 items-center gap-4">
         <img
@@ -84,7 +92,15 @@ const PrintLayout = ({
         شكراً لثقتكم، ونسعد بخدمتكم دائماً
       </p>
     </footer>
-  </article>
-);
+    </article>
+  );
+
+  return (
+    <>
+      {documentContent}
+      {printRoot && createPortal(documentContent, printRoot)}
+    </>
+  );
+};
 
 export default PrintLayout;

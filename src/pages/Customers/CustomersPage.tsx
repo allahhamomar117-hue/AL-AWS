@@ -3,7 +3,6 @@ import PageSkeleton from '../../shared/components/PageSkeleton';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   LuSearch,
-  LuPrinter,
   LuFilter,
   LuCreditCard,
 } from 'react-icons/lu';
@@ -13,6 +12,7 @@ import AddCustomerPopup from './AddCustomerPopup';
 import type { NewCustomerData } from './AddCustomerPopup';
 import { useTenant } from '../../shared/contexts/TenantContext';
 import PrintLayout from '../../components/print/PrintLayout';
+import PrintButton from '../../components/ui/PrintButton';
 
 interface CustomerRowProps {
   id: string;
@@ -247,17 +247,20 @@ const CustomersPage: React.FC = () => {
 
   return (
     <>
-    <div className="min-h-screen space-y-6 bg-slate-50 p-4 font-cairo sm:p-6">
+    <div className="min-h-screen space-y-6 bg-transparent p-4 font-cairo sm:p-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <h1 className="ui-page-title">
           {t('customers.title')}
         </h1>
-        <button
-          onClick={() => setIsModalOpen(true)}
-          className="flex h-10 w-full shrink-0 items-center justify-center gap-2 rounded-lg bg-primary-600 px-4 font-bold text-white transition-colors hover:bg-primary-700 sm:w-auto"
-        >
-          <LuCreditCard /> {t('customers.add')}
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <PrintButton>طباعة قائمة العملاء</PrintButton>
+          <button
+            onClick={() => setIsModalOpen(true)}
+            className="flex h-10 w-full shrink-0 items-center justify-center gap-2 rounded-lg bg-primary-600 px-4 font-bold text-white transition-colors hover:bg-primary-700 sm:w-auto"
+          >
+            <LuCreditCard /> {t('customers.add')}
+          </button>
+        </div>
       </div>
       {mutationError && (
         <p
@@ -303,12 +306,6 @@ const CustomersPage: React.FC = () => {
           </div>
           <button className="flex h-10 items-center gap-2 rounded-lg border border-slate-200 px-4 text-sm text-slate-600 hover:bg-slate-50">
             <LuFilter /> {t('customers.filter')}
-          </button>
-          <button
-            onClick={() => window.print()}
-            className="no-print flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50"
-          >
-            <LuPrinter />
           </button>
         </div>
 

@@ -17,7 +17,6 @@ import {
   LuClock,
   LuPencil,
   LuTrash2,
-  LuPrinter,
 } from 'react-icons/lu';
 import { supabase } from '../../utils/supabaseClient'; // تأكد من مسار الاستدعاء بحسب مشروعك
 import { useLang } from '../../shared/hooks/useLang';
@@ -28,6 +27,7 @@ import DeleteTransactionPopup from './DeleteTransactionPopup';
 import type { CustomerEditData } from './EditCustomerPopup';
 import { useTenant } from '../../shared/contexts/TenantContext';
 import PrintLayout from '../../components/print/PrintLayout';
+import PrintButton from '../../components/ui/PrintButton';
 
 // --- Types ---
 interface Transaction {
@@ -417,23 +417,26 @@ const CustomerDetailsPage: React.FC = () => {
 
   return (
     <>
-    <div className="no-print p-4 sm:p-6 font-cairo bg-background dark:bg-primary min-h-screen text-start">
+    <div className="no-print min-h-screen bg-transparent p-4 font-cairo text-start sm:p-6 dark:bg-transparent">
       {/* العلوية / الهيدر ومعلومات العميل الأساسية */}
       <div className="flex flex-col gap-4 mb-8 bg-surface dark:bg-primaryDark p-4 sm:p-6 rounded-2xl shadow-sm">
         <div className="flex flex-col-reverse sm:flex-row sm:justify-between sm:items-center gap-4 border-b border-secondaryLighter dark:border-primary pb-4">
-          <button
-            onClick={() =>
-              navigate(
-                location.pathname.startsWith('/demo/')
-                  ? `/demo/${lang || 'ar'}/customers`
-                  : `/${lang || 'ar'}/customers`
-              )
-            }
-            className="flex h-10 items-center gap-2 rounded-xl border border-slate-300 px-4 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50"
-          >
-            <LuArrowRight size={18} className={isArabic ? '' : 'rotate-180'} />{' '}
-            {t('customers.details.back')}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              onClick={() =>
+                navigate(
+                  location.pathname.startsWith('/demo/')
+                    ? `/demo/${lang || 'ar'}/customers`
+                    : `/${lang || 'ar'}/customers`
+                )
+              }
+              className="flex h-10 items-center gap-2 rounded-xl border border-slate-300 px-4 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50"
+            >
+              <LuArrowRight size={18} className={isArabic ? '' : 'rotate-180'} />{' '}
+              {t('customers.details.back')}
+            </button>
+            <PrintButton>طباعة كشف الحساب</PrintButton>
+          </div>
 
           <div className="flex items-center gap-4 min-w-0">
             <div className="text-start min-w-0">
@@ -529,7 +532,7 @@ const CustomerDetailsPage: React.FC = () => {
           {mutationError}
         </p>
       )}
-      <div className="mt-6 mb-8 grid grid-cols-1 gap-3 sm:grid-cols-4">
+      <div className="mt-6 mb-8 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <button
           onClick={() => setIsTransactionPopupOpen(true)}
           className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-emerald-800"
@@ -548,13 +551,6 @@ const CustomerDetailsPage: React.FC = () => {
           className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 text-sm font-semibold text-rose-700 transition-colors hover:bg-rose-100"
         >
           <LuTrash2 size={18} /> حذف العميل
-        </button>
-        <button
-          type="button"
-          onClick={() => window.print()}
-          className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-[#0044AA]/25 bg-white px-3 text-sm font-semibold text-[#0044AA] transition-colors hover:bg-slate-50"
-        >
-          <LuPrinter size={18} /> طباعة كشف الحساب
         </button>
       </div>
 

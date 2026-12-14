@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { FaEdit, FaPlus, FaTrashAlt, FaUserTie } from 'react-icons/fa';
-import { LuPrinter } from 'react-icons/lu';
 import PrintLayout from '../components/print/PrintLayout';
+import PrintButton from '../components/ui/PrintButton';
 import { useTenant } from '../shared/contexts/TenantContext';
 import { supabase } from '../utils/supabaseClient';
 
@@ -128,6 +128,8 @@ const EmployeesPage = () => {
   const [notice, setNotice] = useState('');
   const [receiptTransaction, setReceiptTransaction] =
     useState<EmployeeTransaction | null>(null);
+  const [employeeReportRequested, setEmployeeReportRequested] =
+    useState(false);
 
   useEffect(() => {
     let active = true;
@@ -468,15 +470,11 @@ const EmployeesPage = () => {
 
   const printEmployeeReceipt = (transaction: EmployeeTransaction) => {
     setReceiptTransaction(transaction);
-    window.requestAnimationFrame(() => {
-      window.print();
-      setReceiptTransaction(null);
-    });
   };
 
   return (
     <>
-    <main className="min-h-screen bg-slate-50 p-4 font-cairo sm:p-6">
+    <main className="min-h-screen bg-transparent p-4 font-cairo sm:p-6">
       <div className="mx-auto max-w-7xl space-y-6">
         <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -485,6 +483,12 @@ const EmployeesPage = () => {
             </h1>
           </div>
           <div className="flex items-center gap-3">
+            <PrintButton
+              onBeforePrint={() => setEmployeeReportRequested(true)}
+              onAfterPrint={() => setEmployeeReportRequested(false)}
+            >
+              طباعة قائمة الموظفين
+            </PrintButton>
             {isDemoGuest && (
               <span className="rounded-lg bg-amber-50 px-3 py-2 text-sm font-bold text-amber-800">
                 وضع المعاينة للقراءة فقط
@@ -1117,16 +1121,13 @@ const EmployeesPage = () => {
                                     <td className="no-print px-3 py-3">
                                       {(transaction.type === 'salary' ||
                                         transaction.type === 'advance') && (
-                                        <button
-                                          type="button"
-                                          onClick={() =>
+                                        <PrintButton
+                                          onBeforePrint={() =>
                                             printEmployeeReceipt(transaction)
                                           }
-                                          className="inline-flex h-8 items-center gap-1 rounded-md border border-slate-300 px-2 text-xs font-bold text-slate-700"
                                         >
-                                          <LuPrinter aria-hidden="true" />
                                           طباعة إيصال
-                                        </button>
+                                        </PrintButton>
                                       )}
                                     </td>
                                   </tr>
@@ -1164,15 +1165,13 @@ const EmployeesPage = () => {
                                 )}
                                 {(transaction.type === 'salary' ||
                                   transaction.type === 'advance') && (
-                                  <button
-                                    type="button"
-                                    onClick={() =>
+                                  <PrintButton
+                                    onBeforePrint={() =>
                                       printEmployeeReceipt(transaction)
                                     }
-                                    className="no-print mt-3 inline-flex h-9 items-center gap-2 rounded-md border border-slate-300 px-3 text-xs font-bold text-slate-700"
                                   >
-                                    <LuPrinter aria-hidden="true" /> طباعة إيصال
-                                  </button>
+                                    طباعة إيصال
+                                  </PrintButton>
                                 )}
                               </article>
                             ))}
@@ -1188,6 +1187,40 @@ const EmployeesPage = () => {
         </div>
       </div>
     </main>
+    {employeeReportRequested && (
+      <PrintLayout
+        title="كشف الموظفين والرواتب"
+        companyName={company?.name || 'AL AWS'}
+        logoUrl={company?.logo_url || appSettings.logo_url}
+        address={invoiceSettings.address}
+        phone={invoiceSettings.phone}
+        date={new Date().toLocaleDateString('ar-SY')}
+        className="print-only"
+      >
+        <table className="print-zebra w-full border-collapse text-right text-xs">
+          <thead>
+            <tr>
+              <th className="border border-slate-300 p-2">الموظف</th>
+              <th className="border border-slate-300 p-2">الهاتف</th>
+              <th className="border border-slate-300 p-2">الراتب الأساسي</th>
+              <th className="border border-slate-300 p-2">تاريخ التعيين</th>
+              <th className="border border-slate-300 p-2">الحالة</th>
+            </tr>
+          </thead>
+          <tbody>
+            {filteredEmployees.map((employee) => (
+              <tr key={employee.id}>
+                <td className="border border-slate-200 p-2">{employee.full_name}</td>
+                <td className="border border-slate-200 p-2" dir="ltr">{employee.phone || '—'}</td>
+                <td className="border border-slate-200 p-2">{formatAmount(employee.base_salary, currencySymbol)}</td>
+                <td className="border border-slate-200 p-2">{formatDate(employee.hire_date ?? '')}</td>
+                <td className="border border-slate-200 p-2">{employee.is_active ? 'نشط' : 'موقوف'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </PrintLayout>
+    )}
     {receiptTransaction && selectedEmployee && (
       <PrintLayout
         title={
@@ -1201,6 +1234,7 @@ const EmployeesPage = () => {
         date={formatDate(receiptTransaction.transaction_date)}
         notes={receiptTransaction.note}
         className="print-only"
+        key={receiptTransaction.id}
       >
         <div className="grid grid-cols-2 gap-3 rounded-md border border-[#0044AA]/25 bg-[#F8FAFC] p-4 text-sm">
           <p><strong>اسم الموظف:</strong> {selectedEmployee.full_name}</p>

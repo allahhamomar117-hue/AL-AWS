@@ -534,7 +534,7 @@ const InvoicesPage: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 p-4 font-cairo sm:p-6">
+    <div className="min-h-screen bg-transparent p-4 font-cairo sm:p-6">
       <main className="mx-auto min-w-0 max-w-7xl space-y-6">
         <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>

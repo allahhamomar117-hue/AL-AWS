@@ -169,7 +169,7 @@ body {
 @media print {
   @page {
     size: A4 portrait;
-    margin: 12mm 14mm;
+    margin: 10mm;
   }
 
   *,
@@ -180,9 +180,23 @@ body {
   }
 
   html,
-  body,
-  #root {
+  body {
     min-height: 0 !important;
+    background: #ffffff !important;
+    color: #0b1f3a !important;
+    margin: 0 !important;
+  }
+
+  #root > *:not(#print-root) {
+    display: none !important;
+  }
+
+  #print-root {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
     background: #ffffff !important;
     color: #0b1f3a !important;
   }
@@ -200,35 +214,7 @@ body {
 
   .print-only {
     display: block !important;
-    position: absolute !important;
-    inset: 0 auto auto 0 !important;
-    width: 100% !important;
     background: #ffffff !important;
-  }
-
-  body:has(.print-only) #root * {
-    visibility: hidden !important;
-  }
-
-  body:has(.print-only) #root .print-only,
-  body:has(.print-only) #root .print-only * {
-    visibility: visible !important;
-  }
-
-  body:has(.quote-print-document) #root * {
-    visibility: hidden !important;
-  }
-
-  body:has(.quote-print-document) #root .quote-print-document,
-  body:has(.quote-print-document) #root .quote-print-document * {
-    visibility: visible !important;
-  }
-
-  .quote-preview-backdrop {
-    position: static !important;
-    overflow: visible !important;
-    background: #ffffff !important;
-    padding: 0 !important;
   }
 
   .print-document {

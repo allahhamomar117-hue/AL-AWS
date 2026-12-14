@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { LuPrinter } from 'react-icons/lu';
 import PrintLayout from './print/PrintLayout';
+import PrintButton from './ui/PrintButton';
 import { useTenant } from '../shared/contexts/TenantContext';
 import CustomerSelect from '../shared/components/CustomerSelect';
 import { supabase } from '../utils/supabaseClient';
@@ -150,10 +150,6 @@ const DeliveryNotesTab = () => {
 
   const printDeliveryNote = (noteId: string) => {
     setPrintingNoteId(noteId);
-    window.requestAnimationFrame(() => {
-      window.print();
-      setPrintingNoteId(null);
-    });
   };
 
   const saveDeliveryNote = async (event: FormEvent<HTMLFormElement>) => {
@@ -459,15 +455,12 @@ const DeliveryNotesTab = () => {
                     </td>
                     <td className="px-3 py-3">{note.delivery_date}</td>
                     <td className="px-3 py-3">
-                      <button
-                        type="button"
-                        onClick={() => printDeliveryNote(note.id)}
-                        title="طباعة إشعار التسليم"
-                        aria-label={`طباعة إشعار الدفعة رقم ${note.batch_number}`}
-                        className="no-print inline-flex h-9 items-center gap-2 rounded-lg border border-slate-300 px-3 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                      <PrintButton
+                        onBeforePrint={() => printDeliveryNote(note.id)}
+                        onAfterPrint={() => setPrintingNoteId(null)}
                       >
-                        <LuPrinter /> طباعة إشعار التسليم
-                      </button>
+                        طباعة إشعار التسليم
+                      </PrintButton>
                     </td>
                   </tr>
                 ))}

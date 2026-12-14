@@ -18,12 +18,12 @@ import {
   LuTrash2,
   LuHistory,
   LuSearch,
-  LuPrinter,
 } from 'react-icons/lu';
 import { FaMoneyBillWave } from 'react-icons/fa';
 import { useTenant } from '../../shared/contexts/TenantContext';
 import { saveMaterialStockAdjustment } from '../Inventory/useInventory';
 import PrintLayout from '../../components/print/PrintLayout';
+import PrintButton from '../../components/ui/PrintButton';
 
 // --- Types ---
 interface PaymentRow {
@@ -444,7 +444,7 @@ const Expenses: React.FC = () => {
 
   return (
     <>
-    <div className="min-h-screen bg-slate-50 font-cairo">
+    <div className="min-h-screen bg-transparent font-cairo">
       {/* min-w-0 ضروري: بدونها الجدول العريض (min-w-[600px]) بيمدّد الصفحة أفقياً
           بدل ما يمرّر داخل حاوية overflow-x-auto */}
       <main className="mx-auto min-w-0 max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
@@ -456,13 +456,7 @@ const Expenses: React.FC = () => {
             </h1>
           </div>
           <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => window.print()}
-              className="no-print flex h-10 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-sm font-bold text-slate-700 hover:bg-slate-50"
-            >
-              <LuPrinter aria-hidden="true" /> طباعة كشف المصروفات
-            </button>
+            <PrintButton>طباعة كشف المصروفات</PrintButton>
             <button
               type="button"
               onClick={() => setIsElectricityModalOpen(true)}

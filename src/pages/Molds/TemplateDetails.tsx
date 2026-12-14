@@ -5,9 +5,9 @@ import { useLocation, useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '../../utils/supabaseClient';
 import { useTenant } from '../../shared/contexts/TenantContext';
 import PrintLayout from '../../components/print/PrintLayout';
+import PrintButton from '../../components/ui/PrintButton';
 import {
   FiArrowRight,
-  FiPrinter,
   FiSliders,
   FiActivity,
   FiWind,
@@ -404,7 +404,7 @@ export const TemplateDetails: React.FC = () => {
     <>
     <div
       id="printable-template-area"
-      className="no-print min-h-screen bg-background dark:bg-primary font-cairo p-4 md:p-8 text-primary dark:text-surface transition-colors duration-300"
+      className="no-print min-h-screen bg-transparent p-4 font-cairo text-primary transition-colors duration-300 md:p-8 dark:bg-transparent dark:text-surface"
     >
       {/* شريط التنقل العلوي */}
       <div className="no-print mb-6 flex w-full flex-col justify-between gap-3 md:flex-row md:items-center">
@@ -417,13 +417,7 @@ export const TemplateDetails: React.FC = () => {
         </button>
 
         <div className="flex w-full flex-wrap items-center justify-end gap-2 md:w-auto">
-          <button
-            onClick={() => window.print()}
-            className="flex h-10 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
-          >
-            <FiPrinter size={16} />
-            <span>{t('molds.details.print')}</span>
-          </button>
+          <PrintButton>{t('molds.details.print')}</PrintButton>
 
           <button
             onClick={() => setIsActivateModalOpen(true)}

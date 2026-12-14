@@ -4,6 +4,7 @@ import { supabase } from '../../utils/supabaseClient'; // استدعاء الع�
 import { useLang } from '../../shared/hooks/useLang';
 import { useTenant } from '../../shared/contexts/TenantContext';
 import PrintLayout from '../../components/print/PrintLayout';
+import PrintButton from '../../components/ui/PrintButton';
 
 // --- Interfaces ---
 interface DBExpense {
@@ -183,7 +184,7 @@ function Statistics() {
 
   return (
     <>
-    <div className="no-print min-h-screen bg-background font-cairo dark:bg-primary">
+    <div className="no-print min-h-screen bg-transparent font-cairo dark:bg-transparent">
       <div className="mx-auto max-w-7xl space-y-5 px-4 py-5">
         {/* Header */}
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
@@ -196,12 +197,7 @@ function Statistics() {
             </p>
           </div>
 
-          <button
-            onClick={() => window.print()}
-            className="no-print flex h-10 w-full shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl bg-linear-to-r from-primary to-primaryLight px-4 text-sm font-bold text-surface transition-all duration-300 hover:shadow-lg active:scale-95 lg:w-auto"
-          >
-            {t('statistics.export')}
-          </button>
+          <PrintButton>{t('statistics.export')}</PrintButton>
         </div>
 
         {/* Hero Card */}

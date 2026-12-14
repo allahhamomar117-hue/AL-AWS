@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { LuCheck, LuPlus, LuPrinter, LuTrash2 } from 'react-icons/lu';
+import { LuCheck, LuPlus, LuTrash2 } from 'react-icons/lu';
 import PrintLayout from '../../components/print/PrintLayout';
+import PrintButton from '../../components/ui/PrintButton';
 import { useTenant } from '../../shared/contexts/TenantContext';
 import CustomerSelect from '../../shared/components/CustomerSelect';
 import { supabase } from '../../utils/supabaseClient';
@@ -321,23 +322,6 @@ const PriceQuotesTab = ({ onConvertToInvoice }: PriceQuotesTabProps) => {
   };
 
   const printQuote = (quote: PriceQuote, items: PriceQuoteItem[]) => (
-    <div className="quote-preview-backdrop fixed inset-0 z-100 overflow-y-auto bg-black/60 p-3 sm:p-6">
-      <div className="quote-preview-actions no-print mx-auto mb-3 flex max-w-[210mm] justify-end gap-2">
-        <button
-          type="button"
-          onClick={() => window.print()}
-          className="flex h-10 items-center gap-2 rounded-lg bg-primary-600 px-4 text-sm font-bold text-white"
-        >
-          <LuPrinter /> طباعة / حفظ PDF
-        </button>
-        <button
-          type="button"
-          onClick={() => setSelectedQuoteId(null)}
-          className="h-10 rounded-lg bg-white px-4 text-sm font-bold text-slate-700"
-        >
-          إغلاق
-        </button>
-      </div>
       <PrintLayout
         title="عرض سعر"
         companyName={company?.name || 'AL AWS'}
@@ -346,7 +330,7 @@ const PriceQuotesTab = ({ onConvertToInvoice }: PriceQuotesTabProps) => {
         phone={invoiceSettings.phone}
         documentNumber={quote.id}
         date={quote.quote_date}
-        className="quote-print-document mx-auto min-h-[297mm] w-full max-w-[210mm] shadow-xl sm:p-12"
+        className="print-only quote-print-document mx-auto w-full max-w-[210mm] shadow-xl sm:p-12"
       >
         <div className="mb-6 border-b border-slate-200 pb-5 text-center">
           <p className="mb-1 text-xs font-bold text-primary-700">
@@ -437,7 +421,6 @@ const PriceQuotesTab = ({ onConvertToInvoice }: PriceQuotesTabProps) => {
           مع التقدير، {company?.name || 'إدارة الشركة'}
         </footer>
       </PrintLayout>
-    </div>
   );
 
   return (
@@ -717,13 +700,12 @@ const PriceQuotesTab = ({ onConvertToInvoice }: PriceQuotesTabProps) => {
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedQuoteId(quote.id)}
-                    className="flex h-9 items-center gap-2 rounded-lg border border-primary-200 px-3 text-sm font-bold text-primary-700 hover:bg-primary-50"
+                  <PrintButton
+                    onBeforePrint={() => setSelectedQuoteId(quote.id)}
+                    onAfterPrint={() => setSelectedQuoteId(null)}
                   >
-                    <LuPrinter /> معاينة / طباعة الورقة
-                  </button>
+                    طباعة عرض السعر
+                  </PrintButton>
                   <button
                     type="button"
                     onClick={() => convertQuoteToInvoice(quote)}

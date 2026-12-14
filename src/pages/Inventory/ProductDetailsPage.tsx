@@ -216,7 +216,7 @@ const ProductDetailsPage: React.FC = () => {
 
   if (!product) {
     return (
-      <main className="min-h-screen bg-slate-50 p-4 sm:p-6">
+      <main className="min-h-screen bg-transparent p-4 sm:p-6">
         <div className="mx-auto max-w-5xl space-y-4">
           <button
             type="button"
@@ -236,7 +236,7 @@ const ProductDetailsPage: React.FC = () => {
   const productImage = resolveImageSrc(product.image);
 
   return (
-    <main className="min-h-screen bg-slate-50 p-4 sm:p-6 lg:p-8">
+    <main className="min-h-screen bg-transparent p-4 sm:p-6 lg:p-8">
       <div className="mx-auto max-w-6xl space-y-5">
         <button
           type="button"

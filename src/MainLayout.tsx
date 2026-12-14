@@ -86,7 +86,7 @@ const MainLayout = () => {
   return (
     // الاتجاه يأتي من <html dir> — لا حاجة لـ flex-row-reverse
     <div
-      className="print-page-shell relative isolate flex min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100"
+      className="print-page-shell relative isolate flex min-h-screen bg-transparent text-slate-900 dark:bg-transparent dark:text-slate-100"
       onClickCapture={blockDemoWrite}
       onSubmitCapture={(event) => {
         if (!isDemoGuest) return;
@@ -101,7 +101,7 @@ const MainLayout = () => {
         onMobileClose={() => setMobileOpen(false)}
       />
 
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col bg-transparent">
         <header className="no-print sticky top-0 z-30 flex min-h-16 items-center gap-3 border-b border-slate-200 bg-white px-4 text-slate-900 shadow-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 lg:hidden">
           <button
             onClick={() => setMobileOpen(true)}
