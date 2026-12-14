@@ -42,7 +42,7 @@ const PrintLayout = ({
     >
       <div
         aria-hidden="true"
-        className="absolute inset-x-0 top-0 z-0 h-2 bg-[#0044AA]"
+        className="absolute inset-x-0 top-0 z-0 h-2 bg-brand"
       />
       <div
         aria-hidden="true"
@@ -114,10 +114,10 @@ const PrintLayout = ({
                 <img
                   src={qrCodeData}
                   alt="رمز الاستجابة السريعة"
-                  className="h-[76px] w-[76px] border border-slate-200 bg-white object-contain p-1"
+                  className="h-19 w-19 border border-slate-200 bg-white object-contain p-1"
                 />
               ) : (
-                <div className="flex h-[76px] w-[76px] items-center justify-center border border-dashed border-slate-300 text-[10px] font-semibold text-slate-400">
+                <div className="flex h-19 w-19 items-center justify-center border border-dashed border-slate-300 text-[10px] font-semibold text-slate-400">
                   QR Code
                 </div>
               )}
