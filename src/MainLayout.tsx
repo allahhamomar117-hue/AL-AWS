@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FaBars } from 'react-icons/fa';
 import { isLang } from './i18n';
+import FactoryBackground from './components/ui/FactoryBackground';
 import Sidebar from './shared/Sidebar';
 import { useTenant } from './shared/contexts/TenantContext';
 
@@ -85,7 +86,7 @@ const MainLayout = () => {
   return (
     // الاتجاه يأتي من <html dir> — لا حاجة لـ flex-row-reverse
     <div
-      className="print-page-shell flex min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100"
+      className="print-page-shell relative isolate flex min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100"
       onClickCapture={blockDemoWrite}
       onSubmitCapture={(event) => {
         if (!isDemoGuest) return;
@@ -94,6 +95,7 @@ const MainLayout = () => {
         window.dispatchEvent(new Event('demo-action-blocked'));
       }}
     >
+      <FactoryBackground />
       <Sidebar
         mobileOpen={mobileOpen}
         onMobileClose={() => setMobileOpen(false)}
@@ -153,7 +155,7 @@ const MainLayout = () => {
         )}
 
         {/* min-w-0 يمنع الجداول العريضة من تمديد الصفحة أفقياً */}
-        <main className="min-w-0 flex-1 bg-slate-50 dark:bg-slate-950">
+        <main className="relative z-10 min-w-0 flex-1 bg-transparent">
           <Outlet />
         </main>
       </div>
