@@ -240,7 +240,7 @@ const MoldsDashboard: React.FC = () => {
       <div className="mx-auto max-w-7xl space-y-6 p-4 text-right sm:p-6 lg:p-8">
         {/* Page Title */}
         <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
-          <div className="flex items-center gap-2">
+          <div className="hidden items-center gap-2 md:flex">
             <h1 className="ui-page-title">{t('molds.title')}</h1>
             <span className="rounded-full bg-blue-50 px-2 py-0.5 text-xs font-bold text-[#0044AA]">
               {totalTemplates}

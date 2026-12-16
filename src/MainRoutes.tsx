@@ -43,6 +43,8 @@ const MainRoutes = () => {
         <Route index element={<Dashboard />} />
         <Route path="Molds" element={<MoldsDashboard />} />
         <Route path="Molds/:id" element={<TemplateDetails />} />
+        <Route path="operations" element={<CustomerCustodyPage />} />
+        <Route path="admin" element={<CompaniesPage />} />
         <Route path="inventory" element={<Inventory />} />
         <Route
           path="inventory/products/:id"
@@ -71,6 +73,8 @@ const MainRoutes = () => {
         <Route index element={<Dashboard />} />
         <Route path="Molds" element={<MoldsDashboard />} />
         <Route path="Molds/:id" element={<TemplateDetails />} />
+        <Route path="operations" element={<CustomerCustodyPage />} />
+        <Route path="admin" element={<CompaniesPage />} />
         <Route path="inventory" element={<Inventory />} />
         <Route
           path="inventory/products/:id"

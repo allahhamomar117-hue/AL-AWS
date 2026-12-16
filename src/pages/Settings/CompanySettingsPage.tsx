@@ -534,7 +534,7 @@ const CompanySettingsPage = () => {
   return (
     <main className="min-h-screen bg-transparent p-4 font-cairo sm:p-5">
       <div className="mx-auto max-w-5xl">
-        <header className="mb-6">
+        <header className="mb-6 hidden md:block">
           <h1 className="text-2xl font-black text-primary-800">
             {t('settings.page_title')}
           </h1>
@@ -1222,20 +1222,22 @@ const CompanySettingsPage = () => {
                   )}
                 </p>
               </div>
-              {!isDemoGuest && (
-                <button
-                  type="button"
-                  onClick={() => setIsLogoutModalOpen(true)}
-                  className="flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-rose-600 px-4 text-sm font-bold text-white hover:bg-rose-700"
-                >
-                  <FaSignOutAlt />
-                  تسجيل الخروج
-                </button>
-              )}
             </div>
           </section>
         )}
       </div>
+      {!isDemoGuest && (
+        <div className="mx-auto mt-8 flex max-w-5xl justify-end border-t border-slate-200 pt-5">
+          <button
+            type="button"
+            onClick={() => setIsLogoutModalOpen(true)}
+            className="flex h-10 items-center justify-center gap-2 rounded-lg bg-rose-600 px-4 text-sm font-bold text-white hover:bg-rose-700"
+          >
+            <FaSignOutAlt aria-hidden="true" />
+            تسجيل الخروج
+          </button>
+        </div>
+      )}
       <LogoutConfirmModal
         isOpen={isLogoutModalOpen}
         onClose={() => setIsLogoutModalOpen(false)}

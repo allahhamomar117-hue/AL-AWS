@@ -637,7 +637,7 @@ const DashboardContent = () => {
     <div className="min-h-screen bg-transparent p-4 font-cairo transition-colors sm:p-6">
       <div className="mx-auto max-w-7xl space-y-6">
         <header className="flex flex-wrap items-end justify-between gap-3">
-          <div>
+          <div className="hidden md:block">
             <h1 className="text-2xl font-black text-primary dark:text-surface">
               {t('nav.dashboard')}
             </h1>

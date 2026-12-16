@@ -451,7 +451,7 @@ const Expenses: React.FC = () => {
         {/* Header */}
         <div className="flex flex-col gap-3">
           <div className="flex items-center justify-between gap-3">
-            <h1 className="text-2xl font-black text-slate-900">
+            <h1 className="hidden text-2xl font-black text-slate-900 md:block">
               {t('expenses.title')}
             </h1>
             <PrintButton>طباعة</PrintButton>

@@ -6,14 +6,9 @@ import { useTranslation } from 'react-i18next';
 import {
   ClipboardList,
   Factory,
-  House,
   Layers3,
-  LogOut,
-  MoreHorizontal,
   Package,
-  Plus,
   ReceiptText,
-  Settings,
   UserRound,
   UsersRound,
   WalletCards,
@@ -22,7 +17,6 @@ import { isLang } from './i18n';
 import Sidebar from './shared/Sidebar';
 import { useTenant } from './shared/contexts/TenantContext';
 import { useAuthUser } from './shared/hooks/useAuthUser';
-import LogoutConfirmModal from './shared/components/LogoutConfirmModal';
 
 const MainLayout = () => {
   const { lang } = useParams();
@@ -33,15 +27,11 @@ const MainLayout = () => {
     appSettings,
     membership,
     isDemoGuest,
-    notifyDemoBlocked,
   } = useTenant();
-  const { user, initial } = useAuthUser();
+  const { initial } = useAuthUser();
   const logoSrc = company?.logo_url || appSettings.logo_url || '/logo1.png';
   const navigate = useNavigate();
   const [demoNotice, setDemoNotice] = useState(false);
-  const [profileOpen, setProfileOpen] = useState(false);
-  const [moreOpen, setMoreOpen] = useState(false);
-  const [logoutOpen, setLogoutOpen] = useState(false);
 
   const routeParts = location.pathname.split('/').filter(Boolean);
   const routeOffset = routeParts[0] === 'demo' ? 2 : 1;
@@ -52,6 +42,7 @@ const MainLayout = () => {
   const isEnglish = i18n.language === 'en';
   const routeTitles: Record<string, string> = {
     Molds: t('nav.molds'),
+    operations: isEnglish ? 'Operations' : 'التشغيل',
     inventory: t('nav.inventory'),
     'customer-custody': isEnglish
       ? 'Customer custody and production'
@@ -62,6 +53,7 @@ const MainLayout = () => {
     employees: isEnglish ? 'Employees and payroll' : 'الموظفون والرواتب',
     invoices: t('nav.invoices'),
     settings: t('nav.settings'),
+    admin: isEnglish ? 'Companies' : 'إدارة المعامل',
     companies: isEnglish ? 'Companies' : 'إدارة الشركات والمعامل',
   };
   const currentPageTitle = routeTitles[currentRoute] ?? t('nav.dashboard');
@@ -71,11 +63,6 @@ const MainLayout = () => {
       i18n.changeLanguage(lang);
     }
   }, [lang, i18n]);
-
-  useEffect(() => {
-    setProfileOpen(false);
-    setMoreOpen(false);
-  }, [location.pathname]);
 
   useEffect(() => {
     if (!isDemoGuest) return;
@@ -147,63 +134,13 @@ const MainLayout = () => {
           <div className="flex shrink-0 items-center gap-1" dir="ltr">
             <button
               type="button"
-              onClick={() => {
-                if (isDemoGuest) {
-                  notifyDemoBlocked();
-                  return;
-                }
-                navigate(`${routePrefix}/invoices`, {
-                  state: { openInvoiceModal: true },
-                });
-              }}
-              aria-label={t('nav.add_invoice')}
-              className="inline-flex h-9 items-center gap-1 rounded-lg bg-brand px-2 text-xs font-bold text-white"
+              onClick={() => navigate(`${routePrefix}/settings`)}
+              aria-label={t('nav.settings')}
+              title={t('nav.settings')}
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-slate-50 p-0 text-sm font-bold text-[#0044AA]"
             >
-              <Plus aria-hidden="true" size={15} />
-              <span>{isEnglish ? 'Invoice' : 'فاتورة'}</span>
+              {initial !== '?' ? initial : <UserRound aria-hidden="true" size={17} />}
             </button>
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => setProfileOpen((open) => !open)}
-                aria-label={isEnglish ? 'Account menu' : 'قائمة الحساب'}
-                aria-expanded={profileOpen}
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-slate-50 p-0 text-sm font-bold text-[#0044AA]"
-              >
-                {initial !== '?' ? initial : <UserRound size={17} />}
-              </button>
-              {profileOpen && (
-                <div className="absolute inset-e-0 top-11 z-50 w-56 rounded-xl border border-slate-200 bg-white p-2 text-start shadow-xl" dir={isEnglish ? 'ltr' : 'rtl'}>
-                  <div className="border-b border-slate-100 px-3 py-2">
-                    <p className="truncate text-sm font-bold text-slate-800">
-                      {membership.full_name || company?.name || 'AL-AWS'}
-                    </p>
-                    <p className="truncate text-xs text-slate-500">
-                      {user?.email || company?.name || ''}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => navigate(`${routePrefix}/settings`)}
-                    className="flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-sm text-slate-700 hover:bg-slate-50"
-                  >
-                    <Settings aria-hidden="true" size={16} />
-                    {t('nav.settings')}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setProfileOpen(false);
-                      setLogoutOpen(true);
-                    }}
-                    className="flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-sm text-rose-600 hover:bg-rose-50"
-                  >
-                    <LogOut aria-hidden="true" size={16} />
-                    {isEnglish ? 'Sign out' : 'تسجيل الخروج'}
-                  </button>
-                </div>
-              )}
-            </div>
           </div>
         </header>
 
@@ -239,76 +176,38 @@ const MainLayout = () => {
 
       <nav
         aria-label={isEnglish ? 'Primary navigation' : 'التنقل الرئيسي'}
-        className="no-print fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-lg backdrop-blur-md md:hidden"
+        className="no-print no-scrollbar fixed inset-x-0 bottom-0 z-40 flex items-center gap-1 overflow-x-auto border-t border-slate-200 bg-white/95 px-2 py-1.5 pb-[calc(env(safe-area-inset-bottom)+0.375rem)] shadow-lg backdrop-blur-md md:hidden"
       >
         {[
-          { key: 'operations', label: isEnglish ? 'Operations' : 'التشغيل', path: 'customer-custody', Icon: ClipboardList },
+          { key: 'operations', label: isEnglish ? 'Operations' : 'التشغيل', path: 'operations', Icon: ClipboardList },
           { key: 'inventory', label: t('nav.inventory'), path: 'inventory', Icon: Package },
           { key: 'invoices', label: t('nav.invoices'), path: 'invoices', Icon: ReceiptText },
           { key: 'molds', label: t('nav.molds_trials'), path: 'Molds', Icon: Layers3 },
+          { key: 'customers', label: t('nav.customers'), path: 'customers', Icon: UsersRound },
+          { key: 'expenses', label: t('nav.expenses'), path: 'expenses', Icon: WalletCards },
+          { key: 'employees', label: t('nav.employees_payroll'), path: 'employees', Icon: UserRound },
+          ...(membership.role === 'SUPER_ADMIN'
+            ? [{ key: 'admin', label: isEnglish ? 'Companies' : 'إدارة المعامل', path: 'admin', Icon: Factory }]
+            : []),
         ].map(({ key, label, path, Icon }) => {
-          const active = currentRoute.toLowerCase() === path.toLowerCase();
+          const active = currentRoute.toLowerCase() === path.toLowerCase() ||
+            (path === 'operations' && currentRoute === 'customer-custody') ||
+            (path === 'admin' && currentRoute === 'companies');
           return (
             <button
               key={key}
               type="button"
               onClick={() => navigate(`${routePrefix}/${path}`)}
               aria-current={active ? 'page' : undefined}
-              className={`flex min-h-14 flex-col items-center justify-center gap-1 rounded-none px-1 py-2 text-[10px] ${active ? 'text-[#0044AA]' : 'text-slate-500'}`}
+              className={`flex min-h-14 min-w-[70px] shrink-0 flex-col items-center justify-center gap-1 rounded-none px-1 py-2 text-[10px] ${active ? 'text-[#0044AA]' : 'text-slate-500'}`}
             >
               <Icon aria-hidden="true" size={19} strokeWidth={active ? 2.5 : 2} />
               <span className="max-w-full truncate">{label}</span>
             </button>
           );
         })}
-        <button
-          type="button"
-          onClick={() => setMoreOpen(true)}
-          aria-expanded={moreOpen}
-          className={`flex min-h-14 flex-col items-center justify-center gap-1 rounded-none px-1 py-2 text-[10px] ${moreOpen ? 'text-[#0044AA]' : 'text-slate-500'}`}
-        >
-          <MoreHorizontal aria-hidden="true" size={20} />
-          <span>{isEnglish ? 'More' : 'المزيد'}</span>
-        </button>
       </nav>
 
-      {moreOpen && (
-        <div className="no-print fixed inset-0 z-50 md:hidden">
-          <button
-            type="button"
-            aria-label={isEnglish ? 'Close menu' : 'إغلاق القائمة'}
-            onClick={() => setMoreOpen(false)}
-            className="absolute inset-0 min-h-0 rounded-none bg-slate-950/30"
-          />
-          <section className="absolute inset-x-0 bottom-0 rounded-t-2xl border-t border-slate-200 bg-white px-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] pt-3 shadow-2xl">
-            <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-slate-300" />
-            <div className="grid grid-cols-2 gap-2">
-              {[
-                { label: t('nav.dashboard'), path: '', Icon: House },
-                { label: t('nav.customers'), path: 'customers', Icon: UsersRound },
-                { label: t('nav.expenses'), path: 'expenses', Icon: WalletCards },
-                { label: t('nav.employees_payroll'), path: 'employees', Icon: UserRound },
-                ...(membership.role === 'SUPER_ADMIN' ? [{ label: isEnglish ? 'Companies' : 'إدارة المعامل', path: 'companies', Icon: Factory }] : []),
-                { label: t('nav.settings'), path: 'settings', Icon: Settings },
-              ].map(({ label, path, Icon }) => (
-                <button
-                  key={path || 'dashboard'}
-                  type="button"
-                  onClick={() => navigate(path ? `${routePrefix}/${path}` : routePrefix)}
-                  className="flex min-h-12 items-center gap-3 rounded-lg border border-slate-200 px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-                >
-                  <Icon aria-hidden="true" size={17} className="text-[#0044AA]" />
-                  <span>{label}</span>
-                </button>
-              ))}
-            </div>
-          </section>
-        </div>
-      )}
-      <LogoutConfirmModal
-        isOpen={logoutOpen}
-        onClose={() => setLogoutOpen(false)}
-      />
     </div>
   );
 };

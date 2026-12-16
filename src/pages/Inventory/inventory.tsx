@@ -96,7 +96,7 @@ const Inventory: React.FC = () => {
       <div className="mx-auto w-full max-w-7xl space-y-6">
         {/* العناوين والترويسة */}
         <div className="flex items-center justify-between gap-3">
-          <div>
+          <div className="hidden md:block">
             <h1 className="ui-page-title">
               {t('inventory.title')}
             </h1>

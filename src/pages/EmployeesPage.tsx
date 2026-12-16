@@ -477,7 +477,7 @@ const EmployeesPage = () => {
       <main className="min-h-screen bg-transparent p-4 font-cairo sm:p-6">
         <div className="mx-auto max-w-7xl space-y-6">
           <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div>
+            <div className="hidden md:block">
               <h1 className="text-2xl font-black text-primary-800">
                 الموظفون والرواتب
               </h1>

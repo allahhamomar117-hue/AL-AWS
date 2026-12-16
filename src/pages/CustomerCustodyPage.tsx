@@ -511,7 +511,7 @@ const CustomerCustodyPage = () => {
     <main className="min-h-screen bg-transparent p-4 font-cairo sm:p-6">
       <div className="mx-auto max-w-7xl space-y-5">
         <header className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex items-center gap-2">
+          <div className="hidden items-center gap-2 md:flex">
             <h1 className="text-2xl font-black text-primary-800">
               أمانات الزبائن والتشغيل
             </h1>

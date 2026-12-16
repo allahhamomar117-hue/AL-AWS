@@ -512,7 +512,7 @@ const InvoicesPage: React.FC = () => {
     <div className="min-h-screen bg-transparent p-4 font-cairo sm:p-6">
       <main className="mx-auto min-w-0 max-w-7xl space-y-6">
         <header className="flex items-center justify-between gap-3">
-          <div>
+          <div className="hidden md:block">
             <h1 className="text-2xl font-black text-slate-900">الفواتير</h1>
             <p className="mt-1 hidden text-sm text-slate-500 sm:block">
               إدارة الفواتير وعروض الأسعار وإشعارات التسليم
