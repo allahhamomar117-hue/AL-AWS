@@ -95,20 +95,22 @@ const Inventory: React.FC = () => {
     <div className="min-h-screen bg-transparent p-4 sm:p-6 lg:p-8">
       <div className="mx-auto w-full max-w-7xl space-y-6">
         {/* العناوين والترويسة */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center justify-between gap-3">
           <div>
             <h1 className="ui-page-title">
               {t('inventory.title')}
             </h1>
-            <p className="mt-1 text-sm text-slate-500">
+            <p className="mt-1 hidden text-sm text-slate-500 sm:block">
               {t('inventory.subtitle')}
             </p>
           </div>
-          <PrintButton>طباعة الجرد</PrintButton>
+          <div className="flex shrink-0 items-center gap-2">
+            <PrintButton>طباعة</PrintButton>
+          </div>
         </div>
 
         <nav
-          className="grid grid-cols-1 gap-2 sm:grid-cols-3"
+          className="grid grid-cols-3 gap-1.5"
           role="tablist"
           aria-label={t('inventory.title')}
         >
@@ -125,7 +127,7 @@ const Inventory: React.FC = () => {
               role="tab"
               aria-selected={activeTab === id}
               onClick={() => setActiveTab(id)}
-              className={`flex min-h-12 items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm font-bold transition ${activeTab === id ? 'border-brand bg-brand text-white' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'}`}
+              className={`flex min-h-10 items-center justify-center gap-1 rounded-lg border px-1.5 py-2 text-xs font-bold transition sm:gap-2 sm:px-3 sm:text-sm ${activeTab === id ? 'border-brand bg-brand text-white' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'}`}
             >
               <Icon aria-hidden="true" />
               {label}
@@ -147,33 +149,6 @@ const Inventory: React.FC = () => {
           onClose={() => setShowStockItemModal(false)}
           onSave={handleAddStockItem}
         />
-
-        <section className="grid gap-3 sm:grid-cols-3">
-          <article className="ui-stat-card">
-            <p className="text-sm font-bold text-slate-500">
-              {t('inventory.materials')}
-            </p>
-            <p className="mt-1 text-2xl font-black text-slate-900">
-              {materials.length}
-            </p>
-          </article>
-          <article className="ui-stat-card">
-            <p className="text-sm font-bold text-slate-500">
-              {t('inventory.dyes')}
-            </p>
-            <p className="mt-1 text-2xl font-black text-slate-900">
-              {dyesData.length}
-            </p>
-          </article>
-          <article className="ui-stat-card">
-            <p className="text-sm font-bold text-slate-500">
-              {t('inventory.products')}
-            </p>
-            <p className="mt-1 text-2xl font-black text-slate-900">
-              {productsData.length}
-            </p>
-          </article>
-        </section>
 
         <div className="grid gap-2">
           <label className="relative block">

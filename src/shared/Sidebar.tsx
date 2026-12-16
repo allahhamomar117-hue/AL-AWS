@@ -71,15 +71,15 @@ export default function Sidebar({
   // الطي خاص بالديسكتوب فقط — داخل درج الجوال تظهر العناوين دائماً
   const showLabels = !collapsed || mobileOpen;
 
-  // نفس نقطة توقف lg بتيلويند (64rem) — نستخدم matchMedia حتى تبقى متطابقة
+  // نفس نقطة توقف md بتيلويند (48rem) — نستخدم matchMedia حتى تبقى متطابقة
   const [isMobile, setIsMobile] = useState(
     () =>
       typeof window !== 'undefined' &&
-      !window.matchMedia('(width >= 64rem)').matches
+      !window.matchMedia('(width >= 48rem)').matches
   );
 
   useEffect(() => {
-    const mq = window.matchMedia('(width >= 64rem)');
+    const mq = window.matchMedia('(width >= 48rem)');
     const onChange = (e: MediaQueryListEvent | MediaQueryList) => {
       setIsMobile(!e.matches);
       // لو انتقلنا للديسكتوب والدرج مفتوح، نغلقه حتى لا يبقى قفل التمرير شغالاً
@@ -118,7 +118,7 @@ export default function Sidebar({
       {mobileOpen && (
         <div
           onClick={onMobileClose}
-          className="no-print fixed inset-0 z-40 bg-slate-950/30 backdrop-blur-[1px] lg:hidden"
+          className="no-print fixed inset-0 z-40 bg-slate-950/30 backdrop-blur-[1px] md:hidden"
           aria-hidden="true"
         />
       )}
@@ -133,13 +133,13 @@ export default function Sidebar({
         aria-hidden={!mobileOpen && isMobile}
         className={`
           no-print
-          ${collapsed ? 'lg:w-20' : 'lg:w-64'}
+          ${collapsed ? 'md:w-20' : 'md:w-64'}
           w-72 max-w-[85vw]
           border-e border-slate-200 bg-white text-slate-800 shadow-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100
           transition-[width,transform] duration-300
           fixed inset-y-0 inset-s-0 z-50
           ${mobileOpen ? 'translate-x-0' : 'drawer-closed'}
-          lg:translate-x-0 lg:h-screen lg:sticky lg:top-0
+          md:translate-x-0 md:h-screen md:sticky md:top-0
         `}
       >
         {/* زر إغلاق الدرج — جوال فقط */}
@@ -147,7 +147,7 @@ export default function Sidebar({
           onClick={onMobileClose}
           aria-label={t('common.close')}
           className="
-            lg:hidden absolute top-4 inset-e-4 z-10 rounded-lg p-2
+            md:hidden absolute top-4 inset-e-4 z-10 rounded-lg p-2
             text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white
           "
         >
@@ -165,7 +165,7 @@ export default function Sidebar({
           aria-label={t('nav.menu')}
           aria-expanded={!collapsed}
           className="
-            hidden lg:flex items-center justify-center
+            hidden md:flex items-center justify-center
             absolute -inset-e-4 top-6 z-50
             w-8 h-8
             rounded-full border border-slate-300 bg-white text-slate-700 shadow-sm

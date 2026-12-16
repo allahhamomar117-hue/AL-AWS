@@ -436,7 +436,7 @@ const CustomerDetailsPage: React.FC = () => {
                 />{' '}
                 {t('customers.details.back')}
               </button>
-              <PrintButton>طباعة كشف الحساب</PrintButton>
+              <PrintButton>طباعة</PrintButton>
             </div>
 
             <div className="flex items-center gap-4 min-w-0">

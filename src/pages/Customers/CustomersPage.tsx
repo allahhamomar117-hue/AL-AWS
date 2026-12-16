@@ -32,17 +32,26 @@ interface CustomerRecord {
   last_payment?: string;
 }
 
-const TABLE_PADDING = 'py-4 px-4 sm:px-6';
+const TABLE_PADDING = 'py-2.5 px-3 sm:px-4';
 const TABLE_GRID_HEAD = 'hidden lg:grid grid-cols-7 gap-x-3 items-center';
 const TABLE_GRID_ROW =
   'grid grid-cols-2 gap-y-2 gap-x-3 items-center lg:grid-cols-7';
 
-const Field: React.FC<{ label: string; children: React.ReactNode }> = ({
+const Field: React.FC<{
+  label: string;
+  children: React.ReactNode;
+  hideOnMobile?: boolean;
+}> = ({
   label,
   children,
+  hideOnMobile = false,
 }) => (
   <>
-    <span className="lg:hidden text-xs font-bold text-secondary">{label}</span>
+    <span
+      className={`${hideOnMobile ? 'hidden lg:block' : 'lg:hidden'} text-xs font-bold text-secondary`}
+    >
+      {label}
+    </span>
     {children}
   </>
 );
@@ -84,28 +93,28 @@ const CustomerRow: React.FC<CustomerRowProps & { onNavigate: () => void }> = ({
       `}
     >
       <div className="flex items-center gap-3 col-span-2">
-        <div className="w-10 h-10 rounded-lg bg-primaryLight/20 flex items-center justify-center font-bold text-primary dark:text-primaryLight shrink-0">
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primaryLight/20 font-bold text-primary dark:text-primaryLight">
           {initials}
         </div>
         <div className="min-w-0">
           <h5 className="font-bold text-primary dark:text-surface truncate">
             {name}
           </h5>
-          <p className="text-xs text-secondary dark:text-secondaryLight truncate">
+          <p className="hidden truncate text-xs text-secondary dark:text-secondaryLight sm:block">
             {location}
           </p>
         </div>
       </div>
 
       <Field label={t('customers.col_phone')}>
-        <div className="text-start text-secondary dark:text-secondaryLight text-sm truncate">
+        <div className="truncate text-start text-xs text-secondary dark:text-secondaryLight sm:text-sm">
           <span dir="ltr">{phone || '—'}</span>
         </div>
       </Field>
 
       <Field label={t('customers.col_balance')}>
         <div
-          className={`text-start font-bold truncate ${isZero ? 'text-slate-600 dark:text-slate-300' : isNegative ? 'text-rose-600' : 'text-emerald-600'}`}
+          className={`truncate text-start text-xs font-bold sm:text-sm ${isZero ? 'text-slate-600 dark:text-slate-300' : isNegative ? 'text-rose-600' : 'text-emerald-600'}`}
         >
           <span dir="ltr">
             {normalizedBalance.toLocaleString()} {currencySymbol}
@@ -113,8 +122,8 @@ const CustomerRow: React.FC<CustomerRowProps & { onNavigate: () => void }> = ({
         </div>
       </Field>
 
-      <Field label={t('customers.col_last_payment')}>
-        <div className="text-start text-secondary dark:text-secondaryLight text-sm">
+      <Field label={t('customers.col_last_payment')} hideOnMobile>
+        <div className="hidden text-start text-sm text-secondary dark:text-secondaryLight lg:block">
           {lastPayment
             ? new Date(lastPayment).toLocaleDateString(
                 lang === 'ar' ? 'ar-SY' : 'en-GB'
@@ -123,8 +132,8 @@ const CustomerRow: React.FC<CustomerRowProps & { onNavigate: () => void }> = ({
         </div>
       </Field>
 
-      <Field label={t('customers.col_notes')}>
-        <div className="text-start text-secondary dark:text-secondaryLight text-sm truncate italic">
+      <Field label={t('customers.col_notes')} hideOnMobile>
+        <div className="hidden truncate text-start text-sm italic text-secondary dark:text-secondaryLight lg:block">
           {notes || (
             <span className="text-secondaryLighter dark:text-primaryLight">
               {t('common.none')}
@@ -244,13 +253,13 @@ const CustomersPage: React.FC = () => {
   return (
     <>
       <div className="min-h-screen space-y-6 bg-transparent p-4 font-cairo sm:p-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex items-center justify-between gap-3">
           <h1 className="ui-page-title">{t('customers.title')}</h1>
           <div className="flex flex-wrap gap-2">
-            <PrintButton>طباعة قائمة العملاء</PrintButton>
+            <PrintButton>طباعة</PrintButton>
             <button
               onClick={() => setIsModalOpen(true)}
-              className="flex h-10 w-full shrink-0 items-center justify-center gap-2 rounded-lg bg-primary-600 px-4 font-bold text-white transition-colors hover:bg-primary-700 sm:w-auto"
+              className="flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-primary-600 px-3 text-xs font-bold text-white transition-colors hover:bg-primary-700 sm:px-4 sm:text-sm"
             >
               <LuCreditCard /> {t('customers.add')}
             </button>
@@ -265,23 +274,23 @@ const CustomersPage: React.FC = () => {
           </p>
         )}
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-2 gap-2">
           <div className="ui-stat-card">
-            <p className="text-sm font-bold text-slate-500">
+            <p className="text-xs font-bold text-slate-500">
               {t('customers.total_debts')}
             </p>
             <h2
-              className="mt-1 text-2xl font-black text-emerald-600 text-start"
+              className="mt-1 text-lg font-black text-emerald-600 text-start"
               dir="ltr"
             >
               {totalReceivables.toLocaleString()} {currencySymbol}
             </h2>
           </div>
           <div className="ui-stat-card">
-            <p className="text-sm font-bold text-slate-500">
+            <p className="text-xs font-bold text-slate-500">
               {t('customers.total_customers')}
             </p>
-            <h2 className="mt-1 text-2xl font-black text-slate-900">
+            <h2 className="mt-1 text-lg font-black text-slate-900">
               {customers.length}
             </h2>
           </div>

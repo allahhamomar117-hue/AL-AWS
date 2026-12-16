@@ -340,17 +340,22 @@ const InvoiceViewPage: React.FC = () => {
   return (
     // الاتجاه موروث من <html dir> — فالطباعة تتبع اللغة المختارة
     <main className="print-page-shell min-h-screen bg-transparent p-4 font-cairo flex flex-col items-center select-none print:bg-white print:p-0">
-      <div className="no-print w-full max-w-2xl flex justify-between items-center mb-4">
+      <div className="no-print mb-4 w-full max-w-2xl">
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="text-base font-black text-slate-800">
+            {t('invoices.view.invoice')}
+          </h1>
+          <PrintButton>{t('invoices.view.print')}</PrintButton>
+        </div>
         <button
           type="button"
           onClick={() => navigate(-1)}
-          className="flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-lg border border-gray-200 text-xs font-bold text-gray-700 hover:bg-gray-50 transition active:scale-95 shadow-sm cursor-pointer"
+          className="mt-2 flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-bold text-gray-700 shadow-sm transition hover:bg-gray-50"
         >
           <LuArrowRight className="w-3.5 h-3.5" />
           <span>{t('invoices.view.back_list')}</span>
         </button>
 
-        <PrintButton>{t('invoices.view.print')}</PrintButton>
       </div>
 
       <div className="w-full max-w-2xl">

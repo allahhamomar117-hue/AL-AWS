@@ -23,7 +23,7 @@ const PrintButton = ({
     <button
       type="button"
       onClick={handlePrint}
-      className="inline-flex items-center gap-2 rounded-xl border border-brand/30 bg-white px-4 py-2 text-sm font-semibold text-brand shadow-sm transition-all duration-200 hover:bg-brand hover:text-white no-print"
+      className="inline-flex items-center gap-2 rounded-lg border border-[#0044AA]/25 bg-white px-3 py-2 text-sm font-semibold text-[#0044AA] transition-colors hover:bg-blue-50 no-print"
     >
       <Printer aria-hidden="true" size={16} />
       {children}

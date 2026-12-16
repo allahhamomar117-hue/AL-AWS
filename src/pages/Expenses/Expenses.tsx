@@ -449,39 +449,39 @@ const Expenses: React.FC = () => {
           بدل ما يمرّر داخل حاوية overflow-x-auto */}
       <main className="mx-auto min-w-0 max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
         {/* Header */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
+        <div className="flex flex-col gap-3">
+          <div className="flex items-center justify-between gap-3">
             <h1 className="text-2xl font-black text-slate-900">
               {t('expenses.title')}
             </h1>
+            <PrintButton>طباعة</PrintButton>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <PrintButton>طباعة كشف المصروفات</PrintButton>
+          <div className="grid grid-cols-4 gap-1.5">
             <button
               type="button"
               onClick={() => setIsElectricityModalOpen(true)}
-              className="flex h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-sm font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+              className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white px-1 py-1 text-[10px] font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700 sm:flex-row sm:px-3 sm:text-sm"
             >
               <LuZap /> {t('expenses.cat_electricity')}
             </button>
             <button
               type="button"
               onClick={() => setIsMaterialsModalOpen(true)}
-              className="flex h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-sm font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+              className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white px-1 py-1 text-[10px] font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700 sm:flex-row sm:px-3 sm:text-sm"
             >
               <LuBox /> {t('expenses.cat_materials')}
             </button>
             <button
               type="button"
               onClick={() => setIsMaintenanceModalOpen(true)}
-              className="flex h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-sm font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+              className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white px-1 py-1 text-[10px] font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700 sm:flex-row sm:px-3 sm:text-sm"
             >
               <LuWrench /> {t('expenses.cat_maintenance')}
             </button>
             <button
               type="button"
               onClick={() => setIsGeneralModalOpen(true)}
-              className="flex h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-sm font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+              className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white px-1 py-1 text-[10px] font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700 sm:flex-row sm:px-3 sm:text-sm"
             >
               <LuWallet /> {t('expenses.cat_other')}
             </button>

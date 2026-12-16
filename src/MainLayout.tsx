@@ -3,23 +3,52 @@ import { Outlet, useLocation, useNavigate, useParams } from 'react-router-dom';
 import type { MouseEvent } from 'react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FaBars } from 'react-icons/fa';
+import {
+  ClipboardList,
+  Factory,
+  House,
+  Layers3,
+  LogOut,
+  MoreHorizontal,
+  Package,
+  Plus,
+  ReceiptText,
+  Settings,
+  UserRound,
+  UsersRound,
+  WalletCards,
+} from 'lucide-react';
 import { isLang } from './i18n';
 import Sidebar from './shared/Sidebar';
 import { useTenant } from './shared/contexts/TenantContext';
+import { useAuthUser } from './shared/hooks/useAuthUser';
+import LogoutConfirmModal from './shared/components/LogoutConfirmModal';
 
 const MainLayout = () => {
   const { lang } = useParams();
   const location = useLocation();
   const { i18n, t } = useTranslation();
-  const { company, appSettings, isDemoGuest } = useTenant();
+  const {
+    company,
+    appSettings,
+    membership,
+    isDemoGuest,
+    notifyDemoBlocked,
+  } = useTenant();
+  const { user, initial } = useAuthUser();
   const logoSrc = company?.logo_url || appSettings.logo_url || '/logo1.png';
   const navigate = useNavigate();
   const [demoNotice, setDemoNotice] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [logoutOpen, setLogoutOpen] = useState(false);
 
   const routeParts = location.pathname.split('/').filter(Boolean);
   const routeOffset = routeParts[0] === 'demo' ? 2 : 1;
   const currentRoute = routeParts[routeOffset] ?? '';
+  const routePrefix = routeParts[0] === 'demo'
+    ? `/demo/${isLang(lang) ? lang : 'ar'}`
+    : `/${isLang(lang) ? lang : 'ar'}`;
   const isEnglish = i18n.language === 'en';
   const routeTitles: Record<string, string> = {
     Molds: t('nav.molds'),
@@ -37,22 +66,16 @@ const MainLayout = () => {
   };
   const currentPageTitle = routeTitles[currentRoute] ?? t('nav.dashboard');
 
-  // درج الجوال — مغلق افتراضياً
-  const [mobileOpen, setMobileOpen] = useState(false);
-
   useEffect(() => {
     if (isLang(lang) && lang !== i18n.language) {
       i18n.changeLanguage(lang);
     }
   }, [lang, i18n]);
 
-  // منع تمرير الصفحة خلف الدرج وهو مفتوح
   useEffect(() => {
-    document.body.style.overflow = mobileOpen ? 'hidden' : '';
-    return () => {
-      document.body.style.overflow = '';
-    };
-  }, [mobileOpen]);
+    setProfileOpen(false);
+    setMoreOpen(false);
+  }, [location.pathname]);
 
   useEffect(() => {
     if (!isDemoGuest) return;
@@ -94,38 +117,94 @@ const MainLayout = () => {
         window.dispatchEvent(new Event('demo-action-blocked'));
       }}
     >
-      <Sidebar
-        mobileOpen={mobileOpen}
-        onMobileClose={() => setMobileOpen(false)}
-      />
+      <div className="no-print hidden md:block">
+        <Sidebar />
+      </div>
 
       <div className="flex min-w-0 flex-1 flex-col bg-transparent">
-        <header className="no-print sticky top-0 z-30 flex min-h-16 items-center gap-3 border-b border-slate-200 bg-white px-4 text-slate-900 shadow-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 lg:hidden">
+        <header className="no-print sticky top-0 z-30 flex h-14 items-center justify-between border-b border-slate-200/80 bg-white/95 px-3 text-slate-900 backdrop-blur-md md:hidden">
           <button
-            onClick={() => setMobileOpen(true)}
-            aria-label={t('nav.menu')}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+            type="button"
+            onClick={() => navigate(routePrefix)}
+            aria-label={t('nav.dashboard')}
+            className="flex h-10 max-w-20 shrink-0 items-center justify-center rounded-md bg-transparent p-0"
           >
-            <FaBars className="text-base" />
+            <img
+              key={logoSrc}
+              src={logoSrc}
+              onError={(event) => {
+                event.currentTarget.src = '/logo1.png';
+              }}
+              alt={company?.name || 'AL-AWS'}
+              className="max-h-9 w-auto max-w-20 object-contain"
+            />
           </button>
 
-          <div className="min-w-0 flex-1">
-            <h1 className="truncate text-base font-bold text-slate-900 dark:text-slate-100">
-              {currentPageTitle}
-            </h1>
-            <p className="truncate text-xs text-slate-500 dark:text-slate-400">
-              {company?.name || 'AL AWS'}
-            </p>
+          <h1 className="min-w-0 flex-1 truncate px-2 text-center text-sm font-bold text-slate-800">
+            {currentPageTitle}
+          </h1>
+
+          <div className="flex shrink-0 items-center gap-1" dir="ltr">
+            <button
+              type="button"
+              onClick={() => {
+                if (isDemoGuest) {
+                  notifyDemoBlocked();
+                  return;
+                }
+                navigate(`${routePrefix}/invoices`, {
+                  state: { openInvoiceModal: true },
+                });
+              }}
+              aria-label={t('nav.add_invoice')}
+              className="inline-flex h-9 items-center gap-1 rounded-lg bg-brand px-2 text-xs font-bold text-white"
+            >
+              <Plus aria-hidden="true" size={15} />
+              <span>{isEnglish ? 'Invoice' : 'فاتورة'}</span>
+            </button>
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setProfileOpen((open) => !open)}
+                aria-label={isEnglish ? 'Account menu' : 'قائمة الحساب'}
+                aria-expanded={profileOpen}
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-slate-50 p-0 text-sm font-bold text-[#0044AA]"
+              >
+                {initial !== '?' ? initial : <UserRound size={17} />}
+              </button>
+              {profileOpen && (
+                <div className="absolute inset-e-0 top-11 z-50 w-56 rounded-xl border border-slate-200 bg-white p-2 text-start shadow-xl" dir={isEnglish ? 'ltr' : 'rtl'}>
+                  <div className="border-b border-slate-100 px-3 py-2">
+                    <p className="truncate text-sm font-bold text-slate-800">
+                      {membership.full_name || company?.name || 'AL-AWS'}
+                    </p>
+                    <p className="truncate text-xs text-slate-500">
+                      {user?.email || company?.name || ''}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => navigate(`${routePrefix}/settings`)}
+                    className="flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-sm text-slate-700 hover:bg-slate-50"
+                  >
+                    <Settings aria-hidden="true" size={16} />
+                    {t('nav.settings')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProfileOpen(false);
+                      setLogoutOpen(true);
+                    }}
+                    className="flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-sm text-rose-600 hover:bg-rose-50"
+                  >
+                    <LogOut aria-hidden="true" size={16} />
+                    {isEnglish ? 'Sign out' : 'تسجيل الخروج'}
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
-          <img
-            key={logoSrc}
-            src={logoSrc}
-            onError={(event) => {
-              event.currentTarget.src = '/logo1.png';
-            }}
-            alt={company?.name || 'AL AWS'}
-            className="h-9 w-auto max-w-20 shrink-0 object-contain"
-          />
         </header>
 
         {isDemoGuest && (
@@ -153,10 +232,83 @@ const MainLayout = () => {
         )}
 
         {/* min-w-0 يمنع الجداول العريضة من تمديد الصفحة أفقياً */}
-        <main className="relative z-10 min-w-0 flex-1 bg-transparent">
+        <main className="relative z-10 min-w-0 flex-1 bg-transparent pb-24 md:pb-8">
           <Outlet />
         </main>
       </div>
+
+      <nav
+        aria-label={isEnglish ? 'Primary navigation' : 'التنقل الرئيسي'}
+        className="no-print fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-lg backdrop-blur-md md:hidden"
+      >
+        {[
+          { key: 'operations', label: isEnglish ? 'Operations' : 'التشغيل', path: 'customer-custody', Icon: ClipboardList },
+          { key: 'inventory', label: t('nav.inventory'), path: 'inventory', Icon: Package },
+          { key: 'invoices', label: t('nav.invoices'), path: 'invoices', Icon: ReceiptText },
+          { key: 'molds', label: t('nav.molds_trials'), path: 'Molds', Icon: Layers3 },
+        ].map(({ key, label, path, Icon }) => {
+          const active = currentRoute.toLowerCase() === path.toLowerCase();
+          return (
+            <button
+              key={key}
+              type="button"
+              onClick={() => navigate(`${routePrefix}/${path}`)}
+              aria-current={active ? 'page' : undefined}
+              className={`flex min-h-14 flex-col items-center justify-center gap-1 rounded-none px-1 py-2 text-[10px] ${active ? 'text-[#0044AA]' : 'text-slate-500'}`}
+            >
+              <Icon aria-hidden="true" size={19} strokeWidth={active ? 2.5 : 2} />
+              <span className="max-w-full truncate">{label}</span>
+            </button>
+          );
+        })}
+        <button
+          type="button"
+          onClick={() => setMoreOpen(true)}
+          aria-expanded={moreOpen}
+          className={`flex min-h-14 flex-col items-center justify-center gap-1 rounded-none px-1 py-2 text-[10px] ${moreOpen ? 'text-[#0044AA]' : 'text-slate-500'}`}
+        >
+          <MoreHorizontal aria-hidden="true" size={20} />
+          <span>{isEnglish ? 'More' : 'المزيد'}</span>
+        </button>
+      </nav>
+
+      {moreOpen && (
+        <div className="no-print fixed inset-0 z-50 md:hidden">
+          <button
+            type="button"
+            aria-label={isEnglish ? 'Close menu' : 'إغلاق القائمة'}
+            onClick={() => setMoreOpen(false)}
+            className="absolute inset-0 min-h-0 rounded-none bg-slate-950/30"
+          />
+          <section className="absolute inset-x-0 bottom-0 rounded-t-2xl border-t border-slate-200 bg-white px-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] pt-3 shadow-2xl">
+            <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-slate-300" />
+            <div className="grid grid-cols-2 gap-2">
+              {[
+                { label: t('nav.dashboard'), path: '', Icon: House },
+                { label: t('nav.customers'), path: 'customers', Icon: UsersRound },
+                { label: t('nav.expenses'), path: 'expenses', Icon: WalletCards },
+                { label: t('nav.employees_payroll'), path: 'employees', Icon: UserRound },
+                ...(membership.role === 'SUPER_ADMIN' ? [{ label: isEnglish ? 'Companies' : 'إدارة المعامل', path: 'companies', Icon: Factory }] : []),
+                { label: t('nav.settings'), path: 'settings', Icon: Settings },
+              ].map(({ label, path, Icon }) => (
+                <button
+                  key={path || 'dashboard'}
+                  type="button"
+                  onClick={() => navigate(path ? `${routePrefix}/${path}` : routePrefix)}
+                  className="flex min-h-12 items-center gap-3 rounded-lg border border-slate-200 px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  <Icon aria-hidden="true" size={17} className="text-[#0044AA]" />
+                  <span>{label}</span>
+                </button>
+              ))}
+            </div>
+          </section>
+        </div>
+      )}
+      <LogoutConfirmModal
+        isOpen={logoutOpen}
+        onClose={() => setLogoutOpen(false)}
+      />
     </div>
   );
 };

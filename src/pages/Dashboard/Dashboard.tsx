@@ -193,17 +193,17 @@ const MetricCard = ({
   <button
     type="button"
     onClick={onClick}
-    className="group min-w-0 rounded-xl border border-secondaryLighter bg-surface p-4 text-start shadow-sm transition hover:-translate-y-0.5 hover:border-primaryLight hover:shadow-md dark:border-primary/30 dark:bg-primaryDark"
+    className="group min-w-0 rounded-xl border border-secondaryLighter bg-surface p-3 text-start shadow-sm transition hover:-translate-y-0.5 hover:border-primaryLight hover:shadow-md dark:border-primary/30 dark:bg-primaryDark"
   >
     <span className="flex items-center justify-between gap-3">
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-secondaryLighter/70 text-primary transition-colors group-hover:bg-primaryLight/20 dark:bg-primary dark:text-primaryLight">
-        <Icon className="h-5 w-5" />
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-secondaryLighter/70 text-primary transition-colors group-hover:bg-primaryLight/20 dark:bg-primary dark:text-primaryLight">
+        <Icon className="h-4 w-4" />
       </span>
       <span className="min-w-0 text-end">
         <span className="block text-xs font-medium text-secondary dark:text-secondaryLight">
           {title}
         </span>
-        <span className="mt-1 block wrap-break-word text-xl font-black tabular-nums text-primary dark:text-surface sm:text-2xl">
+        <span className="mt-1 block wrap-break-word text-lg font-black tabular-nums text-primary dark:text-surface">
           {loading ? <SkeletonShimmer className="h-7 w-24" /> : value}
         </span>
       </span>
@@ -221,6 +221,7 @@ const DashboardContent = () => {
   const [metrics, setMetrics] = useState(initialMetrics);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
+  const [showAllActivities, setShowAllActivities] = useState(false);
 
   const { data: activities = [], isLoading: loadingActivities } = useQuery({
     queryKey: [
@@ -659,9 +660,9 @@ const DashboardContent = () => {
         ) : (
           <section
             aria-label={t('dashboard.metrics_title')}
-            className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3"
+            className="grid grid-cols-2 gap-2.5"
           >
-            {metricCards.map((card) => (
+            {metricCards.slice(0, 4).map((card) => (
               <MetricCard
                 key={card.key}
                 title={card.title}
@@ -684,10 +685,25 @@ const DashboardContent = () => {
         )}
 
         <section className="overflow-hidden rounded-xl border border-secondaryLighter bg-surface shadow-sm dark:border-primary/30 dark:bg-primaryDark">
-          <div className="border-b border-secondaryLighter px-4 py-4 dark:border-primary/30 sm:px-5">
+          <div className="flex items-center justify-between border-b border-secondaryLighter px-4 py-3 dark:border-primary/30 sm:px-5">
             <h2 className="font-bold text-primary dark:text-surface">
               {t('dashboard.recent_activity')}
             </h2>
+            {activities.length > 5 && (
+              <button
+                type="button"
+                onClick={() => setShowAllActivities((shown) => !shown)}
+                className="min-h-8 rounded-lg px-2 text-xs font-bold text-[#0044AA] hover:bg-blue-50"
+              >
+                {showAllActivities
+                  ? lang === 'en'
+                    ? 'Collapse'
+                    : 'طي'
+                  : lang === 'en'
+                    ? 'Show more'
+                    : 'عرض المزيد'}
+              </button>
+            )}
           </div>
           {loadError ? (
             <p className="p-5 text-sm text-secondary dark:text-secondaryLight">
@@ -708,10 +724,10 @@ const DashboardContent = () => {
             </p>
           ) : (
             <ul className="divide-y divide-secondaryLighter/70 dark:divide-primary/30">
-              {activities.map((activity) => (
+              {activities.slice(0, showAllActivities ? undefined : 5).map((activity) => (
                 <li
                   key={activity.id}
-                  className="flex items-start justify-between gap-4 px-4 py-4 sm:px-5"
+                  className="flex items-start justify-between gap-3 px-3 py-2.5 sm:px-4"
                 >
                   <div className="min-w-0">
                     <p className="truncate text-sm font-bold text-primary dark:text-surface">

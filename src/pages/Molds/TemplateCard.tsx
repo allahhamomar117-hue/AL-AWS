@@ -53,55 +53,25 @@ export const TemplateCard: React.FC<TemplateCardProps> = ({
   const { t } = useLang();
   return (
     <div
-      className={`
-        rounded-xl border border-slate-200 border-r-4 bg-white p-5
-        ${getMachineBorderColor(department)}
-        shadow-sm min-h-50
-        flex flex-col justify-between
-        transition-all duration-300
-        hover:shadow-xl hover:-translate-y-1
-      `}
+      className={`flex items-center justify-between gap-3 rounded-xl border border-slate-200 border-r-4 bg-white p-3 shadow-sm transition hover:border-primary-300 hover:shadow-md ${getMachineBorderColor(department)}`}
     >
-      {/* TOP: الحالة والماكينة العليا والأيقونة */}
-      <div className="flex items-start justify-between">
-        <div className="flex items-center gap-2">
-          <span
-            className={`w-2.5 h-2.5 rounded-full ${getStatusDot(status)}`}
-          />
-          <span className="text-xs font-semibold text-slate-700">
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center justify-between gap-2">
+          <h4 className="truncate text-sm font-extrabold text-slate-900">
+            {title}
+          </h4>
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-slate-50 px-2 py-1 text-[10px] font-semibold text-slate-700">
+            <span className={`h-2 w-2 rounded-full ${getStatusDot(status)}`} />
             {statusText}
           </span>
         </div>
-
-        <div className="w-11 h-11 rounded-2xl flex items-center justify-center bg-primaryLight/10 dark:bg-primary/40 text-primary dark:text-primaryLight">
-          {renderIcon(iconType)}
-        </div>
-      </div>
-
-      {/* MIDDLE: عنوان القالب وبيانات التحديث المستلمة */}
-      <div className="mt-4 flex-1 flex flex-col justify-center">
-        <h4 className="mb-2 text-base font-extrabold leading-6 text-slate-900">
-          {title}
-        </h4>
-        <p className="text-xs text-slate-500">
-          {infoLabel}:{' '}
-          <span className="mr-1 font-medium text-slate-700">{infoValue}</span>
+        <p className="mt-1 truncate text-xs text-slate-500">
+          {department || t('molds.undefined_machine')} · {infoLabel}: {infoValue}
+          {code ? ` · ${code}` : ''}
         </p>
       </div>
-
-      {/* BOTTOM: عرض الماكينة مع الكود (إن وُجد) */}
-      <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
-        <div className="flex flex-col gap-0.5">
-          <span className="text-xs font-bold text-slate-800">
-            {department || t('molds.undefined_machine')}
-          </span>
-          {code && (
-            <span className="text-[10px] font-mono text-secondary dark:text-secondaryLight/80 bg-slate-100 dark:bg-primary px-1.5 py-0.5 rounded">
-              {code}
-            </span>
-          )}
-        </div>
-
+      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primaryLight/10 text-primary dark:bg-primary/40 dark:text-primaryLight">
+        {renderIcon(iconType)}
       </div>
     </div>
   );

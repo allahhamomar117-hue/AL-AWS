@@ -230,9 +230,6 @@ const MoldsDashboard: React.FC = () => {
   const visiblePublicTemplates = visibleTemplates(publicTemplates);
   const visiblePrivateTemplates = visibleTemplates(privateTemplates);
   const totalTemplates = publicTemplates.length + privateTemplates.length;
-  const readyTemplates = [...publicTemplates, ...privateTemplates].filter(
-    (template) => template.status === 'ready'
-  ).length;
 
   if (loading) {
     return <PageSkeleton variant="cards" />;
@@ -243,7 +240,12 @@ const MoldsDashboard: React.FC = () => {
       <div className="mx-auto max-w-7xl space-y-6 p-4 text-right sm:p-6 lg:p-8">
         {/* Page Title */}
         <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
-          <h1 className="ui-page-title">{t('molds.title')}</h1>
+          <div className="flex items-center gap-2">
+            <h1 className="ui-page-title">{t('molds.title')}</h1>
+            <span className="rounded-full bg-blue-50 px-2 py-0.5 text-xs font-bold text-[#0044AA]">
+              {totalTemplates}
+            </span>
+          </div>
 
           {activeTab !== 'trials' && (
             <button
@@ -272,7 +274,7 @@ const MoldsDashboard: React.FC = () => {
         )}
 
         <nav
-          className="grid grid-cols-1 gap-2 sm:grid-cols-3"
+          className="grid grid-cols-3 gap-1.5"
           role="tablist"
           aria-label={t('molds.title')}
         >
@@ -289,7 +291,7 @@ const MoldsDashboard: React.FC = () => {
               role="tab"
               aria-selected={activeTab === id}
               onClick={() => setActiveTab(id)}
-              className={`min-h-12 rounded-lg border px-3 py-2 text-sm font-bold transition ${activeTab === id ? 'border-brand bg-brand text-white' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'}`}
+              className={`min-h-10 rounded-lg border px-1.5 py-2 text-xs font-bold transition sm:px-3 sm:text-sm ${activeTab === id ? 'border-brand bg-brand text-white' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'}`}
             >
               {label}
             </button>
@@ -298,33 +300,6 @@ const MoldsDashboard: React.FC = () => {
 
         {activeTab !== 'trials' && (
           <>
-            <section className="grid gap-3 sm:grid-cols-3">
-              <article className="ui-stat-card">
-                <p className="text-sm font-bold text-slate-500">
-                  {t('molds.total')}
-                </p>
-                <p className="mt-1 text-2xl font-black text-slate-900">
-                  {totalTemplates}
-                </p>
-              </article>
-              <article className="ui-stat-card">
-                <p className="text-sm font-bold text-slate-500">
-                  {t('molds.ready_count')}
-                </p>
-                <p className="mt-1 text-2xl font-black text-emerald-700">
-                  {readyTemplates}
-                </p>
-              </article>
-              <article className="ui-stat-card">
-                <p className="text-sm font-bold text-slate-500">
-                  {t('molds.private_count')}
-                </p>
-                <p className="mt-1 text-2xl font-black text-slate-900">
-                  {privateTemplates.length}
-                </p>
-              </article>
-            </section>
-
             <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_220px]">
               <label className="relative block">
                 <LuSearch className="absolute inset-s-3 top-3 text-slate-400" />

@@ -511,7 +511,7 @@ const CustomerCustodyPage = () => {
     <main className="min-h-screen bg-transparent p-4 font-cairo sm:p-6">
       <div className="mx-auto max-w-7xl space-y-5">
         <header className="flex flex-wrap items-start justify-between gap-3">
-          <div>
+          <div className="flex items-center gap-2">
             <h1 className="text-2xl font-black text-primary-800">
               أمانات الزبائن والتشغيل
             </h1>
@@ -519,16 +519,27 @@ const CustomerCustodyPage = () => {
               أرصدة المواد المودعة وأوامر الإنتاج والدق.
             </p>
           </div>
-          {isDemoGuest && (
-            <span className="rounded-lg bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-800">
-              وضع المعاينة للقراءة فقط
-            </span>
-          )}
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setActiveTab((tab) => tab === 'history' ? 'run' : 'history')}
+              aria-label="سجل أوامر التشغيل"
+              aria-pressed={activeTab === 'history'}
+              className={`flex h-10 w-10 items-center justify-center border ${activeTab === 'history' ? 'border-brand bg-brand text-white' : 'border-slate-200 bg-white text-[#0044AA] hover:bg-blue-50'}`}
+            >
+              <LuClipboardList aria-hidden="true" />
+            </button>
+            {isDemoGuest && (
+              <span className="rounded-lg bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-800">
+                وضع المعاينة للقراءة فقط
+              </span>
+            )}
+          </div>
         </header>
 
         <nav
           aria-label="أقسام التشغيل والأمانات"
-          className="grid grid-cols-1 gap-2 sm:grid-cols-3"
+          className="grid grid-cols-2 gap-2"
           role="tablist"
         >
           {[
@@ -537,11 +548,6 @@ const CustomerCustodyPage = () => {
               id: 'custody',
               label: 'أمانات الزبائن وأرصدتهم',
               icon: LuArrowDownToLine,
-            },
-            {
-              id: 'history',
-              label: 'سجل أوامر التشغيل',
-              icon: LuClipboardList,
             },
           ].map(({ id, label, icon: Icon }) => (
             <button
