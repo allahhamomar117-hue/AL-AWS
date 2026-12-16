@@ -249,28 +249,28 @@ const ProductDetailsPage: React.FC = () => {
         </button>
 
         <section className="grid overflow-hidden rounded-xl border border-slate-200 bg-white md:grid-cols-[minmax(0,1.15fr)_minmax(280px,0.85fr)]">
-          <div className="min-h-64 bg-slate-100 md:min-h-96">
+          <div className="h-36 bg-slate-100 md:h-48">
             <img
               src={productImage}
               alt={product.name}
               onError={(event) => {
                 event.currentTarget.src = PRODUCT_IMAGE_FALLBACK;
               }}
-              className="h-full max-h-136 min-h-64 w-full object-contain p-4"
+              className="h-36 w-full object-contain p-3 md:h-48"
             />
           </div>
-          <div className="flex flex-col justify-center p-5 sm:p-8">
+          <div className="flex flex-col justify-center p-4 sm:p-5">
             <p className="text-sm font-bold text-slate-500">
               {t('inventory.products')}
             </p>
-            <h1 className="mt-1 text-2xl font-black text-slate-900">
+            <h1 className="mt-1 text-xl font-semibold text-slate-900">
               {product.name}
             </h1>
-            <div className="mt-6 border-y border-slate-200 py-5">
+            <div className="mt-3 border-y border-slate-200 py-3">
               <p className="text-sm font-bold text-slate-500">
                 {t('inventory.stock_label')}
               </p>
-              <p className="mt-1 text-4xl font-black tabular-nums text-slate-900">
+              <p className="mt-1 text-2xl font-semibold tabular-nums text-slate-900">
                 {Number(product.stock).toLocaleString(
                   lang === 'ar' ? 'ar-SY' : 'en-US'
                 )}
@@ -279,34 +279,34 @@ const ProductDetailsPage: React.FC = () => {
                 </span>
               </p>
             </div>
-            <div className="mt-5 grid gap-2 sm:grid-cols-2">
-              <button
-                type="button"
-                onClick={() => setIsEditOpen(true)}
-                className="flex min-h-11 items-center justify-center gap-2 rounded-lg border border-slate-300 px-3 text-sm font-bold text-slate-700 hover:bg-slate-50"
-              >
-                <LuPencil aria-hidden="true" /> تعديل بيانات المنتج
-              </button>
-              <button
-                type="button"
-                onClick={() => setIsDeleteOpen(true)}
-                className="flex min-h-11 items-center justify-center gap-2 rounded-lg border border-rose-200 px-3 text-sm font-bold text-rose-700 hover:bg-rose-50"
-              >
-                <LuTrash2 aria-hidden="true" /> حذف المنتج
-              </button>
+            <div className="mt-4 grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => setMovementDirection('add')}
-                className="flex min-h-11 items-center justify-center gap-2 rounded-lg bg-emerald-700 px-3 text-sm font-bold text-white hover:bg-emerald-800"
+                className="flex min-h-11 items-center justify-center gap-2 rounded-lg bg-brand px-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#003388]"
               >
                 <LuArrowDownToLine aria-hidden="true" /> توريد كمية
               </button>
               <button
                 type="button"
                 onClick={() => setMovementDirection('withdraw')}
-                className="flex min-h-11 items-center justify-center gap-2 rounded-lg bg-rose-700 px-3 text-sm font-bold text-white hover:bg-rose-800"
+                className="flex min-h-11 items-center justify-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 text-sm font-semibold text-rose-700 hover:bg-rose-100"
               >
                 <LuArrowUpFromLine aria-hidden="true" /> سحب كمية
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsEditOpen(true)}
+                className="flex min-h-11 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-slate-100 px-3 text-sm font-semibold text-slate-700 hover:bg-slate-200"
+              >
+                <LuPencil aria-hidden="true" /> تعديل بيانات المنتج
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsDeleteOpen(true)}
+                className="flex min-h-11 items-center justify-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 text-sm font-semibold text-rose-700 hover:bg-rose-100"
+              >
+                <LuTrash2 aria-hidden="true" /> حذف المنتج
               </button>
             </div>
           </div>
@@ -314,7 +314,7 @@ const ProductDetailsPage: React.FC = () => {
 
         <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
           <div className="flex items-center justify-between border-b border-slate-200 px-4 py-4">
-            <h2 className="font-black text-slate-900">سجل حركات المنتج</h2>
+            <h2 className="font-semibold text-slate-900">سجل حركات المنتج</h2>
             <span className="text-xs text-slate-500">
               {activities.length} حركة
             </span>

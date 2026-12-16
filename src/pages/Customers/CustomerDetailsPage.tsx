@@ -445,7 +445,7 @@ const CustomerDetailsPage: React.FC = () => {
                   <span className="bg-success/10 text-success text-[10px] font-bold px-2 py-0.5 rounded-full">
                     VIP
                   </span>
-                  <h1 className="text-lg sm:text-xl font-black text-primary dark:text-surface truncate">
+                  <h1 className="truncate text-lg font-semibold text-primary dark:text-surface sm:text-xl">
                     {customerInfo.name}
                   </h1>
                 </div>
@@ -481,14 +481,14 @@ const CustomerDetailsPage: React.FC = () => {
         </div>
 
         {/* كروت الإحصائيات */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 mb-6">
-          <div className="bg-surface dark:bg-primaryDark p-4 sm:p-6 rounded-2xl shadow-sm border border-secondaryLighter/20 flex flex-col justify-between h-28 sm:h-32">
-            <span className="text-xs text-secondary font-bold">
+        <div className="mb-6 grid grid-cols-3 gap-2">
+          <div className="flex min-h-24 flex-col justify-between rounded-xl border border-secondaryLighter/30 bg-surface p-3 shadow-sm dark:bg-primaryDark">
+            <span className="text-[11px] leading-tight text-secondary font-medium">
               {t('customers.details.current_balance')}
             </span>
             <h2
               dir="ltr"
-              className={`text-2xl sm:text-3xl font-black text-start ${Math.abs(totalBalance) < 0.01 ? 'text-secondary dark:text-secondaryLight' : totalBalance < 0 ? 'text-error' : 'text-success'}`}
+              className={`break-words text-base font-semibold tabular-nums text-start sm:text-xl ${Math.abs(totalBalance) < 0.01 ? 'text-secondary dark:text-secondaryLight' : totalBalance < 0 ? 'text-error' : 'text-success'}`}
             >
               {(Math.abs(totalBalance) < 0.01
                 ? 0
@@ -498,11 +498,11 @@ const CustomerDetailsPage: React.FC = () => {
             </h2>
           </div>
 
-          <div className="bg-surface dark:bg-primaryDark p-4 sm:p-6 rounded-2xl shadow-sm border border-secondaryLighter/20 flex flex-col justify-between h-28 sm:h-32">
-            <span className="text-xs text-secondary font-bold flex items-center gap-1">
+          <div className="flex min-h-24 flex-col justify-between rounded-xl border border-secondaryLighter/30 bg-surface p-3 shadow-sm dark:bg-primaryDark">
+            <span className="flex items-center gap-1 text-[11px] leading-tight text-secondary font-medium">
               {t('customers.details.total_ops')} <LuShoppingBag size={14} />
             </span>
-            <h2 className="text-2xl sm:text-3xl font-black text-primary dark:text-surface">
+            <h2 className="text-base font-semibold tabular-nums text-primary dark:text-surface sm:text-xl">
               {transactions.length}{' '}
               <span className="text-sm font-normal text-secondary">
                 {t('customers.details.op_unit')}
@@ -510,11 +510,11 @@ const CustomerDetailsPage: React.FC = () => {
             </h2>
           </div>
 
-          <div className="bg-surface dark:bg-primaryDark p-4 sm:p-6 rounded-2xl shadow-sm border border-secondaryLighter/20 flex flex-col justify-between h-28 sm:h-32">
-            <span className="text-xs text-secondary font-bold flex items-center gap-1">
+          <div className="flex min-h-24 flex-col justify-between rounded-xl border border-secondaryLighter/30 bg-surface p-3 shadow-sm dark:bg-primaryDark">
+            <span className="flex items-center gap-1 text-[11px] leading-tight text-secondary font-medium">
               {t('customers.details.last_activity')} <LuCalendar size={14} />
             </span>
-            <h2 className="text-lg font-black text-primary dark:text-surface">
+            <h2 className="break-words text-xs font-semibold text-primary dark:text-surface sm:text-sm">
               {lastTransactionDate
                 ? new Date(lastTransactionDate).toLocaleDateString(
                     isArabic ? 'ar-SY' : 'en-GB'
@@ -533,23 +533,23 @@ const CustomerDetailsPage: React.FC = () => {
             {mutationError}
           </p>
         )}
-        <div className="mt-6 mb-8 grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="mt-6 mb-8 grid grid-cols-2 gap-2">
           <button
             onClick={() => setIsTransactionPopupOpen(true)}
-            className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-emerald-800"
+            className="col-span-2 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#0044AA] px-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#003388]"
           >
             <LuCirclePlus size={20} /> {t('customers.details.add_op')}
           </button>
 
           <button
             onClick={() => setIsEditPopupOpen(true)}
-            className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50"
+            className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 sm:px-3 sm:text-sm"
           >
             <LuFilePenLine size={18} /> {t('customers.details.edit_customer')}
           </button>
           <button
             onClick={() => void handleDeleteCustomer()}
-            className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 text-sm font-semibold text-rose-700 transition-colors hover:bg-rose-100"
+            className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-2 text-xs font-semibold text-rose-700 transition-colors hover:bg-rose-100 sm:px-3 sm:text-sm"
           >
             <LuTrash2 size={18} /> حذف العميل
           </button>
@@ -560,7 +560,7 @@ const CustomerDetailsPage: React.FC = () => {
           <button className="flex items-center gap-1 text-xs text-secondary font-bold border border-secondaryLighter px-3 py-1.5 rounded-lg bg-surface dark:bg-primaryDark cursor-pointer">
             <LuFilter size={14} /> {t('customers.filter')}
           </button>
-          <h3 className="text-lg font-black text-primary dark:text-surface">
+          <h3 className="text-lg font-semibold text-primary dark:text-surface">
             {t('customers.details.ledger')}
           </h3>
         </div>
@@ -613,7 +613,7 @@ const CustomerDetailsPage: React.FC = () => {
                     <div className="text-start shrink-0">
                       <span
                         dir="ltr"
-                        className={`font-black text-base block ${isPayment ? 'text-error' : 'text-primary dark:text-surface'}`}
+                        className={`block text-base font-semibold ${isPayment ? 'text-error' : 'text-primary dark:text-surface'}`}
                       >
                         {isPayment ? '' : '+'}
                         {Math.abs(tx.amount).toLocaleString()} {currencySymbol}

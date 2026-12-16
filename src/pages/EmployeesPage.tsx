@@ -475,11 +475,24 @@ const EmployeesPage = () => {
     <>
       <main className="min-h-screen bg-transparent p-4 font-cairo sm:p-6">
         <div className="mx-auto max-w-7xl space-y-6">
-          <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="hidden md:block">
-              <h1 className="text-2xl font-black text-primary-800">الموظفون</h1>
-            </div>
-            <div className="flex items-center gap-3">
+          <header className="flex items-center justify-between gap-2">
+            {selectedEmployee ? (
+              <button
+                type="button"
+                onClick={() => setSelectedEmployeeId(null)}
+                className="flex h-10 min-w-0 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                <span aria-hidden="true">←</span>
+                <span className="truncate">العودة لقائمة الموظفين</span>
+              </button>
+            ) : (
+              <div className="hidden md:block">
+                <h1 className="text-2xl font-semibold text-primary-800">
+                  الموظفون
+                </h1>
+              </div>
+            )}
+            <div className="flex shrink-0 items-center gap-2">
               {isDemoGuest && (
                 <span className="rounded-lg bg-amber-50 px-3 py-2 text-sm font-bold text-amber-800">
                   وضع المعاينة للقراءة فقط
@@ -489,7 +502,7 @@ const EmployeesPage = () => {
                 <button
                   type="button"
                   onClick={startCreateEmployee}
-                  className="flex h-10 items-center gap-2 rounded-xl bg-primary-600 px-4 text-sm font-bold text-white hover:bg-primary-700"
+                  className="flex h-10 items-center gap-2 rounded-xl bg-brand px-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#003388] sm:px-4"
                 >
                   <FaPlus />
                   إضافة موظف
@@ -532,7 +545,7 @@ const EmployeesPage = () => {
               >
                 <h2
                   id="employee-form-title"
-                  className="mb-5 text-lg font-black text-slate-800"
+                  className="mb-5 text-lg font-semibold text-slate-800"
                 >
                   {editingEmployeeId
                     ? 'تعديل بيانات الموظف'
@@ -636,7 +649,7 @@ const EmployeesPage = () => {
             {!selectedEmployee && (
               <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
                 <div className="mb-4 flex items-center justify-between gap-3">
-                  <h2 className="text-lg font-black text-slate-800">
+                  <h2 className="text-lg font-semibold text-slate-800">
                     قائمة الموظفين
                   </h2>
                   <span className="text-xs text-slate-500">
@@ -754,14 +767,7 @@ const EmployeesPage = () => {
                   </div>
                 ) : (
                   <>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedEmployeeId(null)}
-                      className="flex h-10 items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 text-sm font-bold text-slate-700 hover:bg-slate-50"
-                    >
-                      ← العودة لقائمة الموظفين
-                    </button>
-                    <section className="grid gap-3 sm:grid-cols-3">
+                    <section className="grid grid-cols-3 gap-2">
                       {[
                         ['مقبوضات هذا الشهر', salaryReceivedThisMonth],
                         ['مقبوضات هذه السنة', salaryReceivedThisYear],
@@ -769,22 +775,22 @@ const EmployeesPage = () => {
                       ].map(([label, amount]) => (
                         <article
                           key={label}
-                          className="rounded-xl border border-emerald-200 bg-emerald-50 p-4"
+                          className="rounded-xl border border-[#0044AA]/15 bg-white p-3 shadow-sm"
                         >
-                          <p className="text-sm font-bold text-emerald-800">
-                            {label} ($)
+                          <p className="text-xs font-medium leading-tight text-slate-500">
+                            {label}
                           </p>
-                          <p className="mt-2 text-2xl font-black text-emerald-700">
+                          <p className="mt-2 wrap-break-word text-sm font-semibold tabular-nums text-brand sm:text-lg">
                             {formatAmount(Number(amount), currencySymbol)}
                           </p>
                         </article>
                       ))}
                     </section>
-                    <article className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                    <article className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
                       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                         <div>
                           <div className="flex flex-wrap items-center gap-3">
-                            <h2 className="text-xl font-black text-slate-900">
+                            <h2 className="text-lg font-semibold text-slate-900">
                               {selectedEmployee.full_name}
                             </h2>
                             <span
@@ -808,13 +814,13 @@ const EmployeesPage = () => {
                           </p>
                         </div>
                         {!isDemoGuest && (
-                          <div className="flex shrink-0 flex-wrap gap-2">
+                          <div className="grid w-full grid-cols-2 gap-2 sm:w-auto">
                             <button
                               type="button"
                               onClick={() =>
                                 startEditEmployee(selectedEmployee)
                               }
-                              className="flex h-10 items-center gap-2 rounded-xl border border-slate-300 px-4 text-sm font-bold text-slate-700 hover:bg-slate-50"
+                              className="flex h-10 items-center justify-center gap-2 rounded-xl border border-slate-300 px-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 sm:px-4 sm:text-sm"
                             >
                               <FaEdit /> تعديل البيانات
                             </button>
@@ -826,7 +832,7 @@ const EmployeesPage = () => {
                               disabled={
                                 deletingEmployeeId === selectedEmployee.id
                               }
-                              className="flex h-10 items-center gap-2 rounded-xl border border-rose-200 px-4 text-sm font-bold text-rose-700 hover:bg-rose-50 disabled:opacity-50"
+                              className="flex h-10 items-center justify-center gap-2 rounded-xl border border-rose-200 px-2 text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50 sm:px-4 sm:text-sm"
                             >
                               <FaTrashAlt /> حذف الموظف
                             </button>
@@ -838,7 +844,7 @@ const EmployeesPage = () => {
                           <p className="text-xs font-bold text-slate-500">
                             الراتب الشهري الأساسي
                           </p>
-                          <p className="mt-2 font-black text-slate-900">
+                          <p className="mt-2 font-semibold text-slate-900">
                             {formatAmount(
                               Number(selectedEmployee.base_salary),
                               currencySymbol
@@ -849,7 +855,7 @@ const EmployeesPage = () => {
                           <p className="text-xs font-bold text-slate-500">
                             آخر تاريخ قبض راتب
                           </p>
-                          <p className="mt-2 font-black text-slate-900">
+                          <p className="mt-2 font-semibold text-slate-900">
                             {lastSalary
                               ? formatDate(lastSalary.transaction_date)
                               : 'لا يوجد قبض مسجل'}
@@ -860,7 +866,7 @@ const EmployeesPage = () => {
                             الرصيد المستحق على الموظف
                           </p>
                           <p
-                            className={`mt-2 font-black ${
+                            className={`mt-2 font-semibold ${
                               selectedBalance > 0
                                 ? 'text-rose-700'
                                 : 'text-emerald-700'
@@ -876,7 +882,7 @@ const EmployeesPage = () => {
 
                     <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
                       <div className="border-b border-slate-200 px-4 py-3">
-                        <h2 className="font-black text-slate-800">
+                        <h2 className="font-semibold text-slate-800">
                           إجراءات سريعة
                         </h2>
                       </div>
@@ -947,11 +953,11 @@ const EmployeesPage = () => {
                                   new Date().toISOString().slice(0, 10)
                                 )}
                               </p>
-                              <div className="rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-emerald-950">
+                              <div className="rounded-xl border border-[#0044AA]/20 bg-blue-50/80 px-4 py-3 text-[#0044AA]">
                                 <p className="text-sm font-bold">
                                   صافي الراتب النهائي الواجب تسليمه للعامل
                                 </p>
-                                <p className="mt-1 text-3xl font-black tabular-nums">
+                                <p className="mt-1 text-2xl font-semibold tabular-nums">
                                   {formatAmount(
                                     salaryNetAmount,
                                     currencySymbol
@@ -1052,7 +1058,7 @@ const EmployeesPage = () => {
                                     debtAction === 'repayment' &&
                                     selectedBalance <= 0)
                                 }
-                                className={`h-11 rounded-lg px-5 text-sm font-bold text-white disabled:opacity-50 ${actionTab === 'salary' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-primary-600 hover:bg-primary-700'}`}
+                                className="h-11 rounded-lg bg-brand px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#003388] disabled:opacity-50"
                               >
                                 {savingTransaction
                                   ? 'جارٍ التسجيل...'
@@ -1071,7 +1077,7 @@ const EmployeesPage = () => {
                     {actionTab === 'history' && (
                       <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
                         <div className="mb-4 flex items-center justify-between gap-3">
-                          <h2 className="text-lg font-black text-slate-800">
+                          <h2 className="text-lg font-semibold text-slate-800">
                             سجل الرواتب والحركات
                           </h2>
                           <span className="text-xs text-slate-500">
@@ -1164,7 +1170,7 @@ const EmployeesPage = () => {
                                         )}
                                       </p>
                                     </div>
-                                    <p className="shrink-0 font-black text-slate-900">
+                                    <p className="shrink-0 font-semibold text-slate-900">
                                       {formatAmount(
                                         Number(transaction.amount),
                                         currencySymbol

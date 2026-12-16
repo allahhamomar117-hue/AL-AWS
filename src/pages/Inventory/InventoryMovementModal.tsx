@@ -142,7 +142,7 @@ const InventoryMovementModal = ({
             disabled={!selectedItem || isSaving}
             className={`min-h-11 flex-1 rounded-lg px-4 text-sm font-bold text-white disabled:opacity-50 ${
               isAdding
-                ? 'bg-emerald-700 hover:bg-emerald-800'
+                ? 'bg-brand hover:bg-[#003388]'
                 : 'bg-rose-700 hover:bg-rose-800'
             }`}
           >

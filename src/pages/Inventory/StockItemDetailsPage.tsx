@@ -222,7 +222,7 @@ const StockItemDetailsPage = () => {
                 <p className="text-sm font-semibold text-slate-500">
                   {isDye ? t('inventory.dyes') : t('inventory.materials')}
                 </p>
-                <h1 className="text-2xl font-black text-slate-900">
+                <h1 className="text-xl font-semibold text-slate-900">
                   {item.name}
                 </h1>
                 <p className="mt-1 text-sm text-slate-500">
@@ -234,7 +234,7 @@ const StockItemDetailsPage = () => {
               <p className="text-sm font-semibold text-slate-500">
                 {t('inventory.stock_label')}
               </p>
-              <p className="text-3xl font-black tabular-nums text-slate-900">
+              <p className="text-2xl font-semibold tabular-nums text-slate-900">
                 {Number(item.amount).toLocaleString()} {item.unit}
               </p>
             </div>
@@ -248,11 +248,11 @@ const StockItemDetailsPage = () => {
               {error}
             </p>
           )}
-          <div className="mt-6 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-4 grid grid-cols-2 gap-2">
             <button
               type="button"
               onClick={() => setMovementDirection('add')}
-              className="flex h-10 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-3 text-sm font-semibold text-white hover:bg-emerald-800"
+              className="flex h-10 items-center justify-center gap-2 rounded-xl bg-brand px-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#003388]"
             >
               <LuArrowDownToLine aria-hidden="true" /> توريد كمية
             </button>

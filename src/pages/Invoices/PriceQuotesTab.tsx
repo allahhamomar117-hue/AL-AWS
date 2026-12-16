@@ -721,7 +721,7 @@ const PriceQuotesTab = ({ onConvertToInvoice }: PriceQuotesTabProps) => {
                     type="button"
                     onClick={() => convertQuoteToInvoice(quote)}
                     disabled={isDemoGuest}
-                    className="flex h-9 items-center gap-2 rounded-lg bg-emerald-700 px-3 text-sm font-bold text-white hover:bg-emerald-800 disabled:opacity-50"
+                    className="flex h-9 items-center gap-2 rounded-lg bg-brand px-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#003388] disabled:opacity-50"
                   >
                     <LuCheck /> تحويل إلى فاتورة معتمدة
                   </button>

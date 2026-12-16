@@ -4,7 +4,6 @@ import { supabase } from '../../utils/supabaseClient'; // استدعاء الع�
 import { useLang } from '../../shared/hooks/useLang';
 import { useTenant } from '../../shared/contexts/TenantContext';
 import PrintLayout from '../../components/print/PrintLayout';
-import PrintButton from '../../components/ui/PrintButton';
 
 // --- Interfaces ---
 interface DBExpense {
@@ -138,7 +137,7 @@ function Statistics() {
     {
       title: t('statistics.year'),
       amount: `${stats.yearAmount.toLocaleString()} ${currencySymbol}`,
-      color: 'green',
+      color: 'primary',
       desc: t('statistics.payments_count', { count: stats.yearCount }),
     },
     {
@@ -187,26 +186,24 @@ function Statistics() {
       <div className="no-print min-h-screen bg-transparent font-cairo dark:bg-transparent">
         <div className="mx-auto max-w-7xl space-y-5 px-4 py-5">
           {/* Header */}
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            <div>
-              <h1 className="mb-1 text-2xl font-black text-primary dark:text-surface">
+          <div className="flex items-center justify-between gap-3">
+            <div className="hidden md:block">
+              <h1 className="mb-1 text-2xl font-semibold text-primary dark:text-surface">
                 {t('statistics.title')}
               </h1>
               <p className="text-sm text-secondary dark:text-secondaryLight">
                 {t('statistics.subtitle')}
               </p>
             </div>
-
-            <PrintButton>{t('statistics.export')}</PrintButton>
           </div>
 
           {/* Hero Card */}
-          <div className="rounded-2xl bg-linear-to-br from-primary to-primary/80 p-4 text-white shadow-lg sm:p-5">
+          <div className="rounded-2xl bg-linear-to-br from-primary to-primary/80 p-4 text-white shadow-md">
             <div className="relative z-10">
               <p className="mb-2 text-sm text-white/75">
                 {t('statistics.total_expenses')}
               </p>
-              <h2 className="mb-3 wrap-break-word text-2xl font-black sm:text-3xl">
+              <h2 className="mb-3 wrap-break-word text-2xl font-semibold sm:text-3xl">
                 {stats.totalAmount.toLocaleString()} {currencySymbol}
               </h2>
               <div className="flex flex-wrap gap-2">
@@ -221,22 +218,22 @@ function Statistics() {
           </div>
 
           {/* Stats Cards */}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2.5 xl:grid-cols-4">
             {statsCards.map((card, index) => {
               const style = getCardStyle(card.color);
               return (
                 <div
                   key={index}
-                  className={`rounded-xl border ${style.border} bg-surface p-4 transition-shadow duration-300 hover:shadow-lg dark:bg-primaryDark`}
+                  className={`rounded-xl border ${style.border} bg-surface p-3 transition-shadow duration-300 hover:shadow-md dark:bg-primaryDark sm:p-4`}
                 >
                   <div>
                     <div
-                      className={`mb-3 flex h-10 w-10 items-center justify-center rounded-xl ${style.bg} ${style.text} text-xs font-black`}
+                      className={`mb-3 flex h-10 w-10 items-center justify-center rounded-xl ${style.bg} ${style.text} text-xs font-semibold`}
                     >
                       {currencySymbol}
                     </div>
                     <p className="mb-1 text-sm text-secondary">{card.title}</p>
-                    <h3 className="mb-1 wrap-break-word text-xl font-black text-primary dark:text-surface">
+                    <h3 className="mb-1 wrap-break-word text-base font-semibold text-primary dark:text-surface sm:text-lg">
                       {card.amount}
                     </h3>
                     <p className="text-xs text-secondary">{card.desc}</p>
@@ -252,7 +249,7 @@ function Statistics() {
             <div className="rounded-2xl border border-secondaryLighter bg-surface p-4 dark:border-primary/30 dark:bg-primaryDark sm:p-5 xl:col-span-2">
               <div className="mb-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                 <div>
-                  <h2 className="mb-1 text-lg font-black text-primary dark:text-surface">
+                  <h2 className="mb-1 text-lg font-semibold text-primary dark:text-surface">
                     {t('statistics.distribution')}
                   </h2>
                   <p className="text-secondary text-sm">
@@ -293,7 +290,7 @@ function Statistics() {
             {/* Recent Payments */}
             <div className="rounded-2xl border border-secondaryLighter bg-surface p-4 dark:border-primary/30 dark:bg-primaryDark sm:p-5">
               <div className="mb-4">
-                <h2 className="mb-1 text-lg font-black text-primary dark:text-surface">
+                <h2 className="mb-1 text-lg font-semibold text-primary dark:text-surface">
                   {t('statistics.recent')}
                 </h2>
                 <p className="text-secondary text-sm">
@@ -314,7 +311,7 @@ function Statistics() {
                     >
                       <div className="flex items-start justify-between mb-3 gap-3">
                         <div className="min-w-0">
-                          <h3 className="mb-1 text-sm font-black text-primary dark:text-surface">
+                          <h3 className="mb-1 text-sm font-semibold text-primary dark:text-surface">
                             {payment.title}
                           </h3>
                           <p className="text-xs text-secondary">
@@ -330,7 +327,7 @@ function Statistics() {
                         <p className="text-sm text-secondary">
                           {t('statistics.payment_value')}
                         </p>
-                        <h4 className="wrap-break-word text-sm font-black text-primary dark:text-surface">
+                        <h4 className="wrap-break-word text-sm font-semibold text-primary dark:text-surface">
                           {payment.amount} {currencySymbol}
                         </h4>
                       </div>

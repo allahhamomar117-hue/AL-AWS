@@ -5,7 +5,6 @@ import { useLocation, useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '../../utils/supabaseClient';
 import { useTenant } from '../../shared/contexts/TenantContext';
 import PrintLayout from '../../components/print/PrintLayout';
-import PrintButton from '../../components/ui/PrintButton';
 import {
   FiArrowRight,
   FiSliders,
@@ -43,12 +42,12 @@ const SpecCard: React.FC<SpecCardProps> = ({
   showProgress = false,
   progressValue = 0,
 }) => (
-  <div className="bg-surface dark:bg-primaryDark p-5 rounded-xl border border-secondaryLighter dark:border-primary/20 shadow-sm flex justify-between items-center transition-all duration-200 hover:shadow-md">
+  <div className="bg-surface dark:bg-primaryDark p-3 rounded-xl border border-secondaryLighter dark:border-primary/20 shadow-sm flex justify-between items-center transition-all duration-200 hover:shadow-md">
     <div className={`border-r-4 ${borderColor} pr-3 w-full`}>
       <p className="text-[11px] text-secondary dark:text-secondaryLight font-medium mb-1">
         {title}
       </p>
-      <p className={`text-2xl font-black ${textColor}`}>
+      <p className={`text-xl font-semibold ${textColor}`}>
         {unit && (
           <span className="text-xs font-normal text-secondary dark:text-secondaryLight ml-1">
             {unit}
@@ -386,7 +385,7 @@ export const TemplateDetails: React.FC = () => {
         className="no-print min-h-screen bg-transparent p-4 font-cairo text-primary transition-colors duration-300 md:p-8 dark:bg-transparent dark:text-surface"
       >
         {/* شريط التنقل العلوي */}
-        <div className="no-print mb-6 flex w-full flex-col justify-between gap-3 md:flex-row md:items-center">
+        <div className="no-print mb-4 flex w-full flex-col justify-between gap-3 md:flex-row md:items-center">
           <button
             onClick={() => navigate(`/${lang || 'ar'}/Molds`)}
             className="flex items-center gap-2 text-primary dark:text-primaryLight cursor-pointer hover:opacity-80 transition-opacity font-bold text-sm"
@@ -395,12 +394,10 @@ export const TemplateDetails: React.FC = () => {
             <span>{t('molds.details.back')}</span>
           </button>
 
-          <div className="flex w-full flex-wrap items-center justify-end gap-2 md:w-auto">
-            <PrintButton>{t('molds.details.print')}</PrintButton>
-
+          <div className="grid w-full grid-cols-2 gap-2 md:w-auto">
             <button
               onClick={() => setIsActivateModalOpen(true)}
-              className="flex h-10 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white transition hover:bg-emerald-800"
+              className="col-span-2 flex h-10 items-center justify-center gap-2 rounded-xl bg-brand px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#003388]"
             >
               <FiActivity size={16} />
               <span>{t('molds.details.activate')}</span>
@@ -408,14 +405,14 @@ export const TemplateDetails: React.FC = () => {
 
             <button
               onClick={beginTemplateEdit}
-              className="flex h-10 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+              className="flex h-10 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
             >
               <span>{t('molds.edit_mold')}</span>
             </button>
             <button
               type="button"
               onClick={() => setIsDeleteModalOpen(true)}
-              className="flex h-10 items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 text-sm font-semibold text-rose-700 transition hover:bg-rose-100"
+              className="flex h-10 items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 text-sm font-semibold text-rose-700 transition hover:bg-rose-100"
             >
               <FiTrash2 size={16} />
               <span>{t('molds.delete_mold')}</span>
@@ -424,7 +421,7 @@ export const TemplateDetails: React.FC = () => {
         </div>
 
         {/* هيدر القالب */}
-        <div className="bg-surface dark:bg-primaryDark rounded-2xl p-6 shadow-sm mb-8 border border-secondaryLighter dark:border-primary/20 transition-all hover:shadow-md">
+        <div className="bg-surface dark:bg-primaryDark rounded-xl p-4 shadow-sm mb-5 border border-secondaryLighter dark:border-primary/20">
           {mutationError && (
             <p
               role="alert"
@@ -443,7 +440,7 @@ export const TemplateDetails: React.FC = () => {
           )}
           <div className="flex justify-between items-start flex-wrap gap-2 mb-2">
             <span
-              className={`text-xs px-2.5 py-0.5 rounded-full font-bold ${templateHeader.type === 'public' ? 'bg-green-500/10 text-green-600' : 'bg-amber-500/10 text-amber-600'}`}
+              className={`text-xs px-2.5 py-0.5 rounded-full font-semibold ${templateHeader.type === 'public' ? 'bg-brand/10 text-brand' : 'bg-slate-100 text-slate-600'}`}
             >
               {templateHeader.type === 'public'
                 ? t('molds.public_mold')
@@ -455,20 +452,28 @@ export const TemplateDetails: React.FC = () => {
               </span>
             )}
           </div>
-          <h1 className="text-2xl font-black text-primary dark:text-surface flex items-center gap-2">
-            <span className="text-secondary dark:text-secondaryLight text-base font-normal">
-              معرّف القالب:
-            </span>
-            <span className="text-sm font-mono truncate max-w-40 sm:max-w-50">
-              #{templateHeader.id}
-            </span>
+          <h1 className="text-xl font-semibold text-primary dark:text-surface">
+            {templateHeader.title}
           </h1>
           <p className="text-sm text-secondary dark:text-secondaryLight mt-2 max-w-2xl leading-relaxed">
-            قالب صناعي مسجل بالنظام الفني. المواصفات والمكينة التشغيلية الحالية:
-            <span className="font-bold text-primary dark:text-primaryLight block md:inline md:mr-2 mt-1 md:mt-0">
-              {templateHeader.title} ({templateHeader.department})
+            <span className="font-medium text-primary dark:text-primaryLight">
+              {templateHeader.department}
             </span>
           </p>
+          <div className="mt-3 grid grid-cols-2 gap-2.5">
+            <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+              <p className="text-xs text-slate-500">نوع المواد</p>
+              <p className="mt-1 text-sm font-semibold text-slate-800">
+                {currentSpecs.materialType}
+              </p>
+            </div>
+            <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+              <p className="text-xs text-slate-500">سماكة القالب</p>
+              <p className="mt-1 text-sm font-semibold text-slate-800">
+                {currentSpecs.moldThickness} mm
+              </p>
+            </div>
+          </div>
 
           {/* قسم الملاحظات يظهر فقط إذا كانت هناك ملاحظات مسجلة */}
           {templateHeader.notes && (
@@ -490,7 +495,7 @@ export const TemplateDetails: React.FC = () => {
           <h2>{t('molds.details.live_specs')}</h2>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+        <div className="mb-6 grid grid-cols-2 gap-2.5">
           <SpecCard
             title={t('molds.specs.clamp_force')}
             value={currentSpecs.clampForce}
@@ -507,13 +512,13 @@ export const TemplateDetails: React.FC = () => {
             progressValue={75}
           />
 
-          <div className="bg-surface dark:bg-primaryDark p-5 rounded-xl border border-secondaryLighter dark:border-primary/20 shadow-sm flex justify-between items-center transition-all duration-200 hover:shadow-md">
+          <div className="bg-surface dark:bg-primaryDark p-3 rounded-xl border border-secondaryLighter dark:border-primary/20 shadow-sm flex justify-between items-center">
             <div className="border-r-4 border-amber-500 dark:border-amber-400 pr-3 w-full">
               <p className="text-[11px] text-secondary dark:text-secondaryLight font-medium mb-1">
                 نوع المواد المستخدمة
               </p>
               <p
-                className="text-xl font-black text-primary dark:text-surface truncate"
+                className="text-base font-semibold text-primary dark:text-surface truncate"
                 title={currentSpecs.materialType}
               >
                 {currentSpecs.materialType}
@@ -545,7 +550,7 @@ export const TemplateDetails: React.FC = () => {
                   <span className="w-1.5 bg-secondary dark:bg-secondaryLight h-4 rounded-sm" />
                   <span className="w-1.5 bg-success h-6 rounded-sm" />
                 </div>
-                <p className="text-xl font-black text-primary dark:text-surface">
+                <p className="text-xl font-semibold text-primary dark:text-surface">
                   {currentSpecs.materialAmount}
                 </p>
               </div>
@@ -582,7 +587,7 @@ export const TemplateDetails: React.FC = () => {
               <p className="text-[11px] text-secondary dark:text-secondaryLight font-medium mb-1">
                 طول الدفاش
               </p>
-              <p className="text-xl font-black text-primary dark:text-surface">
+              <p className="text-xl font-semibold text-primary dark:text-surface">
                 <span className="text-xs font-normal text-secondary dark:text-secondaryLight ml-1">
                   mm
                 </span>
@@ -593,7 +598,7 @@ export const TemplateDetails: React.FC = () => {
               <p className="text-[11px] text-secondary dark:text-secondaryLight font-medium mb-1">
                 تقدم العربة
               </p>
-              <p className="text-xl font-black text-primary dark:text-surface">
+              <p className="text-xl font-semibold text-primary dark:text-surface">
                 <span className="text-xs font-normal text-secondary dark:text-secondaryLight ml-1">
                   mm
                 </span>
