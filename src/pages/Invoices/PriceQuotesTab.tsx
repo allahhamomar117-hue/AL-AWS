@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { LuCheck, LuPlus, LuTrash2 } from 'react-icons/lu';
+import { LuCheck, LuEye, LuPlus, LuTrash2, LuX } from 'react-icons/lu';
 import PrintLayout from '../../components/print/PrintLayout';
 import PrintButton from '../../components/ui/PrintButton';
 import { SkeletonShimmer } from '../../shared/components/PageSkeleton';
@@ -333,7 +333,7 @@ const PriceQuotesTab = ({ onConvertToInvoice }: PriceQuotesTabProps) => {
       showQr={appSettings.qr_code_enabled}
       documentNumber={quote.id}
       date={quote.quote_date}
-      className="print-only quote-print-document mx-auto w-full max-w-[210mm] shadow-xl sm:p-12"
+      className="quote-print-document mx-auto w-full max-w-[210mm] shadow-xl sm:p-12"
     >
       <div className="mb-6 border-b border-slate-200 pb-5 text-center">
         <p className="mb-1 text-xs font-bold text-primary-700">
@@ -710,12 +710,13 @@ const PriceQuotesTab = ({ onConvertToInvoice }: PriceQuotesTabProps) => {
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <PrintButton
-                    onBeforePrint={() => setSelectedQuoteId(quote.id)}
-                    onAfterPrint={() => setSelectedQuoteId(null)}
+                  <button
+                    type="button"
+                    onClick={() => setSelectedQuoteId(quote.id)}
+                    className="flex h-9 items-center gap-2 rounded-lg border border-[#0044AA]/25 bg-white px-3 text-sm font-semibold text-[#0044AA] hover:bg-blue-50"
                   >
-                    طباعة عرض السعر
-                  </PrintButton>
+                    <LuEye aria-hidden="true" /> معاينة العرض
+                  </button>
                   <button
                     type="button"
                     onClick={() => convertQuoteToInvoice(quote)}
@@ -731,7 +732,34 @@ const PriceQuotesTab = ({ onConvertToInvoice }: PriceQuotesTabProps) => {
         )}
       </section>
 
-      {selectedQuote && printQuote(selectedQuote, selectedItems)}
+      {selectedQuote && (
+        <div
+          className="fixed inset-0 z-[70] flex items-start justify-center overflow-y-auto bg-slate-950/50 p-3 sm:p-6"
+          role="dialog"
+          aria-modal="true"
+          aria-label="معاينة عرض السعر"
+        >
+          <div className="w-full max-w-5xl rounded-xl bg-white p-3 shadow-xl sm:p-5">
+            <div className="no-print mb-3 flex items-center justify-between gap-3">
+              <h2 className="text-base font-semibold text-slate-800">
+                عرض السعر · {selectedQuote.title}
+              </h2>
+              <div className="flex items-center gap-2">
+                <PrintButton>طباعة عرض السعر</PrintButton>
+                <button
+                  type="button"
+                  onClick={() => setSelectedQuoteId(null)}
+                  aria-label="إغلاق المعاينة"
+                  className="flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50"
+                >
+                  <LuX aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+            {printQuote(selectedQuote, selectedItems)}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

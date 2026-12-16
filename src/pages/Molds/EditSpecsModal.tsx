@@ -21,25 +21,37 @@ interface EditSpecsModalProps {
   isOpen: boolean;
   onClose: () => void;
   specs: TechnicalSpecs;
-  onSave: (updatedSpecs: TechnicalSpecs) => void;
+  title: string;
+  department: string;
+  onSave: (updatedTemplate: {
+    title: string;
+    department: string;
+    specs: TechnicalSpecs;
+  }) => void;
 }
 
 export const EditSpecsModal: React.FC<EditSpecsModalProps> = ({
   isOpen,
   onClose,
   specs,
+  title,
+  department,
   onSave,
 }) => {
   const { t } = useLang();
   // حالة داخلية لإدارة قيم المدخلات قبل الحفظ
   const [formData, setFormData] = useState<TechnicalSpecs>(specs);
+  const [templateTitle, setTemplateTitle] = useState(title);
+  const [templateDepartment, setTemplateDepartment] = useState(department);
 
   // تحديث البيانات الداخلية للمودال عند فتحه ببيانات جديدة
   useEffect(() => {
     if (isOpen) {
       setFormData(specs);
+      setTemplateTitle(title);
+      setTemplateDepartment(department);
     }
-  }, [isOpen, specs]);
+  }, [isOpen, specs, title, department]);
 
   if (!isOpen) return null;
 
@@ -54,7 +66,11 @@ export const EditSpecsModal: React.FC<EditSpecsModalProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    onSave(formData);
+    onSave({
+      title: templateTitle,
+      department: templateDepartment,
+      specs: formData,
+    });
     onClose();
   };
 
@@ -72,8 +88,8 @@ export const EditSpecsModal: React.FC<EditSpecsModalProps> = ({
         {/* Header */}
         <div className="p-5 border-b border-secondaryLighter dark:border-primary/20 flex justify-between items-center bg-secondaryLighter/10 dark:bg-primary/20 rounded-t-2xl">
           <div>
-            <h3 className="text-lg font-black text-primary dark:text-surface">{t('molds.edit_specs.title')}</h3>
-            <p className="text-xs text-secondary dark:text-secondaryLight mt-1">{t('molds.edit_specs.subtitle')}</p>
+            <h3 className="text-lg font-semibold text-primary dark:text-surface">{t('molds.edit_mold')}</h3>
+            <p className="text-xs text-secondary dark:text-secondaryLight mt-1">البيانات الأساسية والمواصفات الفنية</p>
           </div>
           <button 
             onClick={onClose}
@@ -86,6 +102,25 @@ export const EditSpecsModal: React.FC<EditSpecsModalProps> = ({
         {/* Input Form */}
         <form onSubmit={handleSubmit} className="p-6 overflow-y-auto space-y-4 flex-1 text-right">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">اسم القالب</label>
+              <input
+                type="text"
+                value={templateTitle}
+                onChange={(event) => setTemplateTitle(event.target.value)}
+                className="w-full p-3 rounded-xl border border-secondaryLighter dark:border-primary/30 bg-background dark:bg-primary text-sm text-primary dark:text-surface focus:outline-none focus:border-primary dark:focus:border-primaryLight transition-all text-right"
+                required
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">القسم الفني / الماكينة</label>
+              <input
+                type="text"
+                value={templateDepartment}
+                onChange={(event) => setTemplateDepartment(event.target.value)}
+                className="w-full p-3 rounded-xl border border-secondaryLighter dark:border-primary/30 bg-background dark:bg-primary text-sm text-primary dark:text-surface focus:outline-none focus:border-primary dark:focus:border-primaryLight transition-all text-right"
+              />
+            </div>
             
             {/* ضغط قفل القالب */}
             <div>
@@ -245,7 +280,7 @@ export const EditSpecsModal: React.FC<EditSpecsModalProps> = ({
           <button
             type="button"
             onClick={handleSubmit}
-            className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-primary to-primaryHover dark:from-primaryLight dark:to-primary text-white dark:text-primaryDark text-sm font-semibold shadow-md hover:shadow-lg active:scale-95 transition-all cursor-pointer"
+            className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-linear-to-r from-primary to-primaryHover dark:from-primaryLight dark:to-primary text-white dark:text-primaryDark text-sm font-semibold shadow-md hover:shadow-lg active:scale-95 transition-all cursor-pointer"
           >
             <FiSave size={16} />
             <span>{t('molds.edit_specs.save')}</span>

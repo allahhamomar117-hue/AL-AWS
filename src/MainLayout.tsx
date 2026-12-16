@@ -40,9 +40,7 @@ const MainLayout = () => {
     Molds: t('nav.molds'),
     operations: isEnglish ? 'Operations' : 'التشغيل',
     inventory: t('nav.inventory'),
-    'customer-custody': isEnglish
-      ? 'Operations'
-      : 'التشغيل',
+    'customer-custody': isEnglish ? 'Operations' : 'التشغيل',
     expenses: t('nav.expenses'),
     statistics: isEnglish ? 'Statistics' : 'الإحصائيات',
     customers: t('nav.customers'),

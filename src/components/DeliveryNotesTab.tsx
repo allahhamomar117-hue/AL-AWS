@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { LuEye, LuX } from 'react-icons/lu';
 import PrintLayout from './print/PrintLayout';
 import PrintButton from './ui/PrintButton';
 import { SkeletonShimmer } from '../shared/components/PageSkeleton';
@@ -438,7 +439,7 @@ const DeliveryNotesTab = () => {
                   <th className="px-3 py-3">الكمية</th>
                   <th className="px-3 py-3">السائق والسيارة</th>
                   <th className="px-3 py-3">التاريخ</th>
-                  <th className="px-3 py-3">طباعة</th>
+                  <th className="px-3 py-3">المستند</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -459,12 +460,13 @@ const DeliveryNotesTab = () => {
                     </td>
                     <td className="px-3 py-3">{note.delivery_date}</td>
                     <td className="px-3 py-3">
-                      <PrintButton
-                        onBeforePrint={() => printDeliveryNote(note.id)}
-                        onAfterPrint={() => setPrintingNoteId(null)}
+                      <button
+                        type="button"
+                        onClick={() => printDeliveryNote(note.id)}
+                        className="flex h-9 items-center gap-2 rounded-lg border border-[#0044AA]/25 bg-white px-3 text-sm font-semibold text-[#0044AA] hover:bg-blue-50"
                       >
-                        طباعة إشعار التسليم
-                      </PrintButton>
+                        <LuEye aria-hidden="true" /> معاينة
+                      </button>
                     </td>
                   </tr>
                 ))}
@@ -475,48 +477,72 @@ const DeliveryNotesTab = () => {
       </section>
 
       {noteBeingPrinted && (
-        <PrintLayout
-          title="سند تسليم أمانات"
-          companyName={company?.name ?? 'AL AWS'}
-          logoUrl={company?.logo_url || appSettings.logo_url}
-          address={invoiceSettings.address}
-          phone={invoiceSettings.phone}
-          documentNumber={noteBeingPrinted.batch_number}
-          date={noteBeingPrinted.delivery_date}
-          className="print-only"
+        <div
+          className="fixed inset-0 z-70 flex items-start justify-center overflow-y-auto bg-slate-950/50 p-3 sm:p-6"
+          role="dialog"
+          aria-modal="true"
+          aria-label="معاينة إشعار التسليم"
         >
-          <div className="mt-5 flex items-center justify-between rounded-lg border border-slate-300 px-4 py-3">
-            <strong>الدفعة رقم {noteBeingPrinted.batch_number}</strong>
-            <span>التاريخ: {noteBeingPrinted.delivery_date}</span>
+          <div className="w-full max-w-5xl rounded-xl bg-white p-3 shadow-xl sm:p-5">
+            <div className="no-print mb-3 flex items-center justify-between gap-3">
+              <h2 className="text-base font-semibold text-slate-800">
+                إشعار التسليم · الدفعة {noteBeingPrinted.batch_number}
+              </h2>
+              <div className="flex items-center gap-2">
+                <PrintButton>طباعة إشعار التسليم</PrintButton>
+                <button
+                  type="button"
+                  onClick={() => setPrintingNoteId(null)}
+                  aria-label="إغلاق المعاينة"
+                  className="flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50"
+                >
+                  <LuX aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+            <PrintLayout
+              title="سند تسليم أمانات"
+              companyName={company?.name ?? 'AL AWS'}
+              logoUrl={company?.logo_url || appSettings.logo_url}
+              address={invoiceSettings.address}
+              phone={invoiceSettings.phone}
+              documentNumber={noteBeingPrinted.batch_number}
+              date={noteBeingPrinted.delivery_date}
+            >
+              <div className="mt-5 flex items-center justify-between rounded-lg border border-slate-300 px-4 py-3">
+                <strong>الدفعة رقم {noteBeingPrinted.batch_number}</strong>
+                <span>التاريخ: {noteBeingPrinted.delivery_date}</span>
+              </div>
+              <div className="mt-5 grid grid-cols-2 gap-3 text-sm">
+                <p>
+                  <strong>الزبون:</strong> {noteBeingPrinted.customer_name}
+                </p>
+                <p>
+                  <strong>القالب / الصنف:</strong>{' '}
+                  {runById.get(noteBeingPrinted.production_run_id)?.product_name ??
+                    '—'}
+                </p>
+                <p>
+                  <strong>الكمية بالكغ:</strong>{' '}
+                  {formatNumber(noteBeingPrinted.quantity_kg, 3)}
+                </p>
+                <p>
+                  <strong>العدد بالقطعة:</strong>{' '}
+                  {formatNumber(noteBeingPrinted.quantity_pieces, 0)}
+                </p>
+                <p>
+                  <strong>اسم السائق:</strong> {noteBeingPrinted.driver_name}
+                </p>
+                <p>
+                  <strong>رقم السيارة:</strong> {noteBeingPrinted.vehicle_number}
+                </p>
+                <p>
+                  <strong>الصباغ:</strong> غير محدد في بيانات التشغيل
+                </p>
+              </div>
+            </PrintLayout>
           </div>
-          <div className="mt-5 grid grid-cols-2 gap-3 text-sm">
-            <p>
-              <strong>الزبون:</strong> {noteBeingPrinted.customer_name}
-            </p>
-            <p>
-              <strong>القالب / الصنف:</strong>{' '}
-              {runById.get(noteBeingPrinted.production_run_id)?.product_name ??
-                '—'}
-            </p>
-            <p>
-              <strong>الكمية بالكغ:</strong>{' '}
-              {formatNumber(noteBeingPrinted.quantity_kg, 3)}
-            </p>
-            <p>
-              <strong>العدد بالقطعة:</strong>{' '}
-              {formatNumber(noteBeingPrinted.quantity_pieces, 0)}
-            </p>
-            <p>
-              <strong>اسم السائق:</strong> {noteBeingPrinted.driver_name}
-            </p>
-            <p>
-              <strong>رقم السيارة:</strong> {noteBeingPrinted.vehicle_number}
-            </p>
-            <p>
-              <strong>الصباغ:</strong> غير محدد في بيانات التشغيل
-            </p>
-          </div>
-        </PrintLayout>
+        </div>
       )}
     </section>
   );

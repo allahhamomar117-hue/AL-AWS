@@ -509,66 +509,62 @@ const CustomerCustodyPage = () => {
 
   return (
     <main className="min-h-screen bg-transparent p-4 font-cairo sm:p-6">
-      <div className="mx-auto max-w-7xl space-y-5">
-        <header className="flex flex-wrap items-start justify-between gap-3">
+      <div className="mx-auto max-w-7xl space-y-4">
+        <header className="flex flex-wrap items-center justify-between gap-3">
           <div className="hidden items-center gap-2 md:flex">
-            <h1 className="text-2xl font-black text-primary-800">
-              التشغيل
-            </h1>
+            <h1 className="text-xl font-semibold text-primary-800">التشغيل</h1>
             <p className="mt-1 text-sm text-slate-500">
               أرصدة المواد المودعة وأوامر الإنتاج والدق.
             </p>
           </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() =>
-                setActiveTab((tab) => (tab === 'history' ? 'run' : 'history'))
-              }
-              aria-label="سجل أوامر التشغيل"
-              aria-pressed={activeTab === 'history'}
-              className={`flex h-10 w-10 items-center justify-center border ${activeTab === 'history' ? 'border-brand bg-brand text-white' : 'border-slate-200 bg-white text-[#0044AA] hover:bg-blue-50'}`}
-            >
-              <LuClipboardList aria-hidden="true" />
-            </button>
-            {isDemoGuest && (
-              <span className="rounded-lg bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-800">
-                وضع المعاينة للقراءة فقط
-              </span>
-            )}
-          </div>
+          {isDemoGuest && (
+            <span className="rounded-lg bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-800">
+              وضع المعاينة للقراءة فقط
+            </span>
+          )}
         </header>
 
-        <nav
-          aria-label="أقسام التشغيل والأمانات"
-          className="grid grid-cols-2 gap-2"
-          role="tablist"
-        >
-          {[
-            { id: 'run', label: 'تسجيل أمر تشغيل جديد', icon: LuFactory },
-            {
-              id: 'custody',
-              label: 'أمانات الزبائن وأرصدتهم',
-              icon: LuArrowDownToLine,
-            },
-          ].map(({ id, label, icon: Icon }) => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              aria-selected={activeTab === id}
-              onClick={() => setActiveTab(id as typeof activeTab)}
-              className={`flex min-h-12 items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm font-bold transition ${
-                activeTab === id
-                  ? 'border-brand bg-brand text-white'
-                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
-              }`}
-            >
-              <Icon aria-hidden="true" />
-              {label}
-            </button>
-          ))}
-        </nav>
+        <div className="flex items-center gap-1.5">
+          <nav
+            aria-label="أقسام التشغيل والأمانات"
+            className="grid min-w-0 flex-1 grid-cols-2 gap-1.5 rounded-xl bg-slate-100 p-1 dark:bg-slate-800"
+            role="tablist"
+          >
+            {[
+              { id: 'run', label: 'أمر تشغيل', icon: LuFactory },
+              { id: 'custody', label: 'أمانات الزبائن', icon: LuArrowDownToLine },
+            ].map(({ id, label, icon: Icon }) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={activeTab === id}
+                onClick={() => setActiveTab(id as typeof activeTab)}
+                className={`flex min-h-10 items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium transition sm:text-sm ${
+                  activeTab === id
+                    ? 'bg-white text-[#0044AA] shadow-sm dark:bg-slate-700 dark:text-blue-200'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
+                }`}
+              >
+                <Icon aria-hidden="true" className="shrink-0" />
+                <span className="truncate">{label}</span>
+              </button>
+            ))}
+          </nav>
+          <button
+            type="button"
+            onClick={() =>
+              setActiveTab((tab) => (tab === 'history' ? 'run' : 'history'))
+            }
+            aria-label="سجل أوامر التشغيل"
+            aria-pressed={activeTab === 'history'}
+            title="السجل"
+            className={`flex h-11 shrink-0 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-medium ${activeTab === 'history' ? 'border-brand bg-brand text-white' : 'border-slate-200 bg-white text-[#0044AA] hover:bg-blue-50 dark:border-slate-700 dark:bg-slate-900'}`}
+          >
+            <LuClipboardList aria-hidden="true" />
+            <span>السجل</span>
+          </button>
+        </div>
 
         {error && (
           <p
@@ -594,7 +590,7 @@ const CustomerCustodyPage = () => {
                 <p className="text-sm font-bold text-slate-500">
                   أمانات المواد الموجودة للغير
                 </p>
-                <p className="mt-1 text-2xl font-black text-primary-800">
+                <p className="mt-1 text-xl font-semibold text-primary-800">
                   {formatNumber(totalCustody, 3)}{' '}
                   <span className="text-sm">كغ</span>
                 </p>
@@ -603,7 +599,7 @@ const CustomerCustodyPage = () => {
                 <p className="text-sm font-bold text-slate-500">
                   القطع قيد التسليم للزبائن
                 </p>
-                <p className="mt-1 text-2xl font-black text-amber-700">
+                <p className="mt-1 text-xl font-semibold text-amber-700">
                   {formatNumber(pendingDelivery, 0)}{' '}
                   <span className="text-sm">قطعة</span>
                 </p>
@@ -611,10 +607,10 @@ const CustomerCustodyPage = () => {
             </section>
 
             {!isDemoGuest && (
-              <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+              <section className="rounded-xl border border-slate-200 bg-white p-3 sm:p-4">
                 <div className="mb-4 flex items-center gap-2">
                   <LuArrowDownToLine className="text-primary-700" />
-                  <h2 className="text-lg font-black text-slate-800">
+                  <h2 className="text-base font-semibold text-slate-800">
                     استلام مواد خام من زبون
                   </h2>
                 </div>
@@ -687,7 +683,7 @@ const CustomerCustodyPage = () => {
 
             <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
               <div className="border-b border-slate-200 px-4 py-3">
-                <h2 className="font-black text-slate-800">
+                <h2 className="font-semibold text-slate-800">
                   أرصدة أمانات المواد الخام
                 </h2>
               </div>
@@ -733,7 +729,7 @@ const CustomerCustodyPage = () => {
                           <td className="px-3 py-3">
                             {formatNumber(balance.returned, 3)} كغ
                           </td>
-                          <td className="px-3 py-3 font-black text-emerald-700">
+                          <td className="px-3 py-3 font-semibold text-emerald-700">
                             {formatNumber(balance.remaining, 3)} كغ
                           </td>
                           {!isDemoGuest && (
@@ -762,7 +758,7 @@ const CustomerCustodyPage = () => {
 
             <section className="space-y-3">
               <div>
-                <h2 className="text-lg font-black text-slate-800">
+                <h2 className="text-base font-semibold text-slate-800">
                   ملخص الأمانات والإنتاج حسب الزبون
                 </h2>
                 <p className="mt-1 text-xs text-slate-500">
@@ -804,10 +800,10 @@ const CustomerCustodyPage = () => {
                     return (
                       <article
                         key={customer.customerName}
-                        className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900"
+                        className="min-w-0 rounded-xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-700 dark:bg-slate-900"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-3">
-                          <h3 className="min-w-0 wrap-break-word text-base font-black text-primary-800 dark:text-slate-100">
+                          <h3 className="min-w-0 wrap-break-word text-base font-semibold text-primary-800 dark:text-slate-100">
                             {customer.customerName}
                           </h3>
                           <button
@@ -846,12 +842,12 @@ const CustomerCustodyPage = () => {
                           ].map((metric) => (
                             <div
                               key={metric.label}
-                              className="rounded-lg bg-slate-50 p-3 dark:bg-slate-800"
+                              className="rounded-lg bg-slate-50 p-2.5 dark:bg-slate-800"
                             >
                               <p className="text-xs text-slate-500 dark:text-slate-400">
                                 {metric.label}
                               </p>
-                              <p className="mt-1 wrap-break-word text-sm font-black tabular-nums text-slate-900 dark:text-slate-100">
+                              <p className="mt-1 wrap-break-word text-sm font-semibold tabular-nums text-slate-900 dark:text-slate-100">
                                 {metric.value}
                               </p>
                             </div>
@@ -874,7 +870,7 @@ const CustomerCustodyPage = () => {
                                       key={`${deposit.customerName}-${deposit.materialName}`}
                                       className="rounded-lg bg-slate-50 p-3 text-xs dark:bg-slate-800"
                                     >
-                                      <p className="mb-2 font-black text-slate-800 dark:text-slate-100">
+                                      <p className="mb-2 font-semibold text-slate-800 dark:text-slate-100">
                                         {deposit.materialName}
                                       </p>
                                       <p>
@@ -936,7 +932,7 @@ const CustomerCustodyPage = () => {
             {returnTarget && !isDemoGuest && (
               <section className="rounded-xl border border-primary-200 bg-primary-50/50 p-4">
                 <div className="mb-3 flex items-center justify-between gap-3">
-                  <h3 className="font-black text-slate-800">
+                  <h3 className="font-semibold text-slate-800">
                     إعادة فائض: {returnTarget.customerName} ·{' '}
                     {returnTarget.materialName}
                   </h3>
@@ -1005,19 +1001,19 @@ const CustomerCustodyPage = () => {
         )}
 
         {activeTab === 'run' && !isDemoGuest && (
-          <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
-            <div className="mb-4 flex items-center gap-2">
+          <section className="rounded-xl border border-slate-200 bg-white p-3 sm:p-4">
+            <div className="mb-3 flex items-center gap-2">
               <LuFactory className="text-primary-700" />
-              <h2 className="text-lg font-black text-slate-800">
+              <h2 className="text-base font-semibold text-slate-800">
                 تسجيل أمر تشغيل / دق
               </h2>
             </div>
-            <form onSubmit={registerRun} className="space-y-4">
+            <form onSubmit={registerRun} className="space-y-3">
               <fieldset>
-                <legend className="mb-2 text-sm font-black text-slate-800 dark:text-slate-100">
+                <legend className="mb-1.5 text-sm font-medium text-slate-800 dark:text-slate-100">
                   نوع العملية
                 </legend>
-                <div className="grid gap-3 lg:grid-cols-3">
+                <div className="grid grid-cols-3 gap-1.5">
                   {(
                     [
                       {
@@ -1050,16 +1046,16 @@ const CustomerCustodyPage = () => {
                           setMachineHourlyRate('');
                         }
                       }}
-                      className={`min-h-28 rounded-xl border p-4 text-start transition ${
+                      className={`flex min-h-20 min-w-0 flex-col justify-center rounded-xl border p-2.5 text-start transition ${
                         processType === process.id
                           ? 'border-primary-700 bg-primary-50 ring-2 ring-primary-200 dark:border-primaryLight dark:bg-slate-800 dark:ring-slate-600'
                           : 'border-slate-200 bg-white hover:border-slate-400 dark:border-slate-700 dark:bg-slate-900 dark:hover:border-slate-500'
                       }`}
                     >
-                      <span className="block text-sm font-black text-slate-900 dark:text-slate-100">
+                      <span className="block text-xs font-semibold leading-4 text-slate-900 dark:text-slate-100 sm:text-sm">
                         {process.title}
                       </span>
-                      <span className="mt-2 block text-xs leading-5 text-slate-600 dark:text-slate-300">
+                      <span className="mt-1 line-clamp-2 block text-[10px] leading-4 text-slate-500 dark:text-slate-300 sm:text-xs">
                         {process.description}
                       </span>
                     </button>
@@ -1242,7 +1238,7 @@ const CustomerCustodyPage = () => {
                       <p className="text-xs font-bold text-emerald-800 dark:text-emerald-200">
                         إجمالي أجرة الماكينة
                       </p>
-                      <p className="mt-1 font-black tabular-nums text-emerald-900 dark:text-emerald-100">
+                      <p className="mt-1 font-semibold tabular-nums text-emerald-900 dark:text-emerald-100">
                         {formatNumber(machineCharge)} {currencySymbol}
                       </p>
                     </div>
@@ -1310,7 +1306,7 @@ const CustomerCustodyPage = () => {
           <section className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
             <div className="border-b border-slate-200 px-4 py-3">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <h2 className="font-black text-slate-800 dark:text-slate-100">
+                <h2 className="font-semibold text-slate-800 dark:text-slate-100">
                   سجل أوامر التشغيل
                 </h2>
                 <input

@@ -21,7 +21,6 @@ import { EditSpecsModal } from './EditSpecsModal';
 import type { TechnicalSpecs } from './EditSpecsModal';
 import { ActivateTemplateModal } from './ActivateTemplateModal';
 import { DeleteConfirmModal } from './DeleteConfirmModal';
-import ResponsiveModal from '../../shared/components/ResponsiveModal';
 
 interface SpecCardProps {
   title: string;
@@ -121,10 +120,7 @@ export const TemplateDetails: React.FC = () => {
 
   // حالات التحكم بالمودالز
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
-  const [isSpecsModalOpen, setIsSpecsModalOpen] = useState<boolean>(false);
   const [isTemplateEditOpen, setIsTemplateEditOpen] = useState(false);
-  const [editTemplateTitle, setEditTemplateTitle] = useState('');
-  const [editTemplateDepartment, setEditTemplateDepartment] = useState('');
   const [isActivateModalOpen, setIsActivateModalOpen] =
     useState<boolean>(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
@@ -236,57 +232,32 @@ export const TemplateDetails: React.FC = () => {
     }
   };
 
-  // 4. حفظ تعديل المواصفات الفنية والملاحظات بالقاعدة
-  const handleSaveSpecs = async (updatedSpecs: TechnicalSpecs) => {
-    if (!id) return;
-
-    try {
-      const { error: updateError } = await supabase
-        .from('molds')
-        .update({
-          notes: updatedSpecs.notes, // حفظ الملاحظات الجديدة
-          clamp_force: updatedSpecs.clampForce,
-          temperature: updatedSpecs.temperature,
-          mold_thickness: updatedSpecs.moldThickness,
-          injection_pressure: updatedSpecs.injectionPressure,
-          material_amount: updatedSpecs.materialAmount,
-          material_type: updatedSpecs.materialType,
-          cooling_time: updatedSpecs.coolingTime,
-          air_time: updatedSpecs.airTime,
-          ejector_stroke: updatedSpecs.ejectorStroke,
-          carriage_stroke: updatedSpecs.carriageStroke,
-        })
-        .eq('id', id);
-      if (updateError) throw new Error(updateError.message);
-      setCurrentSpecs(updatedSpecs);
-      if (templateHeader) {
-        setTemplateHeader({ ...templateHeader, notes: updatedSpecs.notes });
-      }
-      setMutationError('');
-      setMutationNotice('تم تحديث مواصفات القالب.');
-    } catch (err) {
-      setMutationError(
-        err instanceof Error ? err.message : 'تعذر تحديث المواصفات.'
-      );
-    }
-  };
-
   const beginTemplateEdit = () => {
     if (!templateHeader) return;
-    setEditTemplateTitle(templateHeader.title);
-    setEditTemplateDepartment(templateHeader.department);
     setIsTemplateEditOpen(true);
   };
 
-  const handleSaveTemplate = async (
-    event: React.FormEvent<HTMLFormElement>
-  ) => {
-    event.preventDefault();
-    if (!id || !templateHeader || !editTemplateTitle.trim()) return;
+  const handleSaveTemplate = async (updatedTemplate: {
+    title: string;
+    department: string;
+    specs: TechnicalSpecs;
+  }) => {
+    if (!id || !templateHeader || !updatedTemplate.title.trim()) return;
     try {
       const updates = {
-        title: editTemplateTitle.trim(),
-        department: editTemplateDepartment.trim(),
+        title: updatedTemplate.title.trim(),
+        department: updatedTemplate.department.trim(),
+        notes: updatedTemplate.specs.notes,
+        clamp_force: updatedTemplate.specs.clampForce,
+        temperature: updatedTemplate.specs.temperature,
+        mold_thickness: updatedTemplate.specs.moldThickness,
+        injection_pressure: updatedTemplate.specs.injectionPressure,
+        material_amount: updatedTemplate.specs.materialAmount,
+        material_type: updatedTemplate.specs.materialType,
+        cooling_time: updatedTemplate.specs.coolingTime,
+        air_time: updatedTemplate.specs.airTime,
+        ejector_stroke: updatedTemplate.specs.ejectorStroke,
+        carriage_stroke: updatedTemplate.specs.carriageStroke,
       };
       const { error } = await supabase
         .from('molds')
@@ -294,9 +265,15 @@ export const TemplateDetails: React.FC = () => {
         .eq('id', id)
         .eq('company_id', companyId);
       if (error) throw new Error(error.message);
-      setTemplateHeader({ ...templateHeader, ...updates });
+      setTemplateHeader({
+        ...templateHeader,
+        title: updates.title,
+        department: updates.department,
+        notes: updates.notes,
+      });
+      setCurrentSpecs(updatedTemplate.specs);
       setMutationError('');
-      setMutationNotice('تم تحديث بيانات القالب.');
+      setMutationNotice('تم تحديث بيانات ومواصفات القالب.');
       setIsTemplateEditOpen(false);
     } catch (caught) {
       setMutationError(
@@ -429,12 +406,6 @@ export const TemplateDetails: React.FC = () => {
               <span>{t('molds.details.activate')}</span>
             </button>
 
-            <button
-              onClick={() => setIsSpecsModalOpen(true)}
-              className="flex h-10 items-center justify-center gap-2 rounded-xl bg-brand px-4 text-sm font-semibold text-white shadow-sm shadow-brand/20 transition hover:bg-brand-hover"
-            >
-              <span>تعديل المواصفات الفنية</span>
-            </button>
             <button
               onClick={beginTemplateEdit}
               className="flex h-10 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
@@ -708,10 +679,12 @@ export const TemplateDetails: React.FC = () => {
         </div>
 
         <EditSpecsModal
-          isOpen={isSpecsModalOpen}
-          onClose={() => setIsSpecsModalOpen(false)}
+          isOpen={isTemplateEditOpen}
+          onClose={() => setIsTemplateEditOpen(false)}
           specs={currentSpecs}
-          onSave={handleSaveSpecs}
+          title={templateHeader.title}
+          department={templateHeader.department}
+          onSave={handleSaveTemplate}
         />
         <EditLogModal
           isOpen={isModalOpen}
@@ -724,43 +697,6 @@ export const TemplateDetails: React.FC = () => {
           onClose={() => setIsActivateModalOpen(false)}
           onSave={handleSaveNewActivationLog}
         />
-        <ResponsiveModal
-          isOpen={isTemplateEditOpen}
-          onClose={() => setIsTemplateEditOpen(false)}
-          title={t('molds.edit_mold')}
-          size="sm"
-        >
-          <form
-            onSubmit={(event) => void handleSaveTemplate(event)}
-            className="space-y-4"
-          >
-            <label className="block text-sm font-semibold text-slate-700">
-              اسم القالب
-              <input
-                required
-                value={editTemplateTitle}
-                onChange={(event) => setEditTemplateTitle(event.target.value)}
-                className="mt-1 h-10 w-full rounded-xl border border-slate-300 px-3 text-sm"
-              />
-            </label>
-            <label className="block text-sm font-semibold text-slate-700">
-              القسم الفني / الماكينة
-              <input
-                value={editTemplateDepartment}
-                onChange={(event) =>
-                  setEditTemplateDepartment(event.target.value)
-                }
-                className="mt-1 h-10 w-full rounded-xl border border-slate-300 px-3 text-sm"
-              />
-            </label>
-            <button
-              type="submit"
-              className="h-10 w-full rounded-xl bg-brand px-4 text-sm font-semibold text-white shadow-sm shadow-brand/20 transition hover:bg-brand-hover"
-            >
-              حفظ التعديلات
-            </button>
-          </form>
-        </ResponsiveModal>
         <DeleteConfirmModal
           isOpen={isDeleteModalOpen}
           onClose={() => setIsDeleteModalOpen(false)}

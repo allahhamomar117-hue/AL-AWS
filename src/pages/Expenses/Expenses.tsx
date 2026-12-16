@@ -22,8 +22,6 @@ import {
 import { FaMoneyBillWave } from 'react-icons/fa';
 import { useTenant } from '../../shared/contexts/TenantContext';
 import { saveMaterialStockAdjustment } from '../Inventory/useInventory';
-import PrintLayout from '../../components/print/PrintLayout';
-import PrintButton from '../../components/ui/PrintButton';
 
 // --- Types ---
 interface PaymentRow {
@@ -97,8 +95,7 @@ const getTypeIcon = (initial: string) => {
 
 const Expenses: React.FC = () => {
   const queryClient = useQueryClient();
-  const { companyId, company, appSettings, invoiceSettings } = useTenant();
-  const currencySymbol = appSettings.currency_symbol || '$';
+  const { companyId } = useTenant();
   const [isElectricityModalOpen, setIsElectricityModalOpen] = useState(false);
   const [isMaterialsModalOpen, setIsMaterialsModalOpen] = useState(false);
   const [isMaintenanceModalOpen, setIsMaintenanceModalOpen] = useState(false);
@@ -433,11 +430,6 @@ const Expenses: React.FC = () => {
       return matchesType && matchesQuery;
     });
   }, [lang, payments, searchQuery, selectedExpenseType]);
-  const filteredTotal = filteredPayments.reduce(
-    (total, payment) => total + parseAmount(payment.amount),
-    0
-  );
-
   if (loading) {
     return <PageSkeleton variant="page" />;
   }
@@ -454,7 +446,6 @@ const Expenses: React.FC = () => {
               <h1 className="hidden text-2xl font-black text-slate-900 md:block">
                 {t('expenses.title')}
               </h1>
-              <PrintButton>طباعة</PrintButton>
             </div>
             <div className="grid grid-cols-4 gap-1.5">
               <button
@@ -725,51 +716,6 @@ const Expenses: React.FC = () => {
           </section>
         </main>
       </div>
-      <PrintLayout
-        title="كشف المصروفات"
-        companyName={company?.name || 'AL AWS'}
-        logoUrl={company?.logo_url || appSettings.logo_url}
-        address={invoiceSettings.address}
-        phone={invoiceSettings.phone}
-        date={new Date().toLocaleDateString(lang === 'ar' ? 'ar-SY' : 'en-GB')}
-        className="print-only"
-      >
-        <table className="print-zebra w-full border-collapse text-right text-xs">
-          <thead>
-            <tr>
-              <th className="border border-slate-300 p-2">التاريخ</th>
-              <th className="border border-slate-300 p-2">التصنيف</th>
-              <th className="border border-slate-300 p-2">البيان</th>
-              <th className="border border-slate-300 p-2">التفاصيل</th>
-              <th className="border border-slate-300 p-2">المبلغ</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filteredPayments.map((payment) => (
-              <tr key={payment.id}>
-                <td className="border border-slate-200 p-2 whitespace-nowrap">
-                  {payment.date}
-                </td>
-                <td className="border border-slate-200 p-2">
-                  {getPaymentTitle(payment)}
-                </td>
-                <td className="border border-slate-200 p-2">{payment.type}</td>
-                <td className="border border-slate-200 p-2">{payment.type}</td>
-                <td className="border border-slate-200 p-2 text-left font-mono">
-                  {parseAmount(payment.amount).toLocaleString()}{' '}
-                  {currencySymbol}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <div className="print-summary mt-4 flex justify-between rounded-md border border-[#0044AA]/25 bg-[#F8FAFC] p-3 text-sm font-black">
-          <span>إجمالي المصروفات المعروضة</span>
-          <span>
-            {filteredTotal.toLocaleString()} {currencySymbol}
-          </span>
-        </div>
-      </PrintLayout>
     </>
   );
 };

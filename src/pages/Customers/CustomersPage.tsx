@@ -7,8 +7,6 @@ import { useLang } from '../../shared/hooks/useLang';
 import AddCustomerPopup from './AddCustomerPopup';
 import type { NewCustomerData } from './AddCustomerPopup';
 import { useTenant } from '../../shared/contexts/TenantContext';
-import PrintLayout from '../../components/print/PrintLayout';
-import PrintButton from '../../components/ui/PrintButton';
 
 interface CustomerRowProps {
   id: string;
@@ -146,7 +144,7 @@ const CustomerRow: React.FC<CustomerRowProps & { onNavigate: () => void }> = ({
 };
 
 const CustomersPage: React.FC = () => {
-  const { companyId, appSettings, company, invoiceSettings } = useTenant();
+  const { companyId, appSettings } = useTenant();
   const currencySymbol = appSettings.currency_symbol || '$';
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [customers, setCustomers] = useState<CustomerRowProps[]>([]);
@@ -254,7 +252,6 @@ const CustomersPage: React.FC = () => {
             {t('customers.title')}
           </h1>
           <div className="flex flex-wrap gap-2">
-            <PrintButton>طباعة</PrintButton>
             <button
               onClick={() => setIsModalOpen(true)}
               className="flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-primary-600 px-3 text-xs font-bold text-white transition-colors hover:bg-primary-700 sm:px-4 sm:text-sm"
@@ -353,56 +350,6 @@ const CustomersPage: React.FC = () => {
           onSave={handleSaveCustomer}
         />
       </div>
-      <PrintLayout
-        title="قائمة العملاء"
-        companyName={company?.name || 'AL AWS'}
-        logoUrl={company?.logo_url || appSettings.logo_url}
-        address={invoiceSettings.address}
-        phone={invoiceSettings.phone}
-        date={new Date().toLocaleDateString(lang === 'ar' ? 'ar-SY' : 'en-GB')}
-        className="print-only"
-      >
-        <table className="print-zebra w-full border-collapse text-right text-xs">
-          <thead>
-            <tr>
-              <th className="border border-slate-300 p-2">العميل</th>
-              <th className="border border-slate-300 p-2">الهاتف</th>
-              <th className="border border-slate-300 p-2">الموقع</th>
-              <th className="border border-slate-300 p-2">الرصيد</th>
-              <th className="border border-slate-300 p-2">آخر دفعة</th>
-              <th className="border border-slate-300 p-2">ملاحظات</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filteredCustomers.map((customer) => (
-              <tr key={customer.id}>
-                <td className="border border-slate-200 p-2">{customer.name}</td>
-                <td className="border border-slate-200 p-2" dir="ltr">
-                  {customer.phone || '—'}
-                </td>
-                <td className="border border-slate-200 p-2">
-                  {customer.location || '—'}
-                </td>
-                <td className="border border-slate-200 p-2 text-left font-mono">
-                  {customer.balance.toLocaleString()} {currencySymbol}
-                </td>
-                <td className="border border-slate-200 p-2">
-                  {customer.lastPayment || '—'}
-                </td>
-                <td className="border border-slate-200 p-2">
-                  {customer.notes || '—'}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <div className="print-summary mt-4 flex justify-between rounded-md border border-[#0044AA]/25 bg-[#F8FAFC] p-3 text-sm font-black">
-          <span>إجمالي الذمم المدينة</span>
-          <span>
-            {totalReceivables.toLocaleString()} {currencySymbol}
-          </span>
-        </div>
-      </PrintLayout>
     </>
   );
 };

@@ -129,7 +129,6 @@ const EmployeesPage = () => {
   const [notice, setNotice] = useState('');
   const [receiptTransaction, setReceiptTransaction] =
     useState<EmployeeTransaction | null>(null);
-  const [employeeReportRequested, setEmployeeReportRequested] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -478,17 +477,9 @@ const EmployeesPage = () => {
         <div className="mx-auto max-w-7xl space-y-6">
           <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="hidden md:block">
-              <h1 className="text-2xl font-black text-primary-800">
-                الموظفون
-              </h1>
+              <h1 className="text-2xl font-black text-primary-800">الموظفون</h1>
             </div>
             <div className="flex items-center gap-3">
-              <PrintButton
-                onBeforePrint={() => setEmployeeReportRequested(true)}
-                onAfterPrint={() => setEmployeeReportRequested(false)}
-              >
-                طباعة قائمة الموظفين
-              </PrintButton>
               {isDemoGuest && (
                 <span className="rounded-lg bg-amber-50 px-3 py-2 text-sm font-bold text-amber-800">
                   وضع المعاينة للقراءة فقط
@@ -1209,50 +1200,6 @@ const EmployeesPage = () => {
           </div>
         </div>
       </main>
-      {employeeReportRequested && (
-        <PrintLayout
-          title="كشف الموظفين"
-          companyName={company?.name || 'AL AWS'}
-          logoUrl={company?.logo_url || appSettings.logo_url}
-          address={invoiceSettings.address}
-          phone={invoiceSettings.phone}
-          date={new Date().toLocaleDateString('ar-SY')}
-          className="print-only"
-        >
-          <table className="print-zebra w-full border-collapse text-right text-xs">
-            <thead>
-              <tr>
-                <th className="border border-slate-300 p-2">الموظف</th>
-                <th className="border border-slate-300 p-2">الهاتف</th>
-                <th className="border border-slate-300 p-2">الراتب الأساسي</th>
-                <th className="border border-slate-300 p-2">تاريخ التعيين</th>
-                <th className="border border-slate-300 p-2">الحالة</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredEmployees.map((employee) => (
-                <tr key={employee.id}>
-                  <td className="border border-slate-200 p-2">
-                    {employee.full_name}
-                  </td>
-                  <td className="border border-slate-200 p-2" dir="ltr">
-                    {employee.phone || '—'}
-                  </td>
-                  <td className="border border-slate-200 p-2">
-                    {formatAmount(employee.base_salary, currencySymbol)}
-                  </td>
-                  <td className="border border-slate-200 p-2">
-                    {formatDate(employee.hire_date ?? '')}
-                  </td>
-                  <td className="border border-slate-200 p-2">
-                    {employee.is_active ? 'نشط' : 'موقوف'}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </PrintLayout>
-      )}
       {receiptTransaction && selectedEmployee && (
         <PrintLayout
           title={

@@ -10,8 +10,6 @@ import EditInvoiceItemModal from './EditInvoiceItemModal';
 import DeleteConfirmModal from './DeleteConfirmModal';
 import PriceQuotesTab from './PriceQuotesTab';
 import DeliveryNotesTab from '../../components/DeliveryNotesTab';
-import PrintLayout from '../../components/print/PrintLayout';
-import PrintButton from '../../components/ui/PrintButton';
 import type { InvoicePrefill, NewInvoiceFormData } from './AddInvoiceModal';
 import { useTenant } from '../../shared/contexts/TenantContext';
 import { saveProductStock } from '../Inventory/useInventory';
@@ -537,7 +535,6 @@ const InvoicesPage: React.FC = () => {
             )}
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            {activeTab === 'invoices' && <PrintButton>طباعة</PrintButton>}
             {activeTab === 'invoices' && (
               <button
                 type="button"
@@ -685,48 +682,6 @@ const InvoicesPage: React.FC = () => {
           </>
         )}
       </main>
-
-      <PrintLayout
-        title="سجل الفواتير"
-        companyName={company?.name || invoiceHeader.factoryName || 'AL-AWS'}
-        logoUrl={company?.logo_url}
-        address={invoiceHeader.address}
-        phone={invoiceHeader.phone}
-        date={new Date().toLocaleDateString(lang === 'ar' ? 'ar-SY' : 'en-GB')}
-        className="print-only"
-      >
-        <table className="print-zebra w-full border-collapse text-right text-xs">
-          <thead>
-            <tr>
-              <th className="border border-slate-300 p-2">رقم الفاتورة</th>
-              <th className="border border-slate-300 p-2">العميل</th>
-              <th className="border border-slate-300 p-2">التاريخ</th>
-              <th className="border border-slate-300 p-2">المبلغ</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filteredInvoices.map((invoice) => (
-              <tr key={invoice.id}>
-                <td className="border border-slate-200 p-2 font-mono">
-                  {formatInvoiceNumber(
-                    invoice.invoiceNumber,
-                    invoice.id
-                  ).replace(/^#/, `#${invoicePrefix}`)}
-                </td>
-                <td className="border border-slate-200 p-2">
-                  {invoice.client}
-                </td>
-                <td className="border border-slate-200 p-2" dir="ltr">
-                  {new Date(invoice.date).toLocaleDateString('en-GB')}
-                </td>
-                <td className="border border-slate-200 p-2" dir="ltr">
-                  {currencySymbol} {invoice.amount.toLocaleString()}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </PrintLayout>
 
       <EditInvoiceModal
         isOpen={isEditModalOpen}
