@@ -519,8 +519,8 @@ const DeliveryNotesTab = () => {
                 </p>
                 <p>
                   <strong>القالب / الصنف:</strong>{' '}
-                  {runById.get(noteBeingPrinted.production_run_id)?.product_name ??
-                    '—'}
+                  {runById.get(noteBeingPrinted.production_run_id)
+                    ?.product_name ?? '—'}
                 </p>
                 <p>
                   <strong>الكمية بالكغ:</strong>{' '}
@@ -534,7 +534,8 @@ const DeliveryNotesTab = () => {
                   <strong>اسم السائق:</strong> {noteBeingPrinted.driver_name}
                 </p>
                 <p>
-                  <strong>رقم السيارة:</strong> {noteBeingPrinted.vehicle_number}
+                  <strong>رقم السيارة:</strong>{' '}
+                  {noteBeingPrinted.vehicle_number}
                 </p>
                 <p>
                   <strong>الصباغ:</strong> غير محدد في بيانات التشغيل

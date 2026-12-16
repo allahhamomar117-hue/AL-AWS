@@ -532,7 +532,11 @@ const CustomerCustodyPage = () => {
           >
             {[
               { id: 'run', label: 'أمر تشغيل', icon: LuFactory },
-              { id: 'custody', label: 'أمانات الزبائن', icon: LuArrowDownToLine },
+              {
+                id: 'custody',
+                label: 'أمانات الزبائن',
+                icon: LuArrowDownToLine,
+              },
             ].map(({ id, label, icon: Icon }) => (
               <button
                 key={id}
@@ -1013,26 +1017,20 @@ const CustomerCustodyPage = () => {
                 <legend className="mb-1.5 text-sm font-medium text-slate-800 dark:text-slate-100">
                   نوع العملية
                 </legend>
-                <div className="grid grid-cols-3 gap-1.5">
+                <div className="grid grid-cols-3 gap-1 rounded-xl border border-slate-200/70 bg-slate-100/90 p-1">
                   {(
                     [
                       {
                         id: 'own_stock',
-                        title: 'إنتاج خاص للمعمل',
-                        description:
-                          'سحب من مواد المعمل ثم إضافة المنتج إلى مخزون المعمل الجاهز.',
+                        title: 'إنتاج للمعمل',
                       },
                       {
                         id: 'customer_material',
-                        title: 'تشغيل للغير — مواد من الزبون',
-                        description:
-                          'سحب من أمانة الزبون ثم إنتاج وتسليم لصالحه.',
+                        title: 'للغير (مواد الزبون)',
                       },
                       {
                         id: 'factory_material_for_client',
-                        title: 'تشغيل للغير — مواد من المعمل',
-                        description:
-                          'سحب من مواد المعمل ثم إنتاج لصالح الزبون.',
+                        title: 'للغير (مواد المعمل)',
                       },
                     ] as const
                   ).map((process) => (
@@ -1046,17 +1044,14 @@ const CustomerCustodyPage = () => {
                           setMachineHourlyRate('');
                         }
                       }}
-                      className={`flex min-h-20 min-w-0 flex-col justify-center rounded-xl border p-2.5 text-start transition ${
+                      className={`min-w-0 rounded-lg px-1.5 py-2.5 text-center text-xs font-semibold leading-4 transition-all ${
                         processType === process.id
-                          ? 'border-primary-700 bg-primary-50 ring-2 ring-primary-200 dark:border-primaryLight dark:bg-slate-800 dark:ring-slate-600'
-                          : 'border-slate-200 bg-white hover:border-slate-400 dark:border-slate-700 dark:bg-slate-900 dark:hover:border-slate-500'
+                          ? 'bg-white text-[#0044AA] shadow-sm ring-1 ring-[#0044AA]/25'
+                          : 'text-slate-600 hover:bg-white/70 dark:text-slate-300 dark:hover:bg-slate-800'
                       }`}
                     >
-                      <span className="block text-xs font-semibold leading-4 text-slate-900 dark:text-slate-100 sm:text-sm">
+                      <span className="block">
                         {process.title}
-                      </span>
-                      <span className="mt-1 line-clamp-2 block text-[10px] leading-4 text-slate-500 dark:text-slate-300 sm:text-xs">
-                        {process.description}
                       </span>
                     </button>
                   ))}
