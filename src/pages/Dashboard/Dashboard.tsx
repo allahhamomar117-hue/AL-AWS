@@ -645,9 +645,7 @@ const DashboardContent = () => {
               {t('dashboard.live_summary')}
             </p>
           </div>
-          {loading && (
-            <SkeletonShimmer className="h-4 w-20" />
-          )}
+          {loading && <SkeletonShimmer className="h-4 w-20" />}
         </header>
 
         {loadError ? (
@@ -668,12 +666,12 @@ const DashboardContent = () => {
                 title={card.title}
                 value={
                   card.isMoney
-                      ? formatMoney(
-                          metrics[card.key],
-                          appSettings.currency_symbol,
-                          lang
-                        )
-                      : formatNumber(metrics[card.key], lang)
+                    ? formatMoney(
+                        metrics[card.key],
+                        appSettings.currency_symbol,
+                        lang
+                      )
+                    : formatNumber(metrics[card.key], lang)
                 }
                 loading={loading}
                 detail={card.detail}
@@ -724,27 +722,29 @@ const DashboardContent = () => {
             </p>
           ) : (
             <ul className="divide-y divide-secondaryLighter/70 dark:divide-primary/30">
-              {activities.slice(0, showAllActivities ? undefined : 5).map((activity) => (
-                <li
-                  key={activity.id}
-                  className="flex items-start justify-between gap-3 px-3 py-2.5 sm:px-4"
-                >
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-bold text-primary dark:text-surface">
-                      {activity.title}
-                    </p>
-                    <p className="mt-1 text-xs leading-5 text-secondary dark:text-secondaryLight">
-                      {activity.description}
-                    </p>
-                  </div>
-                  <time
-                    className="shrink-0 text-xs tabular-nums text-secondary dark:text-secondaryLight"
-                    dateTime={activity.date}
+              {activities
+                .slice(0, showAllActivities ? undefined : 5)
+                .map((activity) => (
+                  <li
+                    key={activity.id}
+                    className="flex items-start justify-between gap-3 px-3 py-2.5 sm:px-4"
                   >
-                    {formatDate(activity.date)}
-                  </time>
-                </li>
-              ))}
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-bold text-primary dark:text-surface">
+                        {activity.title}
+                      </p>
+                      <p className="mt-1 text-xs leading-5 text-secondary dark:text-secondaryLight">
+                        {activity.description}
+                      </p>
+                    </div>
+                    <time
+                      className="shrink-0 text-xs tabular-nums text-secondary dark:text-secondaryLight"
+                      dateTime={activity.date}
+                    >
+                      {formatDate(activity.date)}
+                    </time>
+                  </li>
+                ))}
             </ul>
           )}
         </section>

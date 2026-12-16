@@ -479,7 +479,7 @@ const EmployeesPage = () => {
           <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="hidden md:block">
               <h1 className="text-2xl font-black text-primary-800">
-                الموظفون والرواتب
+                الموظفون
               </h1>
             </div>
             <div className="flex items-center gap-3">
@@ -1211,7 +1211,7 @@ const EmployeesPage = () => {
       </main>
       {employeeReportRequested && (
         <PrintLayout
-          title="كشف الموظفين والرواتب"
+          title="كشف الموظفين"
           companyName={company?.name || 'AL AWS'}
           logoUrl={company?.logo_url || appSettings.logo_url}
           address={invoiceSettings.address}

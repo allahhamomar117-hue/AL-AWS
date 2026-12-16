@@ -67,11 +67,17 @@ const InvoiceHistoryRow: React.FC<InvoiceRowProps> = ({
       <div className="flex min-w-0 items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
           <span className="shrink-0 font-mono text-xs font-bold text-slate-500">
-            {formatInvoiceNumber(invoiceNumber, id).replace(/^#/, `#${invoicePrefix}`)}
+            {formatInvoiceNumber(invoiceNumber, id).replace(
+              /^#/,
+              `#${invoicePrefix}`
+            )}
           </span>
           <span className="truncate font-bold text-slate-900">{client}</span>
         </div>
-        <span className="shrink-0 font-mono font-black text-slate-900" dir="ltr">
+        <span
+          className="shrink-0 font-mono font-black text-slate-900"
+          dir="ltr"
+        >
           {currencySymbol}{' '}
           {amount.toLocaleString(undefined, {
             minimumFractionDigits: 2,
@@ -84,38 +90,38 @@ const InvoiceHistoryRow: React.FC<InvoiceRowProps> = ({
           {new Date(date).toLocaleDateString('en-GB')}
         </time>
         <div className="flex items-center gap-1.5">
-        <button
-          onClick={(e) => {
-            e.stopPropagation();
-            onView();
-          }}
-          title={t('invoices.list.view')}
-          className="flex h-8 w-8 min-h-8 items-center justify-center rounded-lg bg-blue-50 p-0 text-blue-600 hover:bg-blue-100"
-        >
-          <LuEye className="w-4 h-4" />
-        </button>
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              onView();
+            }}
+            title={t('invoices.list.view')}
+            className="flex h-8 w-8 min-h-8 items-center justify-center rounded-lg bg-blue-50 p-0 text-blue-600 hover:bg-blue-100"
+          >
+            <LuEye className="w-4 h-4" />
+          </button>
 
-        <button
-          onClick={(e) => {
-            e.stopPropagation();
-            onEdit?.();
-          }}
-          title={t('invoices.list.edit')}
-          className="flex h-8 w-8 min-h-8 items-center justify-center rounded-lg bg-amber-50 p-0 text-amber-600 hover:bg-amber-100"
-        >
-          <LuPencil className="w-4 h-4" />
-        </button>
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              onEdit?.();
+            }}
+            title={t('invoices.list.edit')}
+            className="flex h-8 w-8 min-h-8 items-center justify-center rounded-lg bg-amber-50 p-0 text-amber-600 hover:bg-amber-100"
+          >
+            <LuPencil className="w-4 h-4" />
+          </button>
 
-        <button
-          onClick={(e) => {
-            e.stopPropagation();
-            onDelete?.();
-          }}
-          title={t('invoices.list.delete')}
-          className="flex h-8 w-8 min-h-8 items-center justify-center rounded-lg bg-rose-50 p-0 text-rose-600 hover:bg-rose-100"
-        >
-          <LuTrash2 className="w-4 h-4" />
-        </button>
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              onDelete?.();
+            }}
+            title={t('invoices.list.delete')}
+            className="flex h-8 w-8 min-h-8 items-center justify-center rounded-lg bg-rose-50 p-0 text-rose-600 hover:bg-rose-100"
+          >
+            <LuTrash2 className="w-4 h-4" />
+          </button>
         </div>
       </div>
     </article>
@@ -514,12 +520,10 @@ const InvoicesPage: React.FC = () => {
         <header className="flex items-center justify-between gap-3">
           <div className="hidden md:block">
             <h1 className="text-2xl font-black text-slate-900">الفواتير</h1>
-            <p className="mt-1 hidden text-sm text-slate-500 sm:block">
-              إدارة الفواتير وعروض الأسعار وإشعارات التسليم
-            </p>
             {activeTab === 'invoices' && (
               <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-bold text-[#0044AA]">
-                {t('invoices.list.next_invoice_no')} #{invoicePrefix}{invoiceHeader.invoiceNumber}
+                {t('invoices.list.next_invoice_no')} #{invoicePrefix}
+                {invoiceHeader.invoiceNumber}
                 <button
                   type="button"
                   onClick={() => setIsEditModalOpen(true)}
@@ -536,17 +540,17 @@ const InvoicesPage: React.FC = () => {
             {activeTab === 'invoices' && <PrintButton>طباعة</PrintButton>}
             {activeTab === 'invoices' && (
               <button
-              type="button"
-              onClick={() => {
-                if (isDemoGuest) {
-                  notifyDemoBlocked();
-                  return;
-                }
-                setInvoicePrefill(null);
-                setIsAddModalOpen(true);
-              }}
-              className="flex h-10 items-center justify-center rounded-lg bg-primary-600 px-4 text-sm font-bold text-white hover:bg-primary-700"
-            >
+                type="button"
+                onClick={() => {
+                  if (isDemoGuest) {
+                    notifyDemoBlocked();
+                    return;
+                  }
+                  setInvoicePrefill(null);
+                  setIsAddModalOpen(true);
+                }}
+                className="flex h-10 items-center justify-center rounded-lg bg-primary-600 px-4 text-sm font-bold text-white hover:bg-primary-700"
+              >
                 {t('invoices.list.add_invoice')}
               </button>
             )}
@@ -704,9 +708,14 @@ const InvoicesPage: React.FC = () => {
             {filteredInvoices.map((invoice) => (
               <tr key={invoice.id}>
                 <td className="border border-slate-200 p-2 font-mono">
-                  {formatInvoiceNumber(invoice.invoiceNumber, invoice.id).replace(/^#/, `#${invoicePrefix}`)}
+                  {formatInvoiceNumber(
+                    invoice.invoiceNumber,
+                    invoice.id
+                  ).replace(/^#/, `#${invoicePrefix}`)}
                 </td>
-                <td className="border border-slate-200 p-2">{invoice.client}</td>
+                <td className="border border-slate-200 p-2">
+                  {invoice.client}
+                </td>
                 <td className="border border-slate-200 p-2" dir="ltr">
                   {new Date(invoice.date).toLocaleDateString('en-GB')}
                 </td>

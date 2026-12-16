@@ -31,12 +31,12 @@
   },
   "nav": {
     "dashboard": "Dashboard",
-    "customer_custody": "Production and customer custody",
-    "molds_trials": "Molds and trials",
-    "invoices_quotes": "Invoices and quotes",
-    "employees_payroll": "Employees and payroll",
+    "customer_custody": "Operations",
+    "molds_trials": "Molds",
+    "invoices_quotes": "Invoices",
+    "employees_payroll": "Employees",
     "molds": "Molds",
-    "inventory": "Warehouse and inventory",
+    "inventory": "Warehouse",
     "expenses": "Expenses",
     "customers": "Customers",
     "invoices": "Invoices",
@@ -131,7 +131,7 @@
     "weekdays": ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"]
   },
   "customers": {
-    "title": "Customer Management",
+    "title": "Customers",
     "subtitle": "Track and manage customer and contracted company records live",
     "add": "Add new customer",
     "total_debts": "Customer receivables",
@@ -202,7 +202,7 @@
     }
   },
   "inventory": {
-    "title": "Inventory Management",
+    "title": "Warehouse",
     "subtitle": "Full control over raw materials, dyes, and finished products.",
     "materials": "Raw materials",
     "dyes": "Dyes",
@@ -524,7 +524,7 @@
     }
   },
   "molds": {
-    "title": "Molds and trials",
+    "title": "Molds",
     "tabs": {
       "public": "Customer molds (public)",
       "private": "Factory molds (private)",

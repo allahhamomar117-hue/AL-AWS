@@ -41,11 +41,7 @@ const Field: React.FC<{
   label: string;
   children: React.ReactNode;
   hideOnMobile?: boolean;
-}> = ({
-  label,
-  children,
-  hideOnMobile = false,
-}) => (
+}> = ({ label, children, hideOnMobile = false }) => (
   <>
     <span
       className={`${hideOnMobile ? 'hidden lg:block' : 'lg:hidden'} text-xs font-bold text-secondary`}
@@ -254,7 +250,9 @@ const CustomersPage: React.FC = () => {
     <>
       <div className="min-h-screen space-y-6 bg-transparent p-4 font-cairo sm:p-6">
         <div className="flex items-center justify-between gap-3">
-          <h1 className="ui-page-title hidden md:block">{t('customers.title')}</h1>
+          <h1 className="ui-page-title hidden md:block">
+            {t('customers.title')}
+          </h1>
           <div className="flex flex-wrap gap-2">
             <PrintButton>طباعة</PrintButton>
             <button

@@ -513,7 +513,7 @@ const CustomerCustodyPage = () => {
         <header className="flex flex-wrap items-start justify-between gap-3">
           <div className="hidden items-center gap-2 md:flex">
             <h1 className="text-2xl font-black text-primary-800">
-              أمانات الزبائن والتشغيل
+              التشغيل
             </h1>
             <p className="mt-1 text-sm text-slate-500">
               أرصدة المواد المودعة وأوامر الإنتاج والدق.
@@ -522,7 +522,9 @@ const CustomerCustodyPage = () => {
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => setActiveTab((tab) => tab === 'history' ? 'run' : 'history')}
+              onClick={() =>
+                setActiveTab((tab) => (tab === 'history' ? 'run' : 'history'))
+              }
               aria-label="سجل أوامر التشغيل"
               aria-pressed={activeTab === 'history'}
               className={`flex h-10 w-10 items-center justify-center border ${activeTab === 'history' ? 'border-brand bg-brand text-white' : 'border-slate-200 bg-white text-[#0044AA] hover:bg-blue-50'}`}

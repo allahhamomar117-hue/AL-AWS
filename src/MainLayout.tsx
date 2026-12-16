@@ -22,12 +22,7 @@ const MainLayout = () => {
   const { lang } = useParams();
   const location = useLocation();
   const { i18n, t } = useTranslation();
-  const {
-    company,
-    appSettings,
-    membership,
-    isDemoGuest,
-  } = useTenant();
+  const { company, appSettings, membership, isDemoGuest } = useTenant();
   const { initial } = useAuthUser();
   const logoSrc = company?.logo_url || appSettings.logo_url || '/logo1.png';
   const navigate = useNavigate();
@@ -36,21 +31,22 @@ const MainLayout = () => {
   const routeParts = location.pathname.split('/').filter(Boolean);
   const routeOffset = routeParts[0] === 'demo' ? 2 : 1;
   const currentRoute = routeParts[routeOffset] ?? '';
-  const routePrefix = routeParts[0] === 'demo'
-    ? `/demo/${isLang(lang) ? lang : 'ar'}`
-    : `/${isLang(lang) ? lang : 'ar'}`;
+  const routePrefix =
+    routeParts[0] === 'demo'
+      ? `/demo/${isLang(lang) ? lang : 'ar'}`
+      : `/${isLang(lang) ? lang : 'ar'}`;
   const isEnglish = i18n.language === 'en';
   const routeTitles: Record<string, string> = {
     Molds: t('nav.molds'),
     operations: isEnglish ? 'Operations' : 'التشغيل',
     inventory: t('nav.inventory'),
     'customer-custody': isEnglish
-      ? 'Customer custody and production'
-      : 'أمانات الزبائن والتشغيل',
+      ? 'Operations'
+      : 'التشغيل',
     expenses: t('nav.expenses'),
     statistics: isEnglish ? 'Statistics' : 'الإحصائيات',
     customers: t('nav.customers'),
-    employees: isEnglish ? 'Employees and payroll' : 'الموظفون والرواتب',
+    employees: t('nav.employees_payroll'),
     invoices: t('nav.invoices'),
     settings: t('nav.settings'),
     admin: isEnglish ? 'Companies' : 'إدارة المعامل',
@@ -139,7 +135,11 @@ const MainLayout = () => {
               title={t('nav.settings')}
               className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-slate-50 p-0 text-sm font-bold text-[#0044AA]"
             >
-              {initial !== '?' ? initial : <UserRound aria-hidden="true" size={17} />}
+              {initial !== '?' ? (
+                initial
+              ) : (
+                <UserRound aria-hidden="true" size={17} />
+              )}
             </button>
           </div>
         </header>
@@ -179,18 +179,61 @@ const MainLayout = () => {
         className="no-print no-scrollbar fixed inset-x-0 bottom-0 z-40 flex items-center gap-1 overflow-x-auto border-t border-slate-200 bg-white/95 px-2 py-1.5 pb-[calc(env(safe-area-inset-bottom)+0.375rem)] shadow-lg backdrop-blur-md md:hidden"
       >
         {[
-          { key: 'operations', label: isEnglish ? 'Operations' : 'التشغيل', path: 'operations', Icon: ClipboardList },
-          { key: 'inventory', label: t('nav.inventory'), path: 'inventory', Icon: Package },
-          { key: 'invoices', label: t('nav.invoices'), path: 'invoices', Icon: ReceiptText },
-          { key: 'molds', label: t('nav.molds_trials'), path: 'Molds', Icon: Layers3 },
-          { key: 'customers', label: t('nav.customers'), path: 'customers', Icon: UsersRound },
-          { key: 'expenses', label: t('nav.expenses'), path: 'expenses', Icon: WalletCards },
-          { key: 'employees', label: t('nav.employees_payroll'), path: 'employees', Icon: UserRound },
+          {
+            key: 'operations',
+            label: isEnglish ? 'Operations' : 'التشغيل',
+            path: 'operations',
+            Icon: ClipboardList,
+          },
+          {
+            key: 'inventory',
+            label: t('nav.inventory'),
+            path: 'inventory',
+            Icon: Package,
+          },
+          {
+            key: 'invoices',
+            label: t('nav.invoices'),
+            path: 'invoices',
+            Icon: ReceiptText,
+          },
+          {
+            key: 'molds',
+            label: t('nav.molds_trials'),
+            path: 'Molds',
+            Icon: Layers3,
+          },
+          {
+            key: 'customers',
+            label: t('nav.customers'),
+            path: 'customers',
+            Icon: UsersRound,
+          },
+          {
+            key: 'expenses',
+            label: t('nav.expenses'),
+            path: 'expenses',
+            Icon: WalletCards,
+          },
+          {
+            key: 'employees',
+            label: t('nav.employees_payroll'),
+            path: 'employees',
+            Icon: UserRound,
+          },
           ...(membership.role === 'SUPER_ADMIN'
-            ? [{ key: 'admin', label: isEnglish ? 'Companies' : 'إدارة المعامل', path: 'admin', Icon: Factory }]
+            ? [
+                {
+                  key: 'admin',
+                  label: isEnglish ? 'Companies' : 'إدارة المعامل',
+                  path: 'admin',
+                  Icon: Factory,
+                },
+              ]
             : []),
         ].map(({ key, label, path, Icon }) => {
-          const active = currentRoute.toLowerCase() === path.toLowerCase() ||
+          const active =
+            currentRoute.toLowerCase() === path.toLowerCase() ||
             (path === 'operations' && currentRoute === 'customer-custody') ||
             (path === 'admin' && currentRoute === 'companies');
           return (
@@ -201,13 +244,16 @@ const MainLayout = () => {
               aria-current={active ? 'page' : undefined}
               className={`flex min-h-14 min-w-[70px] shrink-0 flex-col items-center justify-center gap-1 rounded-none px-1 py-2 text-[10px] ${active ? 'text-[#0044AA]' : 'text-slate-500'}`}
             >
-              <Icon aria-hidden="true" size={19} strokeWidth={active ? 2.5 : 2} />
+              <Icon
+                aria-hidden="true"
+                size={19}
+                strokeWidth={active ? 2.5 : 2}
+              />
               <span className="max-w-full truncate">{label}</span>
             </button>
           );
         })}
       </nav>
-
     </div>
   );
 };

@@ -50,7 +50,10 @@ const MainRoutes = () => {
           path="inventory/products/:id"
           element={<InventoryProductDetailsPage />}
         />
-        <Route path="inventory/materials/:id" element={<StockItemDetailsPage />} />
+        <Route
+          path="inventory/materials/:id"
+          element={<StockItemDetailsPage />}
+        />
         <Route path="inventory/dyes/:id" element={<StockItemDetailsPage />} />
         <Route path="customer-custody" element={<CustomerCustodyPage />} />
         <Route path="expenses" element={<Expenses />} />
@@ -80,7 +83,10 @@ const MainRoutes = () => {
           path="inventory/products/:id"
           element={<InventoryProductDetailsPage />}
         />
-        <Route path="inventory/materials/:id" element={<StockItemDetailsPage />} />
+        <Route
+          path="inventory/materials/:id"
+          element={<StockItemDetailsPage />}
+        />
         <Route path="inventory/dyes/:id" element={<StockItemDetailsPage />} />
         <Route path="customer-custody" element={<CustomerCustodyPage />} />
         <Route path="expenses" element={<Expenses />} />

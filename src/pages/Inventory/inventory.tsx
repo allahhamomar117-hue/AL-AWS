@@ -92,163 +92,180 @@ const Inventory: React.FC = () => {
 
   return (
     <>
-    <div className="min-h-screen bg-transparent p-4 sm:p-6 lg:p-8">
-      <div className="mx-auto w-full max-w-7xl space-y-6">
-        {/* العناوين والترويسة */}
-        <div className="flex items-center justify-between gap-3">
-          <div className="hidden md:block">
-            <h1 className="ui-page-title">
-              {t('inventory.title')}
-            </h1>
-            <p className="mt-1 hidden text-sm text-slate-500 sm:block">
-              {t('inventory.subtitle')}
-            </p>
+      <div className="min-h-screen bg-transparent p-4 sm:p-6 lg:p-8">
+        <div className="mx-auto w-full max-w-7xl space-y-6">
+          {/* العناوين والترويسة */}
+          <div className="flex items-center justify-between gap-3">
+            <div className="hidden md:block">
+              <h1 className="ui-page-title">{t('inventory.title')}</h1>
+              <p className="mt-1 hidden text-sm text-slate-500 sm:block">
+                {t('inventory.subtitle')}
+              </p>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              <PrintButton>طباعة</PrintButton>
+            </div>
           </div>
-          <div className="flex shrink-0 items-center gap-2">
-            <PrintButton>طباعة</PrintButton>
+
+          <nav
+            className="grid grid-cols-3 gap-1.5"
+            role="tablist"
+            aria-label={t('inventory.title')}
+          >
+            {(
+              [
+                ['products', t('inventory.products'), LuBox],
+                ['materials', t('inventory.materials'), LuBox],
+                ['dyes', t('inventory.dyes'), LuPaintbrush],
+              ] as const
+            ).map(([id, label, Icon]) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={activeTab === id}
+                onClick={() => setActiveTab(id)}
+                className={`flex min-h-10 items-center justify-center gap-1 rounded-lg border px-1.5 py-2 text-xs font-bold transition sm:gap-2 sm:px-3 sm:text-sm ${activeTab === id ? 'border-brand bg-brand text-white' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'}`}
+              >
+                <Icon aria-hidden="true" />
+                {label}
+              </button>
+            ))}
+          </nav>
+
+          <AddProductModal
+            isOpen={showProductModal}
+            isSaving={addProductMutation.isPending}
+            onClose={() => setShowProductModal(false)}
+            onSave={handleAddProduct}
+          />
+          <AddStockItemModal
+            key={showStockItemModal ? stockItemCategory : 'closed'}
+            isOpen={showStockItemModal}
+            category={stockItemCategory}
+            isSaving={addStockItemMutation.isPending}
+            onClose={() => setShowStockItemModal(false)}
+            onSave={handleAddStockItem}
+          />
+
+          <div className="grid gap-2">
+            <label className="relative block">
+              <LuSearch className="absolute inset-s-3 top-3 text-slate-400" />
+              <input
+                type="search"
+                value={inventorySearch}
+                onChange={(event) => setInventorySearch(event.target.value)}
+                placeholder="ابحث عن صنف في المستودع"
+                className="ui-input ps-10 pe-3 text-slate-800"
+              />
+            </label>
           </div>
-        </div>
 
-        <nav
-          className="grid grid-cols-3 gap-1.5"
-          role="tablist"
-          aria-label={t('inventory.title')}
-        >
-          {(
-            [
-              ['products', t('inventory.products'), LuBox],
-              ['materials', t('inventory.materials'), LuBox],
-              ['dyes', t('inventory.dyes'), LuPaintbrush],
-            ] as const
-          ).map(([id, label, Icon]) => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              aria-selected={activeTab === id}
-              onClick={() => setActiveTab(id)}
-              className={`flex min-h-10 items-center justify-center gap-1 rounded-lg border px-1.5 py-2 text-xs font-bold transition sm:gap-2 sm:px-3 sm:text-sm ${activeTab === id ? 'border-brand bg-brand text-white' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'}`}
-            >
-              <Icon aria-hidden="true" />
-              {label}
-            </button>
-          ))}
-        </nav>
+          <div className="space-y-6">
+            {activeTab === 'materials' && (
+              <MaterialSection
+                title={t('inventory.materials')}
+                data={visibleMaterials}
+                icon={LuBox}
+                defaultMaxStock={DEFAULT_MAX_MATERIAL}
+                createLabel={t('inventory.add_stock_modal.add_material_button')}
+                onCreate={() => openStockItemModal('materials')}
+                onOpenItem={(id) =>
+                  navigate(`/${lang}/inventory/materials/${id}`)
+                }
+                queryKeyToInvalidate="materials"
+                tableName="materials"
+              />
+            )}
 
-        <AddProductModal
-          isOpen={showProductModal}
-          isSaving={addProductMutation.isPending}
-          onClose={() => setShowProductModal(false)}
-          onSave={handleAddProduct}
-        />
-        <AddStockItemModal
-          key={showStockItemModal ? stockItemCategory : 'closed'}
-          isOpen={showStockItemModal}
-          category={stockItemCategory}
-          isSaving={addStockItemMutation.isPending}
-          onClose={() => setShowStockItemModal(false)}
-          onSave={handleAddStockItem}
-        />
+            {activeTab === 'dyes' && (
+              <MaterialSection
+                title={t('inventory.dyes')}
+                data={visibleDyes}
+                icon={LuPaintbrush}
+                defaultMaxStock={DEFAULT_MAX_DYE}
+                createLabel={t('inventory.add_stock_modal.add_dye_button')}
+                onCreate={() => openStockItemModal('dyes')}
+                onOpenItem={(id) => navigate(`/${lang}/inventory/dyes/${id}`)}
+                queryKeyToInvalidate="dyes"
+                tableName="dyes"
+              />
+            )}
 
-        <div className="grid gap-2">
-          <label className="relative block">
-            <LuSearch className="absolute inset-s-3 top-3 text-slate-400" />
-            <input
-              type="search"
-              value={inventorySearch}
-              onChange={(event) => setInventorySearch(event.target.value)}
-              placeholder="ابحث عن صنف في المستودع"
-              className="ui-input ps-10 pe-3 text-slate-800"
-            />
-          </label>
-        </div>
-
-        <div className="space-y-6">
-          {activeTab === 'materials' && (
-            <MaterialSection
-              title={t('inventory.materials')}
-              data={visibleMaterials}
-              icon={LuBox}
-              defaultMaxStock={DEFAULT_MAX_MATERIAL}
-              createLabel={t('inventory.add_stock_modal.add_material_button')}
-              onCreate={() => openStockItemModal('materials')}
-              onOpenItem={(id) =>
-                navigate(`/${lang}/inventory/materials/${id}`)
-              }
-              queryKeyToInvalidate="materials"
-              tableName="materials"
-            />
-          )}
-
-          {activeTab === 'dyes' && (
-            <MaterialSection
-              title={t('inventory.dyes')}
-              data={visibleDyes}
-              icon={LuPaintbrush}
-              defaultMaxStock={DEFAULT_MAX_DYE}
-              createLabel={t('inventory.add_stock_modal.add_dye_button')}
-              onCreate={() => openStockItemModal('dyes')}
-              onOpenItem={(id) => navigate(`/${lang}/inventory/dyes/${id}`)}
-              queryKeyToInvalidate="dyes"
-              tableName="dyes"
-            />
-          )}
-
-          {activeTab === 'products' && (
-            <ProductSection
-              title={t('inventory.products')}
-              data={visibleProducts}
-              addLabel={t('inventory.add_product')}
-              onAdd={() => setShowProductModal(true)}
-              onOpenProduct={(product) =>
-                navigate(`/${lang}/inventory/products/${product.id}`)
-              }
-            />
-          )}
+            {activeTab === 'products' && (
+              <ProductSection
+                title={t('inventory.products')}
+                data={visibleProducts}
+                addLabel={t('inventory.add_product')}
+                onAdd={() => setShowProductModal(true)}
+                onOpenProduct={(product) =>
+                  navigate(`/${lang}/inventory/products/${product.id}`)
+                }
+              />
+            )}
+          </div>
         </div>
       </div>
-    </div>
-    <PrintLayout
-      title={`كشف الجرد - ${activeTab === 'products' ? t('inventory.products') : activeTab === 'dyes' ? t('inventory.dyes') : t('inventory.materials')}`}
-      companyName={company?.name || 'AL AWS'}
-      logoUrl={company?.logo_url || appSettings.logo_url}
-      address={invoiceSettings.address}
-      phone={invoiceSettings.phone}
-      date={new Date().toLocaleDateString(lang === 'ar' ? 'ar-SY' : 'en-GB')}
-      className="print-only"
-    >
-      <p className="mb-3 text-sm font-bold">
-        عدد الأصناف: {activeTab === 'products' ? visibleProducts.length : activeTab === 'dyes' ? visibleDyes.length : visibleMaterials.length}
-      </p>
-      <table className="print-zebra w-full border-collapse text-right text-xs">
-        <thead>
-          <tr>
-            <th className="border border-slate-300 p-2">#</th>
-            <th className="border border-slate-300 p-2">الصنف</th>
-            <th className="border border-slate-300 p-2">الكمية المتاحة</th>
-            {activeTab !== 'products' && <th className="border border-slate-300 p-2">الوحدة</th>}
-          </tr>
-        </thead>
-        <tbody>
+      <PrintLayout
+        title={`كشف الجرد - ${activeTab === 'products' ? t('inventory.products') : activeTab === 'dyes' ? t('inventory.dyes') : t('inventory.materials')}`}
+        companyName={company?.name || 'AL AWS'}
+        logoUrl={company?.logo_url || appSettings.logo_url}
+        address={invoiceSettings.address}
+        phone={invoiceSettings.phone}
+        date={new Date().toLocaleDateString(lang === 'ar' ? 'ar-SY' : 'en-GB')}
+        className="print-only"
+      >
+        <p className="mb-3 text-sm font-bold">
+          عدد الأصناف:{' '}
           {activeTab === 'products'
-            ? visibleProducts.map((item, index) => (
-                <tr key={item.id}>
-                  <td className="border border-slate-200 p-2">{index + 1}</td>
-                  <td className="border border-slate-200 p-2">{item.name}</td>
-                  <td className="border border-slate-200 p-2 font-mono">{item.stock}</td>
-                </tr>
-              ))
-            : (activeTab === 'dyes' ? visibleDyes : visibleMaterials).map((item, index) => (
-                <tr key={item.id}>
-                  <td className="border border-slate-200 p-2">{index + 1}</td>
-                  <td className="border border-slate-200 p-2">{item.name}</td>
-                  <td className="border border-slate-200 p-2 font-mono">{item.amount}</td>
-                  <td className="border border-slate-200 p-2">{item.unit}</td>
-                </tr>
-              ))}
-        </tbody>
-      </table>
-    </PrintLayout>
+            ? visibleProducts.length
+            : activeTab === 'dyes'
+              ? visibleDyes.length
+              : visibleMaterials.length}
+        </p>
+        <table className="print-zebra w-full border-collapse text-right text-xs">
+          <thead>
+            <tr>
+              <th className="border border-slate-300 p-2">#</th>
+              <th className="border border-slate-300 p-2">الصنف</th>
+              <th className="border border-slate-300 p-2">الكمية المتاحة</th>
+              {activeTab !== 'products' && (
+                <th className="border border-slate-300 p-2">الوحدة</th>
+              )}
+            </tr>
+          </thead>
+          <tbody>
+            {activeTab === 'products'
+              ? visibleProducts.map((item, index) => (
+                  <tr key={item.id}>
+                    <td className="border border-slate-200 p-2">{index + 1}</td>
+                    <td className="border border-slate-200 p-2">{item.name}</td>
+                    <td className="border border-slate-200 p-2 font-mono">
+                      {item.stock}
+                    </td>
+                  </tr>
+                ))
+              : (activeTab === 'dyes' ? visibleDyes : visibleMaterials).map(
+                  (item, index) => (
+                    <tr key={item.id}>
+                      <td className="border border-slate-200 p-2">
+                        {index + 1}
+                      </td>
+                      <td className="border border-slate-200 p-2">
+                        {item.name}
+                      </td>
+                      <td className="border border-slate-200 p-2 font-mono">
+                        {item.amount}
+                      </td>
+                      <td className="border border-slate-200 p-2">
+                        {item.unit}
+                      </td>
+                    </tr>
+                  )
+                )}
+          </tbody>
+        </table>
+      </PrintLayout>
     </>
   );
 };
