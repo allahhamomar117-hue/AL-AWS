@@ -24,8 +24,9 @@ interface PrintLayoutProps {
 
 const PrintLayout = ({
   title,
-  englishTitle = 'ALAWS',
+  englishTitle,
   companyName,
+  logoUrl,
   address,
   phone,
   documentNumber,
@@ -54,7 +55,7 @@ const PrintLayout = ({
         <div className="print-header-title-frame">
           <div className="print-header-title" dir="rtl">
             <h1>{title}</h1>
-            <p dir="ltr">{englishTitle}</p>
+            {englishTitle && <p dir="ltr">{englishTitle}</p>}
           </div>
         </div>
         <div className="print-header-slashes" aria-hidden="true">
@@ -63,9 +64,11 @@ const PrintLayout = ({
           <span className="print-header-slash print-header-slash-light" />
         </div>
         <div className="print-header-company" dir="rtl">
-          <span className="print-company-wordmark" dir="ltr">
-            ALAWS
-          </span>
+          <img
+            src={logoUrl || '/logo1.png'}
+            alt="ALAWS"
+            className="print-company-logo"
+          />
           <span className="print-company-divider" aria-hidden="true" />
           <div className="print-company-copy">
             <strong>{companyName || 'شركة الأوس'}</strong>
@@ -137,14 +140,14 @@ const PrintLayout = ({
             )}
           </div>
         )}
-        <div className="print-footer-copy">
+        <div className="print-footer-copy flex items-end justify-between" dir="rtl">
+          <strong className="print-footer-thanks">
+            شكراً لثقتكم بشركة الأوس
+          </strong>
           <div className="print-footer-contact" dir="rtl">
             <span>للاستفسار والتواصل</span>
             <strong dir="ltr">{phone || '0944418415'}</strong>
           </div>
-          <strong className="print-footer-thanks">
-            شكراً لثقتكم بشركة الأوس
-          </strong>
         </div>
         <div className="print-footer-stripes" aria-hidden="true">
           <span className="print-footer-stripe-dark" />
