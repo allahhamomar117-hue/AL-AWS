@@ -1379,16 +1379,17 @@ const CustomerDetailsPage: React.FC = () => {
       </div>
       <PrintLayout
         title="كشف حساب عميل"
-        companyName={company?.name || 'AL AWS'}
+        companyName={company?.name || 'شركة الأوس'}
         logoUrl={company?.logo_url || appSettings.logo_url}
         address={invoiceSettings.address}
         phone={invoiceSettings.phone}
-        documentNumber={customerInfo.name}
         date={new Date().toLocaleDateString(isArabic ? 'ar-SY' : 'en-GB')}
+        dateLabel="تاريخ الكشف"
         notes={customerInfo.notes}
-        className="print-only"
+        showSignatures={false}
+        className="print-only statement-print-document"
       >
-        <div className="mb-4 grid grid-cols-2 gap-3 rounded-md border border-[#0044AA]/25 bg-[#F8FAFC] p-3 text-sm">
+        <div className="statement-summary mb-4 grid grid-cols-2 gap-3 border-b border-slate-300 pb-3 text-xs">
           <p>
             <strong>العميل:</strong> {customerInfo.name}
           </p>
@@ -1453,11 +1454,13 @@ const CustomerDetailsPage: React.FC = () => {
             ))}
           </tbody>
         </table>
-        <div className="print-summary mt-4 flex justify-between rounded-md border border-[#0044AA]/25 bg-[#F8FAFC] p-3 text-sm font-black">
+        <div className="statement-final-balance mt-4 flex justify-between bg-[#0754b8] p-3 text-sm font-black text-white">
           <span>الرصيد النهائي المستحق</span>
-          <span>
-            {totalBalance.toLocaleString()} {currencySymbol}
-          </span>
+          <span>{totalBalance.toLocaleString()} {currencySymbol}</span>
+        </div>
+        <div className="statement-signature mt-8 min-h-20 text-xs font-bold">
+          <p>ختم وتوقيع إدارة المعمل</p>
+          <div className="mt-12 w-1/2 border-t border-slate-400" />
         </div>
       </PrintLayout>
     </>

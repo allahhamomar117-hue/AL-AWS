@@ -5,6 +5,7 @@ import { useLocation, useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '../../utils/supabaseClient';
 import { useTenant } from '../../shared/contexts/tenantState';
 import PrintLayout from '../../components/print/PrintLayout';
+import PrintButton from '../../components/ui/PrintButton';
 import {
   FiArrowRight,
   FiSliders,
@@ -395,6 +396,9 @@ export const TemplateDetails: React.FC = () => {
           </button>
 
           <div className="grid w-full grid-cols-2 gap-2 md:w-auto">
+            <div className="col-span-2 flex justify-end">
+              <PrintButton>طباعة ورقة تعيير الماكينة</PrintButton>
+            </div>
             <button
               onClick={() => setIsActivateModalOpen(true)}
               className="col-span-2 flex h-10 items-center justify-center gap-2 rounded-xl bg-brand px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#003388]"
@@ -716,53 +720,44 @@ export const TemplateDetails: React.FC = () => {
         />
       </div>
       <PrintLayout
-        title="بطاقة مواصفات قالب"
-        companyName={company?.name || 'AL AWS'}
+        title="ورقة تعيير الماكينة"
+        companyName={company?.name || 'شركة الأوس'}
         logoUrl={company?.logo_url || appSettings.logo_url}
         address={invoiceSettings.address}
         phone={invoiceSettings.phone}
-        documentNumber={templateHeader.id}
         date={new Date().toLocaleDateString()}
+        dateLabel="تاريخ الطباعة"
         notes={templateHeader.notes}
+        showSignatures={false}
         className="print-only mold-info-a4"
       >
-        <div className="mb-4 rounded-md border border-[#0044AA]/25 bg-[#F8FAFC] p-3 text-sm">
-          <p>
-            <strong>القالب:</strong> {templateHeader.title}
-          </p>
-          <p className="mt-1">
-            <strong>القسم / الماكينة:</strong> {templateHeader.department}
-          </p>
+        <div className="mold-summary mb-4 grid grid-cols-2 gap-3 border-b border-slate-300 pb-3 text-sm">
+          <p><strong>اسم القالب:</strong> {templateHeader.title}</p>
+          <p><strong>الماكينة:</strong> {templateHeader.department}</p>
+          <p><strong>آخر استخدام:</strong> {usageLog[0]?.date ?? '—'}</p>
+          <p><strong>عدد الساعات:</strong> {usageLog[0]?.duration ?? '—'} ساعة</p>
+          <p><strong>سماكة القالب:</strong> {currentSpecs.moldThickness} mm</p>
+          <p><strong>نوع المواد:</strong> {currentSpecs.materialType}</p>
         </div>
-        <table className="print-zebra w-full border-collapse text-right text-xs">
-          <thead>
-            <tr>
-              <th className="border border-slate-300 p-2">المواصفة</th>
-              <th className="border border-slate-300 p-2">القيمة</th>
-            </tr>
-          </thead>
-          <tbody>
+        <div className="mold-spec-cards grid grid-cols-2 gap-2">
             {[
-              ['قوة الإغلاق', currentSpecs.clampForce],
-              ['درجة الحرارة', `${currentSpecs.temperature} C°`],
-              ['نوع المواد المستخدمة', currentSpecs.materialType],
+              ['ضغط قفل القالب', `${currentSpecs.clampForce}`],
+              ['الحرارة', `${currentSpecs.temperature} C°`],
               ['سماكة القالب', `${currentSpecs.moldThickness} mm`],
+              ['نوع المواد المستخدمة', currentSpecs.materialType],
               ['ضغط الحقن', `${currentSpecs.injectionPressure} Bar`],
               ['كمية المواد', currentSpecs.materialAmount],
               ['زمن التبريد', `${currentSpecs.coolingTime} SEC`],
               ['زمن الهواء', `${currentSpecs.airTime} SEC`],
-              ['مشوار القاذف', currentSpecs.ejectorStroke],
-              ['مشوار العربة', currentSpecs.carriageStroke],
+              ['طول الدفاش', `${currentSpecs.ejectorStroke} mm`],
+              ['تقدّم العربة', `${currentSpecs.carriageStroke} mm`],
             ].map(([label, value]) => (
-              <tr key={label}>
-                <td className="border border-slate-200 p-2">{label}</td>
-                <td className="border border-slate-200 p-2 font-bold">
-                  {value}
-                </td>
-              </tr>
+              <div key={label} className="mold-spec-card border border-slate-200 p-3">
+                <p className="text-xs font-semibold text-slate-500">{label}</p>
+                <p className="mt-1 text-base font-black text-[#0754b8]">{value}</p>
+              </div>
             ))}
-          </tbody>
-        </table>
+        </div>
       </PrintLayout>
     </>
   );

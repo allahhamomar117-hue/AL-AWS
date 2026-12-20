@@ -8,11 +8,15 @@ interface PrintLayoutProps {
   address?: string | null;
   phone?: string | null;
   documentNumber?: string | number | null;
+  documentNumberLabel?: string;
   date?: string | null;
+  dateLabel?: string;
   notes?: string | null;
   qrCodeData?: string | null;
   showQr?: boolean;
   showSignatures?: boolean;
+  recipientSignatureLabel?: string;
+  managementSignatureLabel?: string;
   className?: string;
   children: ReactNode;
 }
@@ -24,11 +28,15 @@ const PrintLayout = ({
   address,
   phone,
   documentNumber,
+  documentNumberLabel = 'رقم المستند',
   date,
+  dateLabel = 'التاريخ',
   notes,
   qrCodeData,
   showQr = false,
   showSignatures = true,
+  recipientSignatureLabel = 'توقيع المستلم',
+  managementSignatureLabel = 'ختم وتوقيع إدارة المعمل',
   className = '',
   children,
 }: PrintLayoutProps) => {
@@ -39,55 +47,43 @@ const PrintLayout = ({
 
   const documentContent = (
     <article
-      className={`print-document relative isolate overflow-hidden rounded-lg bg-white p-6 text-[#0B1F3A] ${className}`}
+      className={`print-document relative isolate overflow-hidden rounded-lg bg-white p-4 text-[#0B1F3A] sm:p-6 ${className}`}
     >
-      <div
-        aria-hidden="true"
-        className="absolute inset-x-0 top-0 z-0 h-2 bg-brand"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-0 bg-[url('/images/factory-pattern.jpg')] bg-repeat bg-size-[500px_auto] opacity-[0.035] [print-color-adjust:exact]"
-      />
-      <header className="relative z-10 mb-6 flex items-start justify-between gap-5 border-b-2 border-[#0044AA] pb-4 print-brand-rule">
-        <div className="flex min-w-0 items-center gap-4">
+      <header className="relative z-10 mb-4 flex items-stretch justify-between gap-3 border-t-2 border-[#0B2B4B] pb-3 print-brand-rule" dir="rtl">
+        <div className="flex min-w-0 items-center gap-3">
           <img
             src={logoUrl || '/logo1.png'}
             alt={`شعار ${companyName}`}
-            className="print-company-logo h-16 w-20 shrink-0 object-contain"
+            className="print-company-logo h-12 w-16 shrink-0 object-contain"
           />
-          <div className="min-w-0 text-sm">
-            <p className="font-black text-[#0044AA]">
-              {companyName || 'AL AWS'}
+          <div className="min-w-0 text-right">
+            <p className="text-base font-black text-[#0B2B4B]">
+              {companyName || 'شركة الأوس'}
             </p>
-            {address && (
-              <p className="mt-1 text-xs text-slate-600">{address}</p>
-            )}
-            {phone && (
-              <p className="mt-1 text-xs text-slate-600" dir="ltr">
-                {phone}
-              </p>
-            )}
+            <p className="mt-1 text-[10px] text-slate-600">
+              {address || 'القدم - قبل جسر سبينة'}
+            </p>
+            <p className="text-[10px] text-slate-600" dir="ltr">
+              {phone || '0944418415'}
+            </p>
           </div>
         </div>
-        <div className="shrink-0 rounded-md border border-[#0044AA]/25 bg-[#EFF6FF] px-4 py-3 text-left">
-          <h1 className="text-xl font-black text-[#0044AA]">{title}</h1>
-          {documentNumber !== undefined && documentNumber !== null && (
-            <p className="mt-2 text-xs text-slate-600">
-              رقم المستند:{' '}
-              <strong className="font-mono text-[#0B1F3A]">
-                {documentNumber}
-              </strong>
-            </p>
-          )}
-          {date && (
-            <p className="mt-1 text-xs text-slate-600">
-              التاريخ:{' '}
-              <strong className="font-mono text-[#0B1F3A]">{date}</strong>
-            </p>
-          )}
+        <div className="flex shrink-0 flex-col justify-center border-s-2 border-[#0B2B4B] bg-[#0B2B4B] px-4 py-2 text-left text-white">
+          <h1 className="text-lg font-black">{title}</h1>
+          <p className="text-[9px] font-semibold text-blue-100" dir="ltr">
+            ALAWS
+          </p>
         </div>
       </header>
+
+      {(documentNumber !== undefined && documentNumber !== null) || date ? (
+        <div className="print-document-meta mb-4 flex flex-wrap items-center justify-between gap-2 border-y border-[#cbd5e1] bg-[#eff4fa] px-3 py-2 text-xs text-slate-600">
+          {documentNumber !== undefined && documentNumber !== null && (
+            <p>{documentNumberLabel}: <strong className="font-mono text-[#0B1F3A]">{documentNumber}</strong></p>
+          )}
+          {date && <p>{dateLabel}: <strong className="font-mono text-[#0B1F3A]">{date}</strong></p>}
+        </div>
+      ) : null}
 
       <div className="print-content relative z-10 min-w-0">{children}</div>
 
@@ -103,13 +99,11 @@ const PrintLayout = ({
             className={`print-signatures grid ${showQr ? 'grid-cols-3' : 'grid-cols-2'} items-end gap-5 text-center text-xs`}
           >
             <div className="pt-6">
-              <div className="border-t border-slate-400 pt-2">
-                توقيع المستلم
-              </div>
+              <div className="border-t border-slate-400 pt-2">{recipientSignatureLabel}</div>
             </div>
             <div className="pt-6">
               <div className="border-t border-slate-400 pt-2">
-                ختم وتوقيع إدارة المعمل
+                {managementSignatureLabel}
               </div>
             </div>
             {showQr && (
@@ -132,8 +126,8 @@ const PrintLayout = ({
             )}
           </div>
         )}
-        <p className="mt-5 text-center text-[10px] font-semibold text-slate-500">
-          شكراً لثقتكم، ونسعد بخدمتكم دائماً
+        <p className="mt-5 border-b-2 border-[#0B2B4B] pb-2 text-center text-[10px] font-semibold text-[#0B2B4B]">
+          شكراً لثقتكم بشركة الأوس
         </p>
       </footer>
     </article>

@@ -946,47 +946,55 @@ const DeliveryNotesTab = ({
               </div>
             </div>
             <PrintLayout
-              title="سند تسليم أمانات"
-              companyName={company?.name ?? 'AL AWS'}
+              title="سند تسليم بضائع"
+              companyName={company?.name ?? 'شركة الأوس'}
               logoUrl={company?.logo_url || appSettings.logo_url}
               address={invoiceSettings.address}
               phone={invoiceSettings.phone}
               documentNumber={noteBeingPrinted.batch_number}
+              documentNumberLabel="رقم السند"
               date={noteBeingPrinted.delivery_date}
+              dateLabel="تاريخ التسليم"
               showSignatures={false}
+              className="delivery-note-print-document"
             >
-              <div className="mt-5 flex items-center justify-between rounded-lg border border-slate-300 px-4 py-3">
-                <strong>الدفعة رقم {noteBeingPrinted.batch_number}</strong>
-                <span>التاريخ: {noteBeingPrinted.delivery_date}</span>
+              <div className="delivery-parties mb-4 grid grid-cols-2 gap-3 border-b border-slate-300 pb-3 text-xs">
+                <section>
+                  <h2 className="mb-1 font-black text-[#0044AA]">العميل</h2>
+                  <p className="text-base font-black text-[#0B1F3A]">{noteBeingPrinted.customer_name}</p>
+                </section>
+                <section className="border-s border-slate-300 ps-3">
+                  <h2 className="mb-1 font-black text-[#0044AA]">بيانات النقل</h2>
+                  <p className="flex justify-between gap-2"><span>رقم الدفعة</span><strong>{noteBeingPrinted.batch_number}</strong></p>
+                  <p className="mt-1 flex justify-between gap-2"><span>اسم السائق</span><strong>{noteBeingPrinted.driver_name}</strong></p>
+                  <p className="mt-1 flex justify-between gap-2"><span>رقم السيارة</span><strong>{noteBeingPrinted.vehicle_number}</strong></p>
+                </section>
               </div>
-              <div className="mt-5 grid grid-cols-2 gap-3 text-sm">
-                <p>
-                  <strong>الزبون:</strong> {noteBeingPrinted.customer_name}
-                </p>
-                <p>
-                  <strong>القالب / الصنف:</strong>{' '}
-                  {runById.get(noteBeingPrinted.production_run_id)
-                    ?.product_name ?? '—'}
-                </p>
-                <p>
-                  <strong>الكمية بالكغ:</strong>{' '}
-                  {formatNumber(noteBeingPrinted.quantity_kg, 3)}
-                </p>
-                <p>
-                  <strong>العدد بالقطعة:</strong>{' '}
-                  {formatNumber(noteBeingPrinted.quantity_pieces, 0)}
-                </p>
-                <p>
-                  <strong>اسم السائق:</strong> {noteBeingPrinted.driver_name}
-                </p>
-                <p>
-                  <strong>رقم السيارة:</strong>{' '}
-                  {noteBeingPrinted.vehicle_number}
-                </p>
-                <p>
-                  <strong>الصباغ:</strong> غير محدد في بيانات التشغيل
-                </p>
-              </div>
+              <table className="delivery-items-table w-full border-collapse text-right text-xs">
+                <thead>
+                  <tr>
+                    <th className="p-2">#</th>
+                    <th className="p-2">الصنف</th>
+                    <th className="p-2">الصباغ</th>
+                    <th className="p-2">العدد (قطعة)</th>
+                    <th className="p-2">الوزن (كغ)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td className="border-b border-slate-200 p-2">1</td>
+                    <td className="border-b border-slate-200 p-2 font-bold">{runById.get(noteBeingPrinted.production_run_id)?.product_name ?? '—'}</td>
+                    <td className="border-b border-slate-200 p-2">غير محدد</td>
+                    <td className="border-b border-slate-200 p-2 font-bold">{formatNumber(noteBeingPrinted.quantity_pieces, 0)}</td>
+                    <td className="border-b border-slate-200 p-2 font-bold">{formatNumber(noteBeingPrinted.quantity_kg, 3)}</td>
+                  </tr>
+                  <tr className="font-black text-[#0B2B4B]">
+                    <td colSpan={3} className="p-2 text-left">الإجمالي</td>
+                    <td className="p-2">{formatNumber(noteBeingPrinted.quantity_pieces, 0)}</td>
+                    <td className="p-2">{formatNumber(noteBeingPrinted.quantity_kg, 3)}</td>
+                  </tr>
+                </tbody>
+              </table>
               <section className="no-print mt-5 rounded-xl border border-slate-200 p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="text-sm font-semibold text-slate-800">
@@ -1048,13 +1056,9 @@ const DeliveryNotesTab = ({
                   </p>
                 )}
               </section>
-              <section className="print-only delivery-signature-grid mt-8 grid grid-cols-3 gap-4 text-center text-xs">
-                <div className="min-h-28 border border-slate-300 p-3">
-                  <p className="font-medium">توقيع المسلّم (المعمل)</p>
-                  <div className="mt-16 border-t border-slate-400 pt-2" />
-                </div>
-                <div className="min-h-28 border border-slate-300 p-3">
-                  <p className="font-medium">توقيع المستلم / السائق</p>
+              <section className="print-only delivery-signature-grid mt-8 grid grid-cols-1 text-left text-xs">
+                <div className="min-h-28 p-3">
+                  <p className="font-bold">توقيع السائق المستلم</p>
                   <p className="mt-1">
                     {noteBeingPrinted.signature_name ||
                       noteBeingPrinted.driver_name}
@@ -1068,17 +1072,7 @@ const DeliveryNotesTab = ({
                   )}
                   <div className="mt-1 border-t border-slate-400 pt-1" />
                 </div>
-                <div className="min-h-28 border border-slate-300 p-3">
-                  <p className="font-medium">التاريخ والوقت</p>
-                  <p className="mt-2">
-                    {noteBeingPrinted.signature_signed_at
-                      ? new Date(
-                          noteBeingPrinted.signature_signed_at
-                        ).toLocaleString('ar-SY')
-                      : `${noteBeingPrinted.delivery_date} · ____:____`}
-                  </p>
-                  <div className="mt-10 border-t border-slate-400 pt-2" />
-                </div>
+                  <div className="mt-16 border-t border-slate-400 pt-2" />
               </section>
             </PrintLayout>
           </div>

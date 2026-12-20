@@ -488,94 +488,62 @@ const PriceQuotesTab = ({
   const printQuote = (quote: PriceQuote, items: PriceQuoteItem[]) => (
     <PrintLayout
       title="عرض سعر"
-      companyName={company?.name || 'AL AWS'}
+      companyName={company?.name || 'شركة الأوس'}
       logoUrl={company?.logo_url || appSettings.logo_url}
       address={invoiceSettings.address}
       phone={invoiceSettings.phone}
-      qrCodeData={appSettings.qr_code_data}
-      showQr={appSettings.qr_code_enabled}
       documentNumber={quote.id}
+      documentNumberLabel="رقم العرض"
       date={quote.quote_date}
-      className="quote-print-document mx-auto w-full max-w-[210mm] shadow-xl sm:p-12"
+      dateLabel="تاريخ العرض"
+      recipientSignatureLabel="توقيع العميل"
+      className="quote-print-document mx-auto w-full max-w-[148mm] shadow-xl"
     >
-      <div className="mb-6 border-b border-slate-200 pb-5 text-center">
-        <p className="mb-1 text-xs font-bold text-primary-700">
-          عرض سعر قبل الاعتماد
-        </p>
-        <h1 className="text-3xl font-black leading-tight">{quote.title}</h1>
-        <p className="mt-2 text-sm text-slate-600">
-          الزبون:{' '}
-          <span className="font-bold text-slate-900">
-            {quote.customer_name}
-          </span>
-        </p>
+      <div className="quote-parties mb-4 grid grid-cols-2 gap-3 border-b border-slate-300 pb-3">
+        <div>
+          <p className="text-xs font-bold text-[#0044AA]">موضوع العرض</p>
+          <h2 className="mt-1 text-base font-black text-[#0B1F3A]">{quote.title}</h2>
+        </div>
+        <div className="border-s border-slate-300 pe-3">
+          <p className="text-xs font-bold text-[#0044AA]">مقدم إلى</p>
+          <p className="mt-1 text-base font-black text-[#0B1F3A]">{quote.customer_name}</p>
+        </div>
       </div>
-      <p className="my-6 whitespace-pre-wrap text-sm leading-7 text-slate-700">
+      <p className="mb-4 whitespace-pre-wrap text-xs leading-6 text-slate-700">
         {quote.intro_text}
       </p>
 
-      <div className="space-y-5">
-        {items.map((item, index) => {
+      <div className="quote-items-table">
+        {items.map((item) => {
           const values = getCalculations(item);
           const quoteCurrency = quote.currency ?? currencySymbol;
           const hours = Number(item.production_hours);
           const totalKg = Number(item.total_kg);
           const rent = Number(item.machine_rent);
           return (
-            <section key={item.id} className="break-inside-avoid">
-              <h2 className="mb-3 rounded-lg bg-sky-50 px-4 py-3 text-base font-black text-sky-950">
-                {new Intl.NumberFormat('ar').format(index + 1)}.{' '}
-                {item.item_name}
-              </h2>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                <div className="rounded-lg border border-slate-200 p-3">
-                  <p className="text-xs font-bold text-slate-500">
-                    إجمالي الإنتاج خلال {formatNumber(hours)} ساعة (كغ)
-                  </p>
-                  <p className="mt-1 text-sm font-bold">
-                    {formatNumber(totalKg)} كغ
-                  </p>
-                </div>
-                <div className="rounded-lg border border-slate-200 p-3">
-                  <p className="text-xs font-bold text-slate-500">
-                    الإنتاج بالكيلوغرام في الساعة
-                  </p>
-                  <p className="mt-1 text-sm font-bold">
-                    {formatNumber(totalKg)} ÷ {formatNumber(hours)} ={' '}
-                    {formatNumber(values.kgPerHour)}
-                  </p>
-                </div>
-                <div className="rounded-lg border border-slate-200 p-3">
-                  <p className="text-xs font-bold text-slate-500">
-                    إيجار الماكينة
-                  </p>
-                  <p className="mt-1 text-sm font-bold">
-                    {item.machine_name} لمدة {formatNumber(hours)} ساعة →{' '}
-                    {formatNumber(rent)} {quoteCurrency}
-                  </p>
-                </div>
-                <div className="rounded-lg border border-slate-200 p-3">
-                  <p className="text-xs font-bold text-slate-500">
-                    أجرة الساعة ({quoteCurrency})
-                  </p>
-                  <p className="mt-1 text-sm font-bold">
-                    {formatNumber(rent)} ÷ {formatNumber(hours)} ={' '}
-                    {formatNumber(values.hourlyRate)}
-                  </p>
-                </div>
-                <div className="col-span-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 sm:col-span-2">
-                  <p className="text-xs font-bold text-emerald-800">
-                    أجرة تصنيع الكيلو ({quoteCurrency})
-                  </p>
-                  <p className="mt-1 text-base font-black text-emerald-950">
-                    {formatNumber(values.hourlyRate)} ÷{' '}
-                    {formatNumber(values.kgPerHour)} ≈{' '}
-                    {formatNumber(values.costPerKg)} {quoteCurrency} / كغ
-                  </p>
-                </div>
+            <section key={item.id} className="quote-item break-inside-avoid mb-4">
+              <h3 className="bg-[#0B2B4B] px-3 py-2 text-sm font-black text-white">{item.item_name}</h3>
+              <table className="w-full border-collapse text-right text-[10px]">
+                <thead>
+                  <tr className="bg-[#eaf1f8] text-[#0B2B4B]">
+                    <th className="p-2">البيان</th>
+                    <th className="p-2">أساس الاحتساب</th>
+                    <th className="p-2">القيمة</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td className="border-b border-slate-200 p-2">كمية الإنتاج</td><td className="border-b border-slate-200 p-2">خلال {formatNumber(hours)} ساعة</td><td className="border-b border-slate-200 p-2 font-bold">{formatNumber(totalKg)} كغ</td></tr>
+                  <tr><td className="border-b border-slate-200 p-2">إنتاج الساعة</td><td className="border-b border-slate-200 p-2">{formatNumber(totalKg)} ÷ {formatNumber(hours)}</td><td className="border-b border-slate-200 p-2 font-bold">{formatNumber(values.kgPerHour)} كغ / ساعة</td></tr>
+                  <tr><td className="border-b border-slate-200 p-2">إيجار الماكينة</td><td className="border-b border-slate-200 p-2">{item.machine_name} لمدة {formatNumber(hours)} ساعة</td><td className="border-b border-slate-200 p-2 font-bold">{formatNumber(rent)} {quoteCurrency}</td></tr>
+                  <tr><td className="p-2">أجرة الساعة</td><td className="p-2">{formatNumber(rent)} ÷ {formatNumber(hours)}</td><td className="p-2 font-bold">{formatNumber(values.hourlyRate)} {quoteCurrency}</td></tr>
+                </tbody>
+              </table>
+              <div className="mt-2 flex items-center justify-between bg-[#0754b8] px-3 py-2 text-white">
+                <strong className="text-xs">أجرة تصنيع الكيلوغرام</strong>
+                <strong className="text-base">{formatNumber(values.costPerKg)} {quoteCurrency} / كغ</strong>
               </div>
               {item.note && (
-                <p className="mt-2 border-r-4 border-sky-400 bg-sky-50/70 px-3 py-2 text-sm leading-6 text-slate-700">
+                <p className="mt-2 border-r-2 border-slate-400 px-2 py-1 text-[10px] leading-5 text-slate-700">
                   <span className="font-bold">ملاحظة:</span> {item.note}
                 </p>
               )}
@@ -583,9 +551,6 @@ const PriceQuotesTab = ({
           );
         })}
       </div>
-      <footer className="mt-10 border-t border-slate-300 pt-4 text-center text-xs text-slate-500">
-        مع التقدير، {company?.name || 'إدارة الشركة'}
-      </footer>
     </PrintLayout>
   );
 

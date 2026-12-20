@@ -282,9 +282,9 @@ body {
     flex-direction: column !important;
     width: 100% !important;
     max-width: none !important;
-    min-height: 198mm !important;
+    min-height: 0 !important;
     margin: 0 !important;
-    padding: 2mm !important;
+    padding: 0 !important;
     overflow: visible !important;
     border: 0 !important;
     border-radius: 0 !important;
@@ -305,6 +305,69 @@ body {
     overflow-wrap: anywhere;
   }
 
+  .print-document .quote-item,
+  .print-document .invoice-parties,
+  .print-document .delivery-parties,
+  .print-document .statement-summary,
+  .print-document .mold-summary,
+  .print-document .mold-spec-card {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  .print-document.quote-print-document .quote-items-table table {
+    font-size: 7pt !important;
+  }
+
+  .print-document.invoice-print-document .invoice-mobile-items {
+    display: none !important;
+  }
+
+  .print-document.invoice-print-document .invoice-items-table {
+    display: block !important;
+    border: 0 !important;
+  }
+
+  .print-document.invoice-print-document .invoice-items-table table {
+    display: table !important;
+    font-size: 7pt !important;
+  }
+
+  .print-document.invoice-print-document .invoice-parties,
+  .print-document.delivery-note-print-document .delivery-parties {
+    font-size: 7.5pt !important;
+  }
+
+  .print-document.delivery-note-print-document .delivery-items-table {
+    display: table !important;
+  }
+
+  .print-document.statement-print-document table {
+    font-size: 7pt !important;
+  }
+
+  .print-document.statement-print-document .statement-final-balance {
+    background-color: #0754b8 !important;
+    color: #ffffff !important;
+    break-inside: avoid !important;
+  }
+
+  .print-document.mold-info-a4 .mold-spec-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .print-document.mold-info-a4 .mold-spec-card {
+    min-height: 23mm;
+    background-color: #ffffff !important;
+  }
+
+  .print-document .invoice-amount-words,
+  .print-document .statement-signature,
+  .print-document .delivery-signature-grid {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
   .print-document th,
   .print-document td {
     padding: 1.2mm !important;
@@ -323,22 +386,52 @@ body {
   }
 
   .print-document th {
-    background-color: #0044aa !important;
+    background-color: #0b2b4b !important;
     color: #ffffff !important;
   }
 
   .print-document .print-brand-rule {
-    border-color: #0044aa !important;
+    border-color: #0b2b4b !important;
   }
 
   .print-document .print-company-logo {
-    max-width: 34mm !important;
-    max-height: 22mm !important;
+    max-width: 30mm !important;
+    max-height: 18mm !important;
     object-fit: contain !important;
   }
 
   .print-document.mold-info-a4 {
-    min-height: 277mm !important;
+    page: mold-a4;
+    min-height: 0 !important;
+  }
+
+  .print-document.quote-print-document,
+  .print-document.invoice-print-document,
+  .print-document.delivery-note-print-document,
+  .print-document.statement-print-document {
+    page: auto;
+  }
+
+  .print-document,
+  .print-document * {
+    background-image: none !important;
+  }
+
+  .print-document {
+    background-color: #ffffff !important;
+  }
+
+  .print-document-meta {
+    background-color: #eff4fa !important;
+  }
+
+  .print-document footer {
+    border-color: #cbd5e1 !important;
+  }
+
+  .print-document .print-signatures > div {
+    min-height: 24mm;
+    break-inside: avoid !important;
   }
 
   .print-page-shell,
