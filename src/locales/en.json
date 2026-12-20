@@ -33,6 +33,7 @@
     "dashboard": "Dashboard",
     "customer_custody": "Operations",
     "molds_trials": "Molds",
+    "mold_work_orders": "Manufacturing & Maintenance",
     "invoices_quotes": "Invoices",
     "employees_payroll": "Employees",
     "molds": "Molds",

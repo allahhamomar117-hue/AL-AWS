@@ -19,6 +19,7 @@ import {
   UserRound,
   UsersRound,
   WalletCards,
+  Wrench,
 } from 'lucide-react';
 import { isLang } from './i18n';
 import Sidebar from './shared/Sidebar';
@@ -45,6 +46,7 @@ const MainLayout = () => {
   const isEnglish = i18n.language === 'en';
   const routeTitles: Record<string, string> = {
     molds: t('nav.molds'),
+    'mold-work-orders': t('nav.mold_work_orders'),
     operations: isEnglish ? 'Operations' : 'التشغيل',
     inventory: t('nav.inventory'),
     'customer-custody': isEnglish ? 'Operations' : 'التشغيل',
@@ -207,6 +209,12 @@ const MainLayout = () => {
             label: t('nav.molds_trials'),
             path: 'Molds',
             Icon: Layers3,
+          },
+          {
+            key: 'mold-work-orders',
+            label: t('nav.mold_work_orders'),
+            path: 'mold-work-orders',
+            Icon: Wrench,
           },
           {
             key: 'customers',

@@ -12,6 +12,14 @@ import PrintButton from '../../components/ui/PrintButton';
 import { SkeletonShimmer } from '../../shared/components/PageSkeleton';
 import { useTenant } from '../../shared/contexts/tenantState';
 import CustomerSelect from '../../shared/components/CustomerSelect';
+import FinancialAmountInput, {
+  FinancialCurrencyControls,
+} from '../../shared/components/FinancialAmountInput';
+import {
+  convertFinancialAmountToUsd,
+  useFinancialAmount,
+  type FinancialCurrency,
+} from '../../shared/components/financialAmountUtils';
 import { supabase } from '../../utils/supabaseClient';
 import type { InvoicePrefill } from './AddInvoiceModal';
 
@@ -29,6 +37,8 @@ interface PriceQuote {
   intro_text: string;
   customer_name: string;
   quote_date: string;
+  currency: FinancialCurrency | null;
+  exchange_rate: number | null;
   created_at: string;
 }
 
@@ -41,6 +51,7 @@ interface PriceQuoteItem {
   production_hours: number;
   total_kg: number;
   machine_rent: number;
+  usd_amount: number | null;
   note: string | null;
 }
 
@@ -122,6 +133,9 @@ const PriceQuotesTab = ({
     notifyDemoBlocked,
   } = useTenant();
   const currencySymbol = appSettings.currency_symbol || '$';
+  const defaultCurrency: FinancialCurrency =
+    currencySymbol === 'ل.س' ? 'ل.س' : '$';
+  const financialAmount = useFinancialAmount(defaultCurrency);
   const [quotes, setQuotes] = useState<PriceQuote[]>([]);
   const [quoteItems, setQuoteItems] = useState<PriceQuoteItem[]>([]);
   const [machines, setMachines] = useState<QuoteMachine[]>([]);
@@ -149,14 +163,14 @@ const PriceQuotesTab = ({
           supabase
             .from('price_quotes')
             .select(
-              'id, company_id, title, intro_text, customer_name, quote_date, created_at'
+              'id, company_id, title, intro_text, customer_name, quote_date, currency, exchange_rate, created_at'
             )
             .eq('company_id', companyId)
             .order('quote_date', { ascending: false }),
           supabase
             .from('price_quote_items')
             .select(
-              'id, company_id, price_quote_id, item_name, machine_name, production_hours, total_kg, machine_rent, note'
+              'id, company_id, price_quote_id, item_name, machine_name, production_hours, total_kg, machine_rent, usd_amount, note'
             )
             .eq('company_id', companyId),
           supabase
@@ -284,6 +298,19 @@ const PriceQuotesTab = ({
       setError('أكمل بيانات كل بند وتأكد من صحة ساعات الإنتاج والكميات.');
       return;
     }
+    if (
+      draftItems.some(
+        (item) =>
+          convertFinancialAmountToUsd(
+            item.machine_rent,
+            financialAmount.currency,
+            financialAmount.exchangeRate
+          ) === null
+      )
+    ) {
+      setError('أدخل سعر صرف صحيحاً لتحويل مبالغ العرض إلى الدولار.');
+      return;
+    }
 
     setSaving(true);
     setError('');
@@ -294,6 +321,11 @@ const PriceQuotesTab = ({
         intro_text: introText.trim(),
         customer_name: customerName.trim(),
         quote_date: quoteDate,
+        currency: financialAmount.currency,
+        exchange_rate:
+          financialAmount.currency === 'ل.س'
+            ? Number(financialAmount.exchangeRate)
+            : null,
       };
       const quoteResult = editingQuoteId
         ? await supabase
@@ -302,7 +334,7 @@ const PriceQuotesTab = ({
             .eq('id', editingQuoteId)
             .eq('company_id', companyId)
             .select(
-              'id, company_id, title, intro_text, customer_name, quote_date, created_at'
+              'id, company_id, title, intro_text, customer_name, quote_date, currency, exchange_rate, created_at'
             )
             .single()
         : await supabase
@@ -312,7 +344,7 @@ const PriceQuotesTab = ({
               ...quotePayload,
             })
             .select(
-              'id, company_id, title, intro_text, customer_name, quote_date, created_at'
+              'id, company_id, title, intro_text, customer_name, quote_date, currency, exchange_rate, created_at'
             )
             .single();
       if (quoteResult.error) throw new Error(quoteResult.error.message);
@@ -327,13 +359,19 @@ const PriceQuotesTab = ({
         production_hours: Number(item.production_hours),
         total_kg: Number(item.total_kg),
         machine_rent: Number(item.machine_rent),
+        usd_amount:
+          convertFinancialAmountToUsd(
+            item.machine_rent,
+            financialAmount.currency,
+            financialAmount.exchangeRate
+          ) ?? 0,
         note: item.note.trim() || null,
       }));
       const { data: savedItems, error: itemsError } = await supabase
         .from('price_quote_items')
         .upsert(rows, { onConflict: 'id' })
         .select(
-          'id, company_id, price_quote_id, item_name, machine_name, production_hours, total_kg, machine_rent, note'
+          'id, company_id, price_quote_id, item_name, machine_name, production_hours, total_kg, machine_rent, usd_amount, note'
         );
       if (itemsError) throw new Error(itemsError.message);
 
@@ -387,6 +425,10 @@ const PriceQuotesTab = ({
     setIntroText(quote.intro_text);
     setCustomerName(quote.customer_name);
     setQuoteDate(quote.quote_date);
+    financialAmount.setCurrency(quote.currency ?? defaultCurrency);
+    if (quote.exchange_rate !== null) {
+      financialAmount.setExchangeRate(String(quote.exchange_rate));
+    }
     const items = quoteItems.filter((item) => item.price_quote_id === quote.id);
     setDraftItems(
       items.length > 0
@@ -475,6 +517,7 @@ const PriceQuotesTab = ({
       <div className="space-y-5">
         {items.map((item, index) => {
           const values = getCalculations(item);
+          const quoteCurrency = quote.currency ?? currencySymbol;
           const hours = Number(item.production_hours);
           const totalKg = Number(item.total_kg);
           const rent = Number(item.machine_rent);
@@ -509,12 +552,12 @@ const PriceQuotesTab = ({
                   </p>
                   <p className="mt-1 text-sm font-bold">
                     {item.machine_name} لمدة {formatNumber(hours)} ساعة →{' '}
-                    {formatNumber(rent)} {currencySymbol}
+                    {formatNumber(rent)} {quoteCurrency}
                   </p>
                 </div>
                 <div className="rounded-lg border border-slate-200 p-3">
                   <p className="text-xs font-bold text-slate-500">
-                    أجرة الساعة ({currencySymbol})
+                    أجرة الساعة ({quoteCurrency})
                   </p>
                   <p className="mt-1 text-sm font-bold">
                     {formatNumber(rent)} ÷ {formatNumber(hours)} ={' '}
@@ -523,12 +566,12 @@ const PriceQuotesTab = ({
                 </div>
                 <div className="col-span-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 sm:col-span-2">
                   <p className="text-xs font-bold text-emerald-800">
-                    أجرة تصنيع الكيلو ({currencySymbol})
+                    أجرة تصنيع الكيلو ({quoteCurrency})
                   </p>
                   <p className="mt-1 text-base font-black text-emerald-950">
                     {formatNumber(values.hourlyRate)} ÷{' '}
                     {formatNumber(values.kgPerHour)} ≈{' '}
-                    {formatNumber(values.costPerKg)} {currencySymbol} / كغ
+                    {formatNumber(values.costPerKg)} {quoteCurrency} / كغ
                   </p>
                 </div>
               </div>
@@ -617,6 +660,14 @@ const PriceQuotesTab = ({
                 className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal"
               />
             </label>
+            <div className="sm:col-span-2">
+              <FinancialCurrencyControls
+                currency={financialAmount.currency}
+                exchangeRate={financialAmount.exchangeRate}
+                onCurrencyChange={financialAmount.setCurrency}
+                onExchangeRateChange={financialAmount.setExchangeRate}
+              />
+            </div>
           </div>
 
           <datalist id="quote-machines">
@@ -737,22 +788,20 @@ const PriceQuotesTab = ({
                         className="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal"
                       />
                     </label>
-                    <label className="text-xs font-bold text-slate-600">
-                      إيجار الماكينة للمدة ({currencySymbol})
-                      <input
-                        required
-                        type="number"
-                        min="0"
-                        step="0.001"
-                        value={item.machine_rent}
-                        onChange={(event) =>
-                          updateDraftItem(item.draftId, {
-                            machine_rent: event.target.value,
-                          })
-                        }
-                        className="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal"
-                      />
-                    </label>
+                    <FinancialAmountInput
+                      label="إيجار الماكينة للمدة"
+                      amount={item.machine_rent}
+                      onAmountChange={(amount) =>
+                        updateDraftItem(item.draftId, { machine_rent: amount })
+                      }
+                      currency={financialAmount.currency}
+                      exchangeRate={financialAmount.exchangeRate}
+                      onCurrencyChange={financialAmount.setCurrency}
+                      onExchangeRateChange={financialAmount.setExchangeRate}
+                      showCurrencyControls={false}
+                      min="0"
+                      amountClassName="h-10"
+                    />
                     <label className="text-xs font-bold text-slate-600 sm:col-span-2 lg:col-span-1">
                       ملاحظة البند
                       <input
@@ -776,12 +825,13 @@ const PriceQuotesTab = ({
                     <p className="text-slate-600">
                       أجرة الساعة:{' '}
                       <strong className="text-slate-900">
-                        {formatNumber(calculations.hourlyRate)} {currencySymbol}
+                        {formatNumber(calculations.hourlyRate)}{' '}
+                        {financialAmount.currency}
                       </strong>
                     </p>
                     <p className="font-bold text-emerald-800">
                       تكلفة الكيلو: {formatNumber(calculations.costPerKg)}{' '}
-                      {currencySymbol}
+                      {financialAmount.currency}
                     </p>
                   </div>
                 </article>

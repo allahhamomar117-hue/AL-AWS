@@ -18,7 +18,13 @@ export const convertFinancialAmountToUsd = (
 ): number | null => {
   const parsedAmount = Number(amount);
   const parsedRate = Number(exchangeRate);
-  if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) return null;
+  if (
+    !Number.isFinite(parsedAmount) ||
+    parsedAmount < 0 ||
+    String(amount).trim() === ''
+  ) {
+    return null;
+  }
   if (currency === 'ل.س' && (!Number.isFinite(parsedRate) || parsedRate <= 0)) {
     return null;
   }
@@ -27,9 +33,9 @@ export const convertFinancialAmountToUsd = (
   return Number(usdAmount.toFixed(2));
 };
 
-export const useFinancialAmount = () => {
+export const useFinancialAmount = (initialCurrency: FinancialCurrency = '$') => {
   const [amount, setAmount] = useState('');
-  const [currency, setCurrency] = useState<FinancialCurrency>('$');
+  const [currency, setCurrency] = useState<FinancialCurrency>(initialCurrency);
   const [exchangeRate, setExchangeRate] = useState(readStoredExchangeRate);
 
   const updateExchangeRate = (nextRate: string) => {

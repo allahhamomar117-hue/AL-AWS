@@ -14,6 +14,9 @@ const StockItemDetailsPage = lazy(
 const Expenses = lazy(() => import('./pages/Expenses/Expenses'));
 const Statistics = lazy(() => import('./pages/Statistics/Statistics'));
 const MoldsDashboard = lazy(() => import('./pages/Molds/MoldsDashboard'));
+const MoldWorkOrdersPage = lazy(
+  () => import('./pages/Molds/MoldWorkOrdersTab')
+);
 const CustomersPage = lazy(() => import('./pages/Customers/CustomersPage'));
 const InvoicesPage = lazy(() => import('./pages/Invoices/InvoicesPage'));
 const InvoiceViewPage = lazy(() => import('./pages/Invoices/InvoiceViewPage'));
@@ -69,6 +72,10 @@ const MainRoutes = () => {
           <Route index element={<Dashboard />} />
           <Route path="Molds" element={<MoldsDashboard />} />
           <Route path="Molds/:id" element={<TemplateDetails />} />
+          <Route
+            path="mold-work-orders"
+            element={<MoldWorkOrdersPage />}
+          />
           <Route path="operations" element={<CustomerCustodyPage />} />
           <Route path="admin" element={<CompaniesPage />} />
           <Route path="inventory" element={<Inventory />} />
@@ -102,6 +109,10 @@ const MainRoutes = () => {
           <Route index element={<Dashboard />} />
           <Route path="Molds" element={<MoldsDashboard />} />
           <Route path="Molds/:id" element={<TemplateDetails />} />
+          <Route
+            path="mold-work-orders"
+            element={<MoldWorkOrdersPage />}
+          />
           <Route path="operations" element={<CustomerCustodyPage />} />
           <Route path="admin" element={<CompaniesPage />} />
           <Route path="inventory" element={<Inventory />} />
