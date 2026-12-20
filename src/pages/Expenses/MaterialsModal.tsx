@@ -16,6 +16,7 @@ import {
 interface ModalProps {
   isOpen: boolean;
   onClose: () => void;
+  currencySymbol: string;
   // تم تحديث الـ Props لاستقبال حقل الكمية وتغيير المسميات لتطابق جدول المصروفات
   onAddPayment: (
     title: string, // اسم المادة (لتتم المزامنة بها في المستودع)
@@ -41,9 +42,9 @@ const MaterialsModal: React.FC<ModalProps> = ({
   isOpen,
   onClose,
   onAddPayment,
+  currencySymbol,
 }) => {
   const { t } = useLang();
-  const currencySymbol = '$';
   const [type, setType] = useState('');
   const [material, setMaterial] = useState('');
   const [quantity, setQuantity] = useState('');

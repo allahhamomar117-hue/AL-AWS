@@ -5,6 +5,7 @@ import { useLang } from '../../shared/hooks/useLang';
 interface GeneralExpenseModalProps {
   isOpen: boolean;
   onClose: () => void;
+  currencySymbol: string;
   onAddPayment: (
     title: string,
     description: string,
@@ -17,6 +18,7 @@ const GeneralExpenseModal: React.FC<GeneralExpenseModalProps> = ({
   isOpen,
   onClose,
   onAddPayment,
+  currencySymbol,
 }) => {
   const { t } = useLang();
   const [title, setTitle] = useState('');
@@ -89,7 +91,7 @@ const GeneralExpenseModal: React.FC<GeneralExpenseModalProps> = ({
         </label>
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="block text-sm font-bold text-slate-700 dark:text-slate-200">
-            {t('expenses.general_modal.amount')} ($)
+            {t('expenses.general_modal.amount')} ({currencySymbol})
             <input
               required
               type="number"

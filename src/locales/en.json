@@ -515,8 +515,6 @@
     },
     "edit_payment_title": "Edit payment",
     "stats_center": "Statistics centre",
-    "full_analysis": "Full expenses analysis",
-    "full_analysis_desc": "View daily, monthly and yearly expenses with payment details and full statistics.",
     "tap_view_stats": "Tap to view the full statistics",
     "charts_desc": "Charts and detailed analysis",
     "err_add": "An error occurred while saving the expense:",

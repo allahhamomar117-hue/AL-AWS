@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import PageSkeleton from '../../shared/components/PageSkeleton';
 import { useNavigate, useParams } from 'react-router-dom';
-import { LuSearch, LuFilter, LuCreditCard } from 'react-icons/lu';
+import { LuSearch, LuCreditCard } from 'react-icons/lu';
 import { supabase } from '../../utils/supabaseClient';
 import { useLang } from '../../shared/hooks/useLang';
 import AddCustomerPopup from './AddCustomerPopup';
@@ -292,7 +292,7 @@ const CustomersPage: React.FC = () => {
         </div>
 
         <div className="space-y-3">
-          <div className="flex flex-wrap gap-2 rounded-xl border border-slate-200 bg-white p-3">
+          <div className="rounded-xl border border-slate-200 bg-white p-3">
             <div className="relative min-w-45 flex-1">
               <LuSearch className="absolute inset-s-3 top-3 text-secondary" />
               <input
@@ -302,9 +302,6 @@ const CustomersPage: React.FC = () => {
                 placeholder={t('customers.search_placeholder')}
               />
             </div>
-            <button className="flex h-10 items-center gap-2 rounded-lg border border-slate-200 px-4 text-sm text-slate-600 hover:bg-slate-50">
-              <LuFilter /> {t('customers.filter')}
-            </button>
           </div>
 
           <div

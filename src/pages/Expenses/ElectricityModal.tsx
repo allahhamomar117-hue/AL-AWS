@@ -11,6 +11,7 @@ import {
 interface ModalProps {
   isOpen: boolean;
   onClose: () => void;
+  currencySymbol: string;
 
   onAddPayment: (
     supplier: string,
@@ -24,9 +25,9 @@ const ElectricityModal: React.FC<ModalProps> = ({
   isOpen,
   onClose,
   onAddPayment,
+  currencySymbol,
 }) => {
   const { t } = useLang();
-  const currencySymbol = '$';
   const getCurrentMonth = () => {
     const date = new Date();
     const year = date.getFullYear();

@@ -144,6 +144,9 @@ const InvoicesPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<
     'invoices' | 'quotes' | 'deliveries'
   >('invoices');
+  const [invoiceType, setInvoiceType] = useState<'customer' | 'products'>(
+    'customer'
+  );
   const [loading, setLoading] = useState(true);
   const [invoiceSearch, setInvoiceSearch] = useState('');
 
@@ -173,6 +176,16 @@ const InvoicesPage: React.FC = () => {
   const [recentInvoices, setRecentInvoices] = useState<InvoiceRowProps[]>([]);
   const [currencySymbol, setCurrencySymbol] = useState('$');
   const [invoicePrefix, setInvoicePrefix] = useState('');
+
+  const openInvoiceForm = (type: 'customer' | 'products') => {
+    if (isDemoGuest) {
+      notifyDemoBlocked();
+      return;
+    }
+    setInvoiceType(type);
+    setInvoicePrefill(null);
+    setIsAddModalOpen(true);
+  };
 
   const filteredInvoices = recentInvoices.filter((invoice) =>
     `${invoice.client} ${invoice.date} ${invoice.invoiceNumber ?? ''} ${invoice.amount}`
@@ -255,6 +268,7 @@ const InvoicesPage: React.FC = () => {
     }
     if (invoiceRouteState.openInvoiceModal) {
       setInvoicePrefill(invoiceRouteState.invoicePrefill ?? null);
+      setInvoiceType('customer');
       setActiveTab('invoices');
       setIsAddModalOpen(true);
       navigate(location.pathname, { replace: true, state: null });
@@ -547,39 +561,32 @@ const InvoicesPage: React.FC = () => {
             )}
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            {activeTab === 'invoices' && (
-              <button
-                type="button"
-                onClick={() => {
-                  if (isDemoGuest) {
-                    notifyDemoBlocked();
-                    return;
-                  }
-                  setInvoicePrefill(null);
-                  setIsAddModalOpen(true);
-                }}
-                className="flex h-10 items-center justify-center rounded-lg bg-primary-600 px-4 text-sm font-bold text-white hover:bg-primary-700"
-              >
-                {t('invoices.list.add_invoice')}
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => setActiveTab('invoices')}
+              className="flex h-9 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:bg-slate-50"
+            >
+              <LuHistory aria-hidden="true" size={14} /> السجل
+            </button>
           </div>
         </header>
         <nav
           aria-label="أقسام الفواتير"
-          className="sticky top-14 z-30 grid grid-cols-3 gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-sm md:top-0"
+          className="sticky top-14 z-30 grid grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-sm sm:grid-cols-4 md:top-0"
         >
           <button
             type="button"
-            aria-pressed={activeTab === 'invoices'}
-            onClick={() => setActiveTab('invoices')}
-            className={`min-h-10 rounded-lg px-1.5 text-xs font-bold transition-colors sm:px-3 sm:text-sm ${
-              activeTab === 'invoices'
-                ? 'bg-primary-600 text-white'
-                : 'text-slate-600 hover:bg-slate-100'
-            }`}
+            onClick={() => openInvoiceForm('customer')}
+            className="min-h-10 rounded-lg bg-primary-600 px-1.5 text-xs font-bold text-white transition-colors hover:bg-primary-700 sm:px-3 sm:text-sm"
           >
-            الفواتير المعتمدة
+            فاتورة للعميل
+          </button>
+          <button
+            type="button"
+            onClick={() => openInvoiceForm('products')}
+            className="min-h-10 rounded-lg bg-primary-600 px-1.5 text-xs font-bold text-white transition-colors hover:bg-primary-700 sm:px-3 sm:text-sm"
+          >
+            فاتورة منتجات
           </button>
           <button
             type="button"
@@ -623,6 +630,7 @@ const InvoicesPage: React.FC = () => {
         {activeTab === 'quotes' ? (
           <PriceQuotesTab
             onConvertToInvoice={(draft) => {
+              setInvoiceType('customer');
               setInvoicePrefill(draft);
               setActiveTab('invoices');
               setIsAddModalOpen(true);
@@ -635,6 +643,7 @@ const InvoicesPage: React.FC = () => {
                 notifyDemoBlocked();
                 return;
               }
+              setInvoiceType('customer');
               setInvoicePrefill(prefill);
               setActiveTab('invoices');
               setIsAddModalOpen(true);
@@ -715,6 +724,7 @@ const InvoicesPage: React.FC = () => {
       <AddInvoiceModal
         isOpen={isAddModalOpen}
         initialData={invoicePrefill}
+        initialInvoiceType={invoiceType}
         onClose={() => {
           setIsAddModalOpen(false);
           setInvoicePrefill(null);

@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import PageSkeleton from '../../shared/components/PageSkeleton';
 import { useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
 import { useLang } from '../../shared/hooks/useLang';
 import ElectricityModal from './ElectricityModal';
 import MaterialsModal from './MaterialsModal';
@@ -19,7 +18,6 @@ import {
   LuHistory,
   LuSearch,
 } from 'react-icons/lu';
-import { FaMoneyBillWave } from 'react-icons/fa';
 import { useTenant } from '../../shared/contexts/tenantState';
 import { saveMaterialStockAdjustment } from '../Inventory/useInventory';
 
@@ -95,20 +93,19 @@ const getTypeIcon = (initial: string) => {
 
 const Expenses: React.FC = () => {
   const queryClient = useQueryClient();
-  const { companyId } = useTenant();
+  const { companyId, appSettings } = useTenant();
+  const currencySymbol = appSettings.currency_symbol;
   const [isElectricityModalOpen, setIsElectricityModalOpen] = useState(false);
   const [isMaterialsModalOpen, setIsMaterialsModalOpen] = useState(false);
   const [isMaintenanceModalOpen, setIsMaintenanceModalOpen] = useState(false);
   const [isGeneralModalOpen, setIsGeneralModalOpen] = useState(false);
 
   const { t, lang } = useLang();
-  const navigate = useNavigate();
   const [payments, setPayments] = useState<PaymentRow[]>([]);
   const [editingPayment, setEditingPayment] = useState<PaymentRow | null>(null);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [expenseCategories, setExpenseCategories] = useState<string[]>([]);
-  const [paymentMethods, setPaymentMethods] = useState<string[]>([]);
   const [selectedExpenseType, setSelectedExpenseType] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -158,7 +155,7 @@ const Expenses: React.FC = () => {
     const fetchLists = async () => {
       const { data } = await supabase
         .from('app_settings')
-        .select('expense_categories, payment_methods')
+        .select('expense_categories')
         .eq('id', 1)
         .eq('company_id', companyId)
         .maybeSingle();
@@ -167,13 +164,6 @@ const Expenses: React.FC = () => {
           data.expense_categories.filter(
             (item): item is string =>
               typeof item === 'string' && item !== 'رواتب وأجور'
-          )
-        );
-      }
-      if (Array.isArray(data?.payment_methods)) {
-        setPaymentMethods(
-          data.payment_methods.filter(
-            (item): item is string => typeof item === 'string'
           )
         );
       }
@@ -484,27 +474,32 @@ const Expenses: React.FC = () => {
             isOpen={isElectricityModalOpen}
             onClose={() => setIsElectricityModalOpen(false)}
             onAddPayment={addPayment}
+            currencySymbol={currencySymbol}
           />
           <MaterialsModal
             isOpen={isMaterialsModalOpen}
             onClose={() => setIsMaterialsModalOpen(false)}
             onAddPayment={addMaterialPayment}
+            currencySymbol={currencySymbol}
           />
           <MaintenanceModal
             isOpen={isMaintenanceModalOpen}
             onClose={() => setIsMaintenanceModalOpen(false)}
             onAddPayment={addPayment}
+            currencySymbol={currencySymbol}
           />
           <GeneralExpenseModal
             isOpen={isGeneralModalOpen}
             onClose={() => setIsGeneralModalOpen(false)}
             onAddPayment={addGeneralExpense}
+            currencySymbol={currencySymbol}
           />
           <EditPaymentModal
             isOpen={isEditOpen}
             onClose={() => setIsEditOpen(false)}
             payment={editingPayment}
             onSave={updatePayment}
+            currencySymbol={currencySymbol}
           />
           <section className="grid gap-3 sm:grid-cols-3">
             <article className="rounded-xl border border-slate-200 bg-white p-4">
@@ -512,7 +507,7 @@ const Expenses: React.FC = () => {
                 {t('expenses.total')}
               </p>
               <p className="mt-1 text-xl font-black text-slate-900">
-                $ {totalPayments.toLocaleString()}
+                {currencySymbol} {totalPayments.toLocaleString()}
               </p>
             </article>
             <article className="rounded-xl border border-slate-200 bg-white p-4">
@@ -523,21 +518,6 @@ const Expenses: React.FC = () => {
                 {payments.length}
               </p>
             </article>
-            <button
-              type="button"
-              onClick={() => navigate(`/${lang}/statistics`)}
-              className="flex min-h-20 items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 text-start hover:bg-slate-100"
-            >
-              <span>
-                <span className="block text-sm font-bold text-slate-700">
-                  {t('expenses.full_analysis')}
-                </span>
-                <span className="mt-1 block text-xs text-slate-500">
-                  {t('expenses.full_analysis_desc')}
-                </span>
-              </span>
-              <FaMoneyBillWave className="shrink-0 text-xl text-primary-600" />
-            </button>
           </section>
 
           {/* Table */}
@@ -568,15 +548,6 @@ const Expenses: React.FC = () => {
                   <optgroup label="تصنيفات المصاريف">
                     {expenseCategories.map((item) => (
                       <option key={`category-${item}`} value={item}>
-                        {item}
-                      </option>
-                    ))}
-                  </optgroup>
-                )}
-                {paymentMethods.length > 0 && (
-                  <optgroup label="طرق الدفع">
-                    {paymentMethods.map((item) => (
-                      <option key={`method-${item}`} value={item}>
                         {item}
                       </option>
                     ))}
@@ -625,7 +596,8 @@ const Expenses: React.FC = () => {
                         </div>
                       </td>
                       <td className="p-3 text-center font-bold text-primary dark:text-surface">
-                        $ {parseAmount(payment.amount).toLocaleString()}
+                        {currencySymbol}{' '}
+                        {parseAmount(payment.amount).toLocaleString()}
                       </td>
                       <td className="p-3 text-center text-secondary">
                         {payment.type}
@@ -682,7 +654,8 @@ const Expenses: React.FC = () => {
                         </div>
                       </div>
                       <p className="shrink-0 font-black text-slate-900">
-                        $ {parseAmount(payment.amount).toLocaleString()}
+                        {currencySymbol}{' '}
+                        {parseAmount(payment.amount).toLocaleString()}
                       </p>
                     </div>
                     <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3 text-sm text-slate-500">

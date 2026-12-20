@@ -58,11 +58,8 @@ const CompanySettingsPage = () => {
   const [phone, setPhone] = useState('');
   const [invoicePrefix, setInvoicePrefix] = useState('');
   const [invoiceCounter, setInvoiceCounter] = useState('1');
-  const [currency, setCurrency] = useState('$');
   const [expenseCategories, setExpenseCategories] = useState<string[]>([]);
-  const [paymentMethods, setPaymentMethods] = useState<string[]>([]);
   const [newCategory, setNewCategory] = useState('');
-  const [newMethod, setNewMethod] = useState('');
   const [members, setMembers] = useState<MemberRow[]>([]);
   const [machines, setMachines] = useState<MachineRow[]>([]);
   const [newMachineName, setNewMachineName] = useState('ماكينة');
@@ -147,18 +144,6 @@ const CompanySettingsPage = () => {
           'مصاريف عامة',
         ])
       );
-      setPaymentMethods(
-        readStringList(appData?.payment_methods, [
-          'نقدي',
-          'تحويل بنكي',
-          'آجل / ذمم',
-        ])
-      );
-      setCurrency(
-        typeof appData?.currency_symbol === 'string'
-          ? appData.currency_symbol
-          : '$'
-      );
       const qrCache = readInvoiceQrSettings(companyId);
       const loadedQrData =
         typeof appData?.qr_code_data === 'string'
@@ -208,9 +193,7 @@ const CompanySettingsPage = () => {
           .from('app_settings')
           .update({
             logo_url: logoUrl,
-            currency_symbol: currency.trim(),
             expense_categories: expenseCategories,
-            payment_methods: paymentMethods,
             qr_code_data: qrCodeData,
             qr_code_enabled: qrEnabled,
           })
@@ -567,7 +550,7 @@ const CompanySettingsPage = () => {
             [
               ['appearance', 'المظهر وهوية الشركة'],
               ['machines', 'ماكينات المعمل'],
-              ['categories', 'التصنيفات وطرق الدفع'],
+              ['categories', 'التصنيفات'],
               ['account', 'الحساب والصلاحيات'],
             ] as const
           ).map(([tab, label]) => {
@@ -685,14 +668,6 @@ const CompanySettingsPage = () => {
                         onChange={(event) =>
                           setInvoiceCounter(event.target.value)
                         }
-                        className="mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-normal dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                      />
-                    </label>
-                    <label className="text-sm font-bold text-slate-700">
-                      رمز العملة
-                      <input
-                        value={currency}
-                        onChange={(event) => setCurrency(event.target.value)}
                         className="mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-normal dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                       />
                     </label>
@@ -906,64 +881,6 @@ const CompanySettingsPage = () => {
                     </div>
                   </section>
 
-                  <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800">
-                    <h2 className="mb-4 text-lg font-bold text-slate-800">
-                      طرق الدفع
-                    </h2>
-                    <div className="flex items-center gap-3">
-                      <input
-                        value={newMethod}
-                        onChange={(event) => setNewMethod(event.target.value)}
-                        aria-label="طريقة دفع جديدة"
-                        className="h-10 min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                      />
-                      <button
-                        type="button"
-                        onClick={() =>
-                          appendEntry(
-                            newMethod,
-                            setNewMethod,
-                            paymentMethods,
-                            setPaymentMethods
-                          )
-                        }
-                        className="h-10 shrink-0 rounded-xl bg-primary-600 px-4 text-sm font-medium text-white hover:bg-primary-700"
-                      >
-                        إضافة
-                      </button>
-                    </div>
-                    <div className="mt-4 flex flex-wrap gap-2">
-                      {paymentMethods.map((item) => (
-                        <span
-                          key={item}
-                          className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 py-1.5 pe-2 ps-3 text-sm text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                        >
-                          {item}
-                          <button
-                            type="button"
-                            aria-label={`حذف ${item}`}
-                            onClick={() =>
-                              setPaymentMethods(
-                                paymentMethods.filter((entry) => entry !== item)
-                              )
-                            }
-                            className="flex h-6 w-6 items-center justify-center rounded-full text-rose-500 hover:bg-rose-50 hover:text-rose-700"
-                          >
-                            ×
-                          </button>
-                        </span>
-                      ))}
-                    </div>
-                    <div className="mt-6 flex justify-end">
-                      <button
-                        type="submit"
-                        disabled={busy}
-                        className="h-10 rounded-xl bg-primary-600 px-5 text-sm font-bold text-white hover:bg-primary-700 disabled:opacity-50"
-                      >
-                        {busy ? 'جارٍ الحفظ...' : 'حفظ الإعدادات'}
-                      </button>
-                    </div>
-                  </section>
                 </div>
               )}
 

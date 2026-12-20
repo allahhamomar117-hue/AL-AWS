@@ -118,7 +118,7 @@ const EmployeesPage = () => {
   const [employeeSearch, setEmployeeSearch] = useState('');
   const [employeeStatusFilter, setEmployeeStatusFilter] = useState<
     'all' | 'active' | 'inactive'
-  >('all');
+  >('active');
   const [loading, setLoading] = useState(true);
   const [savingEmployee, setSavingEmployee] = useState(false);
   const [savingTransaction, setSavingTransaction] = useState(false);
@@ -669,20 +669,30 @@ const EmployeesPage = () => {
                       className="mt-1 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm font-normal"
                     />
                   </label>
-                  <select
+                  <div
+                    role="group"
                     aria-label="تصفية الموظفين حسب الحالة"
-                    value={employeeStatusFilter}
-                    onChange={(event) =>
-                      setEmployeeStatusFilter(
-                        event.target.value as 'all' | 'active' | 'inactive'
-                      )
-                    }
-                    className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700"
+                    className="flex gap-2"
                   >
-                    <option value="all">كل الحالات</option>
-                    <option value="active">نشط</option>
-                    <option value="inactive">موقوف</option>
-                  </select>
+                    {([
+                      ['active', 'النشطون'],
+                      ['inactive', 'المؤرشفون'],
+                    ] as const).map(([status, label]) => (
+                      <button
+                        key={status}
+                        type="button"
+                        aria-pressed={employeeStatusFilter === status}
+                        onClick={() => setEmployeeStatusFilter(status)}
+                        className={`min-h-10 flex-1 rounded-full border px-4 text-sm font-bold transition-colors ${
+                          employeeStatusFilter === status
+                            ? 'border-[#0044AA] bg-[#0044AA] text-white'
+                            : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
                 {loading ? (
                   <div

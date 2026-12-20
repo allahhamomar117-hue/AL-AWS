@@ -17,6 +17,7 @@ interface Props {
   onClose: () => void;
   payment: PaymentRow | null;
   onSave: (payment: PaymentRow) => void;
+  currencySymbol: string;
 }
 
 // 🌟 تم تعديل القيمة الافتراضية للـ id لتكون نص فارغ
@@ -34,6 +35,7 @@ const EditPaymentModal: React.FC<Props> = ({
   onClose,
   payment,
   onSave,
+  currencySymbol,
 }) => {
   const { t } = useLang();
   const [formData, setFormData] = useState<PaymentRow>(emptyPayment);
@@ -128,7 +130,7 @@ const EditPaymentModal: React.FC<Props> = ({
           {/* المبلغ */}
           <div>
             <label className="block mb-2 text-sm font-bold">
-              {t('expenses.edit_modal.amount')} ($)
+              {t('expenses.edit_modal.amount')} ({currencySymbol})
             </label>
 
             <input

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import ResponsiveModal from '../../shared/components/ResponsiveModal';
 import { useLang } from '../../shared/hooks/useLang';
-import { LuFilePlus, LuArrowRight, LuTrash2, LuPlus } from 'react-icons/lu';
+import { LuFilePlus, LuTrash2, LuPlus } from 'react-icons/lu';
 import { supabase } from '../../utils/supabaseClient';
 import { useTenant } from '../../shared/contexts/tenantState';
 import { SkeletonShimmer } from '../../shared/components/PageSkeleton';
@@ -29,7 +29,6 @@ export interface NewInvoiceFormData {
   discount: number;
   notes: string;
   amount: number;
-  payment_method: string;
   vehicle_number?: string;
   delivery_note_id?: string;
   delivery_note_reference?: string;
@@ -55,6 +54,7 @@ interface AddInvoiceModalProps {
   isOpen: boolean;
   onClose: () => void;
   initialData?: InvoicePrefill | null;
+  initialInvoiceType?: 'products' | 'customer';
   /** ترجع true عند الحفظ الناجح؛ نبقي المودال مفتوحاً إذا فشلت العملية */
   onSave: (invoiceData: NewInvoiceFormData) => Promise<boolean> | void;
 }
@@ -91,23 +91,18 @@ interface InvoiceQuoteItem {
   note: string | null;
 }
 
-type InvoiceType = 'none' | 'products' | 'customer';
+type InvoiceType = 'products' | 'customer';
 
 const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
   isOpen,
   onClose,
   initialData,
+  initialInvoiceType = 'customer',
   onSave,
 }) => {
   const { t } = useLang();
   const { companyId, appSettings } = useTenant();
   const currencySymbol = appSettings.currency_symbol || '$';
-  const [paymentMethods, setPaymentMethods] = useState<string[]>([
-    'نقدي',
-    'تحويل بنكي',
-    'آجل / ذمم',
-  ]);
-  const [paymentMethod, setPaymentMethod] = useState('نقدي');
   const [dbCustomers, setDbCustomers] = useState<DatabaseCustomer[]>([]);
   const [loadingCustomers, setLoadingCustomers] = useState<boolean>(false);
 
@@ -120,7 +115,9 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
   const [loadingQuotes, setLoadingQuotes] = useState(false);
   const [selectedImportQuoteId, setSelectedImportQuoteId] = useState('');
 
-  const [invoiceType, setInvoiceType] = useState<InvoiceType>('none');
+  const [invoiceType, setInvoiceType] = useState<InvoiceType>(
+    initialInvoiceType
+  );
   const [isSaving, setIsSaving] = useState(false);
 
   const [selectedCustomerName, setSelectedCustomerName] = useState('');
@@ -160,24 +157,6 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
       setLoadingQuotes(true);
 
       try {
-        const { data: appSettings } = await supabase
-          .from('app_settings')
-          .select('payment_methods')
-          .eq('id', 1)
-          .eq('company_id', companyId)
-          .maybeSingle();
-        if (Array.isArray(appSettings?.payment_methods)) {
-          const methods = appSettings.payment_methods.filter(
-            (item): item is string => typeof item === 'string'
-          );
-          if (methods.length > 0) {
-            setPaymentMethods(methods);
-            setPaymentMethod((current) =>
-              methods.includes(current) ? current : methods[0]
-            );
-          }
-        }
-
         const { data: customersData, error: customersError } = await supabase
           .from('customers')
           .select('id, name, location')
@@ -232,6 +211,10 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
   }, [isOpen, companyId]);
 
   useEffect(() => {
+    if (isOpen && !initialData) setInvoiceType(initialInvoiceType);
+  }, [initialData, initialInvoiceType, isOpen]);
+
+  useEffect(() => {
     if (!isOpen || !initialData || loadingCustomers) return;
     const matchedCustomer = dbCustomers.find(
       (customer) =>
@@ -255,7 +238,7 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
   if (!isOpen) return null;
 
   const handleCloseModal = () => {
-    setInvoiceType('none');
+    setInvoiceType(initialInvoiceType);
     setItems([getEmptyItem()]); // إعادة التهيئة عند الإغلاق
     setSelectedCustomerName('');
     setVehicleNumber('');
@@ -443,7 +426,6 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
         discount: finalDiscount,
         notes: notes,
         amount: finalTotalAmount,
-        payment_method: paymentMethod,
         vehicle_number: vehicleNumber.trim() || undefined,
         delivery_note_id: deliveryNoteId || undefined,
         delivery_note_reference: deliveryNoteReference || undefined,
@@ -462,7 +444,7 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
       setNotes('');
       setVehicleNumber('');
       setItems([getEmptyItem()]);
-      setInvoiceType('none');
+      setInvoiceType(initialInvoiceType);
       onClose();
     } finally {
       setIsSaving(false);
@@ -472,48 +454,7 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
   return (
     <ResponsiveModal isOpen={isOpen} onClose={handleCloseModal} size="lg">
       <div>
-        {invoiceType === 'none' ? (
-          <div className="py-8">
-            <div className="flex flex-col items-center justify-center mb-8">
-              <div className="p-3 bg-primary/10 rounded-full text-primary dark:text-primaryLight mb-4">
-                <LuFilePlus className="w-8 h-8" />
-              </div>
-              <h3 className="text-xl font-black text-gray-900 dark:text-surface">
-                {t('invoices.add.title')}
-              </h3>
-              <p className="text-gray-500 dark:text-gray-400 text-sm mt-2">
-                {t('invoices.add.choose_type')}
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <button
-                onClick={() => setInvoiceType('products')}
-                className="flex flex-col items-center justify-center gap-2 p-6 rounded-2xl border-2 border-gray-100 hover:border-primary dark:border-primary/20 dark:hover:border-primaryLight transition-all bg-gray-50 hover:bg-white dark:bg-primary/10 dark:hover:bg-primary/20 cursor-pointer"
-              >
-                <span className="text-lg font-bold text-gray-800 dark:text-surface">
-                  {t('invoices.add.products_invoice')}
-                </span>
-                <span className="text-xs text-gray-500 dark:text-gray-400 text-center">
-                  {t('invoices.add.products_invoice_desc')}
-                </span>
-              </button>
-
-              <button
-                onClick={() => setInvoiceType('customer')}
-                className="flex flex-col items-center justify-center gap-2 p-6 rounded-2xl border-2 border-gray-100 hover:border-primary dark:border-primary/20 dark:hover:border-primaryLight transition-all bg-gray-50 hover:bg-white dark:bg-primary/10 dark:hover:bg-primary/20 cursor-pointer"
-              >
-                <span className="text-lg font-bold text-gray-800 dark:text-surface">
-                  {t('invoices.add.client_invoice')}
-                </span>
-                <span className="text-xs text-gray-500 dark:text-gray-400 text-center">
-                  {t('invoices.add.client_invoice_desc')}
-                </span>
-              </button>
-            </div>
-          </div>
-        ) : (
-          <>
+        <>
             <div className="flex items-center justify-between mb-4 pb-3 border-b border-gray-100 dark:border-primary/20">
               <div className="flex items-center gap-2">
                 <div className="p-2 bg-primary/10 rounded-lg text-primary dark:text-primaryLight">
@@ -525,13 +466,6 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
                     : t('invoices.add.create_products')}
                 </h3>
               </div>
-              <button
-                onClick={() => setInvoiceType('none')}
-                className="text-xs flex items-center gap-1 text-gray-500 hover:text-primary transition-colors cursor-pointer"
-              >
-                <LuArrowRight className="w-4 h-4" />
-                {t('invoices.add.change_type')}
-              </button>
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-6">
@@ -621,22 +555,6 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
                     placeholder="مثال: شاحنة رقم 1234 أو لوحة السيارة"
                     className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm focus:outline-none"
                   />
-                </div>
-                <div className="flex flex-col gap-1.5 text-right sm:col-span-2">
-                  <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">
-                    طريقة الدفع
-                  </label>
-                  <select
-                    value={paymentMethod}
-                    onChange={(event) => setPaymentMethod(event.target.value)}
-                    className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-800 dark:border-primary/40 dark:bg-primary dark:text-surface"
-                  >
-                    {paymentMethods.map((method) => (
-                      <option key={method} value={method}>
-                        {method}
-                      </option>
-                    ))}
-                  </select>
                 </div>
               </div>
 
@@ -984,8 +902,7 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
                 </button>
               </div>
             </form>
-          </>
-        )}
+        </>
       </div>
     </ResponsiveModal>
   );

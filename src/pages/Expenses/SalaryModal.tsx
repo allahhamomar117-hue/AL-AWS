@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useLang } from '../../shared/hooks/useLang';
 import { LuWallet, LuX, LuUser, LuBanknote, LuCalendar } from 'react-icons/lu';
 import { FiCheckCircle } from 'react-icons/fi';
+import { useTenant } from '../../shared/contexts/tenantState';
 
 export interface SalaryEmployee {
   id: string;
@@ -29,7 +30,8 @@ const SalaryModal: React.FC<SalaryModalProps> = ({
   onAddPayment,
 }) => {
   const { t } = useLang();
-  const currencySymbol = '$';
+  const { appSettings } = useTenant();
+  const currencySymbol = appSettings.currency_symbol;
   const [employeeId, setEmployeeId] = useState('');
   const [transactionType, setTransactionType] =
     useState<SalaryTransactionType>('salary');
