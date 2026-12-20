@@ -1050,9 +1050,7 @@ const CustomerCustodyPage = () => {
                           : 'text-slate-600 hover:bg-white/70 dark:text-slate-300 dark:hover:bg-slate-800'
                       }`}
                     >
-                      <span className="block">
-                        {process.title}
-                      </span>
+                      <span className="block">{process.title}</span>
                     </button>
                   ))}
                 </div>

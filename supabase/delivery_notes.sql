@@ -16,6 +16,11 @@ create table if not exists public.delivery_notes (
     unique (company_id, customer_name, batch_number)
 );
 
+alter table public.delivery_notes
+  add column if not exists signature_data_url text,
+  add column if not exists signature_name text,
+  add column if not exists signature_signed_at timestamptz;
+
 create index if not exists delivery_notes_company_customer_batch_idx
   on public.delivery_notes(company_id, customer_name, batch_number desc);
 create index if not exists delivery_notes_production_run_idx
@@ -27,6 +32,20 @@ drop policy if exists delivery_notes_tenant_select on public.delivery_notes;
 create policy delivery_notes_tenant_select
   on public.delivery_notes for select to authenticated
   using (
+    company_id = public.get_my_company_id()
+    and public.is_my_company_active()
+    and public.get_my_role() in ('ADMIN', 'STAFF', 'SUPER_ADMIN')
+  );
+
+drop policy if exists delivery_notes_tenant_update on public.delivery_notes;
+create policy delivery_notes_tenant_update
+  on public.delivery_notes for update to authenticated
+  using (
+    company_id = public.get_my_company_id()
+    and public.is_my_company_active()
+    and public.get_my_role() in ('ADMIN', 'STAFF', 'SUPER_ADMIN')
+  )
+  with check (
     company_id = public.get_my_company_id()
     and public.is_my_company_active()
     and public.get_my_role() in ('ADMIN', 'STAFF', 'SUPER_ADMIN')

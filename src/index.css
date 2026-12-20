@@ -263,6 +263,10 @@ body {
     background: #ffffff !important;
   }
 
+  .print-only.delivery-signature-grid {
+    display: grid !important;
+  }
+
   .print-document {
     box-sizing: border-box !important;
     display: flex !important;

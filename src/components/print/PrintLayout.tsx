@@ -12,6 +12,7 @@ interface PrintLayoutProps {
   notes?: string | null;
   qrCodeData?: string | null;
   showQr?: boolean;
+  showSignatures?: boolean;
   className?: string;
   children: ReactNode;
 }
@@ -27,6 +28,7 @@ const PrintLayout = ({
   notes,
   qrCodeData,
   showQr = false,
+  showSignatures = true,
   className = '',
   children,
 }: PrintLayoutProps) => {
@@ -97,7 +99,7 @@ const PrintLayout = ({
             <p className="whitespace-pre-wrap">{notes}</p>
           </div>
         )}
-        <div
+        {showSignatures && <div
           className={`print-signatures grid ${showQr ? 'grid-cols-3' : 'grid-cols-2'} items-end gap-5 text-center text-xs`}
         >
           <div className="pt-6">
@@ -126,7 +128,7 @@ const PrintLayout = ({
               </span>
             </div>
           )}
-        </div>
+        </div>}
         <p className="mt-5 text-center text-[10px] font-semibold text-slate-500">
           شكراً لثقتكم، ونسعد بخدمتكم دائماً
         </p>

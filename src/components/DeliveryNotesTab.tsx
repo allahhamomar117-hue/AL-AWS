@@ -1,5 +1,5 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import { LuEye, LuX } from 'react-icons/lu';
+import { useEffect, useRef, useState, type FormEvent, type PointerEvent } from 'react';
+import { LuEraser, LuEye, LuPenLine, LuX } from 'react-icons/lu';
 import PrintLayout from './print/PrintLayout';
 import PrintButton from './ui/PrintButton';
 import { SkeletonShimmer } from '../shared/components/PageSkeleton';
@@ -31,7 +31,214 @@ interface DeliveryNote {
   driver_name: string;
   vehicle_number: string;
   delivery_date: string;
+  signature_data_url?: string | null;
+  signature_name?: string | null;
+  signature_signed_at?: string | null;
 }
+
+interface DeliveryNoteSignatureRow {
+  id: string;
+  signature_data_url: string | null;
+  signature_name: string | null;
+  signature_signed_at: string | null;
+}
+
+interface SignatureStroke {
+  points: Array<{ x: number; y: number }>;
+}
+
+interface SignaturePadProps {
+  initialName: string;
+  saving: boolean;
+  onCancel: () => void;
+  onSave: (signatureDataUrl: string, signerName: string) => Promise<void>;
+}
+
+const localSignatureKey = (companyId: string, noteId: string): string =>
+  `delivery-note-signature:${companyId}:${noteId}`;
+
+const readLocalSignature = (
+  companyId: string,
+  noteId: string
+): Pick<DeliveryNote, 'signature_data_url' | 'signature_name' | 'signature_signed_at'> | null => {
+  try {
+    const stored = localStorage.getItem(localSignatureKey(companyId, noteId));
+    if (!stored) return null;
+    const parsed: unknown = JSON.parse(stored);
+    if (typeof parsed !== 'object' || parsed === null) return null;
+    const signature = parsed as Record<string, unknown>;
+    if (
+      typeof signature.signature_data_url !== 'string' ||
+      typeof signature.signature_name !== 'string' ||
+      typeof signature.signature_signed_at !== 'string'
+    ) {
+      return null;
+    }
+    return {
+      signature_data_url: signature.signature_data_url,
+      signature_name: signature.signature_name,
+      signature_signed_at: signature.signature_signed_at,
+    };
+  } catch {
+    return null;
+  }
+};
+
+const SignaturePad = ({
+  initialName,
+  saving,
+  onCancel,
+  onSave,
+}: SignaturePadProps) => {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const strokesRef = useRef<SignatureStroke[]>([]);
+  const drawingRef = useRef(false);
+  const [signerName, setSignerName] = useState(initialName);
+  const [hasInk, setHasInk] = useState(false);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const context = canvas?.getContext('2d');
+    if (!canvas || !context) return;
+
+    const redraw = () => {
+      const bounds = canvas.getBoundingClientRect();
+      const ratio = window.devicePixelRatio || 1;
+      canvas.width = Math.max(1, Math.round(bounds.width * ratio));
+      canvas.height = Math.max(1, Math.round(bounds.height * ratio));
+      context.setTransform(ratio, 0, 0, ratio, 0, 0);
+      context.clearRect(0, 0, bounds.width, bounds.height);
+      context.strokeStyle = '#0B1F3A';
+      context.lineWidth = 2.4;
+      context.lineCap = 'round';
+      context.lineJoin = 'round';
+      strokesRef.current.forEach((stroke) => {
+        const [first, ...remaining] = stroke.points;
+        if (!first) return;
+        context.beginPath();
+        context.moveTo(first.x * bounds.width, first.y * bounds.height);
+        remaining.forEach((point) =>
+          context.lineTo(point.x * bounds.width, point.y * bounds.height)
+        );
+        context.stroke();
+      });
+    };
+
+    redraw();
+    const observer = new ResizeObserver(redraw);
+    observer.observe(canvas);
+    return () => observer.disconnect();
+  }, []);
+
+  const getCanvasPoint = (event: PointerEvent<HTMLCanvasElement>) => {
+    const bounds = event.currentTarget.getBoundingClientRect();
+    return {
+      x: (event.clientX - bounds.left) / bounds.width,
+      y: (event.clientY - bounds.top) / bounds.height,
+    };
+  };
+
+  const startStroke = (event: PointerEvent<HTMLCanvasElement>) => {
+    event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    drawingRef.current = true;
+    strokesRef.current.push({ points: [getCanvasPoint(event)] });
+    setHasInk(true);
+  };
+
+  const continueStroke = (event: PointerEvent<HTMLCanvasElement>) => {
+    if (!drawingRef.current) return;
+    event.preventDefault();
+    const point = getCanvasPoint(event);
+    const stroke = strokesRef.current.at(-1);
+    const canvas = canvasRef.current;
+    const context = canvas?.getContext('2d');
+    if (!stroke || !context || !canvas) return;
+    const bounds = canvas.getBoundingClientRect();
+    const previous = stroke.points.at(-1);
+    if (!previous) return;
+    context.strokeStyle = '#0B1F3A';
+    context.lineWidth = 2.4;
+    context.lineCap = 'round';
+    context.lineJoin = 'round';
+    context.beginPath();
+    context.moveTo(previous.x * bounds.width, previous.y * bounds.height);
+    context.lineTo(point.x * bounds.width, point.y * bounds.height);
+    context.stroke();
+    stroke.points.push(point);
+  };
+
+  const clearSignature = () => {
+    strokesRef.current = [];
+    setHasInk(false);
+    const canvas = canvasRef.current;
+    const context = canvas?.getContext('2d');
+    if (canvas && context) {
+      const bounds = canvas.getBoundingClientRect();
+      context.clearRect(0, 0, bounds.width, bounds.height);
+    }
+  };
+
+  const saveSignature = async () => {
+    const canvas = canvasRef.current;
+    const cleanName = signerName.trim();
+    if (!canvas || !hasInk || !cleanName) return;
+    await onSave(canvas.toDataURL('image/png'), cleanName);
+  };
+
+  return (
+    <div className="space-y-3 rounded-xl border border-[#0044AA]/20 bg-blue-50/50 p-3">
+      <label className="block text-xs font-medium text-slate-700">
+        اسم المستلم / السائق
+        <input
+          value={signerName}
+          onChange={(event) => setSignerName(event.target.value)}
+          className="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal"
+          autoComplete="name"
+        />
+      </label>
+      <canvas
+        ref={canvasRef}
+        aria-label="مساحة رسم التوقيع"
+        onPointerDown={startStroke}
+        onPointerMove={continueStroke}
+        onPointerUp={() => {
+          drawingRef.current = false;
+        }}
+        onPointerCancel={() => {
+          drawingRef.current = false;
+        }}
+        className="h-36 w-full touch-none rounded-lg border border-dashed border-slate-300 bg-white"
+      />
+      <div className="flex flex-wrap justify-end gap-2">
+        <button
+          type="button"
+          onClick={clearSignature}
+          disabled={!hasInk || saving}
+          className="inline-flex h-10 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-700 disabled:opacity-50"
+        >
+          <LuEraser aria-hidden="true" /> مسح
+        </button>
+        <button
+          type="button"
+          onClick={() => void saveSignature()}
+          disabled={!hasInk || !signerName.trim() || saving}
+          className="h-10 rounded-lg bg-brand px-4 text-sm text-white disabled:opacity-50"
+        >
+          {saving ? 'جارٍ حفظ التوقيع...' : 'حفظ التوقيع'}
+        </button>
+        <button
+          type="button"
+          onClick={onCancel}
+          disabled={saving}
+          className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-700"
+        >
+          إلغاء
+        </button>
+      </div>
+    </div>
+  );
+};
 
 const TODAY = new Date().toISOString().slice(0, 10);
 
@@ -61,6 +268,8 @@ const DeliveryNotesTab = () => {
   const [vehicleNumber, setVehicleNumber] = useState('');
   const [deliveryDate, setDeliveryDate] = useState(TODAY);
   const [printingNoteId, setPrintingNoteId] = useState<string | null>(null);
+  const [signingNoteId, setSigningNoteId] = useState<string | null>(null);
+  const [savingSignature, setSavingSignature] = useState(false);
   const [loadingCustomers, setLoadingCustomers] = useState(true);
   const [loadingCustomerData, setLoadingCustomerData] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -127,7 +336,29 @@ const DeliveryNotesTab = () => {
         );
       }
       const loadedRuns = (runResult.data ?? []) as unknown as ProductionRun[];
-      const loadedNotes = (noteResult.data ?? []) as unknown as DeliveryNote[];
+      const baseNotes = (noteResult.data ?? []) as unknown as DeliveryNote[];
+      const { data: signatureRows } = await supabase
+        .from('delivery_notes')
+        .select('id, signature_data_url, signature_name, signature_signed_at')
+        .eq('company_id', companyId)
+        .eq('customer_name', customerName);
+      const signatures = new Map(
+        ((signatureRows ?? []) as unknown as DeliveryNoteSignatureRow[]).map(
+          (row) => [row.id, row]
+        )
+      );
+      const loadedNotes = baseNotes.map((note) => {
+        const saved = signatures.get(note.id);
+        const local = readLocalSignature(companyId, note.id);
+        return {
+          ...note,
+          signature_data_url:
+            saved?.signature_data_url ?? local?.signature_data_url ?? null,
+          signature_name: saved?.signature_name ?? local?.signature_name ?? null,
+          signature_signed_at:
+            saved?.signature_signed_at ?? local?.signature_signed_at ?? null,
+        };
+      });
       setRuns(loadedRuns);
       setNotes(loadedNotes);
       setSelectedRunId((current) =>
@@ -151,6 +382,55 @@ const DeliveryNotesTab = () => {
 
   const printDeliveryNote = (noteId: string) => {
     setPrintingNoteId(noteId);
+  };
+
+  const saveDeliveryNoteSignature = async (
+    note: DeliveryNote,
+    signatureDataUrl: string,
+    signerName: string
+  ) => {
+    const signedAt = new Date().toISOString();
+    const signature = {
+      signature_data_url: signatureDataUrl,
+      signature_name: signerName,
+      signature_signed_at: signedAt,
+    };
+    setSavingSignature(true);
+    setError('');
+    try {
+      const { data: updatedNote, error: saveError } = await supabase
+        .from('delivery_notes')
+        .update(signature)
+        .eq('id', note.id)
+        .eq('company_id', companyId)
+        .select('id')
+        .maybeSingle();
+      if (saveError) throw new Error(saveError.message);
+      if (!updatedNote) throw new Error('لم يتم تحديث سجل إشعار التسليم.');
+      try {
+        localStorage.removeItem(localSignatureKey(companyId, note.id));
+      } catch {
+        // The database copy remains authoritative when local storage is unavailable.
+      }
+      setNotice('تم حفظ التوقيع في إشعار التسليم.');
+    } catch {
+      try {
+        localStorage.setItem(
+          localSignatureKey(companyId, note.id),
+          JSON.stringify(signature)
+        );
+        setNotice('تعذر الحفظ في قاعدة البيانات؛ تم حفظ التوقيع على هذا الجهاز.');
+      } catch {
+        setError('تعذر حفظ التوقيع. تحقق من اتصالك ومساحة التخزين المتاحة.');
+        setSavingSignature(false);
+        return;
+      }
+    }
+    setNotes((current) =>
+      current.map((item) => (item.id === note.id ? { ...item, ...signature } : item))
+    );
+    setSigningNoteId(null);
+    setSavingSignature(false);
   };
 
   const saveDeliveryNote = async (event: FormEvent<HTMLFormElement>) => {
@@ -508,6 +788,7 @@ const DeliveryNotesTab = () => {
               phone={invoiceSettings.phone}
               documentNumber={noteBeingPrinted.batch_number}
               date={noteBeingPrinted.delivery_date}
+              showSignatures={false}
             >
               <div className="mt-5 flex items-center justify-between rounded-lg border border-slate-300 px-4 py-3">
                 <strong>الدفعة رقم {noteBeingPrinted.batch_number}</strong>
@@ -541,6 +822,91 @@ const DeliveryNotesTab = () => {
                   <strong>الصباغ:</strong> غير محدد في بيانات التشغيل
                 </p>
               </div>
+              <section className="no-print mt-5 rounded-xl border border-slate-200 p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-sm font-semibold text-slate-800">
+                    توقيع المستلم / السائق
+                  </h3>
+                  {noteBeingPrinted.signature_data_url ? (
+                    <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700">
+                      تم الاستلام والتوقيع
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setSigningNoteId(noteBeingPrinted.id)}
+                      className="inline-flex h-9 items-center gap-2 rounded-lg bg-brand px-3 text-sm text-white"
+                    >
+                      <LuPenLine aria-hidden="true" /> توقيع الآن
+                    </button>
+                  )}
+                </div>
+                {signingNoteId === noteBeingPrinted.id ? (
+                  <div className="mt-3">
+                    <SignaturePad
+                      initialName={
+                        noteBeingPrinted.signature_name || noteBeingPrinted.driver_name
+                      }
+                      saving={savingSignature}
+                      onCancel={() => setSigningNoteId(null)}
+                      onSave={(signatureDataUrl, signerName) =>
+                        saveDeliveryNoteSignature(
+                          noteBeingPrinted,
+                          signatureDataUrl,
+                          signerName
+                        )
+                      }
+                    />
+                  </div>
+                ) : noteBeingPrinted.signature_data_url ? (
+                  <div className="mt-3 flex flex-wrap items-center gap-3">
+                    <img
+                      src={noteBeingPrinted.signature_data_url}
+                      alt={`توقيع ${noteBeingPrinted.signature_name ?? 'المستلم'}`}
+                      className="h-20 max-w-full border-b border-slate-300 object-contain"
+                    />
+                    <div className="text-xs text-slate-600">
+                      <p>{noteBeingPrinted.signature_name}</p>
+                      <p className="mt-1">
+                        {noteBeingPrinted.signature_signed_at
+                          ? new Date(noteBeingPrinted.signature_signed_at).toLocaleString('ar-SY')
+                          : '—'}
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="mt-2 text-xs text-slate-500">
+                    لم يُسجّل توقيع لهذا الإشعار بعد.
+                  </p>
+                )}
+              </section>
+              <section className="print-only delivery-signature-grid mt-8 grid grid-cols-3 gap-4 text-center text-xs">
+                <div className="min-h-28 border border-slate-300 p-3">
+                  <p className="font-medium">توقيع المسلّم (المعمل)</p>
+                  <div className="mt-16 border-t border-slate-400 pt-2" />
+                </div>
+                <div className="min-h-28 border border-slate-300 p-3">
+                  <p className="font-medium">توقيع المستلم / السائق</p>
+                  <p className="mt-1">{noteBeingPrinted.signature_name || noteBeingPrinted.driver_name}</p>
+                  {noteBeingPrinted.signature_data_url && (
+                    <img
+                      src={noteBeingPrinted.signature_data_url}
+                      alt="التوقيع الإلكتروني للمستلم"
+                      className="mx-auto mt-1 h-14 max-w-full object-contain"
+                    />
+                  )}
+                  <div className="mt-1 border-t border-slate-400 pt-1" />
+                </div>
+                <div className="min-h-28 border border-slate-300 p-3">
+                  <p className="font-medium">التاريخ والوقت</p>
+                  <p className="mt-2">
+                    {noteBeingPrinted.signature_signed_at
+                      ? new Date(noteBeingPrinted.signature_signed_at).toLocaleString('ar-SY')
+                      : `${noteBeingPrinted.delivery_date} · ____:____`}
+                  </p>
+                  <div className="mt-10 border-t border-slate-400 pt-2" />
+                </div>
+              </section>
             </PrintLayout>
           </div>
         </div>
