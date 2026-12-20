@@ -724,7 +724,7 @@ export const TemplateDetails: React.FC = () => {
         documentNumber={templateHeader.id}
         date={new Date().toLocaleDateString()}
         notes={templateHeader.notes}
-        className="print-only"
+        className="print-only mold-info-a4"
       >
         <div className="mb-4 rounded-md border border-[#0044AA]/25 bg-[#F8FAFC] p-3 text-sm">
           <p>

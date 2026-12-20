@@ -214,8 +214,17 @@ body {
 
 @media print {
   @page {
+    size: A5 portrait;
+    margin: 6mm;
+  }
+
+  @page mold-a4 {
     size: A4 portrait;
     margin: 10mm;
+  }
+
+  .mold-info-a4 {
+    page: mold-a4;
   }
 
   *,
@@ -273,9 +282,9 @@ body {
     flex-direction: column !important;
     width: 100% !important;
     max-width: none !important;
-    min-height: 277mm !important;
+    min-height: 198mm !important;
     margin: 0 !important;
-    padding: 3mm !important;
+    padding: 2mm !important;
     overflow: visible !important;
     border: 0 !important;
     border-radius: 0 !important;
@@ -291,6 +300,14 @@ body {
   .print-document table {
     width: 100% !important;
     border-collapse: collapse !important;
+    font-size: 8pt !important;
+    line-height: 1.25 !important;
+    overflow-wrap: anywhere;
+  }
+
+  .print-document th,
+  .print-document td {
+    padding: 1.2mm !important;
   }
 
   .print-document thead {
@@ -318,6 +335,10 @@ body {
     max-width: 34mm !important;
     max-height: 22mm !important;
     object-fit: contain !important;
+  }
+
+  .print-document.mold-info-a4 {
+    min-height: 277mm !important;
   }
 
   .print-page-shell,
