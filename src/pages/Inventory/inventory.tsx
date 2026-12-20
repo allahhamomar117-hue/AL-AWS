@@ -5,6 +5,7 @@ import ProductSection from './ProductSection';
 import { LuPaintbrush, LuBox, LuSearch } from 'react-icons/lu';
 import AddProductModal from './AddProductModal';
 import AddStockItemModal from './AddStockItemModal';
+import CustomerCustodyPage from '../CustomerCustodyPage';
 
 import {
   useGetMaterials,
@@ -19,7 +20,7 @@ import { DEFAULT_MAX_MATERIAL, DEFAULT_MAX_DYE } from './stockUtils';
 import { useLang } from '../../shared/hooks/useLang';
 import PageSkeleton from '../../shared/components/PageSkeleton';
 
-type InventoryCategory = 'products' | 'materials' | 'dyes';
+type InventoryCategory = 'products' | 'materials' | 'dyes' | 'customer-custody';
 const Inventory: React.FC = () => {
   const navigate = useNavigate();
   const { t, lang } = useLang();
@@ -101,7 +102,7 @@ const Inventory: React.FC = () => {
           </div>
 
           <nav
-            className="grid grid-cols-3 gap-1.5"
+            className="grid grid-cols-2 gap-1.5 sm:grid-cols-4"
             role="tablist"
             aria-label={t('inventory.title')}
           >
@@ -110,6 +111,7 @@ const Inventory: React.FC = () => {
                 ['products', t('inventory.products'), LuBox],
                 ['materials', t('inventory.materials'), LuBox],
                 ['dyes', t('inventory.dyes'), LuPaintbrush],
+                ['customer-custody', 'مواد الغير (أمانات الزبائن)', LuBox],
               ] as const
             ).map(([id, label, Icon]) => (
               <button
@@ -195,6 +197,10 @@ const Inventory: React.FC = () => {
                   navigate(`/${lang}/inventory/products/${product.id}`)
                 }
               />
+            )}
+
+            {activeTab === 'customer-custody' && (
+              <CustomerCustodyPage custodyOnly />
             )}
           </div>
         </div>
