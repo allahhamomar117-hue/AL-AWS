@@ -10,6 +10,7 @@ import {
   FaTimes,
   FaUserTie,
   FaHome,
+  FaChartLine,
 } from 'react-icons/fa';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useState, useEffect } from 'react';
@@ -65,6 +66,7 @@ export default function Sidebar({
     { name: t('nav.invoices_quotes'), icon: FaClipboardList, path: 'invoices' },
     { name: t('nav.customers'), icon: FaUsers, path: 'customers' },
     { name: t('nav.expenses'), icon: FaMoneyBill, path: 'expenses' },
+    { name: t('nav.statistics'), icon: FaChartLine, path: 'statistics' },
     { name: t('nav.employees_payroll'), icon: FaUserTie, path: 'employees' },
   ];
 

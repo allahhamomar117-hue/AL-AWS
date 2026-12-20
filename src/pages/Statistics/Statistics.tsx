@@ -1,4 +1,22 @@
 import { useState, useEffect } from 'react';
+import {
+  Activity,
+  CalendarDays,
+  Clock3,
+  ReceiptText,
+  Tags,
+} from 'lucide-react';
+import {
+  Area,
+  AreaChart,
+  CartesianGrid,
+  Line,
+  LineChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
 import PageSkeleton from '../../shared/components/PageSkeleton';
 import { supabase } from '../../utils/supabaseClient'; // استدعاء العميل الموحد والآمن
 import { useLang } from '../../shared/hooks/useLang';
@@ -23,12 +41,98 @@ interface RecentPaymentItem {
   date: string;
 }
 
+type ChartRange = 'monthly' | 'daily';
+
+interface ChartPoint {
+  label: string;
+  amount: number;
+}
+
+interface PeriodToggleProps {
+  value: ChartRange;
+  onChange: (value: ChartRange) => void;
+  monthlyLabel: string;
+  dailyLabel: string;
+}
+
+function PeriodToggle({
+  value,
+  onChange,
+  monthlyLabel,
+  dailyLabel,
+}: PeriodToggleProps) {
+  return (
+    <div
+      aria-label={`${monthlyLabel} / ${dailyLabel}`}
+      className="inline-flex shrink-0 rounded-lg border border-slate-200 bg-slate-50 p-1"
+    >
+      {(['monthly', 'daily'] as const).map((range) => (
+        <button
+          key={range}
+          type="button"
+          onClick={() => onChange(range)}
+          aria-pressed={value === range}
+          className={`min-h-8 rounded-md px-2.5 text-xs font-semibold transition-colors ${
+            value === range
+              ? 'bg-white text-[#0044AA] shadow-sm'
+              : 'text-slate-500 hover:text-slate-800'
+          }`}
+        >
+          {range === 'monthly' ? monthlyLabel : dailyLabel}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function dateKey(date: Date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+function buildChartData(
+  expenses: DBExpense[],
+  range: ChartRange,
+  locale: string
+): ChartPoint[] {
+  const today = new Date();
+  const totals = new Map<string, number>();
+
+  expenses.forEach((expense) => {
+    const key = expense.date.slice(0, range === 'monthly' ? 7 : 10);
+    totals.set(key, (totals.get(key) ?? 0) + Number(expense.amount));
+  });
+
+  if (range === 'monthly') {
+    return Array.from({ length: 12 }, (_, index) => {
+      const monthDate = new Date(today.getFullYear(), today.getMonth() - 11 + index, 1);
+      const key = `${monthDate.getFullYear()}-${String(monthDate.getMonth() + 1).padStart(2, '0')}`;
+      return {
+        label: new Intl.DateTimeFormat(locale, { month: 'short' }).format(monthDate),
+        amount: totals.get(key) ?? 0,
+      };
+    });
+  }
+
+  return Array.from({ length: 14 }, (_, index) => {
+    const day = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 13 + index);
+    return {
+      label: new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(day),
+      amount: totals.get(dateKey(day)) ?? 0,
+    };
+  });
+}
+
 function Statistics() {
-  const { t } = useLang();
+  const { t, isArabic } = useLang();
   const { appSettings, company, invoiceSettings } = useTenant();
   const currencySymbol = appSettings.currency_symbol || '$';
   const [payments, setPayments] = useState<DBExpense[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
+  const [expenseRange, setExpenseRange] = useState<ChartRange>('monthly');
+  const [flowRange, setFlowRange] = useState<ChartRange>('daily');
 
   // إحصائيات الكروت الأربعة
   const [stats, setStats] = useState({
@@ -59,9 +163,10 @@ function Statistics() {
           setPayments(rawExpenses);
 
           // الحصول على تدوينات التواريخ للمقارنة الديناميكية
-          const todayStr = new Date().toISOString().split('T')[0];
-          const currentMonth = new Date().toISOString().substring(0, 7); // YYYY-MM
-          const currentYear = new Date().getFullYear().toString(); // YYYY
+          const now = new Date();
+          const todayStr = dateKey(now);
+          const currentMonth = todayStr.substring(0, 7);
+          const currentYear = String(now.getFullYear());
 
           let todaySum = 0,
             todayTxtCount = 0;
@@ -104,13 +209,13 @@ function Statistics() {
           });
 
           // صياغة آخر 4 عمليات دفع مسجلة بديناميكية
-          const topFour = rawExpenses.slice(0, 4).map((p) => ({
+          const latestFive = rawExpenses.slice(0, 5).map((p) => ({
             title: p.title,
             category: p.type,
             amount: p.amount.toLocaleString(),
             date: p.date,
           }));
-          setRecentPayments(topFour);
+          setRecentPayments(latestFive);
         }
       } catch {
         // إدارة صامتة ونظيفة للأخطاء لبيئة الإنتاج
@@ -121,61 +226,53 @@ function Statistics() {
     fetchStatsData();
   }, []);
 
+  const categoryTotals = new Map<string, { amount: number; count: number }>();
+  payments.forEach((payment) => {
+    const category = payment.type || t('common.none');
+    const current = categoryTotals.get(category) ?? { amount: 0, count: 0 };
+    categoryTotals.set(category, {
+      amount: current.amount + Number(payment.amount),
+      count: current.count + 1,
+    });
+  });
+  const topCategory = [...categoryTotals.entries()].sort(
+    (first, second) => second[1].amount - first[1].amount
+  )[0];
+  const chartLocale = isArabic ? 'ar' : 'en';
+  const expenseChartData = buildChartData(payments, expenseRange, chartLocale);
+  const flowChartData = buildChartData(payments, flowRange, chartLocale);
   const statsCards = [
     {
-      title: t('statistics.today'),
-      amount: `${stats.todayAmount.toLocaleString()} ${currencySymbol}`,
-      color: 'blue',
-      desc: t('statistics.payments_count', { count: stats.todayCount }),
+      title: t('statistics.total_expenses'),
+      amount: stats.totalAmount,
+      description: t('statistics.payments_count', { count: stats.totalCount }),
+      Icon: ReceiptText,
+      color: 'text-[#0044AA] bg-[#0044AA]/[0.07]',
     },
     {
       title: t('statistics.month'),
-      amount: `${stats.monthAmount.toLocaleString()} ${currencySymbol}`,
-      color: 'orange',
-      desc: t('statistics.payments_count', { count: stats.monthCount }),
+      amount: stats.monthAmount,
+      description: t('statistics.payments_count', { count: stats.monthCount }),
+      Icon: CalendarDays,
+      color: 'text-slate-600 bg-slate-100',
     },
     {
-      title: t('statistics.year'),
-      amount: `${stats.yearAmount.toLocaleString()} ${currencySymbol}`,
-      color: 'primary',
-      desc: t('statistics.payments_count', { count: stats.yearCount }),
+      title: t('statistics.today'),
+      amount: stats.todayAmount,
+      description: t('statistics.payments_count', { count: stats.todayCount }),
+      Icon: Clock3,
+      color: 'text-[#0044AA] bg-[#0044AA]/[0.07]',
     },
     {
-      title: t('statistics.total'),
-      amount: `${stats.totalAmount.toLocaleString()} ${currencySymbol}`,
-      color: 'primary',
-      desc: t('statistics.all_recorded', { count: stats.totalCount }),
+      title: t('statistics.expense_category'),
+      amount: topCategory?.[1].amount ?? 0,
+      description: topCategory
+        ? `${topCategory[0]} · ${t('statistics.operations_count', { count: topCategory[1].count })}`
+        : t('statistics.no_records'),
+      Icon: Tags,
+      color: 'text-amber-700 bg-amber-50',
     },
   ];
-
-  const getCardStyle = (color: string) => {
-    switch (color) {
-      case 'blue':
-        return {
-          bg: 'bg-blue-500/10',
-          text: 'text-blue-500',
-          border: 'border-blue-500/20',
-        };
-      case 'orange':
-        return {
-          bg: 'bg-orange-500/10',
-          text: 'text-orange-500',
-          border: 'border-orange-500/20',
-        };
-      case 'green':
-        return {
-          bg: 'bg-green-500/10',
-          text: 'text-green-500',
-          border: 'border-green-500/20',
-        };
-      default:
-        return {
-          bg: 'bg-primary/10',
-          text: 'text-primary',
-          border: 'border-primary/20',
-        };
-    }
-  };
 
   if (loading) {
     return <PageSkeleton variant="page" />;
@@ -183,160 +280,201 @@ function Statistics() {
 
   return (
     <>
-      <div className="no-print min-h-screen bg-transparent font-cairo dark:bg-transparent">
-        <div className="mx-auto max-w-7xl space-y-5 px-4 py-5">
-          {/* Header */}
-          <div className="flex items-center justify-between gap-3">
-            <div className="hidden md:block">
-              <h1 className="mb-1 text-2xl font-semibold text-primary dark:text-surface">
-                {t('statistics.title')}
-              </h1>
-              <p className="text-sm text-secondary dark:text-secondaryLight">
-                {t('statistics.subtitle')}
-              </p>
-            </div>
-          </div>
+      <div className="no-print min-h-screen bg-transparent font-cairo">
+        <div className="mx-auto max-w-7xl space-y-4 px-3 py-4 sm:px-5 sm:py-6">
+          <header className="hidden md:block">
+            <h1 className="text-xl font-bold text-slate-900">
+              {t('statistics.title')}
+            </h1>
+            <p className="mt-1 text-sm text-slate-500">
+              {t('statistics.subtitle')}
+            </p>
+          </header>
 
-          {/* Hero Card */}
-          <div className="rounded-2xl bg-linear-to-br from-primary to-primary/80 p-4 text-white shadow-md">
-            <div className="relative z-10">
-              <p className="mb-2 text-sm text-white/75">
-                {t('statistics.total_expenses')}
-              </p>
-              <h2 className="mb-3 wrap-break-word text-2xl font-semibold sm:text-3xl">
-                {stats.totalAmount.toLocaleString()} {currencySymbol}
-              </h2>
-              <div className="flex flex-wrap gap-2">
-                <div className="rounded-lg bg-white/10 px-3 py-1.5 text-xs font-bold">
-                  {t('statistics.payments_listed', { count: payments.length })}
+          <section
+            aria-label={t('statistics.title')}
+            className="grid grid-cols-2 gap-3 lg:grid-cols-4"
+          >
+            {statsCards.map(({ title, amount, description, Icon, color }) => (
+              <article
+                key={title}
+                className="min-w-0 rounded-2xl border border-slate-200/80 bg-white p-3.5 sm:p-4"
+              >
+                <div className="mb-3 flex items-center justify-between gap-2">
+                  <p className="truncate text-xs font-medium text-slate-500 sm:text-sm">
+                    {title}
+                  </p>
+                  <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${color}`}>
+                    <Icon aria-hidden="true" size={16} />
+                  </span>
                 </div>
-                <div className="rounded-lg bg-white/10 px-3 py-1.5 text-xs font-bold">
-                  {t('statistics.live_updated')}
-                </div>
-              </div>
-            </div>
-          </div>
+                <p className="wrap-break-word text-base font-bold text-slate-900 sm:text-lg">
+                  {amount.toLocaleString()} {currencySymbol}
+                </p>
+                <p className="mt-1 truncate text-xs text-slate-500">
+                  {description}
+                </p>
+              </article>
+            ))}
+          </section>
 
-          {/* Stats Cards */}
-          <div className="grid grid-cols-2 gap-2.5 xl:grid-cols-4">
-            {statsCards.map((card, index) => {
-              const style = getCardStyle(card.color);
-              return (
-                <div
-                  key={index}
-                  className={`rounded-xl border ${style.border} bg-surface p-3 transition-shadow duration-300 hover:shadow-md dark:bg-primaryDark sm:p-4`}
-                >
-                  <div>
-                    <div
-                      className={`mb-3 flex h-10 w-10 items-center justify-center rounded-xl ${style.bg} ${style.text} text-xs font-semibold`}
-                    >
-                      {currencySymbol}
-                    </div>
-                    <p className="mb-1 text-sm text-secondary">{card.title}</p>
-                    <h3 className="mb-1 wrap-break-word text-base font-semibold text-primary dark:text-surface sm:text-lg">
-                      {card.amount}
-                    </h3>
-                    <p className="text-xs text-secondary">{card.desc}</p>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Main Content */}
-          <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-            {/* Chart */}
-            <div className="rounded-2xl border border-secondaryLighter bg-surface p-4 dark:border-primary/30 dark:bg-primaryDark sm:p-5 xl:col-span-2">
-              <div className="mb-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-                <div>
-                  <h2 className="mb-1 text-lg font-semibold text-primary dark:text-surface">
+          <section className="grid min-w-0 grid-cols-1 gap-3 xl:grid-cols-2">
+            <article className="min-w-0 rounded-2xl border border-slate-200/80 bg-white p-4">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <h2 className="text-base font-bold text-slate-900">
                     {t('statistics.distribution')}
                   </h2>
-                  <p className="text-secondary text-sm">
+                  <p className="mt-1 text-xs text-slate-500">
                     {t('statistics.distribution_sub')}
                   </p>
                 </div>
-                <div className="flex gap-2 shrink-0">
-                  <button className="h-9 cursor-pointer rounded-lg bg-primary px-3 text-sm font-bold text-white">
-                    {t('statistics.periodic')}
-                  </button>
-                </div>
+                <PeriodToggle
+                  value={expenseRange}
+                  onChange={setExpenseRange}
+                  monthlyLabel={t('statistics.monthly')}
+                  dailyLabel={t('statistics.daily')}
+                />
               </div>
+              <div className="h-60 min-w-0 w-full sm:h-64">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={expenseChartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+                    <CartesianGrid vertical={false} stroke="#E2E8F0" strokeDasharray="3 4" />
+                    <XAxis
+                      dataKey="label"
+                      axisLine={false}
+                      tickLine={false}
+                      tick={{ fill: '#64748B', fontSize: 11 }}
+                      tickMargin={10}
+                      interval={expenseRange === 'daily' ? 2 : 0}
+                    />
+                    <YAxis
+                      axisLine={false}
+                      tickLine={false}
+                      tick={{ fill: '#64748B', fontSize: 11 }}
+                      tickFormatter={(value: number) => value.toLocaleString(chartLocale)}
+                      width={44}
+                    />
+                    <Tooltip
+                      cursor={{ stroke: '#CBD5E1', strokeDasharray: '3 3' }}
+                      formatter={(value) => [`${Number(value).toLocaleString()} ${currencySymbol}`, t('common.amount')]}
+                      contentStyle={{ borderRadius: 10, borderColor: '#E2E8F0', fontSize: 12 }}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="amount"
+                      name={t('statistics.total_expenses')}
+                      stroke="#0044AA"
+                      strokeWidth={2.5}
+                      dot={{ r: 3, fill: '#FFFFFF', stroke: '#0044AA', strokeWidth: 2 }}
+                      activeDot={{ r: 5, strokeWidth: 0 }}
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            </article>
 
-              <div className="flex h-56 items-end justify-between gap-2 sm:h-72 sm:gap-4">
-                {[40, 70, 55, 90, 60, 80, 50].map((height, index) => (
+            <article className="min-w-0 rounded-2xl border border-slate-200/80 bg-white p-4">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <h2 className="text-base font-bold text-slate-900">
+                    {t('statistics.flow')}
+                  </h2>
+                  <p className="mt-1 text-xs text-slate-500">
+                    {t('statistics.flow_sub')}
+                  </p>
+                </div>
+                <PeriodToggle
+                  value={flowRange}
+                  onChange={setFlowRange}
+                  monthlyLabel={t('statistics.monthly')}
+                  dailyLabel={t('statistics.daily')}
+                />
+              </div>
+              <div className="h-60 min-w-0 w-full sm:h-64">
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={flowChartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+                    <defs>
+                      <linearGradient id="flowAreaGradient" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#B7791F" stopOpacity={0.28} />
+                        <stop offset="95%" stopColor="#B7791F" stopOpacity={0.02} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid vertical={false} stroke="#E2E8F0" strokeDasharray="3 4" />
+                    <XAxis
+                      dataKey="label"
+                      axisLine={false}
+                      tickLine={false}
+                      tick={{ fill: '#64748B', fontSize: 11 }}
+                      tickMargin={10}
+                      interval={flowRange === 'daily' ? 2 : 0}
+                    />
+                    <YAxis
+                      axisLine={false}
+                      tickLine={false}
+                      tick={{ fill: '#64748B', fontSize: 11 }}
+                      tickFormatter={(value: number) => value.toLocaleString(chartLocale)}
+                      width={44}
+                    />
+                    <Tooltip
+                      cursor={{ stroke: '#CBD5E1', strokeDasharray: '3 3' }}
+                      formatter={(value) => [`${Number(value).toLocaleString()} ${currencySymbol}`, t('common.amount')]}
+                      contentStyle={{ borderRadius: 10, borderColor: '#E2E8F0', fontSize: 12 }}
+                    />
+                    <Area
+                      type="monotone"
+                      dataKey="amount"
+                      name={t('statistics.flow')}
+                      stroke="#B7791F"
+                      strokeWidth={2.5}
+                      fill="url(#flowAreaGradient)"
+                      activeDot={{ r: 4, fill: '#B7791F', stroke: '#FFFFFF', strokeWidth: 2 }}
+                    />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+            </article>
+          </section>
+
+          <section className="rounded-2xl border border-slate-200/80 bg-white p-4">
+            <div className="mb-2">
+              <h2 className="text-base font-bold text-slate-900">
+                {t('statistics.recent')}
+              </h2>
+              <p className="mt-1 text-xs text-slate-500">
+                {t('statistics.recent_sub')}
+              </p>
+            </div>
+            {recentPayments.length === 0 ? (
+              <p className="py-8 text-center text-sm text-slate-500">
+                {t('statistics.no_records')}
+              </p>
+            ) : (
+              <div className="divide-y divide-slate-100">
+                {recentPayments.map((payment, index) => (
                   <div
-                    key={index}
-                    className="flex-1 flex flex-col items-center gap-3 h-full justify-end"
+                    key={`${payment.date}-${payment.title}-${index}`}
+                    className="flex min-w-0 items-center gap-3 py-3"
                   >
-                    <div
-                      className="w-full rounded-t-xl bg-linear-to-t from-primary to-primary/50 transition-opacity duration-300 hover:opacity-80"
-                      style={{ height: `${height}%` }}
-                    ></div>
-                    <span className="text-xs text-secondary font-bold">
-                      {
-                        (
-                          t('statistics.weekdays', {
-                            returnObjects: true,
-                          }) as string[]
-                        )[index]
-                      }
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
+                      <Activity aria-hidden="true" size={16} />
                     </span>
+                    <div className="min-w-0 flex-1">
+                      <p dir="auto" className="truncate text-sm font-semibold text-slate-800">
+                        {payment.title}
+                      </p>
+                      <p className="mt-0.5 truncate text-xs text-slate-500">
+                        {payment.date} · {payment.category}
+                      </p>
+                    </div>
+                    <p className="shrink-0 text-end text-sm font-bold text-slate-900">
+                      {payment.amount} {currencySymbol}
+                    </p>
                   </div>
                 ))}
               </div>
-            </div>
-
-            {/* Recent Payments */}
-            <div className="rounded-2xl border border-secondaryLighter bg-surface p-4 dark:border-primary/30 dark:bg-primaryDark sm:p-5">
-              <div className="mb-4">
-                <h2 className="mb-1 text-lg font-semibold text-primary dark:text-surface">
-                  {t('statistics.recent')}
-                </h2>
-                <p className="text-secondary text-sm">
-                  {t('statistics.recent_sub')}
-                </p>
-              </div>
-
-              <div className="space-y-3">
-                {recentPayments.length === 0 ? (
-                  <p className="text-center text-sm text-secondary py-10">
-                    {t('statistics.no_records')}
-                  </p>
-                ) : (
-                  recentPayments.map((payment, index) => (
-                    <div
-                      key={index}
-                      className="rounded-xl border border-secondaryLighter p-3 transition-colors duration-300 hover:bg-background dark:border-primary/20 dark:hover:bg-primary/30"
-                    >
-                      <div className="flex items-start justify-between mb-3 gap-3">
-                        <div className="min-w-0">
-                          <h3 className="mb-1 text-sm font-semibold text-primary dark:text-surface">
-                            {payment.title}
-                          </h3>
-                          <p className="text-xs text-secondary">
-                            {payment.date}
-                          </p>
-                        </div>
-                        <span className="whitespace-nowrap rounded-lg bg-primary/10 px-2 py-1 text-xs font-bold text-primary">
-                          {payment.category}
-                        </span>
-                      </div>
-
-                      <div className="flex items-center justify-between">
-                        <p className="text-sm text-secondary">
-                          {t('statistics.payment_value')}
-                        </p>
-                        <h4 className="wrap-break-word text-sm font-semibold text-primary dark:text-surface">
-                          {payment.amount} {currencySymbol}
-                        </h4>
-                      </div>
-                    </div>
-                  ))
-                )}
-              </div>
-            </div>
-          </div>
+            )}
+          </section>
         </div>
       </div>
       <PrintLayout

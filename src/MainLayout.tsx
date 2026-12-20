@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ClipboardList,
+  BarChart3,
   Factory,
   Layers3,
   Package,
@@ -213,6 +214,12 @@ const MainLayout = () => {
             label: t('nav.expenses'),
             path: 'expenses',
             Icon: WalletCards,
+          },
+          {
+            key: 'statistics',
+            label: t('nav.statistics'),
+            path: 'statistics',
+            Icon: BarChart3,
           },
           {
             key: 'employees',
