@@ -41,72 +41,76 @@ export function TenantProvider({
     }
   }, [tenant]);
 
-  const updateCompany = useCallback((
-    updates: Partial<Pick<Company, 'name' | 'logo_url'>>
-  ) => {
-    setTenant((current) =>
-      current && current.company
-        ? { ...current, company: { ...current.company, ...updates } }
-        : current
-    );
-  }, []);
-  const refreshTenantForCompany = useCallback(async (targetCompanyId: string) => {
-    const [companyResult, appSettingsResult, invoiceSettingsResult] =
-      await Promise.all([
-        supabase
-          .from('companies')
-          .select('name, logo_url')
-          .eq('id', targetCompanyId)
-          .maybeSingle(),
-        supabase
-          .from('app_settings')
-          .select('logo_url, currency_symbol, qr_code_data, qr_code_enabled')
-          .eq('id', 1)
-          .eq('company_id', targetCompanyId)
-          .maybeSingle(),
-        supabase
-          .from('invoice_settings')
-          .select('address, phone')
-          .eq('id', 1)
-          .eq('company_id', targetCompanyId)
-          .maybeSingle(),
-      ]);
-    if (companyResult.error) throw new Error(companyResult.error.message);
-    if (appSettingsResult.error)
-      throw new Error(appSettingsResult.error.message);
-    if (invoiceSettingsResult.error)
-      throw new Error(invoiceSettingsResult.error.message);
-    if (!companyResult.data) throw new Error('تعذر تحديث بيانات الشركة.');
-    const refreshedCompany = companyResult.data;
-    const qrCache = readInvoiceQrSettings(targetCompanyId);
+  const updateCompany = useCallback(
+    (updates: Partial<Pick<Company, 'name' | 'logo_url'>>) => {
+      setTenant((current) =>
+        current && current.company
+          ? { ...current, company: { ...current.company, ...updates } }
+          : current
+      );
+    },
+    []
+  );
+  const refreshTenantForCompany = useCallback(
+    async (targetCompanyId: string) => {
+      const [companyResult, appSettingsResult, invoiceSettingsResult] =
+        await Promise.all([
+          supabase
+            .from('companies')
+            .select('name, logo_url')
+            .eq('id', targetCompanyId)
+            .maybeSingle(),
+          supabase
+            .from('app_settings')
+            .select('logo_url, currency_symbol, qr_code_data, qr_code_enabled')
+            .eq('id', 1)
+            .eq('company_id', targetCompanyId)
+            .maybeSingle(),
+          supabase
+            .from('invoice_settings')
+            .select('address, phone')
+            .eq('id', 1)
+            .eq('company_id', targetCompanyId)
+            .maybeSingle(),
+        ]);
+      if (companyResult.error) throw new Error(companyResult.error.message);
+      if (appSettingsResult.error)
+        throw new Error(appSettingsResult.error.message);
+      if (invoiceSettingsResult.error)
+        throw new Error(invoiceSettingsResult.error.message);
+      if (!companyResult.data) throw new Error('تعذر تحديث بيانات الشركة.');
+      const refreshedCompany = companyResult.data;
+      const qrCache = readInvoiceQrSettings(targetCompanyId);
 
-    setTenant((current) =>
-      current && current.companyId === targetCompanyId
-        ? {
-            ...current,
-            company: current.company
-              ? {
-                  ...current.company,
-                  name: refreshedCompany.name,
-                  logo_url: refreshedCompany.logo_url,
-                }
-              : current.company,
-            appSettings: {
-              logo_url: appSettingsResult.data?.logo_url ?? null,
-              currency_symbol: appSettingsResult.data?.currency_symbol ?? '$',
-              qr_code_data:
-                appSettingsResult.data?.qr_code_data ?? qrCache.data,
-              qr_code_enabled:
-                appSettingsResult.data?.qr_code_enabled ?? qrCache.enabled,
-            },
-            invoiceSettings: {
-              address: invoiceSettingsResult.data?.address ?? null,
-              phone: invoiceSettingsResult.data?.phone ?? null,
-            },
-          }
-        : current
-    );
-  }, []);
+      setTenant((current) =>
+        current && current.companyId === targetCompanyId
+          ? {
+              ...current,
+              company: current.company
+                ? {
+                    ...current.company,
+                    name: refreshedCompany.name,
+                    logo_url: refreshedCompany.logo_url,
+                  }
+                : current.company,
+              appSettings: {
+                logo_url: appSettingsResult.data?.logo_url ?? null,
+                currency_symbol: appSettingsResult.data?.currency_symbol ?? '$',
+                qr_code_data:
+                  appSettingsResult.data?.qr_code_data ?? qrCache.data,
+                qr_code_enabled:
+                  appSettingsResult.data?.qr_code_enabled ?? qrCache.enabled,
+              },
+              invoiceSettings: {
+                address: invoiceSettingsResult.data?.address ?? null,
+                phone: invoiceSettingsResult.data?.phone ?? null,
+              },
+            }
+          : current
+      );
+    },
+    []
+  );
 
   useEffect(() => {
     let active = true;

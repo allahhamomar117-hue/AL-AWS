@@ -52,9 +52,7 @@ export const EditLogModal: React.FC<EditLogModalProps> = ({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 font-cairo"
-    >
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 font-cairo">
       {/* الخلفية المظلمة الشفافة */}
       <div
         className="absolute inset-0 bg-black/60 backdrop-blur-xs transition-opacity"

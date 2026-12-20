@@ -35,6 +35,11 @@ interface FullInvoiceData {
   notes: string;
   paymentMethod?: string;
   vehicleNumber?: string;
+  deliveryNoteId?: string;
+  deliveryNoteReference?: string;
+  deliverySignatureDataUrl?: string;
+  deliverySignerName?: string;
+  deliverySignedAt?: string;
   date: string;
   items: InvoiceItem[];
 }
@@ -73,10 +78,14 @@ const InvoiceViewPage: React.FC = () => {
   });
   const [currencySymbol, setCurrencySymbol] = useState('$');
   const [invoicePrefix, setInvoicePrefix] = useState('');
-  const [returnedQuantities, setReturnedQuantities] = useState<Record<string, number>>({});
+  const [returnedQuantities, setReturnedQuantities] = useState<
+    Record<string, number>
+  >({});
   const [returnTotal, setReturnTotal] = useState(0);
   const [isReturnModalOpen, setIsReturnModalOpen] = useState(false);
-  const [returnSelections, setReturnSelections] = useState<Record<string, number>>({});
+  const [returnSelections, setReturnSelections] = useState<
+    Record<string, number>
+  >({});
   const [returnNote, setReturnNote] = useState('');
   const [isSavingReturn, setIsSavingReturn] = useState(false);
   const [returnError, setReturnError] = useState('');
@@ -203,7 +212,8 @@ const InvoiceViewPage: React.FC = () => {
                 (summary, row: Record<string, unknown>) => {
                   const itemId = String(row.invoice_item_id);
                   summary.quantities[itemId] =
-                    (summary.quantities[itemId] || 0) + Number(row.quantity || 0);
+                    (summary.quantities[itemId] || 0) +
+                    Number(row.quantity || 0);
                   summary.total += Number(row.amount || 0);
                   return summary;
                 },
@@ -253,6 +263,12 @@ const InvoiceViewPage: React.FC = () => {
               notes: data.notes || '',
               paymentMethod: data.payment_method || undefined,
               vehicleNumber: data.vehicle_number || undefined,
+              deliveryNoteId: data.delivery_note_id || undefined,
+              deliveryNoteReference: data.delivery_note_reference || undefined,
+              deliverySignatureDataUrl:
+                data.delivery_signature_data_url || undefined,
+              deliverySignerName: data.delivery_signer_name || undefined,
+              deliverySignedAt: data.delivery_signed_at || undefined,
               date: data.date || data.created_at || new Date().toISOString(),
               items: mappedItems,
             });
@@ -422,7 +438,12 @@ const InvoiceViewPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setIsReturnModalOpen(true)}
-              disabled={!invoiceData.items.some((item) => item.quantity > (returnedQuantities[String(item.id)] || 0))}
+              disabled={
+                !invoiceData.items.some(
+                  (item) =>
+                    item.quantity > (returnedQuantities[String(item.id)] || 0)
+                )
+              }
               className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 text-xs font-bold text-rose-700 transition hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <LuRotateCcw className="h-3.5 w-3.5" />
@@ -439,7 +460,6 @@ const InvoiceViewPage: React.FC = () => {
           <LuArrowRight className="w-3.5 h-3.5" />
           <span>{t('invoices.view.back_list')}</span>
         </button>
-
       </div>
 
       <div className="w-full max-w-2xl">
@@ -449,8 +469,11 @@ const InvoiceViewPage: React.FC = () => {
               {t('invoices.view.partially_returned')}
             </span>
             <span className="font-semibold text-slate-700">
-              {t('invoices.view.returned_total')}: {currencySymbol} {returnTotal.toFixed(2)}
-              {' · '}{t('invoices.view.net_after_returns')}: {currencySymbol} {invoiceData.finalTotal.toFixed(2)}
+              {t('invoices.view.returned_total')}: {currencySymbol}{' '}
+              {returnTotal.toFixed(2)}
+              {' · '}
+              {t('invoices.view.net_after_returns')}: {currencySymbol}{' '}
+              {invoiceData.finalTotal.toFixed(2)}
             </span>
           </div>
         )}
@@ -489,6 +512,41 @@ const InvoiceViewPage: React.FC = () => {
               </p>
             )}
           </div>
+
+          {invoiceData.deliveryNoteId && (
+            <section className="mb-5 rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm">
+              <p className="font-semibold text-[#0044AA]">
+                مرجع التسليم:{' '}
+                {invoiceData.deliveryNoteReference ||
+                  invoiceData.deliveryNoteId.slice(0, 8)}
+              </p>
+              {invoiceData.deliverySignerName && (
+                <p className="mt-1 text-slate-600">
+                  المستلم / السائق: {invoiceData.deliverySignerName}
+                </p>
+              )}
+              {invoiceData.deliverySignatureDataUrl ? (
+                <div className="mt-2 flex items-center gap-3">
+                  <img
+                    src={invoiceData.deliverySignatureDataUrl}
+                    alt="توقيع المستلم على إشعار التسليم"
+                    className="h-16 max-w-48 object-contain"
+                  />
+                  {invoiceData.deliverySignedAt && (
+                    <time className="text-xs text-slate-500">
+                      {new Date(invoiceData.deliverySignedAt).toLocaleString(
+                        isArabic ? 'ar-SY' : 'en-GB'
+                      )}
+                    </time>
+                  )}
+                </div>
+              ) : (
+                <p className="mt-1 text-xs text-slate-500">
+                  لم يُسجّل توقيع على إشعار التسليم.
+                </p>
+              )}
+            </section>
+          )}
 
           <div className="mb-5 overflow-x-auto rounded-lg border border-gray-100">
             <table className="print-zebra w-full border-collapse text-xs text-right">
@@ -636,7 +694,7 @@ const InvoiceViewPage: React.FC = () => {
       </div>
 
       {isReturnModalOpen && (
-          <div className="no-print fixed inset-0 z-100 flex items-end justify-center bg-slate-950/45 p-0 sm:items-center sm:p-4">
+        <div className="no-print fixed inset-0 z-100 flex items-end justify-center bg-slate-950/45 p-0 sm:items-center sm:p-4">
           <section
             role="dialog"
             aria-modal="true"
@@ -645,10 +703,15 @@ const InvoiceViewPage: React.FC = () => {
           >
             <header className="flex items-center justify-between border-b border-slate-100 px-4 py-3.5">
               <div>
-                <h2 id="invoice-return-title" className="text-base font-black text-slate-900">
+                <h2
+                  id="invoice-return-title"
+                  className="text-base font-black text-slate-900"
+                >
                   {t('invoices.view.return_title')}
                 </h2>
-                <p className="mt-0.5 text-xs text-slate-500">{t('invoices.view.return_hint')}</p>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  {t('invoices.view.return_hint')}
+                </p>
               </div>
               <button
                 type="button"
@@ -667,7 +730,10 @@ const InvoiceViewPage: React.FC = () => {
                 const available = Math.max(0, item.quantity - alreadyReturned);
                 const selectedQuantity = returnSelections[itemId] || 0;
                 return (
-                  <div key={itemId} className="rounded-lg border border-slate-200 p-3">
+                  <div
+                    key={itemId}
+                    className="rounded-lg border border-slate-200 p-3"
+                  >
                     <label className="flex cursor-pointer items-start gap-3">
                       <input
                         type="checkbox"
@@ -676,7 +742,8 @@ const InvoiceViewPage: React.FC = () => {
                         onChange={(event) =>
                           setReturnSelections((current) => {
                             const next = { ...current };
-                            if (event.target.checked) next[itemId] = Math.min(1, available);
+                            if (event.target.checked)
+                              next[itemId] = Math.min(1, available);
                             else delete next[itemId];
                             return next;
                           })
@@ -684,16 +751,24 @@ const InvoiceViewPage: React.FC = () => {
                         className="mt-1 h-4 w-4 accent-rose-600"
                       />
                       <span className="min-w-0 flex-1">
-                        <span className="block text-sm font-bold text-slate-900">{item.title}</span>
+                        <span className="block text-sm font-bold text-slate-900">
+                          {item.title}
+                        </span>
                         <span className="mt-1 block text-xs text-slate-500">
-                          {t('invoices.view.return_available')}: {available} / {item.quantity}
-                          {' · '}{currencySymbol} {item.price.toFixed(2)} {t('invoices.view.per_item')}
+                          {t('invoices.view.return_available')}: {available} /{' '}
+                          {item.quantity}
+                          {' · '}
+                          {currencySymbol} {item.price.toFixed(2)}{' '}
+                          {t('invoices.view.per_item')}
                         </span>
                       </span>
                     </label>
                     {selectedQuantity > 0 && (
                       <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3">
-                        <label htmlFor={`return-qty-${itemId}`} className="text-xs font-semibold text-slate-600">
+                        <label
+                          htmlFor={`return-qty-${itemId}`}
+                          className="text-xs font-semibold text-slate-600"
+                        >
                           {t('invoices.view.return_quantity')}
                         </label>
                         <input
@@ -704,8 +779,14 @@ const InvoiceViewPage: React.FC = () => {
                           step="1"
                           value={selectedQuantity}
                           onChange={(event) => {
-                            const quantity = Math.min(available, Math.max(1, Number(event.target.value) || 1));
-                            setReturnSelections((current) => ({ ...current, [itemId]: quantity }));
+                            const quantity = Math.min(
+                              available,
+                              Math.max(1, Number(event.target.value) || 1)
+                            );
+                            setReturnSelections((current) => ({
+                              ...current,
+                              [itemId]: quantity,
+                            }));
                           }}
                           className="h-10 w-24 rounded-md border border-slate-300 px-2 text-center text-sm font-bold outline-none focus:border-rose-500 focus:ring-2 focus:ring-rose-100"
                         />
@@ -715,7 +796,10 @@ const InvoiceViewPage: React.FC = () => {
                 );
               })}
 
-              <label className="block text-xs font-semibold text-slate-700" htmlFor="invoice-return-note">
+              <label
+                className="block text-xs font-semibold text-slate-700"
+                htmlFor="invoice-return-note"
+              >
                 {t('invoices.view.return_note')}
                 <textarea
                   id="invoice-return-note"
@@ -727,12 +811,21 @@ const InvoiceViewPage: React.FC = () => {
                   className="mt-1.5 w-full resize-y rounded-md border border-slate-300 p-2.5 text-sm font-normal outline-none focus:border-rose-500 focus:ring-2 focus:ring-rose-100"
                 />
               </label>
-              {returnError && <p role="alert" className="rounded-md bg-rose-50 p-2.5 text-xs text-rose-700">{returnError}</p>}
+              {returnError && (
+                <p
+                  role="alert"
+                  className="rounded-md bg-rose-50 p-2.5 text-xs text-rose-700"
+                >
+                  {returnError}
+                </p>
+              )}
             </div>
 
             <footer className="border-t border-slate-100 bg-slate-50 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
               <div className="mb-3 flex items-center justify-between text-sm">
-                <span className="font-semibold text-slate-600">{t('invoices.view.return_value')}</span>
+                <span className="font-semibold text-slate-600">
+                  {t('invoices.view.return_value')}
+                </span>
                 <span className="font-black text-rose-700">
                   {currencySymbol}{' '}
                   {(
@@ -741,7 +834,8 @@ const InvoiceViewPage: React.FC = () => {
                       return sum + quantity * item.price;
                     }, 0) *
                     (invoiceData.subTotal > 0
-                      ? (invoiceData.finalTotal + returnTotal) / invoiceData.subTotal
+                      ? (invoiceData.finalTotal + returnTotal) /
+                        invoiceData.subTotal
                       : 0)
                   ).toFixed(2)}
                 </span>
@@ -750,10 +844,17 @@ const InvoiceViewPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => void handleConfirmReturn()}
-                  disabled={isSavingReturn || Object.values(returnSelections).every((quantity) => quantity <= 0)}
+                  disabled={
+                    isSavingReturn ||
+                    Object.values(returnSelections).every(
+                      (quantity) => quantity <= 0
+                    )
+                  }
                   className="h-11 flex-1 rounded-lg bg-rose-600 px-4 text-sm font-bold text-white transition hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  {isSavingReturn ? t('invoices.view.return_saving') : t('invoices.view.confirm_return')}
+                  {isSavingReturn
+                    ? t('invoices.view.return_saving')
+                    : t('invoices.view.confirm_return')}
                 </button>
                 <button
                   type="button"

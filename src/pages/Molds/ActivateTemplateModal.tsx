@@ -6,7 +6,12 @@ import { FiX, FiCalendar, FiClock, FiFileText } from 'react-icons/fi';
 interface ActivateTemplateModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (newLog: { id: string; date: string; duration: string; note: string }) => void;
+  onSave: (newLog: {
+    id: string;
+    date: string;
+    duration: string;
+    note: string;
+  }) => void;
 }
 
 export const ActivateTemplateModal: React.FC<ActivateTemplateModalProps> = ({
@@ -30,26 +35,25 @@ export const ActivateTemplateModal: React.FC<ActivateTemplateModalProps> = ({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!date) return;
-    
+
     const generatedId = `log-${Date.now()}`;
     const formattedDateForSave = date.replace(/-/g, '/');
 
-    onSave({ 
-      id: generatedId, 
-      date: formattedDateForSave, 
-      // 2. هنا نرسل قيمة duration الحالية (حتى لو كانت نصاً فارغاً "") 
+    onSave({
+      id: generatedId,
+      date: formattedDateForSave,
+      // 2. هنا نرسل قيمة duration الحالية (حتى لو كانت نصاً فارغاً "")
       // وبذلك يرضى التايب سكريبت لأنها دائماً string
-      duration: duration, 
-      note 
+      duration: duration,
+      note,
     });
-    
+
     onClose();
   };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
       <div className="w-full max-w-md bg-surface dark:bg-primaryDark rounded-2xl border border-secondaryLighter dark:border-primary/20 shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-        
         {/* رأس المودال */}
         <div className="flex items-center justify-between p-5 border-b border-secondaryLighter dark:border-primary/20 bg-secondaryLighter/30 dark:bg-primary/20">
           <h3 className="text-lg font-black text-primary dark:text-surface">
@@ -66,7 +70,6 @@ export const ActivateTemplateModal: React.FC<ActivateTemplateModalProps> = ({
 
         {/* محتوى الاستمارة */}
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
-          
           {/* حقل التاريخ */}
           <div>
             <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5 flex items-center gap-1.5">
@@ -133,7 +136,6 @@ export const ActivateTemplateModal: React.FC<ActivateTemplateModalProps> = ({
               إلغاء
             </button>
           </div>
-
         </form>
       </div>
     </div>

@@ -244,13 +244,17 @@ const InvoicesPage: React.FC = () => {
 
   useEffect(() => {
     const routeState = location.state;
-    if (
-      typeof routeState === 'object' &&
-      routeState !== null &&
-      'openInvoiceModal' in routeState &&
-      routeState.openInvoiceModal === true
-    ) {
-      setInvoicePrefill(null);
+    if (typeof routeState !== 'object' || routeState === null) return;
+    const invoiceRouteState = routeState as {
+      openInvoiceModal?: boolean;
+      invoicePrefill?: InvoicePrefill;
+      activeInvoiceTab?: 'invoices' | 'quotes' | 'deliveries';
+    };
+    if (invoiceRouteState.activeInvoiceTab) {
+      setActiveTab(invoiceRouteState.activeInvoiceTab);
+    }
+    if (invoiceRouteState.openInvoiceModal) {
+      setInvoicePrefill(invoiceRouteState.invoicePrefill ?? null);
       setActiveTab('invoices');
       setIsAddModalOpen(true);
       navigate(location.pathname, { replace: true, state: null });
@@ -342,6 +346,13 @@ const InvoicesPage: React.FC = () => {
         ...mainInvoiceData,
         invoice_number: nextInvoiceNumber,
         date: new Date().toISOString().split('T')[0], // تمرير التاريخ الحالي
+        delivery_note_id: mainInvoiceData.delivery_note_id ?? null,
+        delivery_note_reference:
+          mainInvoiceData.delivery_note_reference ?? null,
+        delivery_signature_data_url:
+          mainInvoiceData.delivery_signature_data_url ?? null,
+        delivery_signer_name: mainInvoiceData.delivery_signer_name ?? null,
+        delivery_signed_at: mainInvoiceData.delivery_signed_at ?? null,
       };
 
       // 2. إدخال الفاتورة الأساسية
@@ -618,7 +629,17 @@ const InvoicesPage: React.FC = () => {
             }}
           />
         ) : activeTab === 'deliveries' ? (
-          <DeliveryNotesTab />
+          <DeliveryNotesTab
+            onConvertToInvoice={(prefill) => {
+              if (isDemoGuest) {
+                notifyDemoBlocked();
+                return;
+              }
+              setInvoicePrefill(prefill);
+              setActiveTab('invoices');
+              setIsAddModalOpen(true);
+            }}
+          />
         ) : (
           <>
             <section className="w-full rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">

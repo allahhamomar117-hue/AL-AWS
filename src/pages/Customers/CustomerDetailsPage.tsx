@@ -61,6 +61,63 @@ interface CustomerTransactionRecord {
   paid_amount?: number | null;
 }
 
+interface CustomerMaterialMovement {
+  id: string;
+  material_name: string;
+  movement_type: 'received' | 'consumed' | 'returned';
+  quantity_kg: number;
+}
+
+interface CustomerMoldRecord {
+  id: string;
+  title: string;
+  status: string;
+  code: string | null;
+}
+
+interface CustomerDeliveryRecord {
+  id: string;
+  production_run_id: string;
+  batch_number: number;
+  quantity_kg: number;
+  quantity_pieces: number;
+  driver_name: string;
+  vehicle_number: string;
+  delivery_date: string;
+  signature_data_url: string | null;
+  signature_name: string | null;
+  signature_signed_at: string | null;
+}
+
+interface CustomerProductionRun {
+  id: string;
+  product_name: string;
+}
+
+interface CustomerQuoteRecord {
+  id: string;
+  title: string;
+  quote_date: string;
+}
+
+interface CustomerInvoiceRecord {
+  id: string;
+  invoice_number: number | null;
+  date: string;
+  amount: number;
+}
+
+interface CustomerReturnRecord {
+  id: string;
+  invoice_id: string;
+  quantity: number;
+  amount: number;
+  note: string | null;
+  created_at: string;
+}
+
+type CustomerAssetTab = 'materials' | 'molds' | 'documents' | 'ledger';
+
 const CustomerDetailsPage: React.FC = () => {
   const { companyId, appSettings, company, invoiceSettings } = useTenant();
   const currencySymbol = appSettings.currency_symbol || '$';
@@ -78,6 +135,25 @@ const CustomerDetailsPage: React.FC = () => {
   });
 
   const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [materialMovements, setMaterialMovements] = useState<
+    CustomerMaterialMovement[]
+  >([]);
+  const [customerMolds, setCustomerMolds] = useState<CustomerMoldRecord[]>([]);
+  const [customerDeliveries, setCustomerDeliveries] = useState<
+    CustomerDeliveryRecord[]
+  >([]);
+  const [customerRuns, setCustomerRuns] = useState<CustomerProductionRun[]>([]);
+  const [customerQuotes, setCustomerQuotes] = useState<CustomerQuoteRecord[]>(
+    []
+  );
+  const [customerInvoices, setCustomerInvoices] = useState<
+    CustomerInvoiceRecord[]
+  >([]);
+  const [customerReturns, setCustomerReturns] = useState<
+    CustomerReturnRecord[]
+  >([]);
+  const [assetsLoading, setAssetsLoading] = useState(true);
+  const [assetTab, setAssetTab] = useState<CustomerAssetTab>('materials');
   const [loading, setLoading] = useState<boolean>(true);
   const [mutationError, setMutationError] = useState('');
 
@@ -93,6 +169,7 @@ const CustomerDetailsPage: React.FC = () => {
   const fetchCustomerDetails = useCallback(async () => {
     if (!customerId) return;
     setLoading(true);
+    setAssetsLoading(true);
     try {
       // 1. جلب معلومات العميل
       const { data: customerData, error: customerError } = await supabase
@@ -113,6 +190,9 @@ const CustomerDetailsPage: React.FC = () => {
           notes: customerRecord.notes || '',
         });
       }
+      const resolvedCustomerName = customerData
+        ? (customerData as CustomerRecord).name
+        : customerInfo.name;
 
       // 2. جلب سجل العمليات
       const { data: txData, error: txError } = await supabase
@@ -136,11 +216,86 @@ const CustomerDetailsPage: React.FC = () => {
         );
         setTransactions(mappedTx);
       }
+
+      const [
+        materialsResult,
+        moldsResult,
+        deliveriesResult,
+        runsResult,
+        quotesResult,
+        invoicesResult,
+      ] = await Promise.all([
+        supabase
+          .from('customer_material_deposits')
+          .select('id, material_name, movement_type, quantity_kg')
+          .eq('company_id', companyId)
+          .eq('customer_name', resolvedCustomerName),
+        supabase
+          .from('molds')
+          .select('id, title, status, code')
+          .eq('company_id', companyId)
+          .eq('customer_name', resolvedCustomerName)
+          .order('title'),
+        supabase
+          .from('delivery_notes')
+          .select(
+            'id, production_run_id, batch_number, quantity_kg, quantity_pieces, driver_name, vehicle_number, delivery_date, signature_data_url, signature_name, signature_signed_at'
+          )
+          .eq('company_id', companyId)
+          .eq('customer_name', resolvedCustomerName)
+          .order('delivery_date', { ascending: false }),
+        supabase
+          .from('production_runs')
+          .select('id, product_name')
+          .eq('company_id', companyId)
+          .eq('customer_name', resolvedCustomerName),
+        supabase
+          .from('price_quotes')
+          .select('id, title, quote_date')
+          .eq('company_id', companyId)
+          .eq('customer_name', resolvedCustomerName)
+          .order('quote_date', { ascending: false }),
+        supabase
+          .from('invoices')
+          .select('id, invoice_number, date, amount')
+          .eq('company_id', companyId)
+          .eq('client_name', resolvedCustomerName)
+          .order('date', { ascending: false }),
+      ]);
+      const invoices = (invoicesResult.data ??
+        []) as unknown as CustomerInvoiceRecord[];
+      setMaterialMovements(
+        (materialsResult.data ?? []) as unknown as CustomerMaterialMovement[]
+      );
+      setCustomerMolds((moldsResult.data ?? []) as CustomerMoldRecord[]);
+      setCustomerDeliveries(
+        (deliveriesResult.data ?? []) as unknown as CustomerDeliveryRecord[]
+      );
+      setCustomerRuns(
+        (runsResult.data ?? []) as unknown as CustomerProductionRun[]
+      );
+      setCustomerQuotes((quotesResult.data ?? []) as CustomerQuoteRecord[]);
+      setCustomerInvoices(invoices);
+      const invoiceIds = invoices.map((invoice) => invoice.id);
+      if (invoiceIds.length > 0) {
+        const { data: returnData } = await supabase
+          .from('invoice_item_returns')
+          .select('id, invoice_id, quantity, amount, note, created_at')
+          .eq('company_id', companyId)
+          .in('invoice_id', invoiceIds)
+          .order('created_at', { ascending: false });
+        setCustomerReturns(
+          (returnData ?? []) as unknown as CustomerReturnRecord[]
+        );
+      } else {
+        setCustomerReturns([]);
+      }
     } catch (err) {
       console.error('Error fetching customer details:', err);
     }
     setLoading(false);
-  }, [customerId]);
+    setAssetsLoading(false);
+  }, [companyId, customerId, customerInfo.name]);
 
   useEffect(() => {
     void fetchCustomerDetails();
@@ -408,6 +563,76 @@ const CustomerDetailsPage: React.FC = () => {
       },
       []
     );
+  const materialBalances = materialMovements.reduce<
+    Array<{
+      name: string;
+      received: number;
+      consumed: number;
+      returned: number;
+    }>
+  >((balances, movement) => {
+    const balance = balances.find(
+      (item) => item.name === movement.material_name
+    );
+    const current = balance ?? {
+      name: movement.material_name,
+      received: 0,
+      consumed: 0,
+      returned: 0,
+    };
+    current[movement.movement_type] += Number(movement.quantity_kg) || 0;
+    if (!balance) balances.push(current);
+    return balances;
+  }, []);
+  const invoicePathPrefix = location.pathname.startsWith('/demo/')
+    ? `/demo/${lang || 'ar'}`
+    : `/${lang || 'ar'}`;
+  const openDeliveryInvoice = (delivery: CustomerDeliveryRecord) => {
+    const run = customerRuns.find(
+      (entry) => entry.id === delivery.production_run_id
+    );
+    if (!run) return;
+    const reference = `إشعار التسليم ${delivery.batch_number}`;
+    const signer = delivery.signature_name || delivery.driver_name;
+    const signedDetails = delivery.signature_signed_at
+      ? `توقيع ${signer} · ${new Date(delivery.signature_signed_at).toLocaleString('ar-SY')}`
+      : `السائق: ${delivery.driver_name}`;
+    navigate(`${invoicePathPrefix}/invoices`, {
+      state: {
+        openInvoiceModal: true,
+        invoicePrefill: {
+          customerName: customerInfo.name,
+          vehicleNumber: delivery.vehicle_number,
+          deliveryNoteId: delivery.id,
+          deliveryNoteReference: reference,
+          deliverySignatureDataUrl: delivery.signature_data_url ?? undefined,
+          deliverySignerName: delivery.signature_name || delivery.driver_name,
+          deliverySignedAt: delivery.signature_signed_at ?? undefined,
+          notes: `${reference} · ${delivery.delivery_date}\n${signedDetails}`,
+          items: [
+            {
+              product_id: null,
+              item_title: run.product_name,
+              item_subtitle: `${delivery.quantity_pieces} قطعة · ${delivery.quantity_kg} كغ`,
+              item_reference: reference,
+              item_material_type: '',
+              item_material_qty: `${delivery.quantity_kg} كغ`,
+              item_weight: `${delivery.quantity_kg} كغ`,
+              item_time: '',
+              item_total_time: '',
+              item_quantity: delivery.quantity_kg,
+              item_price: 0,
+            },
+          ],
+        },
+      },
+    });
+  };
+  const openInvoiceTab = (tab: 'quotes' | 'deliveries') => {
+    navigate(`${invoicePathPrefix}/invoices`, {
+      state: { activeInvoiceTab: tab },
+    });
+  };
 
   if (loading) {
     return <PageSkeleton variant="detail" />;
@@ -555,159 +780,433 @@ const CustomerDetailsPage: React.FC = () => {
           </button>
         </div>
 
-        {/* سجل العمليات */}
-        <div className="mb-4 flex flex-row-reverse justify-between items-center gap-3">
-          <button className="flex items-center gap-1 text-xs text-secondary font-bold border border-secondaryLighter px-3 py-1.5 rounded-lg bg-surface dark:bg-primaryDark cursor-pointer">
-            <LuFilter size={14} /> {t('customers.filter')}
-          </button>
-          <h3 className="text-lg font-semibold text-primary dark:text-surface">
-            {t('customers.details.ledger')}
-          </h3>
-        </div>
+        <nav
+          aria-label="ممتلكات العميل ومستنداته"
+          className="mb-4 grid grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-white p-1 sm:grid-cols-4"
+        >
+          {(
+            [
+              ['materials', 'مواد وأمانات'],
+              ['molds', 'القوالب'],
+              ['documents', 'المستندات'],
+              ['ledger', 'الرصيد والحركات'],
+            ] as const
+          ).map(([tab, label]) => (
+            <button
+              key={tab}
+              type="button"
+              aria-pressed={assetTab === tab}
+              onClick={() => setAssetTab(tab)}
+              className={`min-h-10 rounded-lg px-2 text-xs font-semibold transition sm:text-sm ${
+                assetTab === tab
+                  ? 'bg-brand text-white'
+                  : 'text-slate-600 hover:bg-slate-100'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </nav>
 
-        {/* قائمة العمليات السفلية */}
-        <div className="space-y-3">
-          {transactions.length === 0 ? (
-            <div className="p-8 text-center text-secondary text-sm bg-surface dark:bg-primaryDark rounded-2xl">
-              {t('customers.details.empty_ledger')}
-            </div>
-          ) : (
-            transactions.map((tx) => {
-              const isPayment = tx.type === 'payment';
-              const isCredit = tx.amount < 0;
-              const paidAmount = tx.paid_amount || 0;
-              const remainingAmount = tx.amount - paidAmount;
-
-              let invoiceStatusIndicator = null;
-              if (!isPayment && !isCredit) {
-                if (paidAmount >= tx.amount) {
-                  invoiceStatusIndicator = (
-                    <span className="flex items-center gap-1 text-[10px] text-success bg-success/10 px-2 py-0.5 rounded-md">
-                      <LuCheck size={12} /> {t('customers.details.closed')}
-                    </span>
-                  );
-                } else if (paidAmount > 0) {
-                  invoiceStatusIndicator = (
-                    <span className="flex items-center gap-1 text-[10px] text-amber-600 bg-amber-500/10 px-2 py-0.5 rounded-md">
-                      <LuClock size={12} />{' '}
-                      {t('customers.details.partially_paid', {
-                        amount: remainingAmount.toLocaleString(),
-                      })}
-                    </span>
-                  );
-                } else {
-                  invoiceStatusIndicator = (
-                    <span className="flex items-center gap-1 text-[10px] text-error bg-error/10 px-2 py-0.5 rounded-md">
-                      <LuFilePenLine size={12} />{' '}
-                      {t('customers.details.unpaid')}
-                    </span>
-                  );
-                }
-              }
-
-              return (
-                <div
-                  key={tx.id}
-                  className="bg-surface dark:bg-primaryDark p-4 rounded-2xl border border-secondaryLighter/20 shadow-sm flex flex-col hover:bg-secondaryLighter/10 transition-colors group"
-                >
-                  <div className="flex flex-row-reverse justify-between items-center gap-3">
-                    <div className="text-start shrink-0">
-                      <span
-                        dir="ltr"
-                        className={`block text-base font-semibold ${isCredit ? 'text-error' : 'text-primary dark:text-surface'}`}
-                      >
-                        {isCredit ? '−' : '+'}
-                        {Math.abs(tx.amount).toLocaleString()} {currencySymbol}
+        {assetTab === 'materials' && (
+          <section className="space-y-2">
+            {assetsLoading ? (
+              <PageSkeleton variant="table" />
+            ) : materialBalances.length === 0 ? (
+              <p className="rounded-xl bg-surface p-4 text-sm text-secondary dark:bg-primaryDark">
+                لا توجد مواد أو أمانات مسجلة لهذا العميل.
+              </p>
+            ) : (
+              materialBalances.map((balance) => {
+                const remaining =
+                  balance.received - balance.consumed - balance.returned;
+                return (
+                  <article
+                    key={balance.name}
+                    className="rounded-xl border border-slate-200 bg-white p-3"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h3 className="font-semibold text-slate-900">
+                        {balance.name}
+                      </h3>
+                      <span className="text-sm font-bold tabular-nums text-[#0044AA]">
+                        المتبقي {remaining.toLocaleString()} كغ
                       </span>
-                      <div className="mt-1 flex">{invoiceStatusIndicator}</div>
                     </div>
+                    <p className="mt-1 text-xs text-slate-500">
+                      وارد {balance.received.toLocaleString()} كغ · مستهلك{' '}
+                      {balance.consumed.toLocaleString()} كغ · معاد{' '}
+                      {balance.returned.toLocaleString()} كغ
+                    </p>
+                  </article>
+                );
+              })
+            )}
+          </section>
+        )}
 
-                    <div className="flex flex-row-reverse items-center gap-3 min-w-0">
-                      <div className="text-start min-w-0">
-                        <h4 className="font-bold text-primary dark:text-surface text-sm flex flex-row-reverse items-center gap-2 flex-wrap">
-                          {isPayment && tx.linked_invoice_id && (
-                            <span className="text-[10px] bg-secondaryLighter/30 px-1.5 py-0.5 rounded text-secondary">
-                              {t('customers.details.payment_for_invoice')}
-                            </span>
-                          )}
-                          {tx.title}
-                        </h4>
-                        <span className="text-[11px] text-secondary block mt-0.5">
-                          {new Date(tx.date).toLocaleDateString(
-                            isArabic ? 'ar-SY' : 'en-GB'
-                          )}
-                        </span>
-                      </div>
+        {assetTab === 'molds' && (
+          <section className="space-y-2">
+            {assetsLoading ? (
+              <PageSkeleton variant="cards" />
+            ) : customerMolds.length === 0 ? (
+              <p className="rounded-xl bg-surface p-4 text-sm text-secondary dark:bg-primaryDark">
+                لا توجد قوالب مسجلة باسم هذا العميل.
+              </p>
+            ) : (
+              customerMolds.map((mold) => (
+                <article
+                  key={mold.id}
+                  className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3"
+                >
+                  <div className="min-w-0">
+                    <h3 className="wrap-break-word text-sm font-semibold text-slate-900">
+                      {mold.title}
+                    </h3>
+                    {mold.code && (
+                      <p className="mt-1 text-xs text-slate-500">{mold.code}</p>
+                    )}
+                  </div>
+                  <span className="shrink-0 rounded-md bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-700">
+                    {mold.status === 'ready'
+                      ? 'جاهز'
+                      : mold.status === 'maintenance'
+                        ? 'صيانة'
+                        : mold.status === 'waiting'
+                          ? 'بانتظار العمل'
+                          : mold.status}
+                  </span>
+                </article>
+              ))
+            )}
+          </section>
+        )}
 
-                      <div
-                        className={`w-11 h-11 shrink-0 rounded-xl flex items-center justify-center border ${
-                          isCredit
-                            ? 'bg-red-50 text-error border-red-100 dark:bg-red-950/20 dark:border-red-900/30'
-                            : 'bg-emerald-50 text-success border-emerald-100 dark:bg-emerald-950/20 dark:border-emerald-900/30'
-                        }`}
+        {assetTab === 'documents' && (
+          <section className="space-y-4">
+            <div className="rounded-xl border border-slate-200 bg-white p-3">
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <h3 className="font-semibold text-slate-900">
+                  إشعارات التسليم
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => openInvoiceTab('deliveries')}
+                  className="text-xs font-semibold text-[#0044AA]"
+                >
+                  فتح سجل الطباعة
+                </button>
+              </div>
+              {customerDeliveries.length === 0 ? (
+                <p className="text-sm text-slate-500">لا توجد إشعارات تسليم.</p>
+              ) : (
+                <ul className="divide-y divide-slate-100">
+                  {customerDeliveries.map((delivery) => {
+                    const run = customerRuns.find(
+                      (entry) => entry.id === delivery.production_run_id
+                    );
+                    return (
+                      <li
+                        key={delivery.id}
+                        className="flex flex-wrap items-center justify-between gap-3 py-3"
                       >
-                        {isCredit ? (
-                          <LuArrowDownLeft size={20} />
-                        ) : tx.status === 'pending' ? (
-                          <LuCalendar size={20} />
-                        ) : (
-                          <LuArrowUpRight size={20} />
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-slate-800">
+                            {run?.product_name ?? 'صنف'} · الدفعة{' '}
+                            {delivery.batch_number}
+                          </p>
+                          <p className="mt-1 text-xs text-slate-500">
+                            {delivery.quantity_kg} كغ ·{' '}
+                            {delivery.quantity_pieces} قطعة ·{' '}
+                            {delivery.delivery_date}
+                          </p>
+                          <p className="mt-1 text-xs text-slate-500">
+                            {delivery.signature_data_url
+                              ? `موقّع: ${delivery.signature_name || delivery.driver_name}`
+                              : 'بانتظار التوقيع'}
+                          </p>
+                        </div>
+                        <div className="flex shrink-0 gap-2">
+                          <button
+                            type="button"
+                            onClick={() => openInvoiceTab('deliveries')}
+                            className="h-9 rounded-lg border border-slate-300 px-3 text-xs font-semibold text-slate-700"
+                          >
+                            طباعة
+                          </button>
+                          {run && (
+                            <button
+                              type="button"
+                              onClick={() => openDeliveryInvoice(delivery)}
+                              className="h-9 rounded-lg bg-brand px-3 text-xs font-semibold text-white"
+                            >
+                              تحويل إلى فاتورة
+                            </button>
+                          )}
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
+
+            <div className="rounded-xl border border-slate-200 bg-white p-3">
+              <h3 className="mb-2 font-semibold text-slate-900">الفواتير</h3>
+              {customerInvoices.length === 0 ? (
+                <p className="text-sm text-slate-500">لا توجد فواتير مسجلة.</p>
+              ) : (
+                <ul className="divide-y divide-slate-100">
+                  {customerInvoices.map((invoice) => (
+                    <li
+                      key={invoice.id}
+                      className="flex flex-wrap items-center justify-between gap-2 py-2"
+                    >
+                      <span className="text-sm text-slate-700">
+                        فاتورة #
+                        {invoice.invoice_number ?? invoice.id.slice(0, 8)} ·{' '}
+                        {new Date(invoice.date).toLocaleDateString(
+                          isArabic ? 'ar-SY' : 'en-GB'
                         )}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          navigate(
+                            `${invoicePathPrefix}/invoices/${invoice.id}`
+                          )
+                        }
+                        className="h-9 rounded-lg border border-[#0044AA]/30 px-3 text-xs font-semibold text-[#0044AA]"
+                      >
+                        عرض وطباعة · {Number(invoice.amount).toLocaleString()}{' '}
+                        {currencySymbol}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            <div className="rounded-xl border border-slate-200 bg-white p-3">
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <h3 className="font-semibold text-slate-900">عروض الأسعار</h3>
+                <button
+                  type="button"
+                  onClick={() => openInvoiceTab('quotes')}
+                  className="text-xs font-semibold text-[#0044AA]"
+                >
+                  فتح سجل العروض والطباعة
+                </button>
+              </div>
+              {customerQuotes.length === 0 ? (
+                <p className="text-sm text-slate-500">لا توجد عروض أسعار.</p>
+              ) : (
+                <ul className="divide-y divide-slate-100">
+                  {customerQuotes.map((quote) => (
+                    <li
+                      key={quote.id}
+                      className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm"
+                    >
+                      <span className="min-w-0 wrap-break-word text-slate-700">
+                        {quote.title} · {quote.quote_date}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => openInvoiceTab('quotes')}
+                        className="h-9 rounded-lg border border-slate-300 px-3 text-xs font-semibold text-slate-700"
+                      >
+                        عرض وطباعة
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </section>
+        )}
+
+        {assetTab === 'ledger' && (
+          <>
+            {/* سجل العمليات */}
+            <div className="mb-4 flex flex-row-reverse justify-between items-center gap-3">
+              <button className="flex items-center gap-1 text-xs text-secondary font-bold border border-secondaryLighter px-3 py-1.5 rounded-lg bg-surface dark:bg-primaryDark cursor-pointer">
+                <LuFilter size={14} /> {t('customers.filter')}
+              </button>
+              <h3 className="text-lg font-semibold text-primary dark:text-surface">
+                {t('customers.details.ledger')}
+              </h3>
+            </div>
+
+            <div className="space-y-3">
+              {transactions.length === 0 ? (
+                <div className="p-8 text-center text-secondary text-sm bg-surface dark:bg-primaryDark rounded-2xl">
+                  {t('customers.details.empty_ledger')}
+                </div>
+              ) : (
+                transactions.map((tx) => {
+                  const isPayment = tx.type === 'payment';
+                  const isCredit = tx.amount < 0;
+                  const paidAmount = tx.paid_amount || 0;
+                  const remainingAmount = tx.amount - paidAmount;
+
+                  let invoiceStatusIndicator = null;
+                  if (!isPayment && !isCredit) {
+                    if (paidAmount >= tx.amount) {
+                      invoiceStatusIndicator = (
+                        <span className="flex items-center gap-1 text-[10px] text-success bg-success/10 px-2 py-0.5 rounded-md">
+                          <LuCheck size={12} /> {t('customers.details.closed')}
+                        </span>
+                      );
+                    } else if (paidAmount > 0) {
+                      invoiceStatusIndicator = (
+                        <span className="flex items-center gap-1 text-[10px] text-amber-600 bg-amber-500/10 px-2 py-0.5 rounded-md">
+                          <LuClock size={12} />{' '}
+                          {t('customers.details.partially_paid', {
+                            amount: remainingAmount.toLocaleString(),
+                          })}
+                        </span>
+                      );
+                    } else {
+                      invoiceStatusIndicator = (
+                        <span className="flex items-center gap-1 text-[10px] text-error bg-error/10 px-2 py-0.5 rounded-md">
+                          <LuFilePenLine size={12} />{' '}
+                          {t('customers.details.unpaid')}
+                        </span>
+                      );
+                    }
+                  }
+
+                  return (
+                    <div
+                      key={tx.id}
+                      className="bg-surface dark:bg-primaryDark p-4 rounded-2xl border border-secondaryLighter/20 shadow-sm flex flex-col hover:bg-secondaryLighter/10 transition-colors group"
+                    >
+                      <div className="flex flex-row-reverse justify-between items-center gap-3">
+                        <div className="text-start shrink-0">
+                          <span
+                            dir="ltr"
+                            className={`block text-base font-semibold ${isCredit ? 'text-error' : 'text-primary dark:text-surface'}`}
+                          >
+                            {isCredit ? '−' : '+'}
+                            {Math.abs(tx.amount).toLocaleString()}{' '}
+                            {currencySymbol}
+                          </span>
+                          <div className="mt-1 flex">
+                            {invoiceStatusIndicator}
+                          </div>
+                        </div>
+
+                        <div className="flex flex-row-reverse items-center gap-3 min-w-0">
+                          <div className="text-start min-w-0">
+                            <h4 className="font-bold text-primary dark:text-surface text-sm flex flex-row-reverse items-center gap-2 flex-wrap">
+                              {isPayment && tx.linked_invoice_id && (
+                                <span className="text-[10px] bg-secondaryLighter/30 px-1.5 py-0.5 rounded text-secondary">
+                                  {t('customers.details.payment_for_invoice')}
+                                </span>
+                              )}
+                              {tx.title}
+                            </h4>
+                            <span className="text-[11px] text-secondary block mt-0.5">
+                              {new Date(tx.date).toLocaleDateString(
+                                isArabic ? 'ar-SY' : 'en-GB'
+                              )}
+                            </span>
+                          </div>
+
+                          <div
+                            className={`w-11 h-11 shrink-0 rounded-xl flex items-center justify-center border ${
+                              isCredit
+                                ? 'bg-red-50 text-error border-red-100 dark:bg-red-950/20 dark:border-red-900/30'
+                                : 'bg-emerald-50 text-success border-emerald-100 dark:bg-emerald-950/20 dark:border-emerald-900/30'
+                            }`}
+                          >
+                            {isCredit ? (
+                              <LuArrowDownLeft size={20} />
+                            ) : tx.status === 'pending' ? (
+                              <LuCalendar size={20} />
+                            ) : (
+                              <LuArrowUpRight size={20} />
+                            )}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex justify-end gap-2 mt-3 pt-3 border-t border-secondaryLighter/20 opacity-40 group-hover:opacity-100 transition-opacity">
+                        <button
+                          onClick={() => setSelectedTransactionToEdit(tx)}
+                          className="flex items-center gap-1.5 text-[11px] font-bold text-secondary hover:text-primary bg-secondaryLighter/20 px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
+                        >
+                          <LuPencil size={12} /> {t('common.edit')}
+                        </button>
+                        <button
+                          onClick={() => setSelectedTransactionToDelete(tx)}
+                          className="flex items-center gap-1.5 text-[11px] font-bold text-error/70 hover:text-error bg-error/10 px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
+                        >
+                          <LuTrash2 size={12} /> {t('common.delete')}
+                        </button>
                       </div>
                     </div>
-                  </div>
+                  );
+                })
+              )}
+            </div>
 
-                  <div className="flex justify-end gap-2 mt-3 pt-3 border-t border-secondaryLighter/20 opacity-40 group-hover:opacity-100 transition-opacity">
-                    <button
-                      onClick={() => setSelectedTransactionToEdit(tx)}
-                      className="flex items-center gap-1.5 text-[11px] font-bold text-secondary hover:text-primary bg-secondaryLighter/20 px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
+            {customerReturns.length > 0 && (
+              <section className="mt-5 rounded-xl border border-amber-200 bg-amber-50/60 p-3">
+                <h3 className="mb-2 text-sm font-semibold text-slate-800">
+                  مرتجعات الفواتير
+                </h3>
+                <ul className="divide-y divide-amber-100">
+                  {customerReturns.map((itemReturn) => (
+                    <li
+                      key={itemReturn.id}
+                      className="flex flex-wrap justify-between gap-2 py-2 text-xs"
                     >
-                      <LuPencil size={12} /> {t('common.edit')}
-                    </button>
-                    <button
-                      onClick={() => setSelectedTransactionToDelete(tx)}
-                      className="flex items-center gap-1.5 text-[11px] font-bold text-error/70 hover:text-error bg-error/10 px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
-                    >
-                      <LuTrash2 size={12} /> {t('common.delete')}
-                    </button>
-                  </div>
-                </div>
-              );
-            })
-          )}
-        </div>
+                      <span>{itemReturn.note || 'مرتجع فاتورة'}</span>
+                      <span className="font-semibold tabular-nums">
+                        {itemReturn.quantity} قطعة ·{' '}
+                        {Number(itemReturn.amount).toLocaleString()}{' '}
+                        {currencySymbol}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
 
-        {/* بوباب إضافة حركة مالية */}
-        <AddTransactionPopup
-          isOpen={isTransactionPopupOpen}
-          onClose={() => setIsTransactionPopupOpen(false)}
-          onAdd={handleAddTransaction}
-          openInvoices={openInvoices}
-        />
+            {/* بوباب إضافة حركة مالية */}
+            <AddTransactionPopup
+              isOpen={isTransactionPopupOpen}
+              onClose={() => setIsTransactionPopupOpen(false)}
+              onAdd={handleAddTransaction}
+              openInvoices={openInvoices}
+            />
 
-        {/* بوباب تعديل بيانات العميل المستقل */}
-        <EditCustomerPopup
-          isOpen={isEditPopupOpen}
-          onClose={() => setIsEditPopupOpen(false)}
-          currentData={customerInfo}
-          onSave={handleSaveCustomerInfo}
-        />
+            {/* بوباب تعديل بيانات العميل المستقل */}
+            <EditCustomerPopup
+              isOpen={isEditPopupOpen}
+              onClose={() => setIsEditPopupOpen(false)}
+              currentData={customerInfo}
+              onSave={handleSaveCustomerInfo}
+            />
 
-        {/* بوباب حذف عملية */}
-        <DeleteTransactionPopup
-          isOpen={!!selectedTransactionToDelete}
-          onClose={() => setSelectedTransactionToDelete(null)}
-          onConfirm={handleDeleteTransaction}
-          title={selectedTransactionToDelete?.title || ''}
-        />
+            {/* بوباب حذف عملية */}
+            <DeleteTransactionPopup
+              isOpen={!!selectedTransactionToDelete}
+              onClose={() => setSelectedTransactionToDelete(null)}
+              onConfirm={handleDeleteTransaction}
+              title={selectedTransactionToDelete?.title || ''}
+            />
 
-        {/* بوباب تعديل عملية */}
-        <EditTransactionPopup
-          isOpen={!!selectedTransactionToEdit}
-          onClose={() => setSelectedTransactionToEdit(null)}
-          transaction={selectedTransactionToEdit}
-          onSave={handleEditTransactionSave}
-        />
+            {/* بوباب تعديل عملية */}
+            <EditTransactionPopup
+              isOpen={!!selectedTransactionToEdit}
+              onClose={() => setSelectedTransactionToEdit(null)}
+              transaction={selectedTransactionToEdit}
+              onSave={handleEditTransactionSave}
+            />
+          </>
+        )}
       </div>
       <PrintLayout
         title="كشف حساب عميل"

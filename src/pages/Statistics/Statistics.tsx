@@ -107,19 +107,32 @@ function buildChartData(
 
   if (range === 'monthly') {
     return Array.from({ length: 12 }, (_, index) => {
-      const monthDate = new Date(today.getFullYear(), today.getMonth() - 11 + index, 1);
+      const monthDate = new Date(
+        today.getFullYear(),
+        today.getMonth() - 11 + index,
+        1
+      );
       const key = `${monthDate.getFullYear()}-${String(monthDate.getMonth() + 1).padStart(2, '0')}`;
       return {
-        label: new Intl.DateTimeFormat(locale, { month: 'short' }).format(monthDate),
+        label: new Intl.DateTimeFormat(locale, { month: 'short' }).format(
+          monthDate
+        ),
         amount: totals.get(key) ?? 0,
       };
     });
   }
 
   return Array.from({ length: 14 }, (_, index) => {
-    const day = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 13 + index);
+    const day = new Date(
+      today.getFullYear(),
+      today.getMonth(),
+      today.getDate() - 13 + index
+    );
     return {
-      label: new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(day),
+      label: new Intl.DateTimeFormat(locale, {
+        day: 'numeric',
+        month: 'short',
+      }).format(day),
       amount: totals.get(dateKey(day)) ?? 0,
     };
   });
@@ -304,7 +317,9 @@ function Statistics() {
                   <p className="truncate text-xs font-medium text-slate-500 sm:text-sm">
                     {title}
                   </p>
-                  <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${color}`}>
+                  <span
+                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${color}`}
+                  >
                     <Icon aria-hidden="true" size={16} />
                   </span>
                 </div>
@@ -338,8 +353,15 @@ function Statistics() {
               </div>
               <div className="h-60 min-w-0 w-full sm:h-64">
                 <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={expenseChartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-                    <CartesianGrid vertical={false} stroke="#E2E8F0" strokeDasharray="3 4" />
+                  <LineChart
+                    data={expenseChartData}
+                    margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
+                  >
+                    <CartesianGrid
+                      vertical={false}
+                      stroke="#E2E8F0"
+                      strokeDasharray="3 4"
+                    />
                     <XAxis
                       dataKey="label"
                       axisLine={false}
@@ -352,13 +374,22 @@ function Statistics() {
                       axisLine={false}
                       tickLine={false}
                       tick={{ fill: '#64748B', fontSize: 11 }}
-                      tickFormatter={(value: number) => value.toLocaleString(chartLocale)}
+                      tickFormatter={(value: number) =>
+                        value.toLocaleString(chartLocale)
+                      }
                       width={44}
                     />
                     <Tooltip
                       cursor={{ stroke: '#CBD5E1', strokeDasharray: '3 3' }}
-                      formatter={(value) => [`${Number(value).toLocaleString()} ${currencySymbol}`, t('common.amount')]}
-                      contentStyle={{ borderRadius: 10, borderColor: '#E2E8F0', fontSize: 12 }}
+                      formatter={(value) => [
+                        `${Number(value).toLocaleString()} ${currencySymbol}`,
+                        t('common.amount'),
+                      ]}
+                      contentStyle={{
+                        borderRadius: 10,
+                        borderColor: '#E2E8F0',
+                        fontSize: 12,
+                      }}
                     />
                     <Line
                       type="monotone"
@@ -366,7 +397,12 @@ function Statistics() {
                       name={t('statistics.total_expenses')}
                       stroke="#0044AA"
                       strokeWidth={2.5}
-                      dot={{ r: 3, fill: '#FFFFFF', stroke: '#0044AA', strokeWidth: 2 }}
+                      dot={{
+                        r: 3,
+                        fill: '#FFFFFF',
+                        stroke: '#0044AA',
+                        strokeWidth: 2,
+                      }}
                       activeDot={{ r: 5, strokeWidth: 0 }}
                     />
                   </LineChart>
@@ -393,14 +429,35 @@ function Statistics() {
               </div>
               <div className="h-60 min-w-0 w-full sm:h-64">
                 <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={flowChartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+                  <AreaChart
+                    data={flowChartData}
+                    margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
+                  >
                     <defs>
-                      <linearGradient id="flowAreaGradient" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#B7791F" stopOpacity={0.28} />
-                        <stop offset="95%" stopColor="#B7791F" stopOpacity={0.02} />
+                      <linearGradient
+                        id="flowAreaGradient"
+                        x1="0"
+                        y1="0"
+                        x2="0"
+                        y2="1"
+                      >
+                        <stop
+                          offset="0%"
+                          stopColor="#B7791F"
+                          stopOpacity={0.28}
+                        />
+                        <stop
+                          offset="95%"
+                          stopColor="#B7791F"
+                          stopOpacity={0.02}
+                        />
                       </linearGradient>
                     </defs>
-                    <CartesianGrid vertical={false} stroke="#E2E8F0" strokeDasharray="3 4" />
+                    <CartesianGrid
+                      vertical={false}
+                      stroke="#E2E8F0"
+                      strokeDasharray="3 4"
+                    />
                     <XAxis
                       dataKey="label"
                       axisLine={false}
@@ -413,13 +470,22 @@ function Statistics() {
                       axisLine={false}
                       tickLine={false}
                       tick={{ fill: '#64748B', fontSize: 11 }}
-                      tickFormatter={(value: number) => value.toLocaleString(chartLocale)}
+                      tickFormatter={(value: number) =>
+                        value.toLocaleString(chartLocale)
+                      }
                       width={44}
                     />
                     <Tooltip
                       cursor={{ stroke: '#CBD5E1', strokeDasharray: '3 3' }}
-                      formatter={(value) => [`${Number(value).toLocaleString()} ${currencySymbol}`, t('common.amount')]}
-                      contentStyle={{ borderRadius: 10, borderColor: '#E2E8F0', fontSize: 12 }}
+                      formatter={(value) => [
+                        `${Number(value).toLocaleString()} ${currencySymbol}`,
+                        t('common.amount'),
+                      ]}
+                      contentStyle={{
+                        borderRadius: 10,
+                        borderColor: '#E2E8F0',
+                        fontSize: 12,
+                      }}
                     />
                     <Area
                       type="monotone"
@@ -428,7 +494,12 @@ function Statistics() {
                       stroke="#B7791F"
                       strokeWidth={2.5}
                       fill="url(#flowAreaGradient)"
-                      activeDot={{ r: 4, fill: '#B7791F', stroke: '#FFFFFF', strokeWidth: 2 }}
+                      activeDot={{
+                        r: 4,
+                        fill: '#B7791F',
+                        stroke: '#FFFFFF',
+                        strokeWidth: 2,
+                      }}
                     />
                   </AreaChart>
                 </ResponsiveContainer>
@@ -460,7 +531,10 @@ function Statistics() {
                       <Activity aria-hidden="true" size={16} />
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p dir="auto" className="truncate text-sm font-semibold text-slate-800">
+                      <p
+                        dir="auto"
+                        className="truncate text-sm font-semibold text-slate-800"
+                      >
                         {payment.title}
                       </p>
                       <p className="mt-0.5 truncate text-xs text-slate-500">

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useLang } from '../../shared/hooks/useLang';
 import { FiX, FiPlusCircle } from 'react-icons/fi';
 import type { TechnicalSpecs } from './EditSpecsModal';
+import CustomerSelect from '../../shared/components/CustomerSelect';
 
 // تعريف الحالة الابتدائية لتفريغ الحقول عند فتح المودال الجديد
 const initialSpecs: TechnicalSpecs = {
@@ -20,8 +21,10 @@ const initialSpecs: TechnicalSpecs = {
 interface CreateTemplateModalProps {
   isOpen: boolean;
   onClose: () => void;
+  customers: string[];
   onSave: (templateData: {
     type: 'public' | 'private';
+    customerName?: string;
     title: string;
     department: string;
     iconType: string;
@@ -33,6 +36,7 @@ interface CreateTemplateModalProps {
 export const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
   isOpen,
   onClose,
+  customers,
   onSave,
 }) => {
   const { t } = useLang();
@@ -43,6 +47,7 @@ export const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
 
   // 2. الحقول الأساسية للكارد
   const [title, setTitle] = useState('');
+  const [customerName, setCustomerName] = useState('');
   const [department, setDepartment] = useState('');
   const [iconType, setIconType] = useState('gear');
   const [notes, setNotes] = useState(''); // حالة الملاحظات الجديدة
@@ -56,6 +61,9 @@ export const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
     if (isOpen) {
       setTemplateType(null);
       setTitle('');
+      setCustomerName('');
+      if (!templateType || (templateType === 'private' && !customerName))
+        return;
       setDepartment('');
       setIconType('gear');
       setNotes(''); // تصفير الملاحظات
@@ -81,6 +89,7 @@ export const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
     try {
       const saved = await onSave({
         type: templateType,
+        customerName: templateType === 'private' ? customerName : undefined,
         title,
         department,
         iconType,
@@ -179,6 +188,25 @@ export const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
               </h4>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {templateType === 'private' && (
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">
+                      مالك القالب
+                    </label>
+                    <CustomerSelect
+                      required
+                      value={customerName}
+                      customers={customers}
+                      onChange={setCustomerName}
+                      disabled={customers.length === 0}
+                      placeholder="اختر العميل المالك"
+                    />
+                  </div>
+                )}
+                disabled=
+                {!templateType ||
+                  saving ||
+                  (templateType === 'private' && !customerName)}
                 {/* اسم القالب */}
                 <div>
                   <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">
@@ -193,7 +221,6 @@ export const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
                     required
                   />
                 </div>
-
                 {/* خط الماكينة / القسم */}
                 <div>
                   <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">
@@ -208,7 +235,6 @@ export const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
                     required
                   />
                 </div>
-
                 {/* ضغط قفل القالب */}
                 <div>
                   <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">
@@ -223,7 +249,6 @@ export const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
                     required
                   />
                 </div>
-
                 {/* الحرارة */}
                 <div>
                   <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">
@@ -238,7 +263,6 @@ export const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
                     required
                   />
                 </div>
-
                 {/* سماكة القالب */}
                 <div>
                   <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">
@@ -253,7 +277,6 @@ export const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
                     required
                   />
                 </div>
-
                 {/* ضغط الحقن */}
                 <div>
                   <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">
@@ -268,7 +291,6 @@ export const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
                     required
                   />
                 </div>
-
                 {/* نوع المواد المستخدمة */}
                 <div>
                   <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">
@@ -284,7 +306,6 @@ export const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
                     required
                   />
                 </div>
-
                 {/* كمية المواد */}
                 <div>
                   <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">
@@ -299,7 +320,6 @@ export const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
                     required
                   />
                 </div>
-
                 {/* زمن التبريد */}
                 <div>
                   <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">
@@ -314,7 +334,6 @@ export const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
                     required
                   />
                 </div>
-
                 {/* زمن الهواء */}
                 <div>
                   <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">
@@ -329,7 +348,6 @@ export const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
                     required
                   />
                 </div>
-
                 {/* طول الدفاش */}
                 <div>
                   <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">
@@ -344,7 +362,6 @@ export const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
                     required
                   />
                 </div>
-
                 {/* تقدم العربة */}
                 <div>
                   <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">
@@ -359,7 +376,6 @@ export const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
                     required
                   />
                 </div>
-
                 {/* حقل الملاحظات الإضافية */}
                 <div className="sm:col-span-2">
                   <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">
@@ -393,7 +409,7 @@ export const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
             onClick={handleSubmit}
             className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold shadow-md transition-all cursor-pointer ${
               templateType
-                ? 'bg-gradient-to-r from-primary to-primaryHover dark:from-primaryLight dark:to-primary text-white dark:text-primaryDark active:scale-95'
+                ? 'bg-linear-to-r from-primary to-primaryHover dark:from-primaryLight dark:to-primary text-white dark:text-primaryDark active:scale-95'
                 : 'bg-secondaryLighter text-secondary dark:bg-primary/40 dark:text-secondary cursor-not-allowed'
             }`}
           >

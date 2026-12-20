@@ -77,7 +77,6 @@ interface MachineOption {
   id: string;
   name: string;
   tonnage: number;
-  default_hourly_rate: number;
 }
 
 interface DepositBalance {
@@ -142,10 +141,8 @@ const CustomerCustodyPage = () => {
   const [inputKg, setInputKg] = useState('');
   const [productName, setProductName] = useState('');
   const [producedQuantity, setProducedQuantity] = useState('');
-  const [deliveredQuantity, setDeliveredQuantity] = useState('');
   const [machineId, setMachineId] = useState('');
-  const [machineHours, setMachineHours] = useState('');
-  const [machineHourlyRate, setMachineHourlyRate] = useState('');
+  const [machineDayRate, setMachineDayRate] = useState('');
   const [materialCost, setMaterialCost] = useState('');
   const [runDate, setRunDate] = useState(TODAY);
   const [runNotes, setRunNotes] = useState('');
@@ -201,7 +198,7 @@ const CustomerCustodyPage = () => {
           .order('delivery_date', { ascending: false }),
         supabase
           .from('machines')
-          .select('id, name, tonnage, default_hourly_rate')
+          .select('id, name, tonnage')
           .eq('company_id', companyId)
           .order('tonnage'),
       ]);
@@ -305,9 +302,7 @@ const CustomerCustodyPage = () => {
   );
   const selectedMachine = machines.find((machine) => machine.id === machineId);
   const machineCharge =
-    processType === 'own_stock'
-      ? 0
-      : (Number(machineHours) || 0) * (Number(machineHourlyRate) || 0);
+    processType === 'own_stock' ? 0 : Number(machineDayRate) || 0;
   const runQuery = runSearch.trim().toLocaleLowerCase();
   const visibleRuns = runs.filter((run) =>
     [
@@ -422,8 +417,6 @@ const CustomerCustodyPage = () => {
     }
     const inputQuantity = Number(inputKg);
     const produced = Number(producedQuantity);
-    const delivered = Number(deliveredQuantity || producedQuantity);
-    const hours = Number(machineHours || 0);
     const charge = processType === 'own_stock' ? 0 : Number(machineCharge || 0);
     const materialAmount = Number(materialCost || 0);
     if (
@@ -433,12 +426,7 @@ const CustomerCustodyPage = () => {
       inputQuantity <= 0 ||
       !Number.isInteger(produced) ||
       produced <= 0 ||
-      !Number.isInteger(delivered) ||
-      delivered < 0 ||
-      delivered > produced ||
       !selectedMachine ||
-      !Number.isFinite(hours) ||
-      hours < 0 ||
       !Number.isFinite(charge) ||
       charge < 0 ||
       !Number.isFinite(materialAmount) ||
@@ -473,9 +461,9 @@ const CustomerCustodyPage = () => {
         p_input_kg: inputQuantity,
         p_product_name: productName.trim(),
         p_produced_quantity: produced,
-        p_delivered_quantity: processType === 'own_stock' ? 0 : delivered,
+        p_delivered_quantity: 0,
         p_machine_name: `${selectedMachine.name} ${selectedMachine.tonnage} طن`,
-        p_machine_hours: hours,
+        p_machine_hours: 0,
         p_machine_charge: charge,
         p_material_cost: materialAmount,
         p_run_date: runDate,
@@ -491,8 +479,7 @@ const CustomerCustodyPage = () => {
       setInputKg('');
       setProductName('');
       setProducedQuantity('');
-      setDeliveredQuantity('');
-      setMachineHours('');
+      setMachineDayRate('');
       setMaterialCost('');
       setRunDate(TODAY);
       setRunNotes('');
@@ -1041,7 +1028,7 @@ const CustomerCustodyPage = () => {
                       onClick={() => {
                         setProcessType(process.id);
                         if (process.id === 'own_stock') {
-                          setMachineHourlyRate('');
+                          setMachineDayRate('');
                         }
                       }}
                       className={`min-w-0 rounded-lg px-1.5 py-2.5 text-center text-xs font-semibold leading-4 transition-all ${
@@ -1159,38 +1146,12 @@ const CustomerCustodyPage = () => {
                     className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal"
                   />
                 </label>
-                {processType !== 'own_stock' && (
-                  <label className="text-xs font-bold text-slate-600">
-                    القطع المسلّمة للزبون
-                    <input
-                      type="number"
-                      min="0"
-                      step="1"
-                      value={deliveredQuantity}
-                      onChange={(event) =>
-                        setDeliveredQuantity(event.target.value)
-                      }
-                      placeholder="يساوي المنتج إن ترك فارغاً"
-                      className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal"
-                    />
-                  </label>
-                )}
                 <label className="text-xs font-bold text-slate-600">
                   الماكينة
                   <select
                     required
                     value={machineId}
-                    onChange={(event) => {
-                      const nextId = event.target.value;
-                      setMachineId(nextId);
-                      const machine = machines.find(
-                        (entry) => entry.id === nextId
-                      );
-                      if (machine)
-                        setMachineHourlyRate(
-                          String(machine.default_hourly_rate)
-                        );
-                    }}
+                    onChange={(event) => setMachineId(event.target.value)}
                     className="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal"
                   >
                     <option value="">اختر ماكينة</option>
@@ -1201,35 +1162,24 @@ const CustomerCustodyPage = () => {
                     ))}
                   </select>
                 </label>
-                <label className="text-xs font-bold text-slate-600">
-                  ساعات التشغيل
-                  <input
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={machineHours}
-                    onChange={(event) => setMachineHours(event.target.value)}
-                    className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal"
-                  />
-                </label>
                 {processType !== 'own_stock' && (
                   <>
                     <label className="text-xs font-bold text-slate-600">
-                      أجرة الساعة ({currencySymbol})
+                      أجرة المكنة باليوم ({currencySymbol}) · اختياري
                       <input
                         type="number"
                         min="0"
                         step="0.01"
-                        value={machineHourlyRate}
+                        value={machineDayRate}
                         onChange={(event) =>
-                          setMachineHourlyRate(event.target.value)
+                          setMachineDayRate(event.target.value)
                         }
                         className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal"
                       />
                     </label>
                     <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm dark:border-emerald-900 dark:bg-emerald-950/40">
                       <p className="text-xs font-bold text-emerald-800 dark:text-emerald-200">
-                        إجمالي أجرة الماكينة
+                        أجرة المكنة المسجلة
                       </p>
                       <p className="mt-1 font-semibold tabular-nums text-emerald-900 dark:text-emerald-100">
                         {formatNumber(machineCharge)} {currencySymbol}

@@ -33,7 +33,9 @@ const PrintLayout = ({
   children,
 }: PrintLayoutProps) => {
   const printRoot =
-    typeof document === 'undefined' ? null : document.getElementById('print-root');
+    typeof document === 'undefined'
+      ? null
+      : document.getElementById('print-root');
 
   const documentContent = (
     <article
@@ -96,36 +98,40 @@ const PrintLayout = ({
             <p className="whitespace-pre-wrap">{notes}</p>
           </div>
         )}
-        {showSignatures && <div
-          className={`print-signatures grid ${showQr ? 'grid-cols-3' : 'grid-cols-2'} items-end gap-5 text-center text-xs`}
-        >
-          <div className="pt-6">
-            <div className="border-t border-slate-400 pt-2">توقيع المستلم</div>
-          </div>
-          <div className="pt-6">
-            <div className="border-t border-slate-400 pt-2">
-              ختم وتوقيع إدارة المعمل
+        {showSignatures && (
+          <div
+            className={`print-signatures grid ${showQr ? 'grid-cols-3' : 'grid-cols-2'} items-end gap-5 text-center text-xs`}
+          >
+            <div className="pt-6">
+              <div className="border-t border-slate-400 pt-2">
+                توقيع المستلم
+              </div>
             </div>
-          </div>
-          {showQr && (
-            <div className="flex flex-col items-center gap-1">
-              {qrCodeData ? (
-                <img
-                  src={qrCodeData}
-                  alt="رمز الاستجابة السريعة"
-                  className="h-19 w-19 border border-slate-200 bg-white object-contain p-1"
-                />
-              ) : (
-                <div className="flex h-19 w-19 items-center justify-center border border-dashed border-slate-300 text-[10px] font-semibold text-slate-400">
-                  QR Code
-                </div>
-              )}
-              <span className="text-[9px] text-slate-500">
-                امسح للتواصل / التحقق
-              </span>
+            <div className="pt-6">
+              <div className="border-t border-slate-400 pt-2">
+                ختم وتوقيع إدارة المعمل
+              </div>
             </div>
-          )}
-        </div>}
+            {showQr && (
+              <div className="flex flex-col items-center gap-1">
+                {qrCodeData ? (
+                  <img
+                    src={qrCodeData}
+                    alt="رمز الاستجابة السريعة"
+                    className="h-19 w-19 border border-slate-200 bg-white object-contain p-1"
+                  />
+                ) : (
+                  <div className="flex h-19 w-19 items-center justify-center border border-dashed border-slate-300 text-[10px] font-semibold text-slate-400">
+                    QR Code
+                  </div>
+                )}
+                <span className="text-[9px] text-slate-500">
+                  امسح للتواصل / التحقق
+                </span>
+              </div>
+            )}
+          </div>
+        )}
         <p className="mt-5 text-center text-[10px] font-semibold text-slate-500">
           شكراً لثقتكم، ونسعد بخدمتكم دائماً
         </p>

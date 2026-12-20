@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, type FormEvent, type PointerEvent } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type PointerEvent,
+} from 'react';
 import { LuEraser, LuEye, LuPenLine, LuX } from 'react-icons/lu';
 import PrintLayout from './print/PrintLayout';
 import PrintButton from './ui/PrintButton';
@@ -6,6 +12,7 @@ import { SkeletonShimmer } from '../shared/components/PageSkeleton';
 import { useTenant } from '../shared/contexts/tenantState';
 import CustomerSelect from '../shared/components/CustomerSelect';
 import { supabase } from '../utils/supabaseClient';
+import type { InvoicePrefill } from '../pages/Invoices/AddInvoiceModal';
 
 interface CustomerOption {
   name: string;
@@ -54,13 +61,20 @@ interface SignaturePadProps {
   onSave: (signatureDataUrl: string, signerName: string) => Promise<void>;
 }
 
+interface DeliveryNotesTabProps {
+  onConvertToInvoice?: (prefill: InvoicePrefill) => void;
+}
+
 const localSignatureKey = (companyId: string, noteId: string): string =>
   `delivery-note-signature:${companyId}:${noteId}`;
 
 const readLocalSignature = (
   companyId: string,
   noteId: string
-): Pick<DeliveryNote, 'signature_data_url' | 'signature_name' | 'signature_signed_at'> | null => {
+): Pick<
+  DeliveryNote,
+  'signature_data_url' | 'signature_name' | 'signature_signed_at'
+> | null => {
   try {
     const stored = localStorage.getItem(localSignatureKey(companyId, noteId));
     if (!stored) return null;
@@ -247,7 +261,7 @@ const formatNumber = (value: number, digits = 2): string =>
     Number(value) || 0
   );
 
-const DeliveryNotesTab = () => {
+const DeliveryNotesTab = ({ onConvertToInvoice }: DeliveryNotesTabProps) => {
   const {
     companyId,
     company,
@@ -354,7 +368,8 @@ const DeliveryNotesTab = () => {
           ...note,
           signature_data_url:
             saved?.signature_data_url ?? local?.signature_data_url ?? null,
-          signature_name: saved?.signature_name ?? local?.signature_name ?? null,
+          signature_name:
+            saved?.signature_name ?? local?.signature_name ?? null,
           signature_signed_at:
             saved?.signature_signed_at ?? local?.signature_signed_at ?? null,
         };
@@ -382,6 +397,41 @@ const DeliveryNotesTab = () => {
 
   const printDeliveryNote = (noteId: string) => {
     setPrintingNoteId(noteId);
+  };
+
+  const convertDeliveryNoteToInvoice = (note: DeliveryNote) => {
+    const run = runById.get(note.production_run_id);
+    if (!run || !onConvertToInvoice) return;
+    const reference = `إشعار التسليم ${note.batch_number}`;
+    const signer = note.signature_name || note.driver_name;
+    const signatureNote = note.signature_signed_at
+      ? `توقيع ${signer} · ${new Date(note.signature_signed_at).toLocaleString('ar-SY')}`
+      : `السائق: ${note.driver_name}`;
+    onConvertToInvoice({
+      customerName: note.customer_name,
+      vehicleNumber: note.vehicle_number,
+      deliveryNoteId: note.id,
+      deliveryNoteReference: reference,
+      deliverySignatureDataUrl: note.signature_data_url ?? undefined,
+      deliverySignerName: note.signature_name || note.driver_name,
+      deliverySignedAt: note.signature_signed_at ?? undefined,
+      notes: `${reference} · ${note.delivery_date}\n${signatureNote}`,
+      items: [
+        {
+          product_id: null,
+          item_title: run.product_name,
+          item_subtitle: `${note.quantity_pieces} قطعة · ${note.quantity_kg} كغ`,
+          item_reference: reference,
+          item_material_type: '',
+          item_material_qty: `${note.quantity_kg} كغ`,
+          item_weight: `${note.quantity_kg} كغ`,
+          item_time: '',
+          item_total_time: '',
+          item_quantity: note.quantity_kg,
+          item_price: 0,
+        },
+      ],
+    });
   };
 
   const saveDeliveryNoteSignature = async (
@@ -419,7 +469,9 @@ const DeliveryNotesTab = () => {
           localSignatureKey(companyId, note.id),
           JSON.stringify(signature)
         );
-        setNotice('تعذر الحفظ في قاعدة البيانات؛ تم حفظ التوقيع على هذا الجهاز.');
+        setNotice(
+          'تعذر الحفظ في قاعدة البيانات؛ تم حفظ التوقيع على هذا الجهاز.'
+        );
       } catch {
         setError('تعذر حفظ التوقيع. تحقق من اتصالك ومساحة التخزين المتاحة.');
         setSavingSignature(false);
@@ -427,7 +479,9 @@ const DeliveryNotesTab = () => {
       }
     }
     setNotes((current) =>
-      current.map((item) => (item.id === note.id ? { ...item, ...signature } : item))
+      current.map((item) =>
+        item.id === note.id ? { ...item, ...signature } : item
+      )
     );
     setSigningNoteId(null);
     setSavingSignature(false);
@@ -719,7 +773,8 @@ const DeliveryNotesTab = () => {
                   <th className="px-3 py-3">الكمية</th>
                   <th className="px-3 py-3">السائق والسيارة</th>
                   <th className="px-3 py-3">التاريخ</th>
-                  <th className="px-3 py-3">المستند</th>
+                  <th className="px-3 py-3">التوقيع</th>
+                  <th className="px-3 py-3">المستند والإجراء</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -740,13 +795,33 @@ const DeliveryNotesTab = () => {
                     </td>
                     <td className="px-3 py-3">{note.delivery_date}</td>
                     <td className="px-3 py-3">
-                      <button
-                        type="button"
-                        onClick={() => printDeliveryNote(note.id)}
-                        className="flex h-9 items-center gap-2 rounded-lg border border-[#0044AA]/25 bg-white px-3 text-sm font-semibold text-[#0044AA] hover:bg-blue-50"
-                      >
-                        <LuEye aria-hidden="true" /> معاينة
-                      </button>
+                      {note.signature_data_url ? (
+                        <span className="font-semibold text-emerald-700">
+                          موقّع · {note.signature_name || note.driver_name}
+                        </span>
+                      ) : (
+                        <span className="text-slate-500">بانتظار التوقيع</span>
+                      )}
+                    </td>
+                    <td className="px-3 py-3">
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={() => printDeliveryNote(note.id)}
+                          className="flex h-9 items-center gap-2 rounded-lg border border-[#0044AA]/25 bg-white px-3 text-sm font-semibold text-[#0044AA] hover:bg-blue-50"
+                        >
+                          <LuEye aria-hidden="true" /> معاينة
+                        </button>
+                        {onConvertToInvoice && (
+                          <button
+                            type="button"
+                            onClick={() => convertDeliveryNoteToInvoice(note)}
+                            className="h-9 rounded-lg bg-brand px-3 text-sm font-semibold text-white hover:bg-[#003388]"
+                          >
+                            تحويل إلى فاتورة
+                          </button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -845,7 +920,8 @@ const DeliveryNotesTab = () => {
                   <div className="mt-3">
                     <SignaturePad
                       initialName={
-                        noteBeingPrinted.signature_name || noteBeingPrinted.driver_name
+                        noteBeingPrinted.signature_name ||
+                        noteBeingPrinted.driver_name
                       }
                       saving={savingSignature}
                       onCancel={() => setSigningNoteId(null)}
@@ -869,7 +945,9 @@ const DeliveryNotesTab = () => {
                       <p>{noteBeingPrinted.signature_name}</p>
                       <p className="mt-1">
                         {noteBeingPrinted.signature_signed_at
-                          ? new Date(noteBeingPrinted.signature_signed_at).toLocaleString('ar-SY')
+                          ? new Date(
+                              noteBeingPrinted.signature_signed_at
+                            ).toLocaleString('ar-SY')
                           : '—'}
                       </p>
                     </div>
@@ -887,7 +965,10 @@ const DeliveryNotesTab = () => {
                 </div>
                 <div className="min-h-28 border border-slate-300 p-3">
                   <p className="font-medium">توقيع المستلم / السائق</p>
-                  <p className="mt-1">{noteBeingPrinted.signature_name || noteBeingPrinted.driver_name}</p>
+                  <p className="mt-1">
+                    {noteBeingPrinted.signature_name ||
+                      noteBeingPrinted.driver_name}
+                  </p>
                   {noteBeingPrinted.signature_data_url && (
                     <img
                       src={noteBeingPrinted.signature_data_url}
@@ -901,7 +982,9 @@ const DeliveryNotesTab = () => {
                   <p className="font-medium">التاريخ والوقت</p>
                   <p className="mt-2">
                     {noteBeingPrinted.signature_signed_at
-                      ? new Date(noteBeingPrinted.signature_signed_at).toLocaleString('ar-SY')
+                      ? new Date(
+                          noteBeingPrinted.signature_signed_at
+                        ).toLocaleString('ar-SY')
                       : `${noteBeingPrinted.delivery_date} · ____:____`}
                   </p>
                   <div className="mt-10 border-t border-slate-400 pt-2" />

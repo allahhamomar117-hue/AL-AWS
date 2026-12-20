@@ -31,6 +31,11 @@ export interface NewInvoiceFormData {
   amount: number;
   payment_method: string;
   vehicle_number?: string;
+  delivery_note_id?: string;
+  delivery_note_reference?: string;
+  delivery_signature_data_url?: string;
+  delivery_signer_name?: string;
+  delivery_signed_at?: string;
   items: InvoiceItem[]; // تحويل المنتجات إلى مصفوفة
 }
 
@@ -38,6 +43,12 @@ export interface InvoicePrefill {
   customerName: string;
   items: InvoiceItem[];
   notes?: string;
+  vehicleNumber?: string;
+  deliveryNoteId?: string;
+  deliveryNoteReference?: string;
+  deliverySignatureDataUrl?: string;
+  deliverySignerName?: string;
+  deliverySignedAt?: string;
 }
 
 interface AddInvoiceModalProps {
@@ -89,7 +100,8 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
   onSave,
 }) => {
   const { t } = useLang();
-  const { companyId } = useTenant();
+  const { companyId, appSettings } = useTenant();
+  const currencySymbol = appSettings.currency_symbol || '$';
   const [paymentMethods, setPaymentMethods] = useState<string[]>([
     'نقدي',
     'تحويل بنكي',
@@ -102,7 +114,9 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
   const [dbProducts, setDbProducts] = useState<DatabaseProduct[]>([]);
   const [loadingProducts, setLoadingProducts] = useState<boolean>(false);
   const [invoiceQuotes, setInvoiceQuotes] = useState<InvoiceQuote[]>([]);
-  const [invoiceQuoteItems, setInvoiceQuoteItems] = useState<InvoiceQuoteItem[]>([]);
+  const [invoiceQuoteItems, setInvoiceQuoteItems] = useState<
+    InvoiceQuoteItem[]
+  >([]);
   const [loadingQuotes, setLoadingQuotes] = useState(false);
   const [selectedImportQuoteId, setSelectedImportQuoteId] = useState('');
 
@@ -113,6 +127,11 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
   const [notes, setNotes] = useState('');
   const [discount, setDiscount] = useState<string | number>('');
   const [vehicleNumber, setVehicleNumber] = useState('');
+  const [deliveryNoteId, setDeliveryNoteId] = useState('');
+  const [deliveryNoteReference, setDeliveryNoteReference] = useState('');
+  const [deliverySignatureDataUrl, setDeliverySignatureDataUrl] = useState('');
+  const [deliverySignerName, setDeliverySignerName] = useState('');
+  const [deliverySignedAt, setDeliverySignedAt] = useState('');
 
   // دالة للحصول على منتج فارغ لتهيئته
   const getEmptyItem = (): InvoiceItem => ({
@@ -181,7 +200,9 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
         const [quotesResult, quoteItemsResult] = await Promise.all([
           supabase
             .from('price_quotes')
-            .select('id, title, intro_text, customer_name, quote_date, created_at')
+            .select(
+              'id, title, intro_text, customer_name, quote_date, created_at'
+            )
             .eq('company_id', companyId)
             .order('quote_date', { ascending: false })
             .order('created_at', { ascending: false }),
@@ -192,7 +213,9 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
             )
             .eq('company_id', companyId),
         ]);
-        setInvoiceQuotes((quotesResult.data ?? []) as unknown as InvoiceQuote[]);
+        setInvoiceQuotes(
+          (quotesResult.data ?? []) as unknown as InvoiceQuote[]
+        );
         setInvoiceQuoteItems(
           (quoteItemsResult.data ?? []) as unknown as InvoiceQuoteItem[]
         );
@@ -220,6 +243,12 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
     setItems(initialData.items.map((item) => ({ ...item })));
     setDiscount('');
     setNotes(initialData.notes ?? '');
+    setVehicleNumber(initialData.vehicleNumber ?? '');
+    setDeliveryNoteId(initialData.deliveryNoteId ?? '');
+    setDeliveryNoteReference(initialData.deliveryNoteReference ?? '');
+    setDeliverySignatureDataUrl(initialData.deliverySignatureDataUrl ?? '');
+    setDeliverySignerName(initialData.deliverySignerName ?? '');
+    setDeliverySignedAt(initialData.deliverySignedAt ?? '');
     setSelectedImportQuoteId('');
   }, [isOpen, initialData, loadingCustomers, dbCustomers]);
 
@@ -229,6 +258,12 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
     setInvoiceType('none');
     setItems([getEmptyItem()]); // إعادة التهيئة عند الإغلاق
     setSelectedCustomerName('');
+    setVehicleNumber('');
+    setDeliveryNoteId('');
+    setDeliveryNoteReference('');
+    setDeliverySignatureDataUrl('');
+    setDeliverySignerName('');
+    setDeliverySignedAt('');
     onClose();
   };
 
@@ -269,31 +304,56 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
         customer.name.trim().toLocaleLowerCase() ===
         quote.customer_name.trim().toLocaleLowerCase()
     );
-    const importedItems = invoiceQuoteItems
-      .filter((item) => item.price_quote_id === quote.id)
-      .map((item) => {
-        const totalKg = Number(item.total_kg) || 0;
-        const productionHours = Number(item.production_hours) || 0;
-        const machineRent = Number(item.machine_rent) || 0;
-        const subtitle = [
-          item.machine_name,
-          item.note ? `ملاحظة: ${item.note}` : '',
-        ]
-          .filter(Boolean)
-          .join(' · ');
+    const quoteItems = invoiceQuoteItems.filter(
+      (item) => item.price_quote_id === quote.id
+    );
 
+    if (initialData?.deliveryNoteId) {
+      const importedItems = items.map((invoiceItem) => {
+        const quoteItem = quoteItems.find(
+          (item) =>
+            item.item_name.trim().toLocaleLowerCase() ===
+            invoiceItem.item_title.trim().toLocaleLowerCase()
+        );
+        if (!quoteItem) return invoiceItem;
+        const totalKg = Number(quoteItem.total_kg) || 0;
+        const machineRent = Number(quoteItem.machine_rent) || 0;
         return {
-          ...getEmptyItem(),
-          item_title: item.item_name,
-          item_subtitle: subtitle,
-          item_material_qty: `${totalKg} كغ`,
-          item_weight: `${totalKg} كغ`,
-          item_time: `${productionHours} ساعة`,
-          item_total_time: `${productionHours} ساعة`,
-          item_quantity: totalKg,
+          ...invoiceItem,
           item_price: totalKg > 0 ? machineRent / totalKg : 0,
         };
       });
+      setItems(importedItems);
+      setSelectedCustomerName(matchedCustomer?.name ?? quote.customer_name);
+      setNotes((current) =>
+        [current, quote.title, quote.intro_text].filter(Boolean).join('\n\n')
+      );
+      return;
+    }
+
+    const importedItems = quoteItems.map((item) => {
+      const totalKg = Number(item.total_kg) || 0;
+      const productionHours = Number(item.production_hours) || 0;
+      const machineRent = Number(item.machine_rent) || 0;
+      const subtitle = [
+        item.machine_name,
+        item.note ? `ملاحظة: ${item.note}` : '',
+      ]
+        .filter(Boolean)
+        .join(' · ');
+
+      return {
+        ...getEmptyItem(),
+        item_title: item.item_name,
+        item_subtitle: subtitle,
+        item_material_qty: `${totalKg} كغ`,
+        item_weight: `${totalKg} كغ`,
+        item_time: `${productionHours} ساعة`,
+        item_total_time: `${productionHours} ساعة`,
+        item_quantity: totalKg,
+        item_price: totalKg > 0 ? machineRent / totalKg : 0,
+      };
+    });
 
     if (importedItems.length === 0) return;
     setSelectedCustomerName(matchedCustomer?.name ?? quote.customer_name);
@@ -301,6 +361,14 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
     setItems(importedItems);
     setNotes([quote.title, quote.intro_text].filter(Boolean).join('\n\n'));
   };
+
+  const currentSubtotal = items.reduce(
+    (total, item) =>
+      total +
+      (Number(item.item_quantity) || 0) * (Number(item.item_price) || 0),
+    0
+  );
+  const currentTotal = currentSubtotal - (Number(discount) || 0);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -377,6 +445,11 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
         amount: finalTotalAmount,
         payment_method: paymentMethod,
         vehicle_number: vehicleNumber.trim() || undefined,
+        delivery_note_id: deliveryNoteId || undefined,
+        delivery_note_reference: deliveryNoteReference || undefined,
+        delivery_signature_data_url: deliverySignatureDataUrl || undefined,
+        delivery_signer_name: deliverySignerName || undefined,
+        delivery_signed_at: deliverySignedAt || undefined,
         items: finalItems,
       });
 
@@ -872,6 +945,16 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
                   className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm focus:outline-none"
                   placeholder={t('invoices.add.notes_placeholder')}
                 />
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#0044AA]/15 bg-blue-50/60 px-3 py-2 text-sm">
+                <span className="font-semibold text-slate-600">
+                  الإجمالي قبل الخصم: {currentSubtotal.toFixed(2)}{' '}
+                  {currencySymbol}
+                </span>
+                <span className="font-bold text-[#0044AA]">
+                  الإجمالي النهائي: {currentTotal.toFixed(2)} {currencySymbol}
+                </span>
               </div>
 
               {/* أزرار الإرسال والإلغاء */}

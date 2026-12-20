@@ -53,69 +53,89 @@ const MoldsDashboard: React.FC = () => {
 
   // حالات مودال الإضافة
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [customerNames, setCustomerNames] = useState<string[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    const loadCustomers = async () => {
+      const { data } = await supabase
+        .from('customers')
+        .select('name')
+        .eq('company_id', companyId)
+        .order('name');
+      if (active) {
+        setCustomerNames(
+          (data ?? []).map((customer) => customer.name).filter(Boolean)
+        );
+      }
+    };
+    void loadCustomers();
+    return () => {
+      active = false;
+    };
+  }, [companyId]);
 
   const fetchMolds = useCallback(async () => {
-    const { data, error } = await supabase.from('molds').select('*');
+    const { data, error } = await supabase
+      .from('molds')
+      .select('*')
+      .eq('company_id', companyId);
     if (error || !data) {
       return { publicTemplates: [], privateTemplates: [] };
     }
 
     const formattedMolds: CleanTemplateProps[] = data.map(
       (item: Record<string, unknown>) => {
-            const rawStatus =
-              typeof item.status === 'string'
-                ? item.status.trim().toLowerCase()
-                : 'ready';
-            const safeStatus: LocalStatusType = (
-              ['ready', 'maintenance', 'waiting'] as string[]
-            ).includes(rawStatus)
-              ? (rawStatus as LocalStatusType)
-              : 'ready';
+        const rawStatus =
+          typeof item.status === 'string'
+            ? item.status.trim().toLowerCase()
+            : 'ready';
+        const safeStatus: LocalStatusType = (
+          ['ready', 'maintenance', 'waiting'] as string[]
+        ).includes(rawStatus)
+          ? (rawStatus as LocalStatusType)
+          : 'ready';
 
-            const safeType =
-              typeof item.type === 'string'
-                ? item.type.trim().toLowerCase()
-                : 'public';
-            const code =
-              typeof item.code === 'string' && item.code
-                ? item.code
-                : undefined;
-            const id =
-              typeof item.id === 'string' ? item.id : String(item.id ?? '');
+        const safeType =
+          typeof item.type === 'string'
+            ? item.type.trim().toLowerCase()
+            : 'public';
+        const code =
+          typeof item.code === 'string' && item.code ? item.code : undefined;
+        const id =
+          typeof item.id === 'string' ? item.id : String(item.id ?? '');
 
-            const iconType: CleanTemplateProps['iconType'] =
-              typeof item.icon_type === 'string' &&
-              [
-                'gear',
-                'pipe',
-                'wrench',
-                'cube',
-                'layers',
-                'badge',
-                'diamond',
-                'lock',
-                'compass',
-              ].includes(item.icon_type)
-                ? (item.icon_type as CleanTemplateProps['iconType'])
-                : 'gear';
+        const iconType: CleanTemplateProps['iconType'] =
+          typeof item.icon_type === 'string' &&
+          [
+            'gear',
+            'pipe',
+            'wrench',
+            'cube',
+            'layers',
+            'badge',
+            'diamond',
+            'lock',
+            'compass',
+          ].includes(item.icon_type)
+            ? (item.icon_type as CleanTemplateProps['iconType'])
+            : 'gear';
 
-            return {
-              id,
-              title:
-                typeof item.title === 'string'
-                  ? item.title
-                  : t('molds.untitled'),
-              status: safeStatus,
-              infoLabel: t('molds.last_use'),
-              infoValue: t('molds.today'),
-              department:
-                typeof item.department === 'string'
-                  ? item.department
-                  : t('molds.general_dept'),
-              iconType,
-              type: safeType,
-              ...(code ? { code } : {}),
-            };
+        return {
+          id,
+          title:
+            typeof item.title === 'string' ? item.title : t('molds.untitled'),
+          status: safeStatus,
+          infoLabel: t('molds.last_use'),
+          infoValue: t('molds.today'),
+          department:
+            typeof item.department === 'string'
+              ? item.department
+              : t('molds.general_dept'),
+          iconType,
+          type: safeType,
+          ...(code ? { code } : {}),
+        };
       }
     );
 
@@ -127,7 +147,7 @@ const MoldsDashboard: React.FC = () => {
         (m.type ?? '').includes('private')
       ),
     };
-  }, [t]);
+  }, [companyId, t]);
 
   useEffect(() => {
     let active = true;
@@ -152,6 +172,7 @@ const MoldsDashboard: React.FC = () => {
 
   const handleCreateTemplate = async (newTemplate: {
     type: 'public' | 'private';
+    customerName?: string;
     title: string;
     department: string;
     iconType: string;
@@ -174,6 +195,7 @@ const MoldsDashboard: React.FC = () => {
     const moldDataForDB = {
       company_id: companyId,
       type: newTemplate.type,
+      customer_name: newTemplate.customerName ?? null,
       title: newTemplate.title,
       department: newTemplate.department,
       icon_type: newTemplate.iconType,
@@ -426,6 +448,7 @@ const MoldsDashboard: React.FC = () => {
       <CreateTemplateModal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
+        customers={customerNames}
         onSave={handleCreateTemplate}
       />
     </div>
