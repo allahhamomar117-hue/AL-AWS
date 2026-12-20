@@ -540,8 +540,59 @@ const InvoiceViewPage: React.FC = () => {
             </section>
           )}
 
-          <div className="mb-5 overflow-x-auto scroll-smooth rounded-lg border border-gray-100">
-            <table className="print-zebra w-full max-sm:min-w-2xl border-collapse text-xs text-right print:min-w-0">
+          <div className="mb-5 space-y-3 lg:hidden">
+            {invoiceData.items.map((item) => (
+              <article
+                key={item.id}
+                className="space-y-2 rounded-lg border border-gray-200 bg-white p-3"
+              >
+                {visibleColumns.map((col) => {
+                  if (col.id === 'title') {
+                    return (
+                      <div key={col.id} className="min-w-0">
+                        <h3 className="wrap-break-word text-sm font-bold text-gray-900">
+                          {item.title}
+                        </h3>
+                        {item.subTitle?.trim() && (
+                          <p className="mt-1 wrap-break-word text-xs text-gray-500">
+                            الوصف الإضافي: {item.subTitle}
+                          </p>
+                        )}
+                        {item.reference?.trim() && (
+                          <p className="wrap-break-word font-mono text-[10px] text-gray-500">
+                            المرجع: {item.reference}
+                          </p>
+                        )}
+                      </div>
+                    );
+                  }
+                  let value: unknown = item[col.id as keyof InvoiceItem];
+                  if (col.id === 'price' || col.id === 'total') {
+                    value = `${currencySymbol} ${Number(value).toFixed(2)}`;
+                  } else if (col.id === 'quantity') {
+                    value = item.quantity.toLocaleString();
+                  }
+                  return (
+                    <div
+                      key={col.id}
+                      className="flex min-w-0 items-start justify-between gap-3 border-t border-gray-100 pt-2 text-xs"
+                    >
+                      <span className="shrink-0 font-semibold text-gray-500">
+                        {col.label}
+                      </span>
+                      <span className="min-w-0 wrap-break-word text-left font-medium text-gray-800">
+                        {value === undefined || value === null || String(value).trim() === ''
+                          ? '—'
+                          : String(value)}
+                      </span>
+                    </div>
+                  );
+                })}
+              </article>
+            ))}
+          </div>
+          <div className="mb-5 hidden rounded-lg border border-gray-100 lg:block">
+            <table className="print-zebra w-full border-collapse text-xs text-right print:min-w-0">
               <thead>
                 <tr className="bg-brand text-[11px] text-white">
                   {visibleColumns.map((col, index) => (

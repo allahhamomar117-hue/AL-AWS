@@ -674,10 +674,12 @@ const EmployeesPage = () => {
                     aria-label="تصفية الموظفين حسب الحالة"
                     className="flex gap-2"
                   >
-                    {([
-                      ['active', 'النشطون'],
-                      ['inactive', 'المؤرشفون'],
-                    ] as const).map(([status, label]) => (
+                    {(
+                      [
+                        ['active', 'النشطون'],
+                        ['inactive', 'المؤرشفون'],
+                      ] as const
+                    ).map(([status, label]) => (
                       <button
                         key={status}
                         type="button"

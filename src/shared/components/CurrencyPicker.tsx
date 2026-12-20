@@ -21,9 +21,7 @@ const CurrencyPicker = () => {
       if (updateError) throw new Error(updateError.message);
       await refreshTenant();
     } catch (caught: unknown) {
-      setError(
-        caught instanceof Error ? caught.message : 'تعذر تحديث العملة.'
-      );
+      setError(caught instanceof Error ? caught.message : 'تعذر تحديث العملة.');
     } finally {
       setSaving(false);
     }

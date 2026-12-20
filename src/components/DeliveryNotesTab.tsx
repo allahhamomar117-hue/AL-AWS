@@ -63,6 +63,8 @@ interface SignaturePadProps {
 
 interface DeliveryNotesTabProps {
   onConvertToInvoice?: (prefill: InvoicePrefill) => void;
+  historyOnly: boolean;
+  searchTerm: string;
 }
 
 const localSignatureKey = (companyId: string, noteId: string): string =>
@@ -261,7 +263,11 @@ const formatNumber = (value: number, digits = 2): string =>
     Number(value) || 0
   );
 
-const DeliveryNotesTab = ({ onConvertToInvoice }: DeliveryNotesTabProps) => {
+const DeliveryNotesTab = ({
+  onConvertToInvoice,
+  historyOnly,
+  searchTerm,
+}: DeliveryNotesTabProps) => {
   const {
     companyId,
     company,
@@ -294,6 +300,13 @@ const DeliveryNotesTab = ({ onConvertToInvoice }: DeliveryNotesTabProps) => {
   const selectedRun = runs.find((run) => run.id === selectedRunId);
   const noteBeingPrinted = notes.find((note) => note.id === printingNoteId);
   const runById = new Map(runs.map((run) => [run.id, run]));
+  const filteredNotes = notes.filter((note) => {
+    const run = runById.get(note.production_run_id);
+    const searchText = historyOnly ? searchTerm.trim().toLocaleLowerCase() : '';
+    return `${note.customer_name} ${run?.product_name ?? ''} ${note.driver_name} ${note.vehicle_number} ${note.delivery_date} ${note.batch_number}`
+      .toLocaleLowerCase()
+      .includes(searchText);
+  });
 
   useEffect(() => {
     let active = true;
@@ -317,29 +330,38 @@ const DeliveryNotesTab = ({ onConvertToInvoice }: DeliveryNotesTabProps) => {
   }, [companyId]);
 
   useEffect(() => {
-    if (!customerName) return;
+    if (!historyOnly && !customerName) {
+      setRuns([]);
+      setNotes([]);
+      setLoadingCustomerData(false);
+      return;
+    }
     let active = true;
     const loadCustomerData = async () => {
       setLoadingCustomerData(true);
       setError('');
+      let runsQuery = supabase
+        .from('production_runs')
+        .select(
+          'id, customer_name, product_name, produced_quantity, delivered_quantity, run_date'
+        )
+        .eq('company_id', companyId)
+        .neq('process_type', 'own_stock')
+        .order('run_date', { ascending: false });
+      let notesQuery = supabase
+        .from('delivery_notes')
+        .select(
+          'id, company_id, customer_name, production_run_id, batch_number, quantity_kg, quantity_pieces, driver_name, vehicle_number, delivery_date'
+        )
+        .eq('company_id', companyId)
+        .order('batch_number', { ascending: false });
+      if (!historyOnly && customerName) {
+        runsQuery = runsQuery.eq('customer_name', customerName);
+        notesQuery = notesQuery.eq('customer_name', customerName);
+      }
       const [runResult, noteResult] = await Promise.all([
-        supabase
-          .from('production_runs')
-          .select(
-            'id, customer_name, product_name, produced_quantity, delivered_quantity, run_date'
-          )
-          .eq('company_id', companyId)
-          .eq('customer_name', customerName)
-          .neq('process_type', 'own_stock')
-          .order('run_date', { ascending: false }),
-        supabase
-          .from('delivery_notes')
-          .select(
-            'id, company_id, customer_name, production_run_id, batch_number, quantity_kg, quantity_pieces, driver_name, vehicle_number, delivery_date'
-          )
-          .eq('company_id', companyId)
-          .eq('customer_name', customerName)
-          .order('batch_number', { ascending: false }),
+        runsQuery,
+        notesQuery,
       ]);
       if (!active) return;
       if (runResult.error || noteResult.error) {
@@ -351,11 +373,14 @@ const DeliveryNotesTab = ({ onConvertToInvoice }: DeliveryNotesTabProps) => {
       }
       const loadedRuns = (runResult.data ?? []) as unknown as ProductionRun[];
       const baseNotes = (noteResult.data ?? []) as unknown as DeliveryNote[];
-      const { data: signatureRows } = await supabase
+      let signaturesQuery = supabase
         .from('delivery_notes')
         .select('id, signature_data_url, signature_name, signature_signed_at')
-        .eq('company_id', companyId)
-        .eq('customer_name', customerName);
+        .eq('company_id', companyId);
+      if (!historyOnly && customerName) {
+        signaturesQuery = signaturesQuery.eq('customer_name', customerName);
+      }
+      const { data: signatureRows } = await signaturesQuery;
       const signatures = new Map(
         ((signatureRows ?? []) as unknown as DeliveryNoteSignatureRow[]).map(
           (row) => [row.id, row]
@@ -393,7 +418,7 @@ const DeliveryNotesTab = ({ onConvertToInvoice }: DeliveryNotesTabProps) => {
     return () => {
       active = false;
     };
-  }, [companyId, customerName, refreshKey]);
+  }, [companyId, customerName, historyOnly, refreshKey]);
 
   const printDeliveryNote = (noteId: string) => {
     setPrintingNoteId(noteId);
@@ -574,7 +599,7 @@ const DeliveryNotesTab = ({ onConvertToInvoice }: DeliveryNotesTabProps) => {
         </span>
       )}
 
-      {!isDemoGuest && (
+      {!historyOnly && !isDemoGuest && (
         <form
           onSubmit={saveDeliveryNote}
           className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
@@ -749,9 +774,11 @@ const DeliveryNotesTab = ({ onConvertToInvoice }: DeliveryNotesTabProps) => {
       <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
         <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
           <h2 className="font-black text-slate-800">
-            إشعارات التسليم {customerName ? `· ${customerName}` : ''}
+            {historyOnly
+              ? 'سجل إشعارات التسليم'
+              : `إشعارات التسليم ${customerName ? `· ${customerName}` : ''}`}
           </h2>
-          <span className="text-xs text-slate-500">{notes.length} دفعة</span>
+          <span className="text-xs text-slate-500">{filteredNotes.length} دفعة</span>
         </div>
         {loadingCustomerData ? (
           <div role="status" aria-busy="true" className="space-y-3 p-4">
@@ -759,13 +786,75 @@ const DeliveryNotesTab = ({ onConvertToInvoice }: DeliveryNotesTabProps) => {
               <SkeletonShimmer key={index} className="h-8 w-full" />
             ))}
           </div>
-        ) : notes.length === 0 ? (
+        ) : filteredNotes.length === 0 ? (
           <p className="p-4 text-sm text-slate-500">
             لا توجد دفعات تسليم لهذا الزبون.
           </p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-180 text-start text-sm">
+          <>
+            <div className="space-y-2 p-3 lg:hidden">
+              {filteredNotes.map((note) => (
+                <article
+                  key={note.id}
+                  className="space-y-3 rounded-lg border border-slate-200 p-3"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <h3 className="truncate text-sm font-bold text-slate-900">
+                        {note.customer_name}
+                      </h3>
+                      <p className="mt-0.5 text-xs text-slate-500">
+                        الدفعة {note.batch_number} · {note.delivery_date}
+                      </p>
+                    </div>
+                    <span className="shrink-0 text-xs font-semibold text-slate-600">
+                      {note.signature_data_url ? 'موقّع' : 'بانتظار التوقيع'}
+                    </span>
+                  </div>
+                  <p className="wrap-break-word text-sm text-slate-700">
+                    {runById.get(note.production_run_id)?.product_name ?? '—'}
+                  </p>
+                  <div className="grid grid-cols-2 gap-2 text-xs text-slate-600">
+                    <p>
+                      الكمية: {formatNumber(note.quantity_kg, 3)} كغ ·{' '}
+                      {formatNumber(note.quantity_pieces, 0)} قطعة
+                    </p>
+                    <p className="wrap-break-word">
+                      السائق والسيارة: {note.driver_name} · {note.vehicle_number}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => printDeliveryNote(note.id)}
+                      className="flex h-9 items-center gap-2 rounded-lg border border-[#0044AA]/25 bg-white px-3 text-sm font-semibold text-[#0044AA] hover:bg-blue-50"
+                    >
+                      <LuEye aria-hidden="true" /> معاينة وطباعة
+                    </button>
+                    {onConvertToInvoice && (
+                      <button
+                        type="button"
+                        onClick={() => convertDeliveryNoteToInvoice(note)}
+                        className="h-9 rounded-lg bg-brand px-3 text-sm font-semibold text-white hover:bg-[#003388]"
+                      >
+                        تحويل إلى فاتورة
+                      </button>
+                    )}
+                  </div>
+                </article>
+              ))}
+            </div>
+            <div className="hidden lg:block">
+              <table className="w-full table-fixed text-start text-sm">
+              <colgroup>
+                <col className="w-[13%]" />
+                <col className="w-[13%]" />
+                <col className="w-[13%]" />
+                <col className="w-[17%]" />
+                <col className="w-[11%]" />
+                <col className="w-[15%]" />
+                <col className="w-[18%]" />
+              </colgroup>
               <thead className="bg-slate-50 text-xs text-slate-500">
                 <tr>
                   <th className="px-3 py-3">الدفعة</th>
@@ -778,23 +867,23 @@ const DeliveryNotesTab = ({ onConvertToInvoice }: DeliveryNotesTabProps) => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {notes.map((note) => (
+                {filteredNotes.map((note) => (
                   <tr key={note.id}>
-                    <td className="px-3 py-3 font-bold">
+                    <td className="wrap-break-word px-2 py-3 font-bold">
                       الدفعة رقم {note.batch_number}
                     </td>
-                    <td className="px-3 py-3">
+                    <td className="wrap-break-word px-2 py-3">
                       {runById.get(note.production_run_id)?.product_name ?? '—'}
                     </td>
-                    <td className="px-3 py-3">
+                    <td className="wrap-break-word px-2 py-3">
                       {formatNumber(note.quantity_kg, 3)} كغ ·{' '}
                       {formatNumber(note.quantity_pieces, 0)} قطعة
                     </td>
-                    <td className="px-3 py-3">
+                    <td className="wrap-break-word px-2 py-3">
                       {note.driver_name} · {note.vehicle_number}
                     </td>
-                    <td className="px-3 py-3">{note.delivery_date}</td>
-                    <td className="px-3 py-3">
+                    <td className="wrap-break-word px-2 py-3">{note.delivery_date}</td>
+                    <td className="wrap-break-word px-2 py-3">
                       {note.signature_data_url ? (
                         <span className="font-semibold text-emerald-700">
                           موقّع · {note.signature_name || note.driver_name}
@@ -803,12 +892,12 @@ const DeliveryNotesTab = ({ onConvertToInvoice }: DeliveryNotesTabProps) => {
                         <span className="text-slate-500">بانتظار التوقيع</span>
                       )}
                     </td>
-                    <td className="px-3 py-3">
-                      <div className="flex flex-wrap gap-2">
+                    <td className="wrap-break-word px-2 py-3">
+                      <div className="flex flex-wrap gap-1">
                         <button
                           type="button"
                           onClick={() => printDeliveryNote(note.id)}
-                          className="flex h-9 items-center gap-2 rounded-lg border border-[#0044AA]/25 bg-white px-3 text-sm font-semibold text-[#0044AA] hover:bg-blue-50"
+                          className="flex h-8 items-center gap-1 rounded-lg border border-[#0044AA]/25 bg-white px-2 text-xs font-semibold text-[#0044AA] hover:bg-blue-50"
                         >
                           <LuEye aria-hidden="true" /> معاينة
                         </button>
@@ -816,7 +905,7 @@ const DeliveryNotesTab = ({ onConvertToInvoice }: DeliveryNotesTabProps) => {
                           <button
                             type="button"
                             onClick={() => convertDeliveryNoteToInvoice(note)}
-                            className="h-9 rounded-lg bg-brand px-3 text-sm font-semibold text-white hover:bg-[#003388]"
+                            className="h-8 rounded-lg bg-brand px-2 text-xs font-semibold text-white hover:bg-[#003388]"
                           >
                             تحويل إلى فاتورة
                           </button>
@@ -827,7 +916,8 @@ const DeliveryNotesTab = ({ onConvertToInvoice }: DeliveryNotesTabProps) => {
                 ))}
               </tbody>
             </table>
-          </div>
+            </div>
+          </>
         )}
       </section>
 

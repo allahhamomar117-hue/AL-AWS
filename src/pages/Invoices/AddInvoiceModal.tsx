@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import ResponsiveModal from '../../shared/components/ResponsiveModal';
 import { useLang } from '../../shared/hooks/useLang';
 import { LuFilePlus, LuTrash2, LuPlus } from 'react-icons/lu';
 import { supabase } from '../../utils/supabaseClient';
@@ -115,9 +114,8 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
   const [loadingQuotes, setLoadingQuotes] = useState(false);
   const [selectedImportQuoteId, setSelectedImportQuoteId] = useState('');
 
-  const [invoiceType, setInvoiceType] = useState<InvoiceType>(
-    initialInvoiceType
-  );
+  const [invoiceType, setInvoiceType] =
+    useState<InvoiceType>(initialInvoiceType);
   const [isSaving, setIsSaving] = useState(false);
 
   const [selectedCustomerName, setSelectedCustomerName] = useState('');
@@ -452,459 +450,449 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
   };
 
   return (
-    <ResponsiveModal isOpen={isOpen} onClose={handleCloseModal} size="lg">
+    <section className="w-full rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
       <div>
         <>
-            <div className="flex items-center justify-between mb-4 pb-3 border-b border-gray-100 dark:border-primary/20">
-              <div className="flex items-center gap-2">
-                <div className="p-2 bg-primary/10 rounded-lg text-primary dark:text-primaryLight">
-                  <LuFilePlus className="w-5 h-5" />
+          <div className="flex items-center justify-between mb-4 pb-3 border-b border-gray-100 dark:border-primary/20">
+            <div className="flex items-center gap-2">
+              <div className="p-2 bg-primary/10 rounded-lg text-primary dark:text-primaryLight">
+                <LuFilePlus className="w-5 h-5" />
+              </div>
+              <h3 className="text-lg font-black text-gray-900 dark:text-surface">
+                {invoiceType === 'customer'
+                  ? t('invoices.add.create_detailed')
+                  : t('invoices.add.create_products')}
+              </h3>
+            </div>
+          </div>
+
+          <form onSubmit={handleSubmit} className="space-y-6">
+            <div className="flex flex-col gap-1.5 text-right">
+              <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">
+                استيراد بيانات من عرض سعر محفوظ
+              </label>
+              {loadingQuotes && (
+                <div role="status" aria-busy="true">
+                  <SkeletonShimmer className="h-4 w-40" />
                 </div>
-                <h3 className="text-lg font-black text-gray-900 dark:text-surface">
-                  {invoiceType === 'customer'
-                    ? t('invoices.add.create_detailed')
-                    : t('invoices.add.create_products')}
-                </h3>
+              )}
+              <select
+                value={selectedImportQuoteId}
+                onChange={(event) => importInvoiceQuote(event.target.value)}
+                disabled={loadingQuotes || invoiceQuotes.length === 0}
+                className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-800 dark:border-primary/40 dark:bg-primary dark:text-surface"
+              >
+                <option value="">
+                  {filteredInvoiceQuotes.length > 0
+                    ? 'اختر عرض سعر لاستيراد بياناته'
+                    : selectedCustomerName
+                      ? 'لا توجد عروض محفوظة لهذا الزبون'
+                      : 'لا توجد عروض أسعار محفوظة'}
+                </option>
+                {filteredInvoiceQuotes.map((quote) => {
+                  const itemCount = invoiceQuoteItems.filter(
+                    (item) => item.price_quote_id === quote.id
+                  ).length;
+                  const date = new Date(quote.quote_date).toLocaleDateString(
+                    'ar'
+                  );
+                  const customerLabel = selectedCustomerName
+                    ? ''
+                    : `${quote.customer_name} · `;
+                  return (
+                    <option key={quote.id} value={quote.id}>
+                      {customerLabel}
+                      {quote.title} · {date} · {itemCount} بند
+                    </option>
+                  );
+                })}
+              </select>
+            </div>
+
+            {/* القسم الأول: بيانات العميل والخصم */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-gray-50 dark:bg-primary/5 p-4 rounded-xl border border-gray-100 dark:border-primary/20">
+              <div className="flex flex-col gap-1.5 text-right">
+                <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">
+                  {t('invoices.add.choose_client')}
+                </label>
+                <CustomerSelect
+                  required
+                  value={selectedCustomerName}
+                  onChange={setSelectedCustomerName}
+                  customers={dbCustomers.map((customer) => customer.name)}
+                  disabled={loadingCustomers || dbCustomers.length === 0}
+                  placeholder={
+                    loadingCustomers
+                      ? t('invoices.add.loading')
+                      : t('invoices.add.choose_from_clients')
+                  }
+                  className="mt-0! rounded-xl border-gray-200 px-3 py-2 dark:border-primary/40 dark:bg-primary dark:text-surface"
+                />
+              </div>
+              <div className="flex flex-col gap-1.5 text-right">
+                <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">
+                  {t('invoices.add.discount')}
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  value={discount}
+                  onChange={(e) => setDiscount(e.target.value)}
+                  placeholder="0"
+                  className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm font-mono focus:outline-none"
+                />
+              </div>
+              <div className="flex flex-col gap-1.5 text-right sm:col-span-2">
+                <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">
+                  رقم السيارة (اختياري)
+                </label>
+                <input
+                  type="text"
+                  value={vehicleNumber}
+                  onChange={(e) => setVehicleNumber(e.target.value)}
+                  placeholder="مثال: شاحنة رقم 1234 أو لوحة السيارة"
+                  className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm focus:outline-none"
+                />
               </div>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-6">
-              <div className="flex flex-col gap-1.5 text-right">
-                <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">
-                  استيراد بيانات من عرض سعر محفوظ
-                </label>
-                {loadingQuotes && (
-                  <div role="status" aria-busy="true">
-                    <SkeletonShimmer className="h-4 w-40" />
-                  </div>
-                )}
-                <select
-                  value={selectedImportQuoteId}
-                  onChange={(event) => importInvoiceQuote(event.target.value)}
-                  disabled={loadingQuotes || invoiceQuotes.length === 0}
-                  className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-800 dark:border-primary/40 dark:bg-primary dark:text-surface"
+            {/* القسم الثاني: قائمة المنتجات الديناميكية */}
+            <div className="space-y-4">
+              <div className="flex items-center justify-between border-b border-dashed border-gray-200 dark:border-primary/20 pb-2">
+                <h4 className="text-sm font-black text-primary dark:text-primaryLight">
+                  {t('invoices.add.items')}
+                </h4>
+              </div>
+
+              {items.map((item, index) => (
+                <div
+                  key={index}
+                  className="p-4 rounded-xl border border-gray-200 dark:border-primary/30 relative bg-white dark:bg-primary/10"
                 >
-                  <option value="">
-                    {filteredInvoiceQuotes.length > 0
-                      ? 'اختر عرض سعر لاستيراد بياناته'
-                      : selectedCustomerName
-                        ? 'لا توجد عروض محفوظة لهذا الزبون'
-                        : 'لا توجد عروض أسعار محفوظة'}
-                  </option>
-                  {filteredInvoiceQuotes.map((quote) => {
-                    const itemCount = invoiceQuoteItems.filter(
-                      (item) => item.price_quote_id === quote.id
-                    ).length;
-                    const date = new Date(quote.quote_date).toLocaleDateString(
-                      'ar'
-                    );
-                    const customerLabel = selectedCustomerName
-                      ? ''
-                      : `${quote.customer_name} · `;
-                    return (
-                      <option key={quote.id} value={quote.id}>
-                        {customerLabel}
-                        {quote.title} · {date} · {itemCount} بند
-                      </option>
-                    );
-                  })}
-                </select>
-              </div>
+                  {/* زر حذف المنتج (يظهر إذا كان هناك أكثر من منتج واحد) */}
+                  {items.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => removeItem(index)}
+                      className="absolute top-3 left-3 text-red-500 hover:text-red-700 hover:bg-red-50 p-1.5 rounded-lg transition-colors cursor-pointer"
+                      title={t('invoices.add.delete_item')}
+                    >
+                      <LuTrash2 className="w-4 h-4" />
+                    </button>
+                  )}
 
-              {/* القسم الأول: بيانات العميل والخصم */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-gray-50 dark:bg-primary/5 p-4 rounded-xl border border-gray-100 dark:border-primary/20">
-                <div className="flex flex-col gap-1.5 text-right">
-                  <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">
-                    {t('invoices.add.choose_client')}
-                  </label>
-                  <CustomerSelect
-                    required
-                    value={selectedCustomerName}
-                    onChange={setSelectedCustomerName}
-                    customers={dbCustomers.map((customer) => customer.name)}
-                    disabled={loadingCustomers || dbCustomers.length === 0}
-                    placeholder={
-                      loadingCustomers
-                        ? t('invoices.add.loading')
-                        : t('invoices.add.choose_from_clients')
-                    }
-                    className="mt-0! rounded-xl border-gray-200 px-3 py-2 dark:border-primary/40 dark:bg-primary dark:text-surface"
-                  />
-                </div>
-                <div className="flex flex-col gap-1.5 text-right">
-                  <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">
-                    {t('invoices.add.discount')}
-                  </label>
-                  <input
-                    type="number"
-                    min="0"
-                    value={discount}
-                    onChange={(e) => setDiscount(e.target.value)}
-                    placeholder="0"
-                    className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm font-mono focus:outline-none"
-                  />
-                </div>
-                <div className="flex flex-col gap-1.5 text-right sm:col-span-2">
-                  <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">
-                    رقم السيارة (اختياري)
-                  </label>
-                  <input
-                    type="text"
-                    value={vehicleNumber}
-                    onChange={(e) => setVehicleNumber(e.target.value)}
-                    placeholder="مثال: شاحنة رقم 1234 أو لوحة السيارة"
-                    className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm focus:outline-none"
-                  />
-                </div>
-              </div>
+                  <div className="mb-3 text-xs font-bold text-gray-400">
+                    {t('invoices.add.item_no', { number: index + 1 })}
+                  </div>
 
-              {/* القسم الثاني: قائمة المنتجات الديناميكية */}
-              <div className="space-y-4">
-                <div className="flex items-center justify-between border-b border-dashed border-gray-200 dark:border-primary/20 pb-2">
-                  <h4 className="text-sm font-black text-primary dark:text-primaryLight">
-                    {t('invoices.add.items')}
-                  </h4>
-                </div>
-
-                {items.map((item, index) => (
-                  <div
-                    key={index}
-                    className="p-4 rounded-xl border border-gray-200 dark:border-primary/30 relative bg-white dark:bg-primary/10"
-                  >
-                    {/* زر حذف المنتج (يظهر إذا كان هناك أكثر من منتج واحد) */}
-                    {items.length > 1 && (
-                      <button
-                        type="button"
-                        onClick={() => removeItem(index)}
-                        className="absolute top-3 left-3 text-red-500 hover:text-red-700 hover:bg-red-50 p-1.5 rounded-lg transition-colors cursor-pointer"
-                        title={t('invoices.add.delete_item')}
+                  {invoiceType === 'products' && (
+                    <div className="flex flex-col gap-1.5 text-right mb-4">
+                      <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">
+                        {t('invoices.add.choose_product')}
+                      </label>
+                      <select
+                        required={invoiceType === 'products'}
+                        value={item.product_id || ''}
+                        onChange={(e) =>
+                          handleItemChange(index, 'product_id', e.target.value)
+                        }
+                        className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm text-gray-800 dark:text-surface focus:outline-none focus:ring-1 focus:ring-primary"
                       >
-                        <LuTrash2 className="w-4 h-4" />
-                      </button>
-                    )}
-
-                    <div className="mb-3 text-xs font-bold text-gray-400">
-                      {t('invoices.add.item_no', { number: index + 1 })}
+                        {loadingProducts ? (
+                          <option value="">
+                            {t('invoices.add.loading_products')}
+                          </option>
+                        ) : (
+                          <>
+                            <option value="">
+                              {t('invoices.add.choose_product_short')}
+                            </option>
+                            {dbProducts.map((p) => (
+                              <option key={p.id} value={p.id}>
+                                {p.name}{' '}
+                                {t('invoices.add.available', {
+                                  stock: p.stock,
+                                })}
+                              </option>
+                            ))}
+                          </>
+                        )}
+                      </select>
                     </div>
+                  )}
 
-                    {invoiceType === 'products' && (
-                      <div className="flex flex-col gap-1.5 text-right mb-4">
+                  {invoiceType === 'customer' && (
+                    <div className="space-y-4 mb-4">
+                      <div className="flex flex-col gap-1.5 text-right">
                         <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">
-                          {t('invoices.add.choose_product')}
+                          {t('invoices.add.desc_label')}
                         </label>
-                        <select
-                          required={invoiceType === 'products'}
-                          value={item.product_id || ''}
+                        <input
+                          type="text"
+                          required={invoiceType === 'customer'}
+                          placeholder={t('invoices.add.desc_placeholder')}
+                          value={item.item_title}
                           onChange={(e) =>
                             handleItemChange(
                               index,
-                              'product_id',
+                              'item_title',
                               e.target.value
                             )
                           }
-                          className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm text-gray-800 dark:text-surface focus:outline-none focus:ring-1 focus:ring-primary"
-                        >
-                          {loadingProducts ? (
-                            <option value="">
-                              {t('invoices.add.loading_products')}
-                            </option>
-                          ) : (
-                            <>
-                              <option value="">
-                                {t('invoices.add.choose_product_short')}
-                              </option>
-                              {dbProducts.map((p) => (
-                                <option key={p.id} value={p.id}>
-                                  {p.name}{' '}
-                                  {t('invoices.add.available', {
-                                    stock: p.stock,
-                                  })}
-                                </option>
-                              ))}
-                            </>
-                          )}
-                        </select>
+                          className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm focus:outline-none"
+                        />
                       </div>
-                    )}
 
-                    {invoiceType === 'customer' && (
-                      <div className="space-y-4 mb-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div className="flex flex-col gap-1.5 text-right">
                           <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">
-                            {t('invoices.add.desc_label')}
+                            {t('invoices.add.subtitle_label')}
                           </label>
                           <input
                             type="text"
-                            required={invoiceType === 'customer'}
-                            placeholder={t('invoices.add.desc_placeholder')}
-                            value={item.item_title}
+                            placeholder={t('invoices.add.subtitle_placeholder')}
+                            value={item.item_subtitle}
                             onChange={(e) =>
                               handleItemChange(
                                 index,
-                                'item_title',
+                                'item_subtitle',
                                 e.target.value
                               )
                             }
                             className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm focus:outline-none"
                           />
                         </div>
-
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                          <div className="flex flex-col gap-1.5 text-right">
-                            <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">
-                              {t('invoices.add.subtitle_label')}
-                            </label>
-                            <input
-                              type="text"
-                              placeholder={t(
-                                'invoices.add.subtitle_placeholder'
-                              )}
-                              value={item.item_subtitle}
-                              onChange={(e) =>
-                                handleItemChange(
-                                  index,
-                                  'item_subtitle',
-                                  e.target.value
-                                )
-                              }
-                              className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm focus:outline-none"
-                            />
-                          </div>
-                          <div className="flex flex-col gap-1.5 text-right">
-                            <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">
-                              {t('invoices.add.ref_label')}
-                            </label>
-                            <input
-                              type="text"
-                              placeholder={t('invoices.add.ref_placeholder')}
-                              value={item.item_reference}
-                              onChange={(e) =>
-                                handleItemChange(
-                                  index,
-                                  'item_reference',
-                                  e.target.value
-                                )
-                              }
-                              className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm focus:outline-none"
-                            />
-                          </div>
-                        </div>
-
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                          <div className="flex flex-col gap-1.5 text-right">
-                            <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">
-                              {t('invoices.add.material_type')}
-                            </label>
-                            <input
-                              type="text"
-                              placeholder={t(
-                                'invoices.add.material_type_placeholder'
-                              )}
-                              value={item.item_material_type}
-                              onChange={(e) =>
-                                handleItemChange(
-                                  index,
-                                  'item_material_type',
-                                  e.target.value
-                                )
-                              }
-                              className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm focus:outline-none"
-                            />
-                          </div>
-                          <div className="flex flex-col gap-1.5 text-right">
-                            <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">
-                              {t('invoices.add.material_qty')}
-                            </label>
-                            <input
-                              type="text"
-                              placeholder={t(
-                                'invoices.add.material_qty_placeholder'
-                              )}
-                              value={item.item_material_qty}
-                              onChange={(e) =>
-                                handleItemChange(
-                                  index,
-                                  'item_material_qty',
-                                  e.target.value
-                                )
-                              }
-                              className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm focus:outline-none"
-                            />
-                          </div>
-                          <div className="flex flex-col gap-1.5 text-right">
-                            <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">
-                              {t('invoices.add.weight')}
-                            </label>
-                            <input
-                              type="text"
-                              placeholder={t('invoices.add.weight_placeholder')}
-                              value={item.item_weight}
-                              onChange={(e) =>
-                                handleItemChange(
-                                  index,
-                                  'item_weight',
-                                  e.target.value
-                                )
-                              }
-                              className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm focus:outline-none"
-                            />
-                          </div>
-                        </div>
-
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                          <div className="flex flex-col gap-1.5 text-right">
-                            <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">
-                              {t('invoices.add.time')}
-                            </label>
-                            <input
-                              type="text"
-                              placeholder={t('invoices.add.time_placeholder')}
-                              value={item.item_time}
-                              onChange={(e) =>
-                                handleItemChange(
-                                  index,
-                                  'item_time',
-                                  e.target.value
-                                )
-                              }
-                              className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm focus:outline-none"
-                            />
-                          </div>
-                          <div className="flex flex-col gap-1.5 text-right">
-                            <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">
-                              {t('invoices.add.total_time')}
-                            </label>
-                            <input
-                              type="text"
-                              placeholder={t(
-                                'invoices.add.total_time_placeholder'
-                              )}
-                              value={item.item_total_time}
-                              onChange={(e) =>
-                                handleItemChange(
-                                  index,
-                                  'item_total_time',
-                                  e.target.value
-                                )
-                              }
-                              className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm focus:outline-none"
-                            />
-                          </div>
+                        <div className="flex flex-col gap-1.5 text-right">
+                          <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">
+                            {t('invoices.add.ref_label')}
+                          </label>
+                          <input
+                            type="text"
+                            placeholder={t('invoices.add.ref_placeholder')}
+                            value={item.item_reference}
+                            onChange={(e) =>
+                              handleItemChange(
+                                index,
+                                'item_reference',
+                                e.target.value
+                              )
+                            }
+                            className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm focus:outline-none"
+                          />
                         </div>
                       </div>
-                    )}
 
-                    {/* الكمية والسعر (مشتركة لكلا النوعين) */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-gray-100 dark:border-primary/20">
-                      <div className="flex flex-col gap-1.5 text-right">
-                        <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">
-                          {t('invoices.add.qty_required')}
-                        </label>
-                        <input
-                          type="number"
-                          required
-                          min={initialData ? '0.001' : '1'}
-                          value={item.item_quantity}
-                          onChange={(e) =>
-                            handleItemChange(
-                              index,
-                              'item_quantity',
-                              e.target.value
-                            )
-                          }
-                          className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm font-mono focus:outline-none"
-                        />
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div className="flex flex-col gap-1.5 text-right">
+                          <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">
+                            {t('invoices.add.material_type')}
+                          </label>
+                          <input
+                            type="text"
+                            placeholder={t(
+                              'invoices.add.material_type_placeholder'
+                            )}
+                            value={item.item_material_type}
+                            onChange={(e) =>
+                              handleItemChange(
+                                index,
+                                'item_material_type',
+                                e.target.value
+                              )
+                            }
+                            className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm focus:outline-none"
+                          />
+                        </div>
+                        <div className="flex flex-col gap-1.5 text-right">
+                          <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">
+                            {t('invoices.add.material_qty')}
+                          </label>
+                          <input
+                            type="text"
+                            placeholder={t(
+                              'invoices.add.material_qty_placeholder'
+                            )}
+                            value={item.item_material_qty}
+                            onChange={(e) =>
+                              handleItemChange(
+                                index,
+                                'item_material_qty',
+                                e.target.value
+                              )
+                            }
+                            className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm focus:outline-none"
+                          />
+                        </div>
+                        <div className="flex flex-col gap-1.5 text-right">
+                          <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">
+                            {t('invoices.add.weight')}
+                          </label>
+                          <input
+                            type="text"
+                            placeholder={t('invoices.add.weight_placeholder')}
+                            value={item.item_weight}
+                            onChange={(e) =>
+                              handleItemChange(
+                                index,
+                                'item_weight',
+                                e.target.value
+                              )
+                            }
+                            className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm focus:outline-none"
+                          />
+                        </div>
                       </div>
-                      <div className="flex flex-col gap-1.5 text-right">
-                        <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">
-                          {t('invoices.add.unit_price')}
-                        </label>
-                        <input
-                          type="number"
-                          required
-                          min="0"
-                          step="0.01"
-                          value={item.item_price || ''}
-                          onChange={(e) =>
-                            handleItemChange(
-                              index,
-                              'item_price',
-                              e.target.value
-                            )
-                          }
-                          placeholder="0.00"
-                          className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm font-mono focus:outline-none"
-                        />
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div className="flex flex-col gap-1.5 text-right">
+                          <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">
+                            {t('invoices.add.time')}
+                          </label>
+                          <input
+                            type="text"
+                            placeholder={t('invoices.add.time_placeholder')}
+                            value={item.item_time}
+                            onChange={(e) =>
+                              handleItemChange(
+                                index,
+                                'item_time',
+                                e.target.value
+                              )
+                            }
+                            className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm focus:outline-none"
+                          />
+                        </div>
+                        <div className="flex flex-col gap-1.5 text-right">
+                          <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">
+                            {t('invoices.add.total_time')}
+                          </label>
+                          <input
+                            type="text"
+                            placeholder={t(
+                              'invoices.add.total_time_placeholder'
+                            )}
+                            value={item.item_total_time}
+                            onChange={(e) =>
+                              handleItemChange(
+                                index,
+                                'item_total_time',
+                                e.target.value
+                              )
+                            }
+                            className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm focus:outline-none"
+                          />
+                        </div>
                       </div>
                     </div>
-                  </div>
-                ))}
-
-                {/* زر إضافة صنف جديد */}
-                <button
-                  type="button"
-                  onClick={addNewItem}
-                  className="flex items-center justify-center gap-2 w-full py-3 border-2 border-dashed border-primary/40 text-primary dark:text-primaryLight rounded-xl hover:bg-primary/5 transition-colors text-sm font-bold cursor-pointer"
-                >
-                  <LuPlus className="w-5 h-5" />
-                  {t('invoices.add.add_another')}
-                </button>
-              </div>
-
-              {/* ملاحظات الفاتورة الأساسية */}
-              <div className="flex flex-col gap-1.5 text-right pt-4 border-t border-gray-100 dark:border-primary/20">
-                <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">
-                  {t('invoices.add.notes')}
-                </label>
-                <textarea
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  rows={2}
-                  className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm focus:outline-none"
-                  placeholder={t('invoices.add.notes_placeholder')}
-                />
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#0044AA]/15 bg-blue-50/60 px-3 py-2 text-sm">
-                <span className="font-semibold text-slate-600">
-                  الإجمالي قبل الخصم: {currentSubtotal.toFixed(2)}{' '}
-                  {currencySymbol}
-                </span>
-                <span className="font-bold text-[#0044AA]">
-                  الإجمالي النهائي: {currentTotal.toFixed(2)} {currencySymbol}
-                </span>
-              </div>
-
-              {/* أزرار الإرسال والإلغاء */}
-              <div className="flex gap-3 mt-4">
-                <button
-                  type="submit"
-                  disabled={
-                    isSaving || loadingCustomers || dbCustomers.length === 0
-                  }
-                  className="flex-1 bg-primary dark:bg-primaryLight text-white dark:text-primaryDark font-bold text-sm py-3 rounded-xl hover:bg-primary/90 dark:hover:bg-primaryLight/90 transition shadow-sm text-center cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-                >
-                  {isSaving && (
-                    <span
-                      aria-hidden="true"
-                      className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin"
-                    />
                   )}
-                  {isSaving ? t('invoices.add.saving') : t('invoices.add.save')}
-                </button>
-                <button
-                  type="button"
-                  onClick={handleCloseModal}
-                  disabled={isSaving}
-                  className="px-4 border border-gray-200 dark:border-primary/40 text-gray-500 font-bold text-sm py-3 rounded-xl hover:bg-gray-50 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {t('common.cancel')}
-                </button>
-              </div>
-            </form>
+
+                  {/* الكمية والسعر (مشتركة لكلا النوعين) */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-gray-100 dark:border-primary/20">
+                    <div className="flex flex-col gap-1.5 text-right">
+                      <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">
+                        {t('invoices.add.qty_required')}
+                      </label>
+                      <input
+                        type="number"
+                        required
+                        min={initialData ? '0.001' : '1'}
+                        value={item.item_quantity}
+                        onChange={(e) =>
+                          handleItemChange(
+                            index,
+                            'item_quantity',
+                            e.target.value
+                          )
+                        }
+                        className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm font-mono focus:outline-none"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1.5 text-right">
+                      <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">
+                        {t('invoices.add.unit_price')}
+                      </label>
+                      <input
+                        type="number"
+                        required
+                        min="0"
+                        step="0.01"
+                        value={item.item_price || ''}
+                        onChange={(e) =>
+                          handleItemChange(index, 'item_price', e.target.value)
+                        }
+                        placeholder="0.00"
+                        className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm font-mono focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                </div>
+              ))}
+
+              {/* زر إضافة صنف جديد */}
+              <button
+                type="button"
+                onClick={addNewItem}
+                className="flex items-center justify-center gap-2 w-full py-3 border-2 border-dashed border-primary/40 text-primary dark:text-primaryLight rounded-xl hover:bg-primary/5 transition-colors text-sm font-bold cursor-pointer"
+              >
+                <LuPlus className="w-5 h-5" />
+                {t('invoices.add.add_another')}
+              </button>
+            </div>
+
+            {/* ملاحظات الفاتورة الأساسية */}
+            <div className="flex flex-col gap-1.5 text-right pt-4 border-t border-gray-100 dark:border-primary/20">
+              <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">
+                {t('invoices.add.notes')}
+              </label>
+              <textarea
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                rows={2}
+                className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm focus:outline-none"
+                placeholder={t('invoices.add.notes_placeholder')}
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#0044AA]/15 bg-blue-50/60 px-3 py-2 text-sm">
+              <span className="font-semibold text-slate-600">
+                الإجمالي قبل الخصم: {currentSubtotal.toFixed(2)}{' '}
+                {currencySymbol}
+              </span>
+              <span className="font-bold text-[#0044AA]">
+                الإجمالي النهائي: {currentTotal.toFixed(2)} {currencySymbol}
+              </span>
+            </div>
+
+            {/* أزرار الإرسال والإلغاء */}
+            <div className="flex gap-3 mt-4">
+              <button
+                type="submit"
+                disabled={
+                  isSaving || loadingCustomers || dbCustomers.length === 0
+                }
+                className="flex-1 bg-primary dark:bg-primaryLight text-white dark:text-primaryDark font-bold text-sm py-3 rounded-xl hover:bg-primary/90 dark:hover:bg-primaryLight/90 transition shadow-sm text-center cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+              >
+                {isSaving && (
+                  <span
+                    aria-hidden="true"
+                    className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin"
+                  />
+                )}
+                {isSaving ? t('invoices.add.saving') : t('invoices.add.save')}
+              </button>
+              <button
+                type="button"
+                onClick={handleCloseModal}
+                disabled={isSaving}
+                className="px-4 border border-gray-200 dark:border-primary/40 text-gray-500 font-bold text-sm py-3 rounded-xl hover:bg-gray-50 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {t('common.cancel')}
+              </button>
+            </div>
+          </form>
         </>
       </div>
-    </ResponsiveModal>
+    </section>
   );
 };
 

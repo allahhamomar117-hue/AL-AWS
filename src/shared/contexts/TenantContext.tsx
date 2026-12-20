@@ -359,8 +359,7 @@ export function TenantProvider({
         company: companyWithLogo,
         appSettings: {
           logo_url: appSettings?.logo_url ?? null,
-          currency_symbol:
-            appSettings?.currency_symbol === 'ل.س' ? 'ل.س' : '$',
+          currency_symbol: appSettings?.currency_symbol === 'ل.س' ? 'ل.س' : '$',
           qr_code_data: appSettings?.qr_code_data ?? qrCache.data,
           qr_code_enabled: appSettings?.qr_code_enabled ?? qrCache.enabled,
         },

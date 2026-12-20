@@ -1,5 +1,12 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { LuCheck, LuEye, LuPlus, LuTrash2, LuX } from 'react-icons/lu';
+import {
+  LuCheck,
+  LuEye,
+  LuPencil,
+  LuPlus,
+  LuTrash2,
+  LuX,
+} from 'react-icons/lu';
 import PrintLayout from '../../components/print/PrintLayout';
 import PrintButton from '../../components/ui/PrintButton';
 import { SkeletonShimmer } from '../../shared/components/PageSkeleton';
@@ -39,6 +46,7 @@ interface PriceQuoteItem {
 
 interface QuoteItemDraft {
   draftId: string;
+  sourceId?: string;
   item_name: string;
   machine_name: string;
   production_hours: string;
@@ -94,9 +102,17 @@ const getCalculations = (item: {
 
 interface PriceQuotesTabProps {
   onConvertToInvoice: (draft: InvoicePrefill) => void;
+  onEditQuote: () => void;
+  historyOnly: boolean;
+  searchTerm: string;
 }
 
-const PriceQuotesTab = ({ onConvertToInvoice }: PriceQuotesTabProps) => {
+const PriceQuotesTab = ({
+  onConvertToInvoice,
+  onEditQuote,
+  historyOnly,
+  searchTerm,
+}: PriceQuotesTabProps) => {
   const {
     companyId,
     company,
@@ -118,6 +134,7 @@ const PriceQuotesTab = ({ onConvertToInvoice }: PriceQuotesTabProps) => {
     createDraftItem(),
   ]);
   const [selectedQuoteId, setSelectedQuoteId] = useState<string | null>(null);
+  const [editingQuoteId, setEditingQuoteId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -178,6 +195,11 @@ const PriceQuotesTab = ({ onConvertToInvoice }: PriceQuotesTabProps) => {
   const selectedItems = selectedQuote
     ? quoteItems.filter((item) => item.price_quote_id === selectedQuote.id)
     : [];
+  const filteredQuotes = quotes.filter((quote) =>
+    `${quote.title} ${quote.customer_name} ${quote.quote_date}`
+      .toLocaleLowerCase()
+      .includes((historyOnly ? searchTerm : '').trim().toLocaleLowerCase())
+  );
 
   const convertQuoteToInvoice = (quote: PriceQuote) => {
     const items = quoteItems
@@ -267,23 +289,37 @@ const PriceQuotesTab = ({ onConvertToInvoice }: PriceQuotesTabProps) => {
     setError('');
     setNotice('');
     try {
-      const { data: savedQuote, error: quoteError } = await supabase
-        .from('price_quotes')
-        .insert({
-          company_id: companyId,
-          title: title.trim(),
-          intro_text: introText.trim(),
-          customer_name: customerName.trim(),
-          quote_date: quoteDate,
-        })
-        .select(
-          'id, company_id, title, intro_text, customer_name, quote_date, created_at'
-        )
-        .single();
-      if (quoteError) throw new Error(quoteError.message);
+      const quotePayload = {
+        title: title.trim(),
+        intro_text: introText.trim(),
+        customer_name: customerName.trim(),
+        quote_date: quoteDate,
+      };
+      const quoteResult = editingQuoteId
+        ? await supabase
+            .from('price_quotes')
+            .update(quotePayload)
+            .eq('id', editingQuoteId)
+            .eq('company_id', companyId)
+            .select(
+              'id, company_id, title, intro_text, customer_name, quote_date, created_at'
+            )
+            .single()
+        : await supabase
+            .from('price_quotes')
+            .insert({
+              company_id: companyId,
+              ...quotePayload,
+            })
+            .select(
+              'id, company_id, title, intro_text, customer_name, quote_date, created_at'
+            )
+            .single();
+      if (quoteResult.error) throw new Error(quoteResult.error.message);
 
-      const createdQuote = savedQuote as unknown as PriceQuote;
+      const createdQuote = quoteResult.data as unknown as PriceQuote;
       const rows = draftItems.map((item) => ({
+        ...(item.sourceId ? { id: item.sourceId } : {}),
         company_id: companyId,
         price_quote_id: createdQuote.id,
         item_name: item.item_name.trim(),
@@ -295,18 +331,41 @@ const PriceQuotesTab = ({ onConvertToInvoice }: PriceQuotesTabProps) => {
       }));
       const { data: savedItems, error: itemsError } = await supabase
         .from('price_quote_items')
-        .insert(rows)
+        .upsert(rows, { onConflict: 'id' })
         .select(
           'id, company_id, price_quote_id, item_name, machine_name, production_hours, total_kg, machine_rent, note'
         );
       if (itemsError) throw new Error(itemsError.message);
 
-      setQuotes((current) => [createdQuote, ...current]);
+      const retainedItemIds = new Set(
+        draftItems.flatMap((item) => (item.sourceId ? [item.sourceId] : []))
+      );
+      const removedItemIds = editingQuoteId
+        ? quoteItems
+            .filter((item) => item.price_quote_id === editingQuoteId)
+            .filter((item) => !retainedItemIds.has(item.id))
+            .map((item) => item.id)
+        : [];
+      if (removedItemIds.length > 0) {
+        const { error: deleteItemsError } = await supabase
+          .from('price_quote_items')
+          .delete()
+          .in('id', removedItemIds)
+          .eq('company_id', companyId);
+        if (deleteItemsError) throw new Error(deleteItemsError.message);
+      }
+
+      const savedQuoteItems = (savedItems ?? []) as unknown as PriceQuoteItem[];
+      setQuotes((current) => [
+        createdQuote,
+        ...current.filter((quote) => quote.id !== createdQuote.id),
+      ]);
       setQuoteItems((current) => [
-        ...((savedItems ?? []) as unknown as PriceQuoteItem[]),
-        ...current,
+        ...savedQuoteItems,
+        ...current.filter((item) => item.price_quote_id !== createdQuote.id),
       ]);
       setSelectedQuoteId(createdQuote.id);
+      setEditingQuoteId(null);
       setTitle('تكلفة حقن PPR');
       setIntroText(DEFAULT_INTRO);
       setCustomerName('');
@@ -320,6 +379,68 @@ const PriceQuotesTab = ({ onConvertToInvoice }: PriceQuotesTabProps) => {
     } finally {
       setSaving(false);
     }
+  };
+
+  const startEditQuote = (quote: PriceQuote) => {
+    setEditingQuoteId(quote.id);
+    setTitle(quote.title);
+    setIntroText(quote.intro_text);
+    setCustomerName(quote.customer_name);
+    setQuoteDate(quote.quote_date);
+    const items = quoteItems.filter((item) => item.price_quote_id === quote.id);
+    setDraftItems(
+      items.length > 0
+        ? items.map((item) => ({
+            draftId: crypto.randomUUID(),
+            sourceId: item.id,
+            item_name: item.item_name,
+            machine_name: item.machine_name,
+            production_hours: String(item.production_hours),
+            total_kg: String(item.total_kg),
+            machine_rent: String(item.machine_rent),
+            note: item.note ?? '',
+          }))
+        : [createDraftItem()]
+    );
+    setSelectedQuoteId(null);
+    onEditQuote();
+  };
+
+  const deleteQuote = async (quote: PriceQuote) => {
+    if (isDemoGuest) {
+      notifyDemoBlocked();
+      return;
+    }
+    if (!window.confirm(`هل تريد حذف عرض السعر «${quote.title}»؟`)) return;
+
+    setSaving(true);
+    setError('');
+    setNotice('');
+    const { error: deleteError } = await supabase
+      .from('price_quotes')
+      .delete()
+      .eq('id', quote.id)
+      .eq('company_id', companyId);
+    if (deleteError) {
+      setError(deleteError.message);
+    } else {
+      setQuotes((current) => current.filter((entry) => entry.id !== quote.id));
+      setQuoteItems((current) =>
+        current.filter((item) => item.price_quote_id !== quote.id)
+      );
+      if (selectedQuoteId === quote.id) setSelectedQuoteId(null);
+      setNotice('تم حذف عرض السعر.');
+    }
+    setSaving(false);
+  };
+
+  const cancelQuoteEdit = () => {
+    setEditingQuoteId(null);
+    setTitle('تكلفة حقن PPR');
+    setIntroText(DEFAULT_INTRO);
+    setCustomerName('');
+    setQuoteDate(TODAY);
+    setDraftItems([createDraftItem()]);
   };
 
   const printQuote = (quote: PriceQuote, items: PriceQuoteItem[]) => (
@@ -428,10 +549,11 @@ const PriceQuotesTab = ({ onConvertToInvoice }: PriceQuotesTabProps) => {
 
   return (
     <div className="mx-auto max-w-6xl space-y-5">
-      <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+      {!historyOnly && (
+        <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
         <div className="mb-4">
           <h2 className="text-lg font-black text-slate-900">
-            إنشاء عرض سعر جديد
+            {editingQuoteId ? 'تعديل عرض السعر' : 'إنشاء عرض سعر جديد'}
           </h2>
           <p className="mt-1 text-sm text-slate-500">
             أدخل بيانات العرض وبنود الإنتاج، وستظهر تكلفة الكيلو لكل بند مباشرة.
@@ -668,20 +790,37 @@ const PriceQuotesTab = ({ onConvertToInvoice }: PriceQuotesTabProps) => {
           </div>
 
           <div className="flex justify-end">
+            {editingQuoteId && (
+              <button
+                type="button"
+                onClick={cancelQuoteEdit}
+                disabled={saving}
+                className="me-2 h-10 rounded-lg border border-slate-300 px-4 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+              >
+                إلغاء التعديل
+              </button>
+            )}
             <button
               type="submit"
               disabled={saving}
               className="h-10 rounded-lg bg-primary-600 px-5 text-sm font-bold text-white hover:bg-primary-700 disabled:opacity-50"
             >
-              {saving ? 'جارٍ حفظ العرض...' : 'حفظ عرض السعر'}
+              {saving
+                ? 'جارٍ حفظ العرض...'
+                : editingQuoteId
+                  ? 'حفظ التعديلات'
+                  : 'حفظ عرض السعر'}
             </button>
           </div>
         </form>
-      </section>
+        </section>
+      )}
 
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="border-b border-slate-200 px-4 py-3">
-          <h2 className="font-black text-slate-900">عروض الأسعار السابقة</h2>
+          <h2 className="font-black text-slate-900">
+            {historyOnly ? 'سجل عروض الأسعار' : 'عروض الأسعار السابقة'}
+          </h2>
         </div>
         {loading ? (
           <div role="status" aria-busy="true" className="space-y-4 p-5">
@@ -692,13 +831,13 @@ const PriceQuotesTab = ({ onConvertToInvoice }: PriceQuotesTabProps) => {
               </div>
             ))}
           </div>
-        ) : quotes.length === 0 ? (
+        ) : filteredQuotes.length === 0 ? (
           <p className="p-5 text-sm text-slate-500">
             لا توجد عروض أسعار محفوظة بعد.
           </p>
         ) : (
           <div className="divide-y divide-slate-100">
-            {quotes.map((quote) => (
+            {filteredQuotes.map((quote) => (
               <div
                 key={quote.id}
                 className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
@@ -725,6 +864,26 @@ const PriceQuotesTab = ({ onConvertToInvoice }: PriceQuotesTabProps) => {
                   >
                     <LuCheck /> تحويل إلى فاتورة معتمدة
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => startEditQuote(quote)}
+                    disabled={isDemoGuest || saving}
+                    aria-label={`تعديل عرض السعر ${quote.title}`}
+                    title="تعديل عرض السعر"
+                    className="flex h-9 items-center gap-2 rounded-lg border border-slate-200 px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                  >
+                    <LuPencil aria-hidden="true" /> تعديل
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void deleteQuote(quote)}
+                    disabled={isDemoGuest || saving}
+                    aria-label={`حذف عرض السعر ${quote.title}`}
+                    title="حذف عرض السعر"
+                    className="flex h-9 items-center gap-2 rounded-lg border border-rose-200 px-3 text-sm font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50"
+                  >
+                    <LuTrash2 aria-hidden="true" /> حذف
+                  </button>
                 </div>
               </div>
             ))}
@@ -734,7 +893,7 @@ const PriceQuotesTab = ({ onConvertToInvoice }: PriceQuotesTabProps) => {
 
       {selectedQuote && (
         <div
-          className="fixed inset-0 z-[70] flex items-start justify-center overflow-y-auto bg-slate-950/50 p-3 sm:p-6"
+          className="fixed inset-0 z-70 flex items-start justify-center overflow-y-auto bg-slate-950/50 p-3 sm:p-6"
           role="dialog"
           aria-modal="true"
           aria-label="معاينة عرض السعر"
