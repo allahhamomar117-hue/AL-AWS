@@ -6,7 +6,7 @@ import PrintButton from '../../components/ui/PrintButton';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { supabase } from '../../utils/supabaseClient';
 import { useLang } from '../../shared/hooks/useLang';
-import { useTenant } from '../../shared/contexts/TenantContext';
+import { useTenant } from '../../shared/contexts/tenantState';
 
 interface InvoiceItem {
   id: string | number;

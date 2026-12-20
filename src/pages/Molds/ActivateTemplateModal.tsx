@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useLang } from '../../shared/hooks/useLang';
 import { FiX, FiCalendar, FiClock, FiFileText } from 'react-icons/fi';
 
@@ -15,22 +15,15 @@ export const ActivateTemplateModal: React.FC<ActivateTemplateModalProps> = ({
   onSave,
 }) => {
   const { t } = useLang();
-  const [date, setDate] = useState('');
+  const [date, setDate] = useState(() => {
+    const dateObj = new Date();
+    const yyyy = dateObj.getFullYear();
+    const mm = String(dateObj.getMonth() + 1).padStart(2, '0');
+    const dd = String(dateObj.getDate()).padStart(2, '0');
+    return `${yyyy}-${mm}-${dd}`;
+  });
   const [duration, setDuration] = useState('');
   const [note, setNote] = useState('');
-
-  useEffect(() => {
-    if (isOpen) {
-      const dateObj = new Date();
-      const yyyy = dateObj.getFullYear();
-      const mm = String(dateObj.getMonth() + 1).padStart(2, '0');
-      const dd = String(dateObj.getDate()).padStart(2, '0');
-      
-      setDate(`${yyyy}-${mm}-${dd}`);
-      setDuration('');
-      setNote('');
-    }
-  }, [isOpen]);
 
   if (!isOpen) return null;
 

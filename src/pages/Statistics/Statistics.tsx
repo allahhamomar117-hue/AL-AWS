@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import PageSkeleton from '../../shared/components/PageSkeleton';
 import { supabase } from '../../utils/supabaseClient'; // استدعاء العميل الموحد والآمن
 import { useLang } from '../../shared/hooks/useLang';
-import { useTenant } from '../../shared/contexts/TenantContext';
+import { useTenant } from '../../shared/contexts/tenantState';
 import PrintLayout from '../../components/print/PrintLayout';
 
 // --- Interfaces ---

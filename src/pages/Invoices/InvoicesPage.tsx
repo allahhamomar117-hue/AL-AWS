@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useState, useEffect } from 'react';
 import PageSkeleton from '../../shared/components/PageSkeleton';
 import { LuHistory, LuEye, LuPencil, LuTrash2 } from 'react-icons/lu';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
@@ -11,7 +11,7 @@ import DeleteConfirmModal from './DeleteConfirmModal';
 import PriceQuotesTab from './PriceQuotesTab';
 import DeliveryNotesTab from '../../components/DeliveryNotesTab';
 import type { InvoicePrefill, NewInvoiceFormData } from './AddInvoiceModal';
-import { useTenant } from '../../shared/contexts/TenantContext';
+import { useTenant } from '../../shared/contexts/tenantState';
 import { saveProductStock } from '../Inventory/useInventory';
 import {
   formatInvoiceNumber,
@@ -180,8 +180,7 @@ const InvoicesPage: React.FC = () => {
       .includes(invoiceSearch.trim().toLocaleLowerCase())
   );
 
-  const fetchInvoicesPageData = async () => {
-    setLoading(true);
+  const fetchInvoicesPageData = useCallback(async () => {
     try {
       const { data: settingsData } = await supabase
         .from('invoice_settings')
@@ -194,8 +193,8 @@ const InvoicesPage: React.FC = () => {
         .eq('id', 1)
         .eq('company_id', companyId)
         .maybeSingle();
-      if (appSettings?.currency_symbol)
-        setCurrencySymbol(appSettings.currency_symbol);
+      const nextCurrencySymbol = appSettings?.currency_symbol || '$';
+      setCurrencySymbol(nextCurrencySymbol);
 
       // الأحدث أولاً: التاريخ ثم رقم الفاتورة (created_at قد لا يكون موجوداً بكل النسخ،
       // فنرتب به لاحقاً على العميل إذا رجع ضمن الصف)
@@ -228,7 +227,7 @@ const InvoicesPage: React.FC = () => {
           client: inv.client_name,
           date: inv.date,
           amount: Number(inv.amount),
-          currencySymbol,
+          currencySymbol: nextCurrencySymbol,
           onView: () => navigate(`${routePrefix}/invoices/${inv.id}`),
         }));
         setRecentInvoices(mappedInvoices.sort(sortNewestFirst));
@@ -237,11 +236,11 @@ const InvoicesPage: React.FC = () => {
       console.error('Error fetching invoices data:', err);
     }
     setLoading(false);
-  };
+  }, [companyId, navigate, routePrefix]);
 
   useEffect(() => {
-    fetchInvoicesPageData();
-  }, [lang, companyId, company?.name]);
+    void fetchInvoicesPageData();
+  }, [fetchInvoicesPageData]);
 
   useEffect(() => {
     const routeState = location.state;

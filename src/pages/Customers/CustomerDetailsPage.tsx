@@ -25,7 +25,7 @@ import EditCustomerPopup from './EditCustomerPopup';
 import EditTransactionPopup from './EditTransactionPopup';
 import DeleteTransactionPopup from './DeleteTransactionPopup';
 import type { CustomerEditData } from './EditCustomerPopup';
-import { useTenant } from '../../shared/contexts/TenantContext';
+import { useTenant } from '../../shared/contexts/tenantState';
 import PrintLayout from '../../components/print/PrintLayout';
 import PrintButton from '../../components/ui/PrintButton';
 
@@ -488,7 +488,7 @@ const CustomerDetailsPage: React.FC = () => {
             </span>
             <h2
               dir="ltr"
-              className={`break-words text-base font-semibold tabular-nums text-start sm:text-xl ${Math.abs(totalBalance) < 0.01 ? 'text-secondary dark:text-secondaryLight' : totalBalance < 0 ? 'text-error' : 'text-success'}`}
+              className={`wrap-break-word text-base font-semibold tabular-nums text-start sm:text-xl ${Math.abs(totalBalance) < 0.01 ? 'text-secondary dark:text-secondaryLight' : totalBalance < 0 ? 'text-error' : 'text-success'}`}
             >
               {(Math.abs(totalBalance) < 0.01
                 ? 0
@@ -514,7 +514,7 @@ const CustomerDetailsPage: React.FC = () => {
             <span className="flex items-center gap-1 text-[11px] leading-tight text-secondary font-medium">
               {t('customers.details.last_activity')} <LuCalendar size={14} />
             </span>
-            <h2 className="break-words text-xs font-semibold text-primary dark:text-surface sm:text-sm">
+            <h2 className="wrap-break-word text-xs font-semibold text-primary dark:text-surface sm:text-sm">
               {lastTransactionDate
                 ? new Date(lastTransactionDate).toLocaleDateString(
                     isArabic ? 'ar-SY' : 'en-GB'
@@ -536,7 +536,7 @@ const CustomerDetailsPage: React.FC = () => {
         <div className="mt-6 mb-8 grid grid-cols-2 gap-2">
           <button
             onClick={() => setIsTransactionPopupOpen(true)}
-            className="col-span-2 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#0044AA] px-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#003388]"
+            className="col-span-2 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand px-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#003388]"
           >
             <LuCirclePlus size={20} /> {t('customers.details.add_op')}
           </button>

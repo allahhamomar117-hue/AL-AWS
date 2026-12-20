@@ -3,7 +3,7 @@ import { LuEraser, LuEye, LuPenLine, LuX } from 'react-icons/lu';
 import PrintLayout from './print/PrintLayout';
 import PrintButton from './ui/PrintButton';
 import { SkeletonShimmer } from '../shared/components/PageSkeleton';
-import { useTenant } from '../shared/contexts/TenantContext';
+import { useTenant } from '../shared/contexts/tenantState';
 import CustomerSelect from '../shared/components/CustomerSelect';
 import { supabase } from '../utils/supabaseClient';
 

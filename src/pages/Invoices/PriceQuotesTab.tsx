@@ -3,7 +3,7 @@ import { LuCheck, LuEye, LuPlus, LuTrash2, LuX } from 'react-icons/lu';
 import PrintLayout from '../../components/print/PrintLayout';
 import PrintButton from '../../components/ui/PrintButton';
 import { SkeletonShimmer } from '../../shared/components/PageSkeleton';
-import { useTenant } from '../../shared/contexts/TenantContext';
+import { useTenant } from '../../shared/contexts/tenantState';
 import CustomerSelect from '../../shared/components/CustomerSelect';
 import { supabase } from '../../utils/supabaseClient';
 import type { InvoicePrefill } from './AddInvoiceModal';

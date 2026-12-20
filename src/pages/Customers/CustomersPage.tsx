@@ -6,7 +6,7 @@ import { supabase } from '../../utils/supabaseClient';
 import { useLang } from '../../shared/hooks/useLang';
 import AddCustomerPopup from './AddCustomerPopup';
 import type { NewCustomerData } from './AddCustomerPopup';
-import { useTenant } from '../../shared/contexts/TenantContext';
+import { useTenant } from '../../shared/contexts/tenantState';
 
 interface CustomerRowProps {
   id: string;

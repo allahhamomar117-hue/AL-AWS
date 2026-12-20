@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { isLang } from './i18n';
 import Sidebar from './shared/Sidebar';
-import { useTenant } from './shared/contexts/TenantContext';
+import { useTenant } from './shared/contexts/tenantState';
 import { useAuthUser } from './shared/hooks/useAuthUser';
 
 const MainLayout = () => {
@@ -30,14 +30,14 @@ const MainLayout = () => {
 
   const routeParts = location.pathname.split('/').filter(Boolean);
   const routeOffset = routeParts[0] === 'demo' ? 2 : 1;
-  const currentRoute = routeParts[routeOffset] ?? '';
+  const currentRoute = (routeParts[routeOffset] ?? '').toLowerCase();
   const routePrefix =
     routeParts[0] === 'demo'
       ? `/demo/${isLang(lang) ? lang : 'ar'}`
       : `/${isLang(lang) ? lang : 'ar'}`;
   const isEnglish = i18n.language === 'en';
   const routeTitles: Record<string, string> = {
-    Molds: t('nav.molds'),
+    molds: t('nav.molds'),
     operations: isEnglish ? 'Operations' : 'التشغيل',
     inventory: t('nav.inventory'),
     'customer-custody': isEnglish ? 'Operations' : 'التشغيل',
@@ -47,10 +47,11 @@ const MainLayout = () => {
     employees: t('nav.employees_payroll'),
     invoices: t('nav.invoices'),
     settings: t('nav.settings'),
-    admin: isEnglish ? 'Companies' : 'إدارة المعامل',
-    companies: isEnglish ? 'Companies' : 'إدارة الشركات والمعامل',
+    admin: isEnglish ? 'Companies' : 'الشركات',
+    companies: isEnglish ? 'Companies' : 'الشركات',
   };
-  const currentPageTitle = routeTitles[currentRoute] ?? t('nav.dashboard');
+  const currentPageTitle =
+    routeTitles[currentRoute] ?? (isEnglish ? 'Dashboard' : 'الرئيسية');
 
   useEffect(() => {
     if (isLang(lang) && lang !== i18n.language) {
@@ -240,7 +241,7 @@ const MainLayout = () => {
               type="button"
               onClick={() => navigate(`${routePrefix}/${path}`)}
               aria-current={active ? 'page' : undefined}
-              className={`flex min-h-14 min-w-[70px] shrink-0 flex-col items-center justify-center gap-1 rounded-none px-1 py-2 text-[10px] ${active ? 'text-[#0044AA]' : 'text-slate-500'}`}
+              className={`flex min-h-14 min-w-17.5 shrink-0 flex-col items-center justify-center gap-1 rounded-none px-1 py-2 text-[10px] ${active ? 'text-[#0044AA]' : 'text-slate-500'}`}
             >
               <Icon
                 aria-hidden="true"

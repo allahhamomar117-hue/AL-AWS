@@ -8,7 +8,7 @@ import {
   LuPencil,
   LuTrash2,
 } from 'react-icons/lu';
-import { useTenant } from '../../shared/contexts/TenantContext';
+import { useTenant } from '../../shared/contexts/tenantState';
 import { useLang } from '../../shared/hooks/useLang';
 import PageSkeleton, {
   SkeletonShimmer,

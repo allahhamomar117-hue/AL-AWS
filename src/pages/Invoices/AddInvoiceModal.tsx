@@ -3,7 +3,7 @@ import ResponsiveModal from '../../shared/components/ResponsiveModal';
 import { useLang } from '../../shared/hooks/useLang';
 import { LuFilePlus, LuArrowRight, LuTrash2, LuPlus } from 'react-icons/lu';
 import { supabase } from '../../utils/supabaseClient';
-import { useTenant } from '../../shared/contexts/TenantContext';
+import { useTenant } from '../../shared/contexts/tenantState';
 import { SkeletonShimmer } from '../../shared/components/PageSkeleton';
 import CustomerSelect from '../../shared/components/CustomerSelect';
 

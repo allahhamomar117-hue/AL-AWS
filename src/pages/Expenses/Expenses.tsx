@@ -20,7 +20,7 @@ import {
   LuSearch,
 } from 'react-icons/lu';
 import { FaMoneyBillWave } from 'react-icons/fa';
-import { useTenant } from '../../shared/contexts/TenantContext';
+import { useTenant } from '../../shared/contexts/tenantState';
 import { saveMaterialStockAdjustment } from '../Inventory/useInventory';
 
 // --- Types ---

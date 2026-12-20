@@ -10,7 +10,7 @@ import {
   FaUsers,
 } from 'react-icons/fa';
 import { useLang } from '../../shared/hooks/useLang';
-import { useTenant } from '../../shared/contexts/TenantContext';
+import { useTenant } from '../../shared/contexts/tenantState';
 import { SkeletonShimmer } from '../../shared/components/PageSkeleton';
 import { supabase } from '../../utils/supabaseClient';
 

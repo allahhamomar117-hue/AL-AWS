@@ -23,18 +23,11 @@ export const EditLogModal: React.FC<EditLogModalProps> = ({
   onSave,
 }) => {
   const { t } = useLang();
-  const [date, setDate] = useState('');
-  const [duration, setDuration] = useState('');
-  const [note, setNote] = useState('');
-
-  useEffect(() => {
-    if (logItem) {
-      const formattedDate = logItem.date.replace(/\//g, '-');
-      setDate(formattedDate);
-      setDuration(logItem.duration);
-      setNote(logItem.note);
-    }
-  }, [logItem, isOpen]);
+  const [date, setDate] = useState(
+    () => logItem?.date.replace(/\//g, '-') ?? ''
+  );
+  const [duration, setDuration] = useState(() => logItem?.duration ?? '');
+  const [note, setNote] = useState(() => logItem?.note ?? '');
 
   // إغلاق النافذة عند الضغط على زر Escape
   useEffect(() => {

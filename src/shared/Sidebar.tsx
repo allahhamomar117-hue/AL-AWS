@@ -14,7 +14,7 @@ import {
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import { useLang } from './hooks/useLang';
-import { useTenant } from './contexts/TenantContext';
+import { useTenant } from './contexts/tenantState';
 
 type SidebarProps = {
   mobileOpen?: boolean;
@@ -212,7 +212,7 @@ export default function Sidebar({
             {showLabels && (
               <div
                 aria-hidden="true"
-                className="mx-auto mb-4 h-0.5 w-3/4 rounded-full bg-gradient-to-r from-transparent via-[#0044AA]/40 to-transparent"
+                className="mx-auto mb-4 h-0.5 w-3/4 rounded-full bg-linear-to-r from-transparent via-[#0044AA]/40 to-transparent"
               />
             )}
 

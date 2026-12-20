@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useLang } from '../../shared/hooks/useLang';
 import { FiX, FiSave } from 'react-icons/fi';
 
@@ -40,18 +40,11 @@ export const EditSpecsModal: React.FC<EditSpecsModalProps> = ({
 }) => {
   const { t } = useLang();
   // حالة داخلية لإدارة قيم المدخلات قبل الحفظ
-  const [formData, setFormData] = useState<TechnicalSpecs>(specs);
-  const [templateTitle, setTemplateTitle] = useState(title);
-  const [templateDepartment, setTemplateDepartment] = useState(department);
-
-  // تحديث البيانات الداخلية للمودال عند فتحه ببيانات جديدة
-  useEffect(() => {
-    if (isOpen) {
-      setFormData(specs);
-      setTemplateTitle(title);
-      setTemplateDepartment(department);
-    }
-  }, [isOpen, specs, title, department]);
+  const [formData, setFormData] = useState<TechnicalSpecs>(() => specs);
+  const [templateTitle, setTemplateTitle] = useState(() => title);
+  const [templateDepartment, setTemplateDepartment] = useState(
+    () => department
+  );
 
   if (!isOpen) return null;
 

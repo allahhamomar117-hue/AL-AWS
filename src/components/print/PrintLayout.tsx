@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
 interface PrintLayoutProps {
@@ -32,11 +32,8 @@ const PrintLayout = ({
   className = '',
   children,
 }: PrintLayoutProps) => {
-  const [printRoot, setPrintRoot] = useState<HTMLElement | null>(null);
-
-  useEffect(() => {
-    setPrintRoot(document.getElementById('print-root'));
-  }, []);
+  const printRoot =
+    typeof document === 'undefined' ? null : document.getElementById('print-root');
 
   const documentContent = (
     <article

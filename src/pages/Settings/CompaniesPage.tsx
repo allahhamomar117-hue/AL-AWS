@@ -3,7 +3,7 @@ import {
   useTenant,
   type Company,
   type CompanyRole,
-} from '../../shared/contexts/TenantContext';
+} from '../../shared/contexts/tenantState';
 import { supabase } from '../../utils/supabaseClient';
 
 interface ManagedCompany extends Company {

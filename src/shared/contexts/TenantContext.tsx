@@ -1,57 +1,17 @@
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useState,
-  type ReactNode,
-} from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import PageLoader from '../../components/ui/PageLoader';
 import { supabase } from '../../utils/supabaseClient';
 import { readInvoiceQrSettings } from '../../utils/invoiceQrSettings';
-
-export type CompanyRole = 'SUPER_ADMIN' | 'ADMIN' | 'STAFF' | 'DEMO_VIEWER';
-
-export interface Company {
-  id: string;
-  name: string;
-  slug: string;
-  logo_url: string | null;
-  is_active: boolean;
-  is_demo: boolean;
-  created_at: string;
-}
-
-export interface CompanyMembership {
-  user_id: string;
-  company_id: string | null;
-  role: CompanyRole;
-  full_name: string;
-  email: string;
-  is_active: boolean;
-}
+import {
+  TenantContext,
+  type Company,
+  type CompanyMembership,
+  type TenantContextValue,
+} from './tenantState';
 
 interface JoinedMembership extends CompanyMembership {
   companies: Company | Company[] | null;
 }
-
-interface TenantContextValue {
-  membership: CompanyMembership;
-  company: Company | null;
-  appSettings: {
-    logo_url: string | null;
-    currency_symbol: string;
-    qr_code_data: string | null;
-    qr_code_enabled: boolean;
-  };
-  invoiceSettings: { address: string | null; phone: string | null };
-  companyId: string;
-  isDemoGuest: boolean;
-  notifyDemoBlocked: () => void;
-  updateCompany: (updates: Partial<Pick<Company, 'name' | 'logo_url'>>) => void;
-  refreshTenant: () => Promise<void>;
-}
-
-const TenantContext = createContext<TenantContextValue | null>(null);
 
 interface TenantProviderProps {
   userId: string;
@@ -81,7 +41,7 @@ export function TenantProvider({
     }
   }, [tenant]);
 
-  const updateCompany = (
+  const updateCompany = useCallback((
     updates: Partial<Pick<Company, 'name' | 'logo_url'>>
   ) => {
     setTenant((current) =>
@@ -89,10 +49,8 @@ export function TenantProvider({
         ? { ...current, company: { ...current.company, ...updates } }
         : current
     );
-  };
-  const refreshTenant = async () => {
-    const targetCompanyId = tenant?.companyId;
-    if (!targetCompanyId) throw new Error('تعذر تحديد الشركة الحالية.');
+  }, []);
+  const refreshTenantForCompany = useCallback(async (targetCompanyId: string) => {
     const [companyResult, appSettingsResult, invoiceSettingsResult] =
       await Promise.all([
         supabase
@@ -148,7 +106,7 @@ export function TenantProvider({
           }
         : current
     );
-  };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -218,7 +176,7 @@ export function TenantProvider({
           notifyDemoBlocked: () =>
             window.dispatchEvent(new Event('demo-action-blocked')),
           updateCompany,
-          refreshTenant,
+          refreshTenant: () => refreshTenantForCompany(companyWithLogo.id),
         });
       };
 
@@ -316,7 +274,7 @@ export function TenantProvider({
           notifyDemoBlocked: () =>
             window.dispatchEvent(new Event('demo-action-blocked')),
           updateCompany,
-          refreshTenant,
+          refreshTenant: () => refreshTenantForCompany(company.id),
         });
         return;
       }
@@ -350,11 +308,12 @@ export function TenantProvider({
         setError('هذا الحساب غير مرتبط بشركة تشغيلية.');
         return;
       }
+      const joinedCompanyId = joined.company_id;
 
       const joinedCompany = Array.isArray(joined.companies)
         ? (joined.companies[0] ?? null)
         : joined.companies;
-      if (joined.company_id && (!joinedCompany || !joinedCompany.is_active)) {
+      if (!joinedCompany || !joinedCompany.is_active) {
         setError('الشركة المرتبطة بهذا الحساب غير متاحة حالياً.');
         return;
       }
@@ -363,13 +322,13 @@ export function TenantProvider({
         .from('app_settings')
         .select('logo_url, currency_symbol, qr_code_data, qr_code_enabled')
         .eq('id', 1)
-        .eq('company_id', joined.company_id)
+        .eq('company_id', joinedCompanyId)
         .maybeSingle();
       const { data: invoiceSettings } = await supabase
         .from('invoice_settings')
         .select('address, phone')
         .eq('id', 1)
-        .eq('company_id', joined.company_id)
+        .eq('company_id', joinedCompanyId)
         .maybeSingle();
       const companyWithLogo = joinedCompany
         ? {
@@ -377,12 +336,12 @@ export function TenantProvider({
             logo_url: joinedCompany.logo_url ?? appSettings?.logo_url ?? null,
           }
         : null;
-      const qrCache = readInvoiceQrSettings(joined.company_id);
+      const qrCache = readInvoiceQrSettings(joinedCompanyId);
 
       setTenant({
         membership: {
           user_id: joined.user_id,
-          company_id: joined.company_id,
+          company_id: joinedCompanyId,
           role: joined.role,
           full_name: joined.full_name,
           email: joined.email,
@@ -399,12 +358,12 @@ export function TenantProvider({
           address: invoiceSettings?.address ?? null,
           phone: invoiceSettings?.phone ?? null,
         },
-        companyId: joined.company_id,
+        companyId: joinedCompanyId,
         isDemoGuest: false,
         notifyDemoBlocked: () =>
           window.dispatchEvent(new Event('demo-action-blocked')),
         updateCompany,
-        refreshTenant,
+        refreshTenant: () => refreshTenantForCompany(joinedCompanyId),
       });
     };
 
@@ -412,7 +371,7 @@ export function TenantProvider({
     return () => {
       active = false;
     };
-  }, [userId, isDemoGuest]);
+  }, [userId, isDemoGuest, refreshTenantForCompany, updateCompany]);
 
   if (error) {
     return (
@@ -429,14 +388,4 @@ export function TenantProvider({
   return (
     <TenantContext.Provider value={tenant}>{children}</TenantContext.Provider>
   );
-}
-
-export function useTenant(): TenantContextValue {
-  const tenant = useContext(TenantContext);
-  if (!tenant) {
-    throw new Error(
-      'useTenant must be used within an authenticated TenantProvider'
-    );
-  }
-  return tenant;
 }

@@ -12,7 +12,7 @@ import ResponsiveModal from '../../shared/components/ResponsiveModal';
 import PageSkeleton, {
   SkeletonShimmer,
 } from '../../shared/components/PageSkeleton';
-import { useTenant } from '../../shared/contexts/TenantContext';
+import { useTenant } from '../../shared/contexts/tenantState';
 import { useLang } from '../../shared/hooks/useLang';
 import { supabase } from '../../utils/supabaseClient';
 import InventoryMovementModal from './InventoryMovementModal';

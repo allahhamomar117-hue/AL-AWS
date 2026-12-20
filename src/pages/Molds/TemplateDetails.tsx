@@ -3,7 +3,7 @@ import PageSkeleton from '../../shared/components/PageSkeleton';
 import { useLang } from '../../shared/hooks/useLang';
 import { useLocation, useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '../../utils/supabaseClient';
-import { useTenant } from '../../shared/contexts/TenantContext';
+import { useTenant } from '../../shared/contexts/tenantState';
 import PrintLayout from '../../components/print/PrintLayout';
 import {
   FiArrowRight,
@@ -683,25 +683,31 @@ export const TemplateDetails: React.FC = () => {
           )}
         </div>
 
-        <EditSpecsModal
-          isOpen={isTemplateEditOpen}
-          onClose={() => setIsTemplateEditOpen(false)}
-          specs={currentSpecs}
-          title={templateHeader.title}
-          department={templateHeader.department}
-          onSave={handleSaveTemplate}
-        />
-        <EditLogModal
-          isOpen={isModalOpen}
-          onClose={() => setIsModalOpen(false)}
-          logItem={selectedLog}
-          onSave={handleSaveLog}
-        />
-        <ActivateTemplateModal
-          isOpen={isActivateModalOpen}
-          onClose={() => setIsActivateModalOpen(false)}
-          onSave={handleSaveNewActivationLog}
-        />
+        {isTemplateEditOpen && (
+          <EditSpecsModal
+            isOpen={isTemplateEditOpen}
+            onClose={() => setIsTemplateEditOpen(false)}
+            specs={currentSpecs}
+            title={templateHeader.title}
+            department={templateHeader.department}
+            onSave={handleSaveTemplate}
+          />
+        )}
+        {isModalOpen && selectedLog && (
+          <EditLogModal
+            isOpen={isModalOpen}
+            onClose={() => setIsModalOpen(false)}
+            logItem={selectedLog}
+            onSave={handleSaveLog}
+          />
+        )}
+        {isActivateModalOpen && (
+          <ActivateTemplateModal
+            isOpen={isActivateModalOpen}
+            onClose={() => setIsActivateModalOpen(false)}
+            onSave={handleSaveNewActivationLog}
+          />
+        )}
         <DeleteConfirmModal
           isOpen={isDeleteModalOpen}
           onClose={() => setIsDeleteModalOpen(false)}

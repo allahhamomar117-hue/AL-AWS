@@ -6,7 +6,7 @@ import { TemplateCard } from './TemplateCard';
 import { CreateTemplateModal } from './CreateTemplateModal';
 import { supabase } from '../../utils/supabaseClient';
 import type { TemplateCardProps } from './types';
-import { useTenant } from '../../shared/contexts/TenantContext';
+import { useTenant } from '../../shared/contexts/tenantState';
 import MoldTrialsSection from './MoldTrialsSection';
 import { LuSearch } from 'react-icons/lu';
 import MoldWorkOrdersTab from './MoldWorkOrdersTab';
@@ -55,13 +55,13 @@ const MoldsDashboard: React.FC = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   const fetchMolds = useCallback(async () => {
-    setLoading(true);
-    try {
-      const { data, error } = await supabase.from('molds').select('*');
+    const { data, error } = await supabase.from('molds').select('*');
+    if (error || !data) {
+      return { publicTemplates: [], privateTemplates: [] };
+    }
 
-      if (!error && data) {
-        const formattedMolds: CleanTemplateProps[] = data.map(
-          (item: Record<string, unknown>) => {
+    const formattedMolds: CleanTemplateProps[] = data.map(
+      (item: Record<string, unknown>) => {
             const rawStatus =
               typeof item.status === 'string'
                 ? item.status.trim().toLowerCase()
@@ -116,24 +116,34 @@ const MoldsDashboard: React.FC = () => {
               type: safeType,
               ...(code ? { code } : {}),
             };
-          }
-        );
-
-        setPublicTemplates(
-          formattedMolds.filter((m) => (m.type ?? '').includes('public'))
-        );
-        setPrivateTemplates(
-          formattedMolds.filter((m) => (m.type ?? '').includes('private'))
-        );
       }
-    } catch {
-      // تم كتم الخطأ لبيئة الإنتاج النظيفة
-    }
-    setLoading(false);
+    );
+
+    return {
+      publicTemplates: formattedMolds.filter((m) =>
+        (m.type ?? '').includes('public')
+      ),
+      privateTemplates: formattedMolds.filter((m) =>
+        (m.type ?? '').includes('private')
+      ),
+    };
   }, [t]);
 
   useEffect(() => {
-    fetchMolds();
+    let active = true;
+    void fetchMolds()
+      .then(({ publicTemplates, privateTemplates }) => {
+        if (!active) return;
+        setPublicTemplates(publicTemplates);
+        setPrivateTemplates(privateTemplates);
+        setLoading(false);
+      })
+      .catch(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [fetchMolds]);
 
   const handleCardClick = (id: string) => {

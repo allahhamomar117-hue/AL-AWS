@@ -3,7 +3,7 @@ import { LuPlus, LuTrash2 } from 'react-icons/lu';
 import PrintLayout from '../../components/print/PrintLayout';
 import PrintButton from '../../components/ui/PrintButton';
 import CustomerSelect from '../../shared/components/CustomerSelect';
-import { useTenant } from '../../shared/contexts/TenantContext';
+import { useTenant } from '../../shared/contexts/tenantState';
 import { supabase } from '../../utils/supabaseClient';
 
 type WorkType = 'manufacturing' | 'maintenance' | 'modification';
@@ -405,7 +405,7 @@ const MoldWorkOrdersTab = () => {
             <button
               type="submit"
               disabled={saving || customers.length === 0}
-              className="h-11 w-full rounded-lg bg-[#0044AA] px-5 text-sm font-bold text-white transition-colors hover:bg-[#003788] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+              className="h-11 w-full rounded-lg bg-brand px-5 text-sm font-bold text-white transition-colors hover:bg-[#003788] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
             >
               {saving ? 'جارٍ حفظ الفاتورة...' : 'إصدار فاتورة'}
             </button>
@@ -446,7 +446,7 @@ const MoldWorkOrdersTab = () => {
               </p>
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[560px] border-collapse text-start text-sm">
+              <table className="w-full min-w-140 border-collapse text-start text-sm">
                 <thead>
                   <tr className="bg-blue-50 text-[#0044AA]">
                     <th className="border border-slate-200 p-2">وصف العمل</th>

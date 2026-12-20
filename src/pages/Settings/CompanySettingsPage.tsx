@@ -4,7 +4,7 @@ import { LuLanguages, LuMoon, LuSun } from 'react-icons/lu';
 import { useLang } from '../../shared/hooks/useLang';
 import { useAuthUser } from '../../shared/hooks/useAuthUser';
 import LogoutConfirmModal from '../../shared/components/LogoutConfirmModal';
-import { useTenant } from '../../shared/contexts/TenantContext';
+import { useTenant } from '../../shared/contexts/tenantState';
 import { useDarkMode } from '../../shared/hooks/useDarkMode';
 import { SkeletonShimmer } from '../../shared/components/PageSkeleton';
 import { supabase } from '../../utils/supabaseClient';

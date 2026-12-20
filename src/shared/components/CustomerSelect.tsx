@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type KeyboardEvent } from 'react';
+import { useId, useState, type KeyboardEvent } from 'react';
 
 interface CustomerSelectProps {
   customers: readonly string[];
@@ -28,10 +28,6 @@ const CustomerSelect = ({
       .toLocaleLowerCase('ar')
       .includes(query.trim().toLocaleLowerCase('ar'))
   );
-
-  useEffect(() => {
-    if (!isOpen) setQuery(value);
-  }, [isOpen, value]);
 
   const selectCustomer = (customer: string) => {
     onChange(customer);

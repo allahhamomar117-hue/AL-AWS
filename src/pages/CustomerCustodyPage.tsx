@@ -6,7 +6,7 @@ import {
   LuClipboardList,
   LuFactory,
 } from 'react-icons/lu';
-import { useTenant } from '../shared/contexts/TenantContext';
+import { useTenant } from '../shared/contexts/tenantState';
 import { SkeletonShimmer } from '../shared/components/PageSkeleton';
 import CustomerSelect from '../shared/components/CustomerSelect';
 import { supabase } from '../utils/supabaseClient';

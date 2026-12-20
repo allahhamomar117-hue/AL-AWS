@@ -4,7 +4,7 @@ import ResponsiveModal from '../../shared/components/ResponsiveModal';
 import { useLang } from '../../shared/hooks/useLang';
 import { supabase } from '../../utils/supabaseClient'; // استدعاء عميل سوبابيز المشترك
 import { formatInvoiceNumber } from './invoiceNumber';
-import { useTenant } from '../../shared/contexts/TenantContext';
+import { useTenant } from '../../shared/contexts/tenantState';
 import CustomerSelect from '../../shared/components/CustomerSelect';
 
 interface EditInvoiceItemModalProps {

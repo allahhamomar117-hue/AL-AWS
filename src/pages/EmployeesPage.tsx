@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { FaEdit, FaPlus, FaTrashAlt, FaUserTie } from 'react-icons/fa';
 import PrintLayout from '../components/print/PrintLayout';
 import PrintButton from '../components/ui/PrintButton';
-import { useTenant } from '../shared/contexts/TenantContext';
+import { useTenant } from '../shared/contexts/tenantState';
 import { SkeletonShimmer } from '../shared/components/PageSkeleton';
 import { supabase } from '../utils/supabaseClient';
 
