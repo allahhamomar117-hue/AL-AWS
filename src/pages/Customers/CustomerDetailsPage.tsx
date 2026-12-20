@@ -574,11 +574,12 @@ const CustomerDetailsPage: React.FC = () => {
           ) : (
             transactions.map((tx) => {
               const isPayment = tx.type === 'payment';
+              const isCredit = tx.amount < 0;
               const paidAmount = tx.paid_amount || 0;
               const remainingAmount = tx.amount - paidAmount;
 
               let invoiceStatusIndicator = null;
-              if (!isPayment) {
+              if (!isPayment && !isCredit) {
                 if (paidAmount >= tx.amount) {
                   invoiceStatusIndicator = (
                     <span className="flex items-center gap-1 text-[10px] text-success bg-success/10 px-2 py-0.5 rounded-md">
@@ -613,9 +614,9 @@ const CustomerDetailsPage: React.FC = () => {
                     <div className="text-start shrink-0">
                       <span
                         dir="ltr"
-                        className={`block text-base font-semibold ${isPayment ? 'text-error' : 'text-primary dark:text-surface'}`}
+                        className={`block text-base font-semibold ${isCredit ? 'text-error' : 'text-primary dark:text-surface'}`}
                       >
-                        {isPayment ? '' : '+'}
+                        {isCredit ? '−' : '+'}
                         {Math.abs(tx.amount).toLocaleString()} {currencySymbol}
                       </span>
                       <div className="mt-1 flex">{invoiceStatusIndicator}</div>
@@ -624,7 +625,7 @@ const CustomerDetailsPage: React.FC = () => {
                     <div className="flex flex-row-reverse items-center gap-3 min-w-0">
                       <div className="text-start min-w-0">
                         <h4 className="font-bold text-primary dark:text-surface text-sm flex flex-row-reverse items-center gap-2 flex-wrap">
-                          {tx.linked_invoice_id && (
+                          {isPayment && tx.linked_invoice_id && (
                             <span className="text-[10px] bg-secondaryLighter/30 px-1.5 py-0.5 rounded text-secondary">
                               {t('customers.details.payment_for_invoice')}
                             </span>
@@ -640,12 +641,12 @@ const CustomerDetailsPage: React.FC = () => {
 
                       <div
                         className={`w-11 h-11 shrink-0 rounded-xl flex items-center justify-center border ${
-                          isPayment
+                          isCredit
                             ? 'bg-red-50 text-error border-red-100 dark:bg-red-950/20 dark:border-red-900/30'
                             : 'bg-emerald-50 text-success border-emerald-100 dark:bg-emerald-950/20 dark:border-emerald-900/30'
                         }`}
                       >
-                        {isPayment ? (
+                        {isCredit ? (
                           <LuArrowDownLeft size={20} />
                         ) : tx.status === 'pending' ? (
                           <LuCalendar size={20} />

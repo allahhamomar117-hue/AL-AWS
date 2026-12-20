@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import PageSkeleton from '../../shared/components/PageSkeleton';
 import PrintLayout from '../../components/print/PrintLayout';
-import { LuArrowRight, LuWallet } from 'react-icons/lu';
+import { LuArrowRight, LuWallet, LuRotateCcw, LuX } from 'react-icons/lu';
 import PrintButton from '../../components/ui/PrintButton';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { supabase } from '../../utils/supabaseClient';
@@ -9,7 +9,8 @@ import { useLang } from '../../shared/hooks/useLang';
 import { useTenant } from '../../shared/contexts/TenantContext';
 
 interface InvoiceItem {
-  id: number;
+  id: string | number;
+  productId?: string | number;
   title: string;
   subTitle?: string;
   reference?: string;
@@ -72,6 +73,13 @@ const InvoiceViewPage: React.FC = () => {
   });
   const [currencySymbol, setCurrencySymbol] = useState('$');
   const [invoicePrefix, setInvoicePrefix] = useState('');
+  const [returnedQuantities, setReturnedQuantities] = useState<Record<string, number>>({});
+  const [returnTotal, setReturnTotal] = useState(0);
+  const [isReturnModalOpen, setIsReturnModalOpen] = useState(false);
+  const [returnSelections, setReturnSelections] = useState<Record<string, number>>({});
+  const [returnNote, setReturnNote] = useState('');
+  const [isSavingReturn, setIsSavingReturn] = useState(false);
+  const [returnError, setReturnError] = useState('');
 
   useEffect(() => {
     const fetchInvoiceDetails = async () => {
@@ -167,7 +175,8 @@ const InvoiceViewPage: React.FC = () => {
                   calculatedSubTotal += itemTotalValue;
 
                   return {
-                    id: item.id || index + 1,
+                    id: String(item.id ?? index + 1),
+                    productId: item.product_id as string | number | undefined,
                     title: item.item_title || t('invoices.view.unknown_item'),
                     subTitle: item.item_subtitle || undefined,
                     reference: item.item_reference || undefined,
@@ -182,6 +191,26 @@ const InvoiceViewPage: React.FC = () => {
                   };
                 }
               );
+            }
+
+            const { data: returnRows, error: returnRowsError } = await supabase
+              .from('invoice_item_returns')
+              .select('invoice_item_id, quantity, amount')
+              .eq('invoice_id', id)
+              .eq('company_id', companyId);
+            if (!returnRowsError && returnRows) {
+              const returned = returnRows.reduce(
+                (summary, row: Record<string, unknown>) => {
+                  const itemId = String(row.invoice_item_id);
+                  summary.quantities[itemId] =
+                    (summary.quantities[itemId] || 0) + Number(row.quantity || 0);
+                  summary.total += Number(row.amount || 0);
+                  return summary;
+                },
+                { quantities: {} as Record<string, number>, total: 0 }
+              );
+              setReturnedQuantities(returned.quantities);
+              setReturnTotal(returned.total);
             }
             // توافق رجعي (Fallback): إذا كانت الفاتورة قديمة والبيانات لا تزال في جدول invoices الرئيسي
             else if (data.item_title) {
@@ -239,6 +268,50 @@ const InvoiceViewPage: React.FC = () => {
 
     fetchInvoiceDetails();
   }, [id, routerState, t, companyId]);
+
+  const handleConfirmReturn = async () => {
+    if (!id || !invoiceData || isSavingReturn) return;
+    const itemsToReturn = Object.entries(returnSelections)
+      .filter(([, quantity]) => quantity > 0)
+      .map(([itemId, quantity]) => ({ item_id: itemId, quantity }));
+    if (itemsToReturn.length === 0) return;
+
+    setIsSavingReturn(true);
+    setReturnError('');
+    const { data, error } = await supabase.rpc('process_invoice_item_return', {
+      p_company_id: companyId,
+      p_invoice_id: id,
+      p_items: itemsToReturn,
+      p_note: returnNote.trim() || null,
+      p_return_title: t('invoices.view.return_history_title', {
+        number: invoiceData.invoiceNumber,
+      }),
+    });
+    if (error) {
+      setReturnError(error.message);
+      setIsSavingReturn(false);
+      return;
+    }
+
+    const amount = Number(data) || 0;
+    setInvoiceData((current) =>
+      current
+        ? { ...current, finalTotal: Math.max(0, current.finalTotal - amount) }
+        : current
+    );
+    setReturnTotal((current) => current + amount);
+    setReturnedQuantities((current) => {
+      const updated = { ...current };
+      for (const [itemId, quantity] of Object.entries(returnSelections)) {
+        updated[itemId] = (updated[itemId] || 0) + quantity;
+      }
+      return updated;
+    });
+    setReturnSelections({});
+    setReturnNote('');
+    setIsReturnModalOpen(false);
+    setIsSavingReturn(false);
+  };
 
   const hasData = (key: keyof InvoiceItem) => {
     if (!invoiceData || !invoiceData.items) return false;
@@ -345,7 +418,18 @@ const InvoiceViewPage: React.FC = () => {
           <h1 className="text-base font-black text-slate-800">
             {t('invoices.view.invoice')}
           </h1>
-          <PrintButton>{t('invoices.view.print')}</PrintButton>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setIsReturnModalOpen(true)}
+              disabled={!invoiceData.items.some((item) => item.quantity > (returnedQuantities[String(item.id)] || 0))}
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 text-xs font-bold text-rose-700 transition hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <LuRotateCcw className="h-3.5 w-3.5" />
+              {t('invoices.view.return')}
+            </button>
+            <PrintButton>{t('invoices.view.print')}</PrintButton>
+          </div>
         </div>
         <button
           type="button"
@@ -359,6 +443,17 @@ const InvoiceViewPage: React.FC = () => {
       </div>
 
       <div className="w-full max-w-2xl">
+        {returnTotal > 0 && (
+          <div className="no-print mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs">
+            <span className="rounded-full bg-rose-100 px-2 py-1 font-bold text-rose-700">
+              {t('invoices.view.partially_returned')}
+            </span>
+            <span className="font-semibold text-slate-700">
+              {t('invoices.view.returned_total')}: {currencySymbol} {returnTotal.toFixed(2)}
+              {' · '}{t('invoices.view.net_after_returns')}: {currencySymbol} {invoiceData.finalTotal.toFixed(2)}
+            </span>
+          </div>
+        )}
         <PrintLayout
           title={t('invoices.view.invoice')}
           companyName={company?.name || t('invoices.view.factory')}
@@ -539,6 +634,139 @@ const InvoiceViewPage: React.FC = () => {
           </div>
         </PrintLayout>
       </div>
+
+      {isReturnModalOpen && (
+          <div className="no-print fixed inset-0 z-100 flex items-end justify-center bg-slate-950/45 p-0 sm:items-center sm:p-4">
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="invoice-return-title"
+            className="flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:rounded-xl"
+          >
+            <header className="flex items-center justify-between border-b border-slate-100 px-4 py-3.5">
+              <div>
+                <h2 id="invoice-return-title" className="text-base font-black text-slate-900">
+                  {t('invoices.view.return_title')}
+                </h2>
+                <p className="mt-0.5 text-xs text-slate-500">{t('invoices.view.return_hint')}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsReturnModalOpen(false)}
+                aria-label={t('invoices.view.close_return')}
+                className="grid h-9 w-9 place-items-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50"
+              >
+                <LuX className="h-4 w-4" />
+              </button>
+            </header>
+
+            <div className="flex-1 space-y-3 overflow-y-auto p-4">
+              {invoiceData.items.map((item) => {
+                const itemId = String(item.id);
+                const alreadyReturned = returnedQuantities[itemId] || 0;
+                const available = Math.max(0, item.quantity - alreadyReturned);
+                const selectedQuantity = returnSelections[itemId] || 0;
+                return (
+                  <div key={itemId} className="rounded-lg border border-slate-200 p-3">
+                    <label className="flex cursor-pointer items-start gap-3">
+                      <input
+                        type="checkbox"
+                        checked={selectedQuantity > 0}
+                        disabled={available <= 0}
+                        onChange={(event) =>
+                          setReturnSelections((current) => {
+                            const next = { ...current };
+                            if (event.target.checked) next[itemId] = Math.min(1, available);
+                            else delete next[itemId];
+                            return next;
+                          })
+                        }
+                        className="mt-1 h-4 w-4 accent-rose-600"
+                      />
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-bold text-slate-900">{item.title}</span>
+                        <span className="mt-1 block text-xs text-slate-500">
+                          {t('invoices.view.return_available')}: {available} / {item.quantity}
+                          {' · '}{currencySymbol} {item.price.toFixed(2)} {t('invoices.view.per_item')}
+                        </span>
+                      </span>
+                    </label>
+                    {selectedQuantity > 0 && (
+                      <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3">
+                        <label htmlFor={`return-qty-${itemId}`} className="text-xs font-semibold text-slate-600">
+                          {t('invoices.view.return_quantity')}
+                        </label>
+                        <input
+                          id={`return-qty-${itemId}`}
+                          type="number"
+                          min="1"
+                          max={available}
+                          step="1"
+                          value={selectedQuantity}
+                          onChange={(event) => {
+                            const quantity = Math.min(available, Math.max(1, Number(event.target.value) || 1));
+                            setReturnSelections((current) => ({ ...current, [itemId]: quantity }));
+                          }}
+                          className="h-10 w-24 rounded-md border border-slate-300 px-2 text-center text-sm font-bold outline-none focus:border-rose-500 focus:ring-2 focus:ring-rose-100"
+                        />
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+
+              <label className="block text-xs font-semibold text-slate-700" htmlFor="invoice-return-note">
+                {t('invoices.view.return_note')}
+                <textarea
+                  id="invoice-return-note"
+                  value={returnNote}
+                  onChange={(event) => setReturnNote(event.target.value)}
+                  rows={2}
+                  maxLength={500}
+                  placeholder={t('invoices.view.return_note_placeholder')}
+                  className="mt-1.5 w-full resize-y rounded-md border border-slate-300 p-2.5 text-sm font-normal outline-none focus:border-rose-500 focus:ring-2 focus:ring-rose-100"
+                />
+              </label>
+              {returnError && <p role="alert" className="rounded-md bg-rose-50 p-2.5 text-xs text-rose-700">{returnError}</p>}
+            </div>
+
+            <footer className="border-t border-slate-100 bg-slate-50 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+              <div className="mb-3 flex items-center justify-between text-sm">
+                <span className="font-semibold text-slate-600">{t('invoices.view.return_value')}</span>
+                <span className="font-black text-rose-700">
+                  {currencySymbol}{' '}
+                  {(
+                    invoiceData.items.reduce((sum, item) => {
+                      const quantity = returnSelections[String(item.id)] || 0;
+                      return sum + quantity * item.price;
+                    }, 0) *
+                    (invoiceData.subTotal > 0
+                      ? (invoiceData.finalTotal + returnTotal) / invoiceData.subTotal
+                      : 0)
+                  ).toFixed(2)}
+                </span>
+              </div>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => void handleConfirmReturn()}
+                  disabled={isSavingReturn || Object.values(returnSelections).every((quantity) => quantity <= 0)}
+                  className="h-11 flex-1 rounded-lg bg-rose-600 px-4 text-sm font-bold text-white transition hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {isSavingReturn ? t('invoices.view.return_saving') : t('invoices.view.confirm_return')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsReturnModalOpen(false)}
+                  className="h-11 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700"
+                >
+                  {t('invoices.view.cancel_return')}
+                </button>
+              </div>
+            </footer>
+          </section>
+        </div>
+      )}
     </main>
   );
 };

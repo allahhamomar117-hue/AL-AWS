@@ -423,6 +423,8 @@ const InvoicesPage: React.FC = () => {
               amount: Math.abs(invoiceData.amount),
               date: new Date().toISOString().split('T')[0],
               status: 'completed',
+              linked_invoice_id: insertedInvoice.id,
+              paid_amount: 0,
             },
           ]);
 
