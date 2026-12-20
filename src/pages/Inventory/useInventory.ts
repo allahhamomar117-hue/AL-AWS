@@ -42,6 +42,36 @@ export interface CreateStockItemDto {
   color?: string;
 }
 
+export interface MaterialPurchaseMetadata {
+  supplierName: string | null;
+  purchaseInvoiceNumber: string | null;
+  transactionDate: string;
+  purchaseCost: number;
+}
+
+export const recordMaterialPurchaseReceipt = async (
+  companyId: string,
+  tableName: 'materials' | 'dyes',
+  id: string | number,
+  quantity: number,
+  notes: string,
+  metadata: MaterialPurchaseMetadata
+): Promise<void> => {
+  const { error } = await supabase.rpc('record_inventory_material_purchase', {
+    p_company_id: companyId,
+    p_table_name: tableName,
+    p_item_id: String(id),
+    p_quantity: quantity,
+    p_notes: notes,
+    p_supplier_name: metadata.supplierName,
+    p_purchase_invoice_number: metadata.purchaseInvoiceNumber,
+    p_transaction_date: metadata.transactionDate,
+    p_purchase_cost: metadata.purchaseCost,
+  });
+
+  if (error) throw new Error(error.message);
+};
+
 const isMissingStockAuditSchema = (error: { code?: string }): boolean =>
   error.code === 'PGRST202' ||
   error.code === 'PGRST205' ||

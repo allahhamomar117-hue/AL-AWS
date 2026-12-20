@@ -27,6 +27,11 @@ interface AdjustmentRow {
   id: string;
   quantity: number;
   notes: string | null;
+  movement_type: string;
+  supplier_name: string | null;
+  purchase_invoice_number: string | null;
+  transaction_date: string | null;
+  purchase_cost: number | null;
   created_at: string;
 }
 
@@ -74,7 +79,9 @@ const StockItemDetailsPage = () => {
     queryFn: async () => {
       const { data, error: queryError } = await supabase
         .from('inventory_stock_adjustments')
-        .select('id, quantity, notes, created_at')
+        .select(
+          'id, quantity, notes, movement_type, supplier_name, purchase_invoice_number, transaction_date, purchase_cost, created_at'
+        )
         .eq('company_id', companyId)
         .eq('table_name', tableName)
         .eq('item_id', id ?? '')
@@ -299,35 +306,62 @@ const StockItemDetailsPage = () => {
             <p className="p-5 text-sm text-slate-500">لا توجد حركات مسجلة.</p>
           ) : (
             <div className="overflow-x-auto scroll-smooth">
-              <table className="w-full max-sm:min-w-[36rem] text-start text-sm">
-                <thead className="bg-slate-50 text-slate-600">
-                  <tr>
-                    <th className="px-5 py-3 font-semibold">التاريخ</th>
-                    <th className="px-5 py-3 font-semibold">الكمية</th>
-                    <th className="px-5 py-3 font-semibold">البيان</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {adjustments.map((adjustment) => (
-                    <tr key={adjustment.id}>
-                      <td className="px-5 py-3 text-slate-600">
-                        {new Date(adjustment.created_at).toLocaleString()}
-                      </td>
-                      <td
-                        dir="ltr"
-                        className={`px-5 py-3 text-start font-bold tabular-nums ${adjustment.quantity < 0 ? 'text-rose-700' : 'text-emerald-700'}`}
-                      >
-                        {adjustment.quantity > 0 ? '+' : ''}
-                        {Number(adjustment.quantity).toLocaleString()}{' '}
-                        {item.unit}
-                      </td>
-                      <td className="px-5 py-3 text-slate-600">
-                        {adjustment.notes || 'تعديل رصيد المخزون'}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <ul className="divide-y divide-slate-100">
+                {adjustments.map((adjustment) => {
+                  const isPurchase = adjustment.movement_type === 'purchase';
+                  return (
+                    <li
+                      key={adjustment.id}
+                      className="grid gap-3 p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:px-5"
+                    >
+                      <div className="min-w-0 space-y-1">
+                        <p className="font-semibold text-slate-900">
+                          {isPurchase
+                            ? 'توريد / شراء من المصروفات'
+                            : adjustment.quantity > 0
+                              ? 'توريد'
+                              : 'سحب / تعديل'}
+                        </p>
+                        <p className="break-words text-sm text-slate-600">
+                          {adjustment.notes || 'تعديل رصيد المخزون'}
+                        </p>
+                        {adjustment.supplier_name && (
+                          <p className="text-sm text-slate-600">
+                            المورد: {adjustment.supplier_name}
+                          </p>
+                        )}
+                        {adjustment.purchase_invoice_number && (
+                          <p className="text-sm text-slate-600">
+                            فاتورة الشراء: {adjustment.purchase_invoice_number}
+                          </p>
+                        )}
+                        {adjustment.purchase_cost !== null && (
+                          <p className="text-sm text-slate-600">
+                            التكلفة: {Number(adjustment.purchase_cost).toLocaleString()}
+                          </p>
+                        )}
+                      </div>
+                      <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-end sm:gap-5">
+                        <span
+                          dir="ltr"
+                          className={`font-bold tabular-nums ${adjustment.quantity < 0 ? 'text-rose-700' : 'text-emerald-700'}`}
+                        >
+                          {adjustment.quantity > 0 ? '+' : ''}
+                          {Number(adjustment.quantity).toLocaleString()} {item.unit}
+                        </span>
+                        <time
+                          dateTime={adjustment.transaction_date || adjustment.created_at}
+                          className="text-sm text-slate-500"
+                        >
+                          {new Date(
+                            adjustment.transaction_date || adjustment.created_at
+                          ).toLocaleDateString()}
+                        </time>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
             </div>
           )}
         </section>
