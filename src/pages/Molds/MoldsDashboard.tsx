@@ -9,6 +9,7 @@ import type { TemplateCardProps } from './types';
 import { useTenant } from '../../shared/contexts/TenantContext';
 import MoldTrialsSection from './MoldTrialsSection';
 import { LuSearch } from 'react-icons/lu';
+import MoldWorkOrdersTab from './MoldWorkOrdersTab';
 
 type LocalStatusType = 'ready' | 'maintenance' | 'waiting';
 
@@ -42,9 +43,9 @@ const MoldsDashboard: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState('');
   const [notice, setNotice] = useState('');
-  const [activeTab, setActiveTab] = useState<'public' | 'private' | 'trials'>(
-    'public'
-  );
+  const [activeTab, setActiveTab] = useState<
+    'public' | 'private' | 'trials' | 'work-orders'
+  >('public');
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<LocalStatusType | 'all'>(
     'all'
@@ -247,7 +248,7 @@ const MoldsDashboard: React.FC = () => {
             </span>
           </div>
 
-          {activeTab !== 'trials' && (
+          {activeTab !== 'trials' && activeTab !== 'work-orders' && (
             <button
               onClick={() => setIsModalOpen(true)}
               className="flex h-10 items-center gap-2 rounded-lg bg-primary-600 px-4 font-bold text-white transition-colors hover:bg-primary-700"
@@ -274,7 +275,7 @@ const MoldsDashboard: React.FC = () => {
         )}
 
         <nav
-          className="grid grid-cols-3 gap-1.5"
+          className="grid grid-cols-2 gap-1.5 sm:grid-cols-4"
           role="tablist"
           aria-label={t('molds.title')}
         >
@@ -283,6 +284,7 @@ const MoldsDashboard: React.FC = () => {
               ['public', t('molds.tabs.public')],
               ['private', t('molds.tabs.private')],
               ['trials', t('molds.tabs.trials')],
+              ['work-orders', 'تصنيع وصيانة'],
             ] as const
           ).map(([id, label]) => (
             <button
@@ -298,7 +300,7 @@ const MoldsDashboard: React.FC = () => {
           ))}
         </nav>
 
-        {activeTab !== 'trials' && (
+        {activeTab !== 'trials' && activeTab !== 'work-orders' && (
           <>
             <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_220px]">
               <label className="relative block">
@@ -408,6 +410,7 @@ const MoldsDashboard: React.FC = () => {
           </div>
         )}
         {activeTab === 'trials' && <MoldTrialsSection />}
+        {activeTab === 'work-orders' && <MoldWorkOrdersTab />}
       </div>
 
       <CreateTemplateModal
