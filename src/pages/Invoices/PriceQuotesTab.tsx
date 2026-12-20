@@ -488,6 +488,7 @@ const PriceQuotesTab = ({
   const printQuote = (quote: PriceQuote, items: PriceQuoteItem[]) => (
     <PrintLayout
       title="عرض سعر"
+      englishTitle="QUOTATION"
       companyName={company?.name || 'شركة الأوس'}
       logoUrl={company?.logo_url || appSettings.logo_url}
       address={invoiceSettings.address}
@@ -502,11 +503,15 @@ const PriceQuotesTab = ({
       <div className="quote-parties mb-4 grid grid-cols-2 gap-3 border-b border-slate-300 pb-3">
         <div>
           <p className="text-xs font-bold text-[#0044AA]">موضوع العرض</p>
-          <h2 className="mt-1 text-base font-black text-[#0B1F3A]">{quote.title}</h2>
+          <h2 className="mt-1 text-base font-black text-[#0B1F3A]">
+            {quote.title}
+          </h2>
         </div>
         <div className="border-s border-slate-300 pe-3">
           <p className="text-xs font-bold text-[#0044AA]">مقدم إلى</p>
-          <p className="mt-1 text-base font-black text-[#0B1F3A]">{quote.customer_name}</p>
+          <p className="mt-1 text-base font-black text-[#0B1F3A]">
+            {quote.customer_name}
+          </p>
         </div>
       </div>
       <p className="mb-4 whitespace-pre-wrap text-xs leading-6 text-slate-700">
@@ -521,8 +526,13 @@ const PriceQuotesTab = ({
           const totalKg = Number(item.total_kg);
           const rent = Number(item.machine_rent);
           return (
-            <section key={item.id} className="quote-item break-inside-avoid mb-4">
-              <h3 className="bg-[#0B2B4B] px-3 py-2 text-sm font-black text-white">{item.item_name}</h3>
+            <section
+              key={item.id}
+              className="quote-item break-inside-avoid mb-4"
+            >
+              <h3 className="bg-[#0B2B4B] px-3 py-2 text-sm font-black text-white">
+                {item.item_name}
+              </h3>
               <table className="w-full border-collapse text-right text-[10px]">
                 <thead>
                   <tr className="bg-[#eaf1f8] text-[#0B2B4B]">
@@ -532,15 +542,55 @@ const PriceQuotesTab = ({
                   </tr>
                 </thead>
                 <tbody>
-                  <tr><td className="border-b border-slate-200 p-2">كمية الإنتاج</td><td className="border-b border-slate-200 p-2">خلال {formatNumber(hours)} ساعة</td><td className="border-b border-slate-200 p-2 font-bold">{formatNumber(totalKg)} كغ</td></tr>
-                  <tr><td className="border-b border-slate-200 p-2">إنتاج الساعة</td><td className="border-b border-slate-200 p-2">{formatNumber(totalKg)} ÷ {formatNumber(hours)}</td><td className="border-b border-slate-200 p-2 font-bold">{formatNumber(values.kgPerHour)} كغ / ساعة</td></tr>
-                  <tr><td className="border-b border-slate-200 p-2">إيجار الماكينة</td><td className="border-b border-slate-200 p-2">{item.machine_name} لمدة {formatNumber(hours)} ساعة</td><td className="border-b border-slate-200 p-2 font-bold">{formatNumber(rent)} {quoteCurrency}</td></tr>
-                  <tr><td className="p-2">أجرة الساعة</td><td className="p-2">{formatNumber(rent)} ÷ {formatNumber(hours)}</td><td className="p-2 font-bold">{formatNumber(values.hourlyRate)} {quoteCurrency}</td></tr>
+                  <tr>
+                    <td className="border-b border-slate-200 p-2">
+                      كمية الإنتاج
+                    </td>
+                    <td className="border-b border-slate-200 p-2">
+                      خلال {formatNumber(hours)} ساعة
+                    </td>
+                    <td className="border-b border-slate-200 p-2 font-bold">
+                      {formatNumber(totalKg)} كغ
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="border-b border-slate-200 p-2">
+                      إنتاج الساعة
+                    </td>
+                    <td className="border-b border-slate-200 p-2">
+                      {formatNumber(totalKg)} ÷ {formatNumber(hours)}
+                    </td>
+                    <td className="border-b border-slate-200 p-2 font-bold">
+                      {formatNumber(values.kgPerHour)} كغ / ساعة
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="border-b border-slate-200 p-2">
+                      إيجار الماكينة
+                    </td>
+                    <td className="border-b border-slate-200 p-2">
+                      {item.machine_name} لمدة {formatNumber(hours)} ساعة
+                    </td>
+                    <td className="border-b border-slate-200 p-2 font-bold">
+                      {formatNumber(rent)} {quoteCurrency}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="p-2">أجرة الساعة</td>
+                    <td className="p-2">
+                      {formatNumber(rent)} ÷ {formatNumber(hours)}
+                    </td>
+                    <td className="p-2 font-bold">
+                      {formatNumber(values.hourlyRate)} {quoteCurrency}
+                    </td>
+                  </tr>
                 </tbody>
               </table>
               <div className="mt-2 flex items-center justify-between bg-[#0754b8] px-3 py-2 text-white">
                 <strong className="text-xs">أجرة تصنيع الكيلوغرام</strong>
-                <strong className="text-base">{formatNumber(values.costPerKg)} {quoteCurrency} / كغ</strong>
+                <strong className="text-base">
+                  {formatNumber(values.costPerKg)} {quoteCurrency} / كغ
+                </strong>
               </div>
               {item.note && (
                 <p className="mt-2 border-r-2 border-slate-400 px-2 py-1 text-[10px] leading-5 text-slate-700">
@@ -739,8 +789,8 @@ const PriceQuotesTab = ({
                       </label>
                       <label className="text-xs font-bold text-slate-600">
                         إجمالي الإنتاج خلال{' '}
-                        {formatNumber(Number(item.production_hours) || 0)} ساعة
-                        {' '}(كغ)
+                        {formatNumber(Number(item.production_hours) || 0)} ساعة{' '}
+                        (كغ)
                         <input
                           required
                           type="number"
@@ -787,8 +837,8 @@ const PriceQuotesTab = ({
                     <div className="mt-3 grid gap-2 rounded-lg bg-white p-3 text-xs sm:grid-cols-3">
                       <p className="text-slate-600">
                         إجمالي الإنتاج خلال{' '}
-                        {formatNumber(Number(item.production_hours) || 0)} ساعة
-                        {' '}(كغ):{' '}
+                        {formatNumber(Number(item.production_hours) || 0)} ساعة{' '}
+                        (كغ):{' '}
                         <strong className="text-slate-900">
                           {formatNumber(Number(item.total_kg) || 0)} كغ
                         </strong>

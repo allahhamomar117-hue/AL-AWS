@@ -62,13 +62,39 @@ interface LocationRouterState {
 }
 
 const arabicOnes = [
-  'صفر', 'واحد', 'اثنان', 'ثلاثة', 'أربعة', 'خمسة', 'ستة', 'سبعة', 'ثمانية', 'تسعة',
-  'عشرة', 'أحد عشر', 'اثنا عشر', 'ثلاثة عشر', 'أربعة عشر', 'خمسة عشر',
-  'ستة عشر', 'سبعة عشر', 'ثمانية عشر', 'تسعة عشر',
+  'صفر',
+  'واحد',
+  'اثنان',
+  'ثلاثة',
+  'أربعة',
+  'خمسة',
+  'ستة',
+  'سبعة',
+  'ثمانية',
+  'تسعة',
+  'عشرة',
+  'أحد عشر',
+  'اثنا عشر',
+  'ثلاثة عشر',
+  'أربعة عشر',
+  'خمسة عشر',
+  'ستة عشر',
+  'سبعة عشر',
+  'ثمانية عشر',
+  'تسعة عشر',
 ];
 
 const arabicTens = [
-  '', '', 'عشرون', 'ثلاثون', 'أربعون', 'خمسون', 'ستون', 'سبعون', 'ثمانون', 'تسعون',
+  '',
+  '',
+  'عشرون',
+  'ثلاثون',
+  'أربعون',
+  'خمسون',
+  'ستون',
+  'سبعون',
+  'ثمانون',
+  'تسعون',
 ];
 
 const integerToArabicWords = (value: number): string => {
@@ -76,8 +102,16 @@ const integerToArabicWords = (value: number): string => {
   if (number === 0) return arabicOnes[0];
 
   const hundreds = [
-    '', 'مئة', 'مئتان', 'ثلاثمئة', 'أربعمئة', 'خمسمئة',
-    'ستمئة', 'سبعمئة', 'ثمانمئة', 'تسعمئة',
+    '',
+    'مئة',
+    'مئتان',
+    'ثلاثمئة',
+    'أربعمئة',
+    'خمسمئة',
+    'ستمئة',
+    'سبعمئة',
+    'ثمانمئة',
+    'تسعمئة',
   ];
   const scales = ['', 'ألف', 'مليون', 'مليار'];
   const scaleDuals = ['', 'ألفان', 'مليونان', 'ملياران'];
@@ -94,23 +128,25 @@ const integerToArabicWords = (value: number): string => {
       const rest = group % 100;
       if (hundred > 0) groupParts.push(hundreds[hundred]);
       if (rest > 0) {
-        const words = rest < 20
-          ? arabicOnes[rest]
-          : rest % 10 === 0
-            ? arabicTens[Math.floor(rest / 10)]
-            : `${arabicOnes[rest % 10]} و ${arabicTens[Math.floor(rest / 10)]}`;
+        const words =
+          rest < 20
+            ? arabicOnes[rest]
+            : rest % 10 === 0
+              ? arabicTens[Math.floor(rest / 10)]
+              : `${arabicOnes[rest % 10]} و ${arabicTens[Math.floor(rest / 10)]}`;
         groupParts.push(words);
       }
       let groupText = groupParts.join(' و ');
       if (scaleIndex > 0) {
         const scaleName = scales[scaleIndex];
-        const scaleText = group === 1
-          ? scaleName
-          : group === 2
-            ? scaleDuals[scaleIndex]
-            : group < 11
-              ? `${arabicOnes[group]} ${scalePlurals[scaleIndex]}`
-              : `${groupText} ${scaleName}`;
+        const scaleText =
+          group === 1
+            ? scaleName
+            : group === 2
+              ? scaleDuals[scaleIndex]
+              : group < 11
+                ? `${arabicOnes[group]} ${scalePlurals[scaleIndex]}`
+                : `${groupText} ${scaleName}`;
         groupText = scaleText;
       }
       parts.unshift(groupText);
@@ -128,9 +164,10 @@ const formatAmountInArabicWords = (amount: number, currencySymbol: string) => {
   const minorAmount = Number(fixedAmount[1]);
   const currencyName = currencySymbol === '$' ? 'دولار أمريكي' : 'ليرة سورية';
   const minorName = currencySymbol === '$' ? 'سنت' : 'قرش';
-  const minorText = minorAmount > 0
-    ? ` و ${integerToArabicWords(minorAmount)} ${minorName}`
-    : '';
+  const minorText =
+    minorAmount > 0
+      ? ` و ${integerToArabicWords(minorAmount)} ${minorName}`
+      : '';
   return `${integerToArabicWords(wholeAmount)} ${currencyName}${minorText} فقط لا غير`;
 };
 
@@ -542,6 +579,7 @@ const InvoiceViewPage: React.FC = () => {
         )}
         <PrintLayout
           title={t('invoices.view.invoice')}
+          englishTitle="INVOICE"
           companyName={company?.name || 'شركة الأوس'}
           logoUrl={company?.logo_url}
           address={invoiceContact.address}
@@ -558,14 +596,31 @@ const InvoiceViewPage: React.FC = () => {
           <div className="invoice-parties mb-4 grid grid-cols-2 gap-3 border-b border-slate-300 pb-3 text-xs">
             <section className="min-w-0">
               <h2 className="mb-1 font-black text-[#0044AA]">فاتورة إلى</h2>
-              <p className="text-base font-black text-[#0B1F3A]">{invoiceData.clientName}</p>
-              <p className="mt-1 leading-5 text-slate-600">{invoiceData.clientAddress || '—'}</p>
+              <p className="text-base font-black text-[#0B1F3A]">
+                {invoiceData.clientName}
+              </p>
+              <p className="mt-1 leading-5 text-slate-600">
+                {invoiceData.clientAddress || '—'}
+              </p>
             </section>
             <section className="min-w-0 border-s border-slate-300 ps-3">
               <h2 className="mb-1 font-black text-[#0044AA]">بيانات التسليم</h2>
-              <p className="flex justify-between gap-2"><span>إشعار التسليم</span><strong>{invoiceData.deliveryNoteReference || invoiceData.deliveryNoteId?.slice(0, 8) || '—'}</strong></p>
-              <p className="mt-1 flex justify-between gap-2"><span>المستلم / السائق</span><strong>{invoiceData.deliverySignerName || '—'}</strong></p>
-              <p className="mt-1 flex justify-between gap-2"><span>رقم السيارة</span><strong>{invoiceData.vehicleNumber || '—'}</strong></p>
+              <p className="flex justify-between gap-2">
+                <span>إشعار التسليم</span>
+                <strong>
+                  {invoiceData.deliveryNoteReference ||
+                    invoiceData.deliveryNoteId?.slice(0, 8) ||
+                    '—'}
+                </strong>
+              </p>
+              <p className="mt-1 flex justify-between gap-2">
+                <span>المستلم / السائق</span>
+                <strong>{invoiceData.deliverySignerName || '—'}</strong>
+              </p>
+              <p className="mt-1 flex justify-between gap-2">
+                <span>رقم السيارة</span>
+                <strong>{invoiceData.vehicleNumber || '—'}</strong>
+              </p>
             </section>
           </div>
 
@@ -767,7 +822,10 @@ const InvoiceViewPage: React.FC = () => {
           <div className="invoice-amount-words mb-5 border-t border-slate-300 pt-3 text-right text-xs">
             <span className="block text-slate-500">المبلغ كتابةً</span>
             <strong className="mt-1 block text-sm text-[#0B1F3A]">
-              {formatAmountInArabicWords(invoiceData.finalTotal, currencySymbol)}
+              {formatAmountInArabicWords(
+                invoiceData.finalTotal,
+                currencySymbol
+              )}
             </strong>
           </div>
         </PrintLayout>

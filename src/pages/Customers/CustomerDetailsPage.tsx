@@ -593,19 +593,17 @@ const CustomerDetailsPage: React.FC = () => {
     const normalizedReference = normalizeInvoiceReference(invoiceReference);
     const linkedInvoice =
       paymentMode === 'invoice'
-        ? openInvoices.find(
-            (invoice) => {
-              const normalizedTitle = normalizeInvoiceReference(invoice.title);
-              const titleNumbers = normalizedTitle.match(/\d+/g) ?? [];
-              const invoiceNumber = titleNumbers[titleNumbers.length - 1];
-              return (
-                invoice.id === invoiceReference.trim() ||
-                normalizedTitle === normalizedReference ||
-                (normalizedReference.length > 0 &&
-                  invoiceNumber === normalizedReference)
-              );
-            }
-          )
+        ? openInvoices.find((invoice) => {
+            const normalizedTitle = normalizeInvoiceReference(invoice.title);
+            const titleNumbers = normalizedTitle.match(/\d+/g) ?? [];
+            const invoiceNumber = titleNumbers[titleNumbers.length - 1];
+            return (
+              invoice.id === invoiceReference.trim() ||
+              normalizedTitle === normalizedReference ||
+              (normalizedReference.length > 0 &&
+                invoiceNumber === normalizedReference)
+            );
+          })
         : undefined;
     if (paymentMode === 'invoice' && !linkedInvoice) {
       setMutationError('اختر فاتورة مفتوحة أو أدخل رقمها كما يظهر في السجل.');
@@ -907,7 +905,9 @@ const CustomerDetailsPage: React.FC = () => {
                     required
                     list="customer-open-invoices"
                     value={invoiceReference}
-                    onChange={(event) => setInvoiceReference(event.target.value)}
+                    onChange={(event) =>
+                      setInvoiceReference(event.target.value)
+                    }
                     placeholder="اختر فاتورة مفتوحة أو اكتب رقمها"
                     className="mt-1 h-11 w-full min-w-0 rounded-lg border border-slate-300 px-3 text-sm font-normal text-slate-900 focus:border-[#0044AA] focus:outline-none"
                   />
@@ -1379,6 +1379,7 @@ const CustomerDetailsPage: React.FC = () => {
       </div>
       <PrintLayout
         title="كشف حساب عميل"
+        englishTitle="STATEMENT"
         companyName={company?.name || 'شركة الأوس'}
         logoUrl={company?.logo_url || appSettings.logo_url}
         address={invoiceSettings.address}
@@ -1456,7 +1457,9 @@ const CustomerDetailsPage: React.FC = () => {
         </table>
         <div className="statement-final-balance mt-4 flex justify-between bg-[#0754b8] p-3 text-sm font-black text-white">
           <span>الرصيد النهائي المستحق</span>
-          <span>{totalBalance.toLocaleString()} {currencySymbol}</span>
+          <span>
+            {totalBalance.toLocaleString()} {currencySymbol}
+          </span>
         </div>
         <div className="statement-signature mt-8 min-h-20 text-xs font-bold">
           <p>ختم وتوقيع إدارة المعمل</p>

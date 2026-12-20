@@ -14,6 +14,11 @@ import {
   FiClock,
   FiEdit3,
   FiTrash2,
+  FiThermometer,
+  FiBox,
+  FiDroplet,
+  FiBarChart2,
+  FiMove,
 } from 'react-icons/fi';
 
 import { EditLogModal } from './EditLogModal';
@@ -70,6 +75,32 @@ const SpecCard: React.FC<SpecCardProps> = ({
         <Icon className="w-6 h-6" />
       </div>
     )}
+  </div>
+);
+
+interface PrintSpecCardProps {
+  title: string;
+  accentColor: string;
+  icon: React.ElementType;
+  className?: string;
+  children: React.ReactNode;
+}
+
+const PrintSpecCard: React.FC<PrintSpecCardProps> = ({
+  title,
+  accentColor,
+  icon: Icon,
+  className = '',
+  children,
+}) => (
+  <div className={`mold-spec-card ${accentColor} ${className}`} dir="rtl">
+    <div className="min-w-0 flex-1">
+      <p className="mold-spec-title">{title}</p>
+      <div className="mold-spec-value">{children}</div>
+    </div>
+    <span className="mold-spec-icon" aria-hidden="true">
+      <Icon />
+    </span>
   </div>
 );
 
@@ -378,6 +409,11 @@ export const TemplateDetails: React.FC = () => {
       </div>
     );
   }
+
+  const airTimeLines = currentSpecs.airTime
+    .split(/\r?\n|(?=ثابتة)/)
+    .map((line) => line.trim())
+    .filter(Boolean);
 
   return (
     <>
@@ -721,6 +757,7 @@ export const TemplateDetails: React.FC = () => {
       </div>
       <PrintLayout
         title="ورقة تعيير الماكينة"
+        englishTitle="MACHINE SETUP"
         companyName={company?.name || 'شركة الأوس'}
         logoUrl={company?.logo_url || appSettings.logo_url}
         address={invoiceSettings.address}
@@ -732,31 +769,66 @@ export const TemplateDetails: React.FC = () => {
         className="print-only mold-info-a4"
       >
         <div className="mold-summary mb-4 grid grid-cols-2 gap-3 border-b border-slate-300 pb-3 text-sm">
-          <p><strong>اسم القالب:</strong> {templateHeader.title}</p>
-          <p><strong>الماكينة:</strong> {templateHeader.department}</p>
-          <p><strong>آخر استخدام:</strong> {usageLog[0]?.date ?? '—'}</p>
-          <p><strong>عدد الساعات:</strong> {usageLog[0]?.duration ?? '—'} ساعة</p>
-          <p><strong>سماكة القالب:</strong> {currentSpecs.moldThickness} mm</p>
-          <p><strong>نوع المواد:</strong> {currentSpecs.materialType}</p>
+          <p>
+            <strong>اسم القالب:</strong> {templateHeader.title}
+          </p>
+          <p>
+            <strong>الماكينة:</strong> {templateHeader.department}
+          </p>
+          <p>
+            <strong>آخر استخدام:</strong> {usageLog[0]?.date ?? '—'}
+          </p>
+          <p>
+            <strong>عدد الساعات:</strong> {usageLog[0]?.duration ?? '—'} ساعة
+          </p>
+          <p>
+            <strong>سماكة القالب:</strong> {currentSpecs.moldThickness} mm
+          </p>
+          <p>
+            <strong>نوع المواد:</strong> {currentSpecs.materialType}
+          </p>
         </div>
-        <div className="mold-spec-cards grid grid-cols-2 gap-2">
-            {[
-              ['ضغط قفل القالب', `${currentSpecs.clampForce}`],
-              ['الحرارة', `${currentSpecs.temperature} C°`],
-              ['سماكة القالب', `${currentSpecs.moldThickness} mm`],
-              ['نوع المواد المستخدمة', currentSpecs.materialType],
-              ['ضغط الحقن', `${currentSpecs.injectionPressure} Bar`],
-              ['كمية المواد', currentSpecs.materialAmount],
-              ['زمن التبريد', `${currentSpecs.coolingTime} SEC`],
-              ['زمن الهواء', `${currentSpecs.airTime} SEC`],
-              ['طول الدفاش', `${currentSpecs.ejectorStroke} mm`],
-              ['تقدّم العربة', `${currentSpecs.carriageStroke} mm`],
-            ].map(([label, value]) => (
-              <div key={label} className="mold-spec-card border border-slate-200 p-3">
-                <p className="text-xs font-semibold text-slate-500">{label}</p>
-                <p className="mt-1 text-base font-black text-[#0754b8]">{value}</p>
+        <div className="mold-spec-cards grid grid-cols-2 gap-2" dir="rtl">
+          <PrintSpecCard title="ضغط قفل القالب" accentColor="border-blue-700" icon={FiActivity}>
+            <strong>{currentSpecs.clampForce}</strong>
+          </PrintSpecCard>
+          <PrintSpecCard title="الحرارة" accentColor="border-rose-600" icon={FiThermometer}>
+            <strong>{currentSpecs.temperature}</strong> <small>°C</small>
+          </PrintSpecCard>
+          <PrintSpecCard title="سماكة القالب" accentColor="border-blue-700" icon={FiSliders}>
+            <strong>{currentSpecs.moldThickness}</strong> <small>mm</small>
+          </PrintSpecCard>
+          <PrintSpecCard title="نوع المواد المستخدمة" accentColor="border-amber-500" icon={FiBox}>
+            <strong>{currentSpecs.materialType}</strong>
+          </PrintSpecCard>
+          <PrintSpecCard title="ضغط الحقن" accentColor="border-blue-700" icon={FiDroplet}>
+            <strong>{currentSpecs.injectionPressure}</strong> <small>Bar</small>
+          </PrintSpecCard>
+          <PrintSpecCard title="كمية المواد" accentColor="border-emerald-600" icon={FiBarChart2} className="col-span-2">
+            <strong>{currentSpecs.materialAmount}</strong>
+          </PrintSpecCard>
+          <PrintSpecCard title="زمن التبريد" accentColor="border-emerald-600" icon={FiClock}>
+            <strong>{currentSpecs.coolingTime}</strong> <small>SEC</small>
+          </PrintSpecCard>
+          <PrintSpecCard title="زمن الهواء" accentColor="border-emerald-600" icon={FiWind}>
+            {airTimeLines.length > 1 ? (
+              <div className="mold-air-time-lines">
+                {airTimeLines.map((line, index) => (
+                  <p key={`${index}-${line}`}>
+                    <span>{line}</span> <small>SEC</small>
+                  </p>
+                ))}
               </div>
-            ))}
+            ) : (
+              <p><strong>{airTimeLines[0] ?? '—'}</strong> <small>SEC</small></p>
+            )}
+          </PrintSpecCard>
+          <PrintSpecCard title="طول الدفاش" accentColor="border-blue-700" icon={FiMove}>
+            <strong>{currentSpecs.ejectorStroke}</strong> <small>mm</small>
+          </PrintSpecCard>
+          <PrintSpecCard title="تقدّم العربة" accentColor="border-blue-700" icon={FiMove}>
+            <strong>{currentSpecs.carriageStroke}</strong> <small>mm</small>
+          </PrintSpecCard>
         </div>
       </PrintLayout>
     </>

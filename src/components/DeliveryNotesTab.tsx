@@ -778,7 +778,9 @@ const DeliveryNotesTab = ({
               ? 'سجل إشعارات التسليم'
               : `إشعارات التسليم ${customerName ? `· ${customerName}` : ''}`}
           </h2>
-          <span className="text-xs text-slate-500">{filteredNotes.length} دفعة</span>
+          <span className="text-xs text-slate-500">
+            {filteredNotes.length} دفعة
+          </span>
         </div>
         {loadingCustomerData ? (
           <div role="status" aria-busy="true" className="space-y-3 p-4">
@@ -820,7 +822,8 @@ const DeliveryNotesTab = ({
                       {formatNumber(note.quantity_pieces, 0)} قطعة
                     </p>
                     <p className="wrap-break-word">
-                      السائق والسيارة: {note.driver_name} · {note.vehicle_number}
+                      السائق والسيارة: {note.driver_name} ·{' '}
+                      {note.vehicle_number}
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-2">
@@ -846,76 +849,81 @@ const DeliveryNotesTab = ({
             </div>
             <div className="hidden lg:block">
               <table className="w-full table-fixed text-start text-sm">
-              <colgroup>
-                <col className="w-[13%]" />
-                <col className="w-[13%]" />
-                <col className="w-[13%]" />
-                <col className="w-[17%]" />
-                <col className="w-[11%]" />
-                <col className="w-[15%]" />
-                <col className="w-[18%]" />
-              </colgroup>
-              <thead className="bg-slate-50 text-xs text-slate-500">
-                <tr>
-                  <th className="px-3 py-3">الدفعة</th>
-                  <th className="px-3 py-3">الصنف</th>
-                  <th className="px-3 py-3">الكمية</th>
-                  <th className="px-3 py-3">السائق والسيارة</th>
-                  <th className="px-3 py-3">التاريخ</th>
-                  <th className="px-3 py-3">التوقيع</th>
-                  <th className="px-3 py-3">المستند والإجراء</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {filteredNotes.map((note) => (
-                  <tr key={note.id}>
-                    <td className="wrap-break-word px-2 py-3 font-bold">
-                      الدفعة رقم {note.batch_number}
-                    </td>
-                    <td className="wrap-break-word px-2 py-3">
-                      {runById.get(note.production_run_id)?.product_name ?? '—'}
-                    </td>
-                    <td className="wrap-break-word px-2 py-3">
-                      {formatNumber(note.quantity_kg, 3)} كغ ·{' '}
-                      {formatNumber(note.quantity_pieces, 0)} قطعة
-                    </td>
-                    <td className="wrap-break-word px-2 py-3">
-                      {note.driver_name} · {note.vehicle_number}
-                    </td>
-                    <td className="wrap-break-word px-2 py-3">{note.delivery_date}</td>
-                    <td className="wrap-break-word px-2 py-3">
-                      {note.signature_data_url ? (
-                        <span className="font-semibold text-emerald-700">
-                          موقّع · {note.signature_name || note.driver_name}
-                        </span>
-                      ) : (
-                        <span className="text-slate-500">بانتظار التوقيع</span>
-                      )}
-                    </td>
-                    <td className="wrap-break-word px-2 py-3">
-                      <div className="flex flex-wrap gap-1">
-                        <button
-                          type="button"
-                          onClick={() => printDeliveryNote(note.id)}
-                          className="flex h-8 items-center gap-1 rounded-lg border border-[#0044AA]/25 bg-white px-2 text-xs font-semibold text-[#0044AA] hover:bg-blue-50"
-                        >
-                          <LuEye aria-hidden="true" /> معاينة
-                        </button>
-                        {onConvertToInvoice && (
+                <colgroup>
+                  <col className="w-[13%]" />
+                  <col className="w-[13%]" />
+                  <col className="w-[13%]" />
+                  <col className="w-[17%]" />
+                  <col className="w-[11%]" />
+                  <col className="w-[15%]" />
+                  <col className="w-[18%]" />
+                </colgroup>
+                <thead className="bg-slate-50 text-xs text-slate-500">
+                  <tr>
+                    <th className="px-3 py-3">الدفعة</th>
+                    <th className="px-3 py-3">الصنف</th>
+                    <th className="px-3 py-3">الكمية</th>
+                    <th className="px-3 py-3">السائق والسيارة</th>
+                    <th className="px-3 py-3">التاريخ</th>
+                    <th className="px-3 py-3">التوقيع</th>
+                    <th className="px-3 py-3">المستند والإجراء</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {filteredNotes.map((note) => (
+                    <tr key={note.id}>
+                      <td className="wrap-break-word px-2 py-3 font-bold">
+                        الدفعة رقم {note.batch_number}
+                      </td>
+                      <td className="wrap-break-word px-2 py-3">
+                        {runById.get(note.production_run_id)?.product_name ??
+                          '—'}
+                      </td>
+                      <td className="wrap-break-word px-2 py-3">
+                        {formatNumber(note.quantity_kg, 3)} كغ ·{' '}
+                        {formatNumber(note.quantity_pieces, 0)} قطعة
+                      </td>
+                      <td className="wrap-break-word px-2 py-3">
+                        {note.driver_name} · {note.vehicle_number}
+                      </td>
+                      <td className="wrap-break-word px-2 py-3">
+                        {note.delivery_date}
+                      </td>
+                      <td className="wrap-break-word px-2 py-3">
+                        {note.signature_data_url ? (
+                          <span className="font-semibold text-emerald-700">
+                            موقّع · {note.signature_name || note.driver_name}
+                          </span>
+                        ) : (
+                          <span className="text-slate-500">
+                            بانتظار التوقيع
+                          </span>
+                        )}
+                      </td>
+                      <td className="wrap-break-word px-2 py-3">
+                        <div className="flex flex-wrap gap-1">
                           <button
                             type="button"
-                            onClick={() => convertDeliveryNoteToInvoice(note)}
-                            className="h-8 rounded-lg bg-brand px-2 text-xs font-semibold text-white hover:bg-[#003388]"
+                            onClick={() => printDeliveryNote(note.id)}
+                            className="flex h-8 items-center gap-1 rounded-lg border border-[#0044AA]/25 bg-white px-2 text-xs font-semibold text-[#0044AA] hover:bg-blue-50"
                           >
-                            تحويل إلى فاتورة
+                            <LuEye aria-hidden="true" /> معاينة
                           </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                          {onConvertToInvoice && (
+                            <button
+                              type="button"
+                              onClick={() => convertDeliveryNoteToInvoice(note)}
+                              className="h-8 rounded-lg bg-brand px-2 text-xs font-semibold text-white hover:bg-[#003388]"
+                            >
+                              تحويل إلى فاتورة
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           </>
         )}
@@ -947,6 +955,7 @@ const DeliveryNotesTab = ({
             </div>
             <PrintLayout
               title="سند تسليم بضائع"
+              englishTitle="DELIVERY NOTE"
               companyName={company?.name ?? 'شركة الأوس'}
               logoUrl={company?.logo_url || appSettings.logo_url}
               address={invoiceSettings.address}
@@ -961,13 +970,26 @@ const DeliveryNotesTab = ({
               <div className="delivery-parties mb-4 grid grid-cols-2 gap-3 border-b border-slate-300 pb-3 text-xs">
                 <section>
                   <h2 className="mb-1 font-black text-[#0044AA]">العميل</h2>
-                  <p className="text-base font-black text-[#0B1F3A]">{noteBeingPrinted.customer_name}</p>
+                  <p className="text-base font-black text-[#0B1F3A]">
+                    {noteBeingPrinted.customer_name}
+                  </p>
                 </section>
                 <section className="border-s border-slate-300 ps-3">
-                  <h2 className="mb-1 font-black text-[#0044AA]">بيانات النقل</h2>
-                  <p className="flex justify-between gap-2"><span>رقم الدفعة</span><strong>{noteBeingPrinted.batch_number}</strong></p>
-                  <p className="mt-1 flex justify-between gap-2"><span>اسم السائق</span><strong>{noteBeingPrinted.driver_name}</strong></p>
-                  <p className="mt-1 flex justify-between gap-2"><span>رقم السيارة</span><strong>{noteBeingPrinted.vehicle_number}</strong></p>
+                  <h2 className="mb-1 font-black text-[#0044AA]">
+                    بيانات النقل
+                  </h2>
+                  <p className="flex justify-between gap-2">
+                    <span>رقم الدفعة</span>
+                    <strong>{noteBeingPrinted.batch_number}</strong>
+                  </p>
+                  <p className="mt-1 flex justify-between gap-2">
+                    <span>اسم السائق</span>
+                    <strong>{noteBeingPrinted.driver_name}</strong>
+                  </p>
+                  <p className="mt-1 flex justify-between gap-2">
+                    <span>رقم السيارة</span>
+                    <strong>{noteBeingPrinted.vehicle_number}</strong>
+                  </p>
                 </section>
               </div>
               <table className="delivery-items-table w-full border-collapse text-right text-xs">
@@ -983,15 +1005,28 @@ const DeliveryNotesTab = ({
                 <tbody>
                   <tr>
                     <td className="border-b border-slate-200 p-2">1</td>
-                    <td className="border-b border-slate-200 p-2 font-bold">{runById.get(noteBeingPrinted.production_run_id)?.product_name ?? '—'}</td>
+                    <td className="border-b border-slate-200 p-2 font-bold">
+                      {runById.get(noteBeingPrinted.production_run_id)
+                        ?.product_name ?? '—'}
+                    </td>
                     <td className="border-b border-slate-200 p-2">غير محدد</td>
-                    <td className="border-b border-slate-200 p-2 font-bold">{formatNumber(noteBeingPrinted.quantity_pieces, 0)}</td>
-                    <td className="border-b border-slate-200 p-2 font-bold">{formatNumber(noteBeingPrinted.quantity_kg, 3)}</td>
+                    <td className="border-b border-slate-200 p-2 font-bold">
+                      {formatNumber(noteBeingPrinted.quantity_pieces, 0)}
+                    </td>
+                    <td className="border-b border-slate-200 p-2 font-bold">
+                      {formatNumber(noteBeingPrinted.quantity_kg, 3)}
+                    </td>
                   </tr>
                   <tr className="font-black text-[#0B2B4B]">
-                    <td colSpan={3} className="p-2 text-left">الإجمالي</td>
-                    <td className="p-2">{formatNumber(noteBeingPrinted.quantity_pieces, 0)}</td>
-                    <td className="p-2">{formatNumber(noteBeingPrinted.quantity_kg, 3)}</td>
+                    <td colSpan={3} className="p-2 text-left">
+                      الإجمالي
+                    </td>
+                    <td className="p-2">
+                      {formatNumber(noteBeingPrinted.quantity_pieces, 0)}
+                    </td>
+                    <td className="p-2">
+                      {formatNumber(noteBeingPrinted.quantity_kg, 3)}
+                    </td>
                   </tr>
                 </tbody>
               </table>
@@ -1072,7 +1107,7 @@ const DeliveryNotesTab = ({
                   )}
                   <div className="mt-1 border-t border-slate-400 pt-1" />
                 </div>
-                  <div className="mt-16 border-t border-slate-400 pt-2" />
+                <div className="mt-16 border-t border-slate-400 pt-2" />
               </section>
             </PrintLayout>
           </div>
