@@ -1,25 +1,35 @@
+import { lazy, Suspense } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import i18n, { isLang, type Lang } from './i18n';
 import MainLayout from './MainLayout';
-import Dashboard from './pages/Dashboard/Dashboard';
-import Inventory from './pages/Inventory/inventory';
-import InventoryProductDetailsPage from './pages/Inventory/ProductDetailsPage';
-import StockItemDetailsPage from './pages/Inventory/StockItemDetailsPage';
-import Expenses from './pages/Expenses/Expenses';
-import Statistics from './pages/Statistics/Statistics';
-import MoldsDashboard from './pages/Molds/MoldsDashboard';
-import CustomersPage from './pages/Customers/CustomersPage';
-import InvoicesPage from './pages/Invoices/InvoicesPage';
-import InvoiceViewPage from './pages/Invoices/InvoiceViewPage';
-import TemplateDetails from './pages/Molds/TemplateDetails';
-import CustomerDetailsPage from './pages/Customers/CustomerDetailsPage';
-import EmployeesPage from './pages/EmployeesPage';
-import CompaniesPage from './pages/Settings/CompaniesPage';
-import CompanySettingsPage from './pages/Settings/CompanySettingsPage';
-import CustomerCustodyPage from './pages/CustomerCustodyPage';
 
-// 1. استيراد صفحة تسجيل الدخول (تأكد من مسار الملف إذا كان مختلفاً لديك)
-import Login from './pages/Temp/Login';
+const Dashboard = lazy(() => import('./pages/Dashboard/Dashboard'));
+const Inventory = lazy(() => import('./pages/Inventory/inventory'));
+const InventoryProductDetailsPage = lazy(
+  () => import('./pages/Inventory/ProductDetailsPage')
+);
+const StockItemDetailsPage = lazy(
+  () => import('./pages/Inventory/StockItemDetailsPage')
+);
+const Expenses = lazy(() => import('./pages/Expenses/Expenses'));
+const Statistics = lazy(() => import('./pages/Statistics/Statistics'));
+const MoldsDashboard = lazy(() => import('./pages/Molds/MoldsDashboard'));
+const CustomersPage = lazy(() => import('./pages/Customers/CustomersPage'));
+const InvoicesPage = lazy(() => import('./pages/Invoices/InvoicesPage'));
+const InvoiceViewPage = lazy(() => import('./pages/Invoices/InvoiceViewPage'));
+const TemplateDetails = lazy(() => import('./pages/Molds/TemplateDetails'));
+const CustomerDetailsPage = lazy(
+  () => import('./pages/Customers/CustomerDetailsPage')
+);
+const EmployeesPage = lazy(() => import('./pages/EmployeesPage'));
+const CompaniesPage = lazy(() => import('./pages/Settings/CompaniesPage'));
+const CompanySettingsPage = lazy(
+  () => import('./pages/Settings/CompanySettingsPage')
+);
+const CustomerCustodyPage = lazy(
+  () => import('./pages/CustomerCustodyPage')
+);
+const Login = lazy(() => import('./pages/Temp/Login'));
 
 /**
  * اللغة المستخدمة عند فتح الجذر "/":
@@ -29,6 +39,21 @@ const resolveLang = (): Lang => (isLang(i18n.language) ? i18n.language : 'ar');
 
 const MainRoutes = () => {
   return (
+    <Suspense
+      fallback={
+        <div
+          role="status"
+          aria-busy="true"
+          className="flex min-h-[40vh] items-center justify-center"
+        >
+          <span
+            aria-hidden="true"
+            className="h-9 w-9 animate-spin rounded-full border-4 border-brand/15 border-t-[#0044AA]"
+          />
+          <span className="sr-only">جارٍ تحميل الصفحة...</span>
+        </div>
+      }
+    >
     <Routes>
       {/* التوجيه الافتراضي: نحترم آخر لغة مختارة بدل التثبيت على العربية */}
       <Route path="/" element={<Navigate to={`/${resolveLang()}`} replace />} />
@@ -104,6 +129,7 @@ const MainRoutes = () => {
         />
       </Route>
     </Routes>
+    </Suspense>
   );
 };
 

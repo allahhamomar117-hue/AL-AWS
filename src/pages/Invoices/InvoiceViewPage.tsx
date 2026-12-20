@@ -548,8 +548,8 @@ const InvoiceViewPage: React.FC = () => {
             </section>
           )}
 
-          <div className="mb-5 overflow-x-auto rounded-lg border border-gray-100">
-            <table className="print-zebra w-full border-collapse text-xs text-right">
+          <div className="mb-5 overflow-x-auto scroll-smooth rounded-lg border border-gray-100">
+            <table className="print-zebra w-full max-sm:min-w-2xl border-collapse text-xs text-right print:min-w-0">
               <thead>
                 <tr className="bg-brand text-[11px] text-white">
                   {visibleColumns.map((col, index) => (

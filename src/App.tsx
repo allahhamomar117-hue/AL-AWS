@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, useLocation } from 'react-router-dom';
 import MainRoutes from './MainRoutes.tsx';
 import { QueryClientProvider } from '@tanstack/react-query';
 import ScrollToTop from './ScrollToTop.tsx';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from './utils/supabaseClient';
-import Login from './pages/Temp/Login.tsx';
+const Login = lazy(() => import('./pages/Temp/Login.tsx'));
 import FactoryBackground from './components/ui/FactoryBackground';
 import PageLoader from './components/ui/PageLoader';
 import { TenantProvider } from './shared/contexts/TenantContext';
@@ -28,20 +28,30 @@ function AppContent() {
   const demoLanguage = isLang(requestedLanguage) ? requestedLanguage : 'ar';
 
   useEffect(() => {
-    // جلب حالة تسجيل الدخول عند أول تحميل للتطبيق
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setIsInitializing(false);
-    });
-
-    // الاستماع لأي تغيير (تسجيل دخول أو خروج)
+    let isMounted = true;
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
       setSession(session);
     });
 
-    return () => subscription.unsubscribe();
+    supabase.auth
+      .getSession()
+      .then(({ data: { session } }) => {
+        if (isMounted) setSession(session);
+      })
+      .catch((error: unknown) => {
+        console.error('Failed to restore authentication session:', error);
+        if (isMounted) setSession(null);
+      })
+      .finally(() => {
+        if (isMounted) setIsInitializing(false);
+      });
+
+    return () => {
+      isMounted = false;
+      subscription.unsubscribe();
+    };
   }, []);
 
   // 1. شاشة تحميل أثناء التأكد من هوية المستخدم
@@ -49,7 +59,13 @@ function AppContent() {
     return <PageLoader />;
   }
 
-  if (!session && !isDemoGuest) return <Login />;
+  if (!session && !isDemoGuest) {
+    return (
+      <Suspense fallback={<PageLoader />}>
+        <Login />
+      </Suspense>
+    );
+  }
 
   if (isDemoQuery && !isDemoPath) {
     return <Navigate to={`/demo/${demoLanguage}`} replace />;

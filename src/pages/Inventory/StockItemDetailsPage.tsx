@@ -298,8 +298,8 @@ const StockItemDetailsPage = () => {
           ) : adjustments.length === 0 ? (
             <p className="p-5 text-sm text-slate-500">لا توجد حركات مسجلة.</p>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-start text-sm">
+            <div className="overflow-x-auto scroll-smooth">
+              <table className="w-full max-sm:min-w-[36rem] text-start text-sm">
                 <thead className="bg-slate-50 text-slate-600">
                   <tr>
                     <th className="px-5 py-3 font-semibold">التاريخ</th>

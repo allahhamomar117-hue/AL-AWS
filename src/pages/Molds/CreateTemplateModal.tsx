@@ -58,17 +58,14 @@ export const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
 
   // إعادة تعيين الحقول عند فتح/إغلاق المودال
   useEffect(() => {
-    if (isOpen) {
-      setTemplateType(null);
-      setTitle('');
-      setCustomerName('');
-      if (!templateType || (templateType === 'private' && !customerName))
-        return;
-      setDepartment('');
-      setIconType('gear');
-      setNotes(''); // تصفير الملاحظات
-      setFormData(initialSpecs);
-    }
+    if (!isOpen) return;
+    setTemplateType(null);
+    setTitle('');
+    setCustomerName('');
+    setDepartment('');
+    setIconType('gear');
+    setNotes('');
+    setFormData(initialSpecs);
   }, [isOpen]);
 
   if (!isOpen) return null;

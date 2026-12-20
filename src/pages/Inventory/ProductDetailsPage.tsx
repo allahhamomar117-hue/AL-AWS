@@ -334,7 +334,7 @@ const ProductDetailsPage: React.FC = () => {
               لا توجد حركات مسجلة لهذا المنتج.
             </p>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto scroll-smooth">
               <table className="w-full min-w-140 text-start text-sm">
                 <thead className="bg-slate-50 text-xs text-slate-500">
                   <tr>
