@@ -310,18 +310,16 @@ const Expenses: React.FC = () => {
     supplierName?: string,
     purchaseInvoiceNumber?: string
   ): Promise<boolean> => {
-    const savedPayment = await addPayment(
-      {
-        title,
-        amount,
-        type,
-        initial,
-        date,
-        color,
-        supplier_name: supplierName?.trim() || undefined,
-        purchase_invoice_number: purchaseInvoiceNumber?.trim() || undefined,
-      }
-    );
+    const savedPayment = await addPayment({
+      title,
+      amount,
+      type,
+      initial,
+      date,
+      color,
+      supplier_name: supplierName?.trim() || undefined,
+      purchase_invoice_number: purchaseInvoiceNumber?.trim() || undefined,
+    });
 
     if (!savedPayment) {
       return false;

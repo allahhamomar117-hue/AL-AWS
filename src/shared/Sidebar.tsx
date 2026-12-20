@@ -62,7 +62,11 @@ export default function Sidebar({
     },
     { name: t('nav.inventory'), icon: FaBox, path: 'inventory' },
     { name: t('nav.molds_trials'), icon: FaCubes, path: 'Molds' },
-    { name: t('nav.mold_work_orders'), icon: FaWrench, path: 'mold-work-orders' },
+    {
+      name: t('nav.mold_work_orders'),
+      icon: FaWrench,
+      path: 'mold-work-orders',
+    },
     { name: t('nav.invoices_quotes'), icon: FaClipboardList, path: 'invoices' },
     { name: t('nav.customers'), icon: FaUsers, path: 'customers' },
     { name: t('nav.expenses'), icon: FaMoneyBill, path: 'expenses' },

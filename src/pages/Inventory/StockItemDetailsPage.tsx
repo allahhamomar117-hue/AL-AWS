@@ -337,7 +337,8 @@ const StockItemDetailsPage = () => {
                         )}
                         {adjustment.purchase_cost !== null && (
                           <p className="text-sm text-slate-600">
-                            التكلفة: {Number(adjustment.purchase_cost).toLocaleString()}
+                            التكلفة:{' '}
+                            {Number(adjustment.purchase_cost).toLocaleString()}
                           </p>
                         )}
                       </div>
@@ -347,10 +348,13 @@ const StockItemDetailsPage = () => {
                           className={`font-bold tabular-nums ${adjustment.quantity < 0 ? 'text-rose-700' : 'text-emerald-700'}`}
                         >
                           {adjustment.quantity > 0 ? '+' : ''}
-                          {Number(adjustment.quantity).toLocaleString()} {item.unit}
+                          {Number(adjustment.quantity).toLocaleString()}{' '}
+                          {item.unit}
                         </span>
                         <time
-                          dateTime={adjustment.transaction_date || adjustment.created_at}
+                          dateTime={
+                            adjustment.transaction_date || adjustment.created_at
+                          }
                           className="text-sm text-slate-500"
                         >
                           {new Date(

@@ -5,7 +5,6 @@ import {
   LuArrowRight,
   LuCirclePlus,
   LuFilePenLine,
-  LuFilter,
   LuShoppingBag,
   LuCalendar,
   LuPhone,
@@ -20,7 +19,6 @@ import {
 } from 'react-icons/lu';
 import { supabase } from '../../utils/supabaseClient'; // تأكد من مسار الاستدعاء بحسب مشروعك
 import { useLang } from '../../shared/hooks/useLang';
-import AddTransactionPopup from './AddTransactionPopup';
 import EditCustomerPopup from './EditCustomerPopup';
 import EditTransactionPopup from './EditTransactionPopup';
 import DeleteTransactionPopup from './DeleteTransactionPopup';
@@ -28,6 +26,11 @@ import type { CustomerEditData } from './EditCustomerPopup';
 import { useTenant } from '../../shared/contexts/tenantState';
 import PrintLayout from '../../components/print/PrintLayout';
 import PrintButton from '../../components/ui/PrintButton';
+import FinancialAmountInput from '../../shared/components/FinancialAmountInput';
+import {
+  useFinancialAmount,
+  type FinancialCurrency,
+} from '../../shared/components/financialAmountUtils';
 
 // --- Types ---
 interface Transaction {
@@ -118,9 +121,19 @@ interface CustomerReturnRecord {
 
 type CustomerAssetTab = 'materials' | 'molds' | 'documents' | 'ledger';
 
+const normalizeInvoiceReference = (value: string): string =>
+  value
+    .replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)))
+    .replace(/[۰-۹]/g, (digit) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)))
+    .trim()
+    .toLocaleLowerCase();
+
 const CustomerDetailsPage: React.FC = () => {
   const { companyId, appSettings, company, invoiceSettings } = useTenant();
   const currencySymbol = appSettings.currency_symbol || '$';
+  const defaultCurrency: FinancialCurrency =
+    currencySymbol === 'ل.س' ? 'ل.س' : '$';
+  const financialAmount = useFinancialAmount(defaultCurrency);
   const { id: customerId, lang } = useParams<{ id: string; lang: string }>();
   const location = useLocation();
   const navigate = useNavigate();
@@ -157,8 +170,15 @@ const CustomerDetailsPage: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [mutationError, setMutationError] = useState('');
 
-  // حالات النوافذ المنبثقة
-  const [isTransactionPopupOpen, setIsTransactionPopupOpen] = useState(false);
+  const [isPaymentFormOpen, setIsPaymentFormOpen] = useState(false);
+  const [paymentMode, setPaymentMode] = useState<'general' | 'invoice'>(
+    'general'
+  );
+  const [invoiceReference, setInvoiceReference] = useState('');
+  const [paymentDate, setPaymentDate] = useState(() =>
+    new Date().toISOString().slice(0, 10)
+  );
+  const [isSavingPayment, setIsSavingPayment] = useState(false);
   const [isEditPopupOpen, setIsEditPopupOpen] = useState(false);
   const [selectedTransactionToEdit, setSelectedTransactionToEdit] =
     useState<Transaction | null>(null);
@@ -301,9 +321,18 @@ const CustomerDetailsPage: React.FC = () => {
     void fetchCustomerDetails();
   }, [fetchCustomerDetails]);
 
+  const findLinkedInvoiceTransaction = (
+    linkedInvoiceId: string
+  ): Transaction | undefined =>
+    transactions.find(
+      (transaction) =>
+        transaction.id === linkedInvoiceId ||
+        transaction.linked_invoice_id === linkedInvoiceId
+    );
+
   // دالة التعامل مع إضافة عملية جديدة
   const handleAddTransaction = async (newTx: {
-    type: 'payment' | 'purchase';
+    type: 'payment';
     title: string;
     amount: number;
     date: string;
@@ -311,10 +340,7 @@ const CustomerDetailsPage: React.FC = () => {
   }): Promise<boolean> => {
     if (!customerId) return false;
     setMutationError('');
-    const finalAmount =
-      newTx.type === 'payment'
-        ? -Math.abs(newTx.amount)
-        : Math.abs(newTx.amount);
+    const finalAmount = -Math.abs(newTx.amount);
 
     try {
       const { error: insertError } = await supabase
@@ -336,8 +362,8 @@ const CustomerDetailsPage: React.FC = () => {
 
       if (insertError) throw new Error(insertError.message);
       if (newTx.type === 'payment' && newTx.linked_invoice_id) {
-        const invoiceToUpdate = transactions.find(
-          (t) => t.id === newTx.linked_invoice_id
+        const invoiceToUpdate = findLinkedInvoiceTransaction(
+          newTx.linked_invoice_id
         );
         if (invoiceToUpdate) {
           const newPaidAmount =
@@ -358,7 +384,6 @@ const CustomerDetailsPage: React.FC = () => {
       if (balanceError) throw new Error(balanceError.message);
 
       await fetchCustomerDetails();
-      setIsTransactionPopupOpen(false);
       return true;
     } catch (err) {
       setMutationError(err instanceof Error ? err.message : 'تعذر حفظ الحركة.');
@@ -434,9 +459,7 @@ const CustomerDetailsPage: React.FC = () => {
       if (deleteError) throw new Error(deleteError.message);
 
       if (tx.type === 'payment' && tx.linked_invoice_id) {
-        const linkedInv = transactions.find(
-          (t) => t.id === tx.linked_invoice_id
-        );
+        const linkedInv = findLinkedInvoiceTransaction(tx.linked_invoice_id);
         if (linkedInv) {
           const newPaidAmount = Math.max(
             0,
@@ -500,9 +523,7 @@ const CustomerDetailsPage: React.FC = () => {
         oldTx.linked_invoice_id &&
         amountDifference !== 0
       ) {
-        const linkedInv = transactions.find(
-          (t) => t.id === oldTx.linked_invoice_id
-        );
+        const linkedInv = findLinkedInvoiceTransaction(oldTx.linked_invoice_id);
         if (linkedInv) {
           const newPaidAmount = Math.max(
             0,
@@ -546,11 +567,68 @@ const CustomerDetailsPage: React.FC = () => {
   const openInvoices = transactions
     .filter((tx) => tx.type === 'purchase' && (tx.paid_amount || 0) < tx.amount)
     .map((tx) => ({
-      id: tx.id,
+      id: tx.linked_invoice_id ?? tx.id,
       title: tx.title,
       amount: tx.amount,
       paid_amount: tx.paid_amount || 0,
     }));
+  const closePaymentForm = () => {
+    setIsPaymentFormOpen(false);
+    setPaymentMode('general');
+    setInvoiceReference('');
+    setPaymentDate(new Date().toISOString().slice(0, 10));
+    financialAmount.setAmount('');
+    setMutationError('');
+  };
+  const handlePaymentSubmit = async (
+    event: React.FormEvent<HTMLFormElement>
+  ) => {
+    event.preventDefault();
+    const usdAmount = financialAmount.usdAmount;
+    if (usdAmount === null) {
+      setMutationError('أدخل مبلغاً صالحاً وسعر صرف صحيحاً.');
+      return;
+    }
+
+    const normalizedReference = normalizeInvoiceReference(invoiceReference);
+    const linkedInvoice =
+      paymentMode === 'invoice'
+        ? openInvoices.find(
+            (invoice) => {
+              const normalizedTitle = normalizeInvoiceReference(invoice.title);
+              const titleNumbers = normalizedTitle.match(/\d+/g) ?? [];
+              const invoiceNumber = titleNumbers[titleNumbers.length - 1];
+              return (
+                invoice.id === invoiceReference.trim() ||
+                normalizedTitle === normalizedReference ||
+                (normalizedReference.length > 0 &&
+                  invoiceNumber === normalizedReference)
+              );
+            }
+          )
+        : undefined;
+    if (paymentMode === 'invoice' && !linkedInvoice) {
+      setMutationError('اختر فاتورة مفتوحة أو أدخل رقمها كما يظهر في السجل.');
+      return;
+    }
+
+    setIsSavingPayment(true);
+    try {
+      const saved = await handleAddTransaction({
+        type: 'payment',
+        title:
+          paymentMode === 'invoice'
+            ? `دفعة مالية على الفاتورة ${invoiceReference.trim()}`
+            : 'دفعة مالية عامة من العميل',
+        amount: usdAmount,
+        date: paymentDate,
+        linked_invoice_id: linkedInvoice?.id ?? null,
+      });
+      if (saved) closePaymentForm();
+    } finally {
+      setIsSavingPayment(false);
+    }
+  };
   const statementRows = [...transactions]
     .sort((left, right) => left.date.localeCompare(right.date))
     .reduce<Array<Transaction & { runningBalance: number }>>(
@@ -715,7 +793,7 @@ const CustomerDetailsPage: React.FC = () => {
             </span>
             <h2
               dir="ltr"
-              className={`wrap-break-word text-base font-semibold tabular-nums text-start sm:text-xl ${Math.abs(totalBalance) < 0.01 ? 'text-secondary dark:text-secondaryLight' : totalBalance < 0 ? 'text-error' : 'text-success'}`}
+              className={`wrap-break-word text-base font-semibold tabular-nums text-start sm:text-xl ${Math.abs(totalBalance) < 0.01 ? 'text-secondary dark:text-secondaryLight' : totalBalance < 0 ? 'text-secondary dark:text-secondaryLight' : 'text-success'}`}
             >
               {(Math.abs(totalBalance) < 0.01
                 ? 0
@@ -762,10 +840,13 @@ const CustomerDetailsPage: React.FC = () => {
         )}
         <div className="mt-6 mb-8 grid grid-cols-2 gap-2">
           <button
-            onClick={() => setIsTransactionPopupOpen(true)}
+            onClick={() => {
+              setMutationError('');
+              setIsPaymentFormOpen((isOpen) => !isOpen);
+            }}
             className="col-span-2 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand px-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#003388]"
           >
-            <LuCirclePlus size={20} /> {t('customers.details.add_op')}
+            <LuCirclePlus size={20} /> تسجيل دفعة مالية
           </button>
 
           <button
@@ -781,6 +862,103 @@ const CustomerDetailsPage: React.FC = () => {
             <LuTrash2 size={18} /> حذف العميل
           </button>
         </div>
+
+        {isPaymentFormOpen && (
+          <form
+            onSubmit={(event) => void handlePaymentSubmit(event)}
+            className="mb-6 space-y-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-base font-bold text-slate-900">
+                تسجيل دفعة مالية
+              </h3>
+              <div className="grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1">
+                <button
+                  type="button"
+                  aria-pressed={paymentMode === 'general'}
+                  onClick={() => {
+                    setPaymentMode('general');
+                    setInvoiceReference('');
+                    setMutationError('');
+                  }}
+                  className={`min-h-9 rounded-md px-3 text-xs font-semibold sm:text-sm ${paymentMode === 'general' ? 'bg-brand text-white' : 'text-slate-700'}`}
+                >
+                  دفعة عامة من الحساب
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={paymentMode === 'invoice'}
+                  onClick={() => {
+                    setPaymentMode('invoice');
+                    setMutationError('');
+                  }}
+                  className={`min-h-9 rounded-md px-3 text-xs font-semibold sm:text-sm ${paymentMode === 'invoice' ? 'bg-brand text-white' : 'text-slate-700'}`}
+                >
+                  تسكير حساب فاتورة
+                </button>
+              </div>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              {paymentMode === 'invoice' && (
+                <label className="text-sm font-semibold text-slate-700 sm:col-span-2">
+                  الفاتورة المرتبطة
+                  <input
+                    required
+                    list="customer-open-invoices"
+                    value={invoiceReference}
+                    onChange={(event) => setInvoiceReference(event.target.value)}
+                    placeholder="اختر فاتورة مفتوحة أو اكتب رقمها"
+                    className="mt-1 h-11 w-full min-w-0 rounded-lg border border-slate-300 px-3 text-sm font-normal text-slate-900 focus:border-[#0044AA] focus:outline-none"
+                  />
+                  <datalist id="customer-open-invoices">
+                    {openInvoices.map((invoice) => (
+                      <option key={invoice.id} value={invoice.title} />
+                    ))}
+                  </datalist>
+                </label>
+              )}
+              <FinancialAmountInput
+                label="المبلغ"
+                amount={financialAmount.amount}
+                onAmountChange={financialAmount.setAmount}
+                currency={financialAmount.currency}
+                exchangeRate={financialAmount.exchangeRate}
+                onCurrencyChange={financialAmount.setCurrency}
+                onExchangeRateChange={financialAmount.setExchangeRate}
+              />
+              <label className="text-sm font-semibold text-slate-700">
+                تاريخ الدفعة
+                <input
+                  required
+                  type="date"
+                  value={paymentDate}
+                  onChange={(event) => setPaymentDate(event.target.value)}
+                  className="mt-1 h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal text-slate-900 focus:border-[#0044AA] focus:outline-none"
+                />
+              </label>
+            </div>
+
+            <div className="flex flex-wrap justify-end gap-2">
+              <button
+                type="button"
+                disabled={isSavingPayment}
+                onClick={closePaymentForm}
+                className="h-10 rounded-lg border border-slate-300 px-4 text-sm font-semibold text-slate-700"
+              >
+                إلغاء
+              </button>
+              <button
+                type="submit"
+                disabled={isSavingPayment}
+                className="flex h-10 items-center gap-2 rounded-lg bg-brand px-4 text-sm font-semibold text-white hover:bg-[#003388] disabled:opacity-50"
+              >
+                <LuCheck size={17} />
+                {isSavingPayment ? 'جارٍ الحفظ...' : 'حفظ الدفعة'}
+              </button>
+            </div>
+          </form>
+        )}
 
         <nav
           aria-label="ممتلكات العميل ومستنداته"
@@ -1030,10 +1208,7 @@ const CustomerDetailsPage: React.FC = () => {
         {assetTab === 'ledger' && (
           <>
             {/* سجل العمليات */}
-            <div className="mb-4 flex flex-row-reverse justify-between items-center gap-3">
-              <button className="flex items-center gap-1 text-xs text-secondary font-bold border border-secondaryLighter px-3 py-1.5 rounded-lg bg-surface dark:bg-primaryDark cursor-pointer">
-                <LuFilter size={14} /> {t('customers.filter')}
-              </button>
+            <div className="mb-4 flex items-center justify-between gap-3">
               <h3 className="text-lg font-semibold text-primary dark:text-surface">
                 {t('customers.details.ledger')}
               </h3>
@@ -1070,7 +1245,7 @@ const CustomerDetailsPage: React.FC = () => {
                       );
                     } else {
                       invoiceStatusIndicator = (
-                        <span className="flex items-center gap-1 text-[10px] text-error bg-error/10 px-2 py-0.5 rounded-md">
+                        <span className="flex items-center gap-1 text-[10px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">
                           <LuFilePenLine size={12} />{' '}
                           {t('customers.details.unpaid')}
                         </span>
@@ -1087,7 +1262,7 @@ const CustomerDetailsPage: React.FC = () => {
                         <div className="text-start shrink-0">
                           <span
                             dir="ltr"
-                            className={`block text-base font-semibold ${isCredit ? 'text-error' : 'text-primary dark:text-surface'}`}
+                            className={`block text-base font-semibold ${isCredit ? 'text-secondary dark:text-secondaryLight' : 'text-success'}`}
                           >
                             {isCredit ? '−' : '+'}
                             {Math.abs(tx.amount).toLocaleString()}{' '}
@@ -1118,7 +1293,7 @@ const CustomerDetailsPage: React.FC = () => {
                           <div
                             className={`w-11 h-11 shrink-0 rounded-xl flex items-center justify-center border ${
                               isCredit
-                                ? 'bg-red-50 text-error border-red-100 dark:bg-red-950/20 dark:border-red-900/30'
+                                ? 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:border-slate-700'
                                 : 'bg-emerald-50 text-success border-emerald-100 dark:bg-emerald-950/20 dark:border-emerald-900/30'
                             }`}
                           >
@@ -1176,22 +1351,6 @@ const CustomerDetailsPage: React.FC = () => {
               </section>
             )}
 
-            {/* بوباب إضافة حركة مالية */}
-            <AddTransactionPopup
-              isOpen={isTransactionPopupOpen}
-              onClose={() => setIsTransactionPopupOpen(false)}
-              onAdd={handleAddTransaction}
-              openInvoices={openInvoices}
-            />
-
-            {/* بوباب تعديل بيانات العميل المستقل */}
-            <EditCustomerPopup
-              isOpen={isEditPopupOpen}
-              onClose={() => setIsEditPopupOpen(false)}
-              currentData={customerInfo}
-              onSave={handleSaveCustomerInfo}
-            />
-
             {/* بوباب حذف عملية */}
             <DeleteTransactionPopup
               isOpen={!!selectedTransactionToDelete}
@@ -1209,6 +1368,14 @@ const CustomerDetailsPage: React.FC = () => {
             />
           </>
         )}
+      </div>
+      <div className="no-print">
+        <EditCustomerPopup
+          isOpen={isEditPopupOpen}
+          onClose={() => setIsEditPopupOpen(false)}
+          currentData={customerInfo}
+          onSave={handleSaveCustomerInfo}
+        />
       </div>
       <PrintLayout
         title="كشف حساب عميل"

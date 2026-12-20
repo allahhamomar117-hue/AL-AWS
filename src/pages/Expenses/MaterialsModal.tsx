@@ -159,7 +159,8 @@ const MaterialsModal: React.FC<ModalProps> = ({ isOpen, onAddPayment }) => {
         </div>
 
         <label className="block space-y-2 text-sm font-bold text-secondary">
-          المصدر / المورد <span className="font-normal text-slate-400">(اختياري)</span>
+          المصدر / المورد{' '}
+          <span className="font-normal text-slate-400">(اختياري)</span>
           <input
             value={supplierName}
             onChange={(event) => setSupplierName(event.target.value)}
@@ -169,7 +170,8 @@ const MaterialsModal: React.FC<ModalProps> = ({ isOpen, onAddPayment }) => {
         </label>
 
         <label className="block space-y-2 text-sm font-bold text-secondary">
-          رقم فاتورة الشراء <span className="font-normal text-slate-400">(اختياري)</span>
+          رقم فاتورة الشراء{' '}
+          <span className="font-normal text-slate-400">(اختياري)</span>
           <input
             value={purchaseInvoiceNumber}
             onChange={(event) => setPurchaseInvoiceNumber(event.target.value)}

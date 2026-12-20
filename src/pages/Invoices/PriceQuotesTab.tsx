@@ -530,11 +530,10 @@ const PriceQuotesTab = ({
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                 <div className="rounded-lg border border-slate-200 p-3">
                   <p className="text-xs font-bold text-slate-500">
-                    مدة الإنتاج
+                    إجمالي الإنتاج خلال {formatNumber(hours)} ساعة (كغ)
                   </p>
                   <p className="mt-1 text-sm font-bold">
-                    إنتاج {formatNumber(hours)} ساعة → {formatNumber(totalKg)}{' '}
-                    كيلوغرام
+                    {formatNumber(totalKg)} كغ
                   </p>
                 </div>
                 <div className="rounded-lg border border-slate-200 p-3">
@@ -594,275 +593,282 @@ const PriceQuotesTab = ({
     <div className="mx-auto max-w-6xl space-y-5">
       {!historyOnly && (
         <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-        <div className="mb-4">
-          <h2 className="text-lg font-black text-slate-900">
-            {editingQuoteId ? 'تعديل عرض السعر' : 'إنشاء عرض سعر جديد'}
-          </h2>
-          <p className="mt-1 text-sm text-slate-500">
-            أدخل بيانات العرض وبنود الإنتاج، وستظهر تكلفة الكيلو لكل بند مباشرة.
-          </p>
-        </div>
-
-        {error && (
-          <p
-            role="alert"
-            className="mb-4 rounded-lg bg-rose-50 p-3 text-sm text-rose-700"
-          >
-            {error}
-          </p>
-        )}
-        {notice && (
-          <p
-            role="status"
-            className="mb-4 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700"
-          >
-            {notice}
-          </p>
-        )}
-
-        <form onSubmit={saveQuote} className="space-y-5">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="text-sm font-bold text-slate-700 sm:col-span-2">
-              العنوان الرئيسي
-              <input
-                required
-                value={title}
-                onChange={(event) => setTitle(event.target.value)}
-                className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal"
-              />
-            </label>
-            <label className="text-sm font-bold text-slate-700 sm:col-span-2">
-              النص التمهيدي
-              <textarea
-                value={introText}
-                onChange={(event) => setIntroText(event.target.value)}
-                rows={2}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-normal"
-              />
-            </label>
-            <label className="text-sm font-bold text-slate-700">
-              اسم الزبون
-              <CustomerSelect
-                required
-                value={customerName}
-                customers={customers.map((customer) => customer.name)}
-                onChange={setCustomerName}
-                disabled={customers.length === 0}
-              />
-            </label>
-            <label className="text-sm font-bold text-slate-700">
-              تاريخ العرض
-              <input
-                required
-                type="date"
-                value={quoteDate}
-                onChange={(event) => setQuoteDate(event.target.value)}
-                className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal"
-              />
-            </label>
-            <div className="sm:col-span-2">
-              <FinancialCurrencyControls
-                currency={financialAmount.currency}
-                exchangeRate={financialAmount.exchangeRate}
-                onCurrencyChange={financialAmount.setCurrency}
-                onExchangeRateChange={financialAmount.setExchangeRate}
-              />
-            </div>
+          <div className="mb-4">
+            <h2 className="text-lg font-black text-slate-900">
+              {editingQuoteId ? 'تعديل عرض السعر' : 'إنشاء عرض سعر جديد'}
+            </h2>
+            <p className="mt-1 text-sm text-slate-500">
+              أدخل بيانات العرض وبنود الإنتاج، وستظهر تكلفة الكيلو لكل بند
+              مباشرة.
+            </p>
           </div>
 
-          <datalist id="quote-machines">
-            {machines.map((machine) => (
-              <option key={machine.id} value={getMachineLabel(machine)} />
-            ))}
-          </datalist>
-          <div className="space-y-3">
-            <div className="flex items-center justify-between gap-3">
-              <h3 className="font-bold text-slate-800">بنود عرض السعر</h3>
-              <button
-                type="button"
-                onClick={() =>
-                  setDraftItems((current) => [...current, createDraftItem()])
-                }
-                className="flex h-9 items-center gap-1.5 rounded-lg border border-primary-200 px-3 text-sm font-bold text-primary-700 hover:bg-primary-50"
-              >
-                <LuPlus /> إضافة بند
-              </button>
-            </div>
-
-            {draftItems.map((item, index) => {
-              const calculations = getCalculations(item);
-              return (
-                <article
-                  key={item.draftId}
-                  className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 sm:p-4"
-                >
-                  <div className="mb-3 flex items-center justify-between">
-                    <h4 className="text-sm font-black text-slate-800">
-                      البند {new Intl.NumberFormat('ar').format(index + 1)}
-                    </h4>
-                    <button
-                      type="button"
-                      disabled={draftItems.length === 1}
-                      onClick={() =>
-                        setDraftItems((current) =>
-                          current.filter(
-                            (entry) => entry.draftId !== item.draftId
-                          )
-                        )
-                      }
-                      aria-label={`حذف البند ${index + 1}`}
-                      className="flex h-8 w-8 items-center justify-center rounded-lg text-rose-600 hover:bg-rose-50 disabled:opacity-40"
-                    >
-                      <LuTrash2 />
-                    </button>
-                  </div>
-                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                    <label className="text-xs font-bold text-slate-600">
-                      اسم القطعة / القالب
-                      <input
-                        required
-                        value={item.item_name}
-                        onChange={(event) =>
-                          updateDraftItem(item.draftId, {
-                            item_name: event.target.value,
-                          })
-                        }
-                        className="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal"
-                      />
-                    </label>
-                    <label className="text-xs font-bold text-slate-600">
-                      الماكينة أو اكتب اسمها
-                      <input
-                        required
-                        list="quote-machines"
-                        value={item.machine_name}
-                        onChange={(event) => {
-                          const machineName = event.target.value;
-                          const machine = machines.find(
-                            (entry) => getMachineLabel(entry) === machineName
-                          );
-                          updateDraftItem(item.draftId, {
-                            machine_name: machineName,
-                            ...(machine
-                              ? {
-                                  machine_rent: String(
-                                    Number(machine.default_hourly_rate) *
-                                      (Number(item.production_hours) || 0)
-                                  ),
-                                }
-                              : {}),
-                          });
-                        }}
-                        className="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal"
-                      />
-                    </label>
-                    <label className="text-xs font-bold text-slate-600">
-                      ساعات الإنتاج
-                      <input
-                        required
-                        type="number"
-                        min="0.001"
-                        step="0.001"
-                        value={item.production_hours}
-                        onChange={(event) =>
-                          updateDraftItem(item.draftId, {
-                            production_hours: event.target.value,
-                          })
-                        }
-                        className="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal"
-                      />
-                    </label>
-                    <label className="text-xs font-bold text-slate-600">
-                      إجمالي الإنتاج (كغ)
-                      <input
-                        required
-                        type="number"
-                        min="0"
-                        step="0.001"
-                        value={item.total_kg}
-                        onChange={(event) =>
-                          updateDraftItem(item.draftId, {
-                            total_kg: event.target.value,
-                          })
-                        }
-                        className="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal"
-                      />
-                    </label>
-                    <FinancialAmountInput
-                      label="إيجار الماكينة للمدة"
-                      amount={item.machine_rent}
-                      onAmountChange={(amount) =>
-                        updateDraftItem(item.draftId, { machine_rent: amount })
-                      }
-                      currency={financialAmount.currency}
-                      exchangeRate={financialAmount.exchangeRate}
-                      onCurrencyChange={financialAmount.setCurrency}
-                      onExchangeRateChange={financialAmount.setExchangeRate}
-                      showCurrencyControls={false}
-                      min="0"
-                      amountClassName="h-10"
-                    />
-                    <label className="text-xs font-bold text-slate-600 sm:col-span-2 lg:col-span-1">
-                      ملاحظة البند
-                      <input
-                        value={item.note}
-                        onChange={(event) =>
-                          updateDraftItem(item.draftId, {
-                            note: event.target.value,
-                          })
-                        }
-                        className="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal"
-                      />
-                    </label>
-                  </div>
-                  <div className="mt-3 grid gap-2 rounded-lg bg-white p-3 text-xs sm:grid-cols-3">
-                    <p className="text-slate-600">
-                      الإنتاج / ساعة:{' '}
-                      <strong className="text-slate-900">
-                        {formatNumber(calculations.kgPerHour)} كغ
-                      </strong>
-                    </p>
-                    <p className="text-slate-600">
-                      أجرة الساعة:{' '}
-                      <strong className="text-slate-900">
-                        {formatNumber(calculations.hourlyRate)}{' '}
-                        {financialAmount.currency}
-                      </strong>
-                    </p>
-                    <p className="font-bold text-emerald-800">
-                      تكلفة الكيلو: {formatNumber(calculations.costPerKg)}{' '}
-                      {financialAmount.currency}
-                    </p>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-
-          <div className="flex justify-end">
-            {editingQuoteId && (
-              <button
-                type="button"
-                onClick={cancelQuoteEdit}
-                disabled={saving}
-                className="me-2 h-10 rounded-lg border border-slate-300 px-4 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
-              >
-                إلغاء التعديل
-              </button>
-            )}
-            <button
-              type="submit"
-              disabled={saving}
-              className="h-10 rounded-lg bg-primary-600 px-5 text-sm font-bold text-white hover:bg-primary-700 disabled:opacity-50"
+          {error && (
+            <p
+              role="alert"
+              className="mb-4 rounded-lg bg-rose-50 p-3 text-sm text-rose-700"
             >
-              {saving
-                ? 'جارٍ حفظ العرض...'
-                : editingQuoteId
-                  ? 'حفظ التعديلات'
-                  : 'حفظ عرض السعر'}
-            </button>
-          </div>
-        </form>
+              {error}
+            </p>
+          )}
+          {notice && (
+            <p
+              role="status"
+              className="mb-4 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700"
+            >
+              {notice}
+            </p>
+          )}
+
+          <form onSubmit={saveQuote} className="space-y-5">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="text-sm font-bold text-slate-700 sm:col-span-2">
+                العنوان الرئيسي
+                <input
+                  required
+                  value={title}
+                  onChange={(event) => setTitle(event.target.value)}
+                  className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal"
+                />
+              </label>
+              <label className="text-sm font-bold text-slate-700 sm:col-span-2">
+                النص التمهيدي
+                <textarea
+                  value={introText}
+                  onChange={(event) => setIntroText(event.target.value)}
+                  rows={2}
+                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-normal"
+                />
+              </label>
+              <label className="text-sm font-bold text-slate-700">
+                اسم الزبون
+                <CustomerSelect
+                  required
+                  value={customerName}
+                  customers={customers.map((customer) => customer.name)}
+                  onChange={setCustomerName}
+                  disabled={customers.length === 0}
+                />
+              </label>
+              <label className="text-sm font-bold text-slate-700">
+                تاريخ العرض
+                <input
+                  required
+                  type="date"
+                  value={quoteDate}
+                  onChange={(event) => setQuoteDate(event.target.value)}
+                  className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal"
+                />
+              </label>
+              <div className="sm:col-span-2">
+                <FinancialCurrencyControls
+                  currency={financialAmount.currency}
+                  exchangeRate={financialAmount.exchangeRate}
+                  onCurrencyChange={financialAmount.setCurrency}
+                  onExchangeRateChange={financialAmount.setExchangeRate}
+                />
+              </div>
+            </div>
+
+            <datalist id="quote-machines">
+              {machines.map((machine) => (
+                <option key={machine.id} value={getMachineLabel(machine)} />
+              ))}
+            </datalist>
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-3">
+                <h3 className="font-bold text-slate-800">بنود عرض السعر</h3>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setDraftItems((current) => [...current, createDraftItem()])
+                  }
+                  className="flex h-9 items-center gap-1.5 rounded-lg border border-primary-200 px-3 text-sm font-bold text-primary-700 hover:bg-primary-50"
+                >
+                  <LuPlus /> إضافة بند
+                </button>
+              </div>
+
+              {draftItems.map((item, index) => {
+                const calculations = getCalculations(item);
+                return (
+                  <article
+                    key={item.draftId}
+                    className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 sm:p-4"
+                  >
+                    <div className="mb-3 flex items-center justify-between">
+                      <h4 className="text-sm font-black text-slate-800">
+                        البند {new Intl.NumberFormat('ar').format(index + 1)}
+                      </h4>
+                      <button
+                        type="button"
+                        disabled={draftItems.length === 1}
+                        onClick={() =>
+                          setDraftItems((current) =>
+                            current.filter(
+                              (entry) => entry.draftId !== item.draftId
+                            )
+                          )
+                        }
+                        aria-label={`حذف البند ${index + 1}`}
+                        className="flex h-8 w-8 items-center justify-center rounded-lg text-rose-600 hover:bg-rose-50 disabled:opacity-40"
+                      >
+                        <LuTrash2 />
+                      </button>
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                      <label className="text-xs font-bold text-slate-600">
+                        اسم القطعة / القالب
+                        <input
+                          required
+                          value={item.item_name}
+                          onChange={(event) =>
+                            updateDraftItem(item.draftId, {
+                              item_name: event.target.value,
+                            })
+                          }
+                          className="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal"
+                        />
+                      </label>
+                      <label className="text-xs font-bold text-slate-600">
+                        الماكينة أو اكتب اسمها
+                        <input
+                          required
+                          list="quote-machines"
+                          value={item.machine_name}
+                          onChange={(event) => {
+                            const machineName = event.target.value;
+                            const machine = machines.find(
+                              (entry) => getMachineLabel(entry) === machineName
+                            );
+                            updateDraftItem(item.draftId, {
+                              machine_name: machineName,
+                              ...(machine
+                                ? {
+                                    machine_rent: String(
+                                      Number(machine.default_hourly_rate) *
+                                        (Number(item.production_hours) || 0)
+                                    ),
+                                  }
+                                : {}),
+                            });
+                          }}
+                          className="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal"
+                        />
+                      </label>
+                      <label className="text-xs font-bold text-slate-600">
+                        ساعات الإنتاج
+                        <input
+                          required
+                          type="number"
+                          min="0.001"
+                          step="0.001"
+                          value={item.production_hours}
+                          onChange={(event) =>
+                            updateDraftItem(item.draftId, {
+                              production_hours: event.target.value,
+                            })
+                          }
+                          className="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal"
+                        />
+                      </label>
+                      <label className="text-xs font-bold text-slate-600">
+                        إجمالي الإنتاج خلال{' '}
+                        {formatNumber(Number(item.production_hours) || 0)} ساعة
+                        {' '}(كغ)
+                        <input
+                          required
+                          type="number"
+                          min="0"
+                          step="0.001"
+                          value={item.total_kg}
+                          onChange={(event) =>
+                            updateDraftItem(item.draftId, {
+                              total_kg: event.target.value,
+                            })
+                          }
+                          className="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal"
+                        />
+                      </label>
+                      <FinancialAmountInput
+                        label="إيجار الماكينة"
+                        amount={item.machine_rent}
+                        onAmountChange={(amount) =>
+                          updateDraftItem(item.draftId, {
+                            machine_rent: amount,
+                          })
+                        }
+                        currency={financialAmount.currency}
+                        exchangeRate={financialAmount.exchangeRate}
+                        onCurrencyChange={financialAmount.setCurrency}
+                        onExchangeRateChange={financialAmount.setExchangeRate}
+                        showCurrencyControls={false}
+                        min="0"
+                        amountClassName="h-10"
+                      />
+                      <label className="text-xs font-bold text-slate-600 sm:col-span-2 lg:col-span-1">
+                        ملاحظة البند
+                        <input
+                          value={item.note}
+                          onChange={(event) =>
+                            updateDraftItem(item.draftId, {
+                              note: event.target.value,
+                            })
+                          }
+                          className="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal"
+                        />
+                      </label>
+                    </div>
+                    <div className="mt-3 grid gap-2 rounded-lg bg-white p-3 text-xs sm:grid-cols-3">
+                      <p className="text-slate-600">
+                        إجمالي الإنتاج خلال{' '}
+                        {formatNumber(Number(item.production_hours) || 0)} ساعة
+                        {' '}(كغ):{' '}
+                        <strong className="text-slate-900">
+                          {formatNumber(Number(item.total_kg) || 0)} كغ
+                        </strong>
+                      </p>
+                      <p className="text-slate-600">
+                        أجرة الساعة:{' '}
+                        <strong className="text-slate-900">
+                          {formatNumber(calculations.hourlyRate)}{' '}
+                          {financialAmount.currency}
+                        </strong>
+                      </p>
+                      <p className="font-bold text-emerald-800">
+                        تكلفة الكيلو: {formatNumber(calculations.costPerKg)}{' '}
+                        {financialAmount.currency}
+                      </p>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+
+            <div className="flex justify-end">
+              {editingQuoteId && (
+                <button
+                  type="button"
+                  onClick={cancelQuoteEdit}
+                  disabled={saving}
+                  className="me-2 h-10 rounded-lg border border-slate-300 px-4 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                >
+                  إلغاء التعديل
+                </button>
+              )}
+              <button
+                type="submit"
+                disabled={saving}
+                className="h-10 rounded-lg bg-primary-600 px-5 text-sm font-bold text-white hover:bg-primary-700 disabled:opacity-50"
+              >
+                {saving
+                  ? 'جارٍ حفظ العرض...'
+                  : editingQuoteId
+                    ? 'حفظ التعديلات'
+                    : 'حفظ عرض السعر'}
+              </button>
+            </div>
+          </form>
         </section>
       )}
 

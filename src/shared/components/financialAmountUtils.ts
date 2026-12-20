@@ -33,7 +33,9 @@ export const convertFinancialAmountToUsd = (
   return Number(usdAmount.toFixed(2));
 };
 
-export const useFinancialAmount = (initialCurrency: FinancialCurrency = '$') => {
+export const useFinancialAmount = (
+  initialCurrency: FinancialCurrency = '$'
+) => {
   const [amount, setAmount] = useState('');
   const [currency, setCurrency] = useState<FinancialCurrency>(initialCurrency);
   const [exchangeRate, setExchangeRate] = useState(readStoredExchangeRate);
