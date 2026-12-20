@@ -5,6 +5,10 @@ import { supabase } from '../../utils/supabaseClient';
 import { useTenant } from '../../shared/contexts/tenantState';
 import { SkeletonShimmer } from '../../shared/components/PageSkeleton';
 import CustomerSelect from '../../shared/components/CustomerSelect';
+import FinancialAmountInput, {
+  FinancialCurrencyControls,
+} from '../../shared/components/FinancialAmountInput';
+import { useFinancialAmount } from '../../shared/components/financialAmountUtils';
 
 // تحديث الواجهة لتدعم مصفوفة من المنتجات بدلاً من منتج واحد
 export interface InvoiceItem {
@@ -28,6 +32,7 @@ export interface NewInvoiceFormData {
   discount: number;
   notes: string;
   amount: number;
+  usd_amount: number;
   vehicle_number?: string;
   delivery_note_id?: string;
   delivery_note_reference?: string;
@@ -100,8 +105,9 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
   onSave,
 }) => {
   const { t } = useLang();
-  const { companyId, appSettings } = useTenant();
-  const currencySymbol = appSettings.currency_symbol || '$';
+  const { companyId } = useTenant();
+  const financialAmount = useFinancialAmount();
+  const currencySymbol = financialAmount.currency;
   const [dbCustomers, setDbCustomers] = useState<DatabaseCustomer[]>([]);
   const [loadingCustomers, setLoadingCustomers] = useState<boolean>(false);
 
@@ -239,6 +245,8 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
     setInvoiceType(initialInvoiceType);
     setItems([getEmptyItem()]); // إعادة التهيئة عند الإغلاق
     setSelectedCustomerName('');
+    financialAmount.setCurrency('$');
+    financialAmount.setAmount('');
     setVehicleNumber('');
     setDeliveryNoteId('');
     setDeliveryNoteReference('');
@@ -350,11 +358,20 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
     0
   );
   const currentTotal = currentSubtotal - (Number(discount) || 0);
+  const invoiceExchangeRate =
+    financialAmount.currency === 'ل.س'
+      ? Number(financialAmount.exchangeRate)
+      : 1;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (isSaving) return; // منع الإرسال المزدوج (فواتير مكررة)
+
+    if (!Number.isFinite(invoiceExchangeRate) || invoiceExchangeRate <= 0) {
+      alert('أدخل سعر صرف صالحاً لتحويل الفاتورة إلى الدولار.');
+      return;
+    }
 
     const client = dbCustomers.find(
       (customer) => customer.name === selectedCustomerName
@@ -376,7 +393,8 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
     for (let i = 0; i < finalItems.length; i++) {
       const currentItem = finalItems[i];
       const finalQuantity = Number(currentItem.item_quantity) || 1;
-      const finalPrice = Number(currentItem.item_price) || 0;
+      const enteredPrice = Number(currentItem.item_price) || 0;
+      const finalPrice = Number((enteredPrice / invoiceExchangeRate).toFixed(2));
 
       if (invoiceType === 'products') {
         if (!currentItem.product_id) {
@@ -412,7 +430,9 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
       totalItemsAmount += finalQuantity * finalPrice;
     }
 
-    const finalDiscount = Number(discount) || 0;
+    const finalDiscount = Number(
+      ((Number(discount) || 0) / invoiceExchangeRate).toFixed(2)
+    );
     const finalTotalAmount = totalItemsAmount - finalDiscount;
 
     setIsSaving(true);
@@ -424,6 +444,7 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
         discount: finalDiscount,
         notes: notes,
         amount: finalTotalAmount,
+        usd_amount: finalTotalAmount,
         vehicle_number: vehicleNumber.trim() || undefined,
         delivery_note_id: deliveryNoteId || undefined,
         delivery_note_reference: deliveryNoteReference || undefined,
@@ -443,6 +464,7 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
       setVehicleNumber('');
       setItems([getEmptyItem()]);
       setInvoiceType(initialInvoiceType);
+      financialAmount.setCurrency('$');
       onClose();
     } finally {
       setIsSaving(false);
@@ -530,16 +552,17 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
                 />
               </div>
               <div className="flex flex-col gap-1.5 text-right">
-                <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">
-                  {t('invoices.add.discount')}
-                </label>
-                <input
-                  type="number"
+                <FinancialAmountInput
+                  label={t('invoices.add.discount')}
+                  amount={String(discount)}
+                  onAmountChange={setDiscount}
+                  currency={financialAmount.currency}
+                  exchangeRate={financialAmount.exchangeRate}
+                  onCurrencyChange={financialAmount.setCurrency}
+                  onExchangeRateChange={financialAmount.setExchangeRate}
+                  showCurrencyControls={false}
+                  required={false}
                   min="0"
-                  value={discount}
-                  onChange={(e) => setDiscount(e.target.value)}
-                  placeholder="0"
-                  className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm font-mono focus:outline-none"
                 />
               </div>
               <div className="flex flex-col gap-1.5 text-right sm:col-span-2">
@@ -563,6 +586,13 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
                   {t('invoices.add.items')}
                 </h4>
               </div>
+
+              <FinancialCurrencyControls
+                currency={financialAmount.currency}
+                exchangeRate={financialAmount.exchangeRate}
+                onCurrencyChange={financialAmount.setCurrency}
+                onExchangeRateChange={financialAmount.setExchangeRate}
+              />
 
               {items.map((item, index) => (
                 <div
@@ -807,23 +837,19 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
                         className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm font-mono focus:outline-none"
                       />
                     </div>
-                    <div className="flex flex-col gap-1.5 text-right">
-                      <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">
-                        {t('invoices.add.unit_price')}
-                      </label>
-                      <input
-                        type="number"
-                        required
-                        min="0"
-                        step="0.01"
-                        value={item.item_price || ''}
-                        onChange={(e) =>
-                          handleItemChange(index, 'item_price', e.target.value)
-                        }
-                        placeholder="0.00"
-                        className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm font-mono focus:outline-none"
-                      />
-                    </div>
+                    <FinancialAmountInput
+                      label={t('invoices.add.unit_price')}
+                      amount={String(item.item_price || '')}
+                      onAmountChange={(value) =>
+                        handleItemChange(index, 'item_price', value)
+                      }
+                      currency={financialAmount.currency}
+                      exchangeRate={financialAmount.exchangeRate}
+                      onCurrencyChange={financialAmount.setCurrency}
+                      onExchangeRateChange={financialAmount.setExchangeRate}
+                      showCurrencyControls={false}
+                      min="0"
+                    />
                   </div>
                 </div>
               ))}
@@ -860,6 +886,11 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
               </span>
               <span className="font-bold text-[#0044AA]">
                 الإجمالي النهائي: {currentTotal.toFixed(2)} {currencySymbol}
+                {financialAmount.currency === 'ل.س' && (
+                  <span className="print:hidden ms-2 text-xs font-semibold">
+                    ≈ ${(currentTotal / invoiceExchangeRate).toFixed(2)}
+                  </span>
+                )}
               </span>
             </div>
 

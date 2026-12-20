@@ -1,18 +1,17 @@
 import React, { useState } from 'react';
 import { useLang } from '../../shared/hooks/useLang';
+import FinancialAmountInput from '../../shared/components/FinancialAmountInput';
+import { useFinancialAmount } from '../../shared/components/financialAmountUtils';
 import {
   LuZap,
   LuX,
   LuCircleCheck,
-  LuBanknote,
   LuCalendar,
 } from 'react-icons/lu';
 
 interface ModalProps {
   isOpen: boolean;
   onClose: () => void;
-  currencySymbol: string;
-
   onAddPayment: (
     supplier: string,
     amount: string,
@@ -25,9 +24,9 @@ const ElectricityModal: React.FC<ModalProps> = ({
   isOpen,
   onClose,
   onAddPayment,
-  currencySymbol,
 }) => {
   const { t } = useLang();
+  const financialAmount = useFinancialAmount();
   const getCurrentMonth = () => {
     const date = new Date();
     const year = date.getFullYear();
@@ -35,14 +34,14 @@ const ElectricityModal: React.FC<ModalProps> = ({
     return `${year}-${month}`;
   };
 
-  const [amount, setAmount] = useState('');
   const [month, setMonth] = useState(getCurrentMonth());
 
   if (!isOpen) return null;
 
   // 🔥 إعادة تهيئة القيم عند فتح المودال (آمن 100%)
   const resetForm = () => {
-    setAmount('');
+    financialAmount.setAmount('');
+    financialAmount.setCurrency('$');
     setMonth(getCurrentMonth());
   };
 
@@ -52,9 +51,14 @@ const ElectricityModal: React.FC<ModalProps> = ({
   };
 
   const handleSubmit = () => {
-    if (!amount || !month) return;
+    if (!financialAmount.usdAmount || !month) return;
 
-    onAddPayment('فاتورة كهرباء', amount, 'كهرباء - ' + month, 'Electricity');
+    onAddPayment(
+      'فاتورة كهرباء',
+      String(financialAmount.usdAmount),
+      'كهرباء - ' + month,
+      'Electricity'
+    );
 
     resetForm();
     onClose();
@@ -98,21 +102,16 @@ const ElectricityModal: React.FC<ModalProps> = ({
         {/* Body */}
         <div className="space-y-4 p-4">
           {/* قيمة الفاتورة */}
-          <div className="space-y-2">
-            <label className="flex items-center gap-2 text-sm font-bold text-secondary dark:text-secondaryLight">
-              <div className="rounded-lg bg-warning/10 p-1.5 text-warning">
-                <LuBanknote size={14} />
-              </div>
-              {t('expenses.electricity_modal.amount')} ({currencySymbol})
-            </label>
-            <input
-              type="number"
-              placeholder={currencySymbol}
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              className="w-full rounded-xl border border-secondaryLighter bg-background p-3 text-sm font-bold text-primary outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20 dark:border-secondary/20 dark:bg-primary dark:text-surface"
-            />
-          </div>
+          <FinancialAmountInput
+            label={t('expenses.electricity_modal.amount')}
+            amount={financialAmount.amount}
+            onAmountChange={financialAmount.setAmount}
+            currency={financialAmount.currency}
+            exchangeRate={financialAmount.exchangeRate}
+            onCurrencyChange={financialAmount.setCurrency}
+            onExchangeRateChange={financialAmount.setExchangeRate}
+            amountClassName="rounded-xl dark:border-secondary/20 dark:bg-primary dark:text-surface"
+          />
 
           {/* الشهر */}
           <div className="space-y-2">

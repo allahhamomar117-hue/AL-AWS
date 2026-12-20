@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import ResponsiveModal from '../../shared/components/ResponsiveModal';
 import { useLang } from '../../shared/hooks/useLang';
+import FinancialAmountInput from '../../shared/components/FinancialAmountInput';
+import { useFinancialAmount } from '../../shared/components/financialAmountUtils';
 
 interface GeneralExpenseModalProps {
   isOpen: boolean;
   onClose: () => void;
-  currencySymbol: string;
   onAddPayment: (
     title: string,
     description: string,
@@ -18,12 +19,11 @@ const GeneralExpenseModal: React.FC<GeneralExpenseModalProps> = ({
   isOpen,
   onClose,
   onAddPayment,
-  currencySymbol,
 }) => {
   const { t } = useLang();
+  const financialAmount = useFinancialAmount();
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [amount, setAmount] = useState('');
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
@@ -31,7 +31,8 @@ const GeneralExpenseModal: React.FC<GeneralExpenseModalProps> = ({
   const resetForm = () => {
     setTitle('');
     setDescription('');
-    setAmount('');
+    financialAmount.setAmount('');
+    financialAmount.setCurrency('$');
     setDate(new Date().toISOString().slice(0, 10));
     setError('');
   };
@@ -44,9 +45,20 @@ const GeneralExpenseModal: React.FC<GeneralExpenseModalProps> = ({
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError('');
+    if (financialAmount.usdAmount === null) {
+      setError('أدخل مبلغاً صالحاً وسعر صرف صحيحاً عند اختيار الليرة السورية.');
+      return;
+    }
     setIsSaving(true);
     try {
-      if (await onAddPayment(title.trim(), description.trim(), amount, date)) {
+      if (
+        await onAddPayment(
+          title.trim(),
+          description.trim(),
+          String(financialAmount.usdAmount),
+          date
+        )
+      ) {
         resetForm();
         onClose();
       }
@@ -90,18 +102,15 @@ const GeneralExpenseModal: React.FC<GeneralExpenseModalProps> = ({
           />
         </label>
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="block text-sm font-bold text-slate-700 dark:text-slate-200">
-            {t('expenses.general_modal.amount')} ({currencySymbol})
-            <input
-              required
-              type="number"
-              min="0.01"
-              step="0.01"
-              value={amount}
-              onChange={(event) => setAmount(event.target.value)}
-              className="mt-1 h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal text-slate-900 outline-none focus:border-primary-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-            />
-          </label>
+          <FinancialAmountInput
+            label={t('expenses.general_modal.amount')}
+            amount={financialAmount.amount}
+            onAmountChange={financialAmount.setAmount}
+            currency={financialAmount.currency}
+            exchangeRate={financialAmount.exchangeRate}
+            onCurrencyChange={financialAmount.setCurrency}
+            onExchangeRateChange={financialAmount.setExchangeRate}
+          />
           <label className="block text-sm font-bold text-slate-700 dark:text-slate-200">
             {t('expenses.general_modal.date')}
             <input

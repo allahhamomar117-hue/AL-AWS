@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { useLang } from '../../shared/hooks/useLang';
 import { HexColorPicker } from 'react-colorful';
+import FinancialAmountInput from '../../shared/components/FinancialAmountInput';
+import { useFinancialAmount } from '../../shared/components/financialAmountUtils';
 import {
   LuBox,
   LuX,
@@ -8,7 +10,6 @@ import {
   LuPackageSearch,
   LuTruck,
   LuWeight,
-  LuBanknote,
   LuCalendar,
   LuPalette,
 } from 'react-icons/lu';
@@ -16,7 +17,6 @@ import {
 interface ModalProps {
   isOpen: boolean;
   onClose: () => void;
-  currencySymbol: string;
   // تم تحديث الـ Props لاستقبال حقل الكمية وتغيير المسميات لتطابق جدول المصروفات
   onAddPayment: (
     title: string, // اسم المادة (لتتم المزامنة بها في المستودع)
@@ -42,13 +42,12 @@ const MaterialsModal: React.FC<ModalProps> = ({
   isOpen,
   onClose,
   onAddPayment,
-  currencySymbol,
 }) => {
   const { t } = useLang();
+  const financialAmount = useFinancialAmount();
   const [type, setType] = useState('');
   const [material, setMaterial] = useState('');
   const [quantity, setQuantity] = useState('');
-  const [amount, setAmount] = useState('');
   const [color, setColor] = useState('#3b82f6');
   const [showPicker, setShowPicker] = useState(false);
   const [date, setDate] = useState(
@@ -59,7 +58,7 @@ const MaterialsModal: React.FC<ModalProps> = ({
   if (!isOpen) return null;
 
   const handleSubmit = async () => {
-    if (!material || !amount || !quantity || !type) return;
+    if (!material || !financialAmount.usdAmount || !quantity || !type) return;
 
     // 1. بناء الوصف الذي سيظهر في جدول المصروفات
     const finalDescription =
@@ -76,7 +75,7 @@ const MaterialsModal: React.FC<ModalProps> = ({
     try {
       const saved = await onAddPayment(
         material,
-        amount,
+        String(financialAmount.usdAmount),
         finalDescription,
         initialCategory,
         date,
@@ -88,7 +87,8 @@ const MaterialsModal: React.FC<ModalProps> = ({
       setType('');
       setMaterial('');
       setQuantity('');
-      setAmount('');
+      financialAmount.setAmount('');
+      financialAmount.setCurrency('$');
       setColor('#3b82f6');
       setShowPicker(false);
       setDate(new Date().toISOString().split('T')[0]);
@@ -238,22 +238,16 @@ const MaterialsModal: React.FC<ModalProps> = ({
           )}
 
           {/* المبلغ المالي */}
-          <div className="space-y-2">
-            <label className="flex items-center gap-2 text-sm font-bold text-secondary">
-              <div className="p-1.5 rounded-lg bg-primaryLight/10 text-primaryLight">
-                <LuBanknote size={14} />
-              </div>
-              {t('expenses.materials_modal.total_cost')} ({currencySymbol})
-            </label>
-
-            <input
-              type="number"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              placeholder={currencySymbol}
-              className="w-full rounded-xl border border-secondaryLighter bg-background p-3 text-sm dark:bg-primary dark:text-surface"
-            />
-          </div>
+          <FinancialAmountInput
+            label={t('expenses.materials_modal.total_cost')}
+            amount={financialAmount.amount}
+            onAmountChange={financialAmount.setAmount}
+            currency={financialAmount.currency}
+            exchangeRate={financialAmount.exchangeRate}
+            onCurrencyChange={financialAmount.setCurrency}
+            onExchangeRateChange={financialAmount.setExchangeRate}
+            amountClassName="rounded-xl dark:border-secondary/20 dark:bg-primary dark:text-surface"
+          />
 
           {/* التاريخ */}
           <div className="space-y-2">

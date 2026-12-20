@@ -24,7 +24,6 @@ import { isLang } from './i18n';
 import Sidebar from './shared/Sidebar';
 import { useTenant } from './shared/contexts/tenantState';
 import { useAuthUser } from './shared/hooks/useAuthUser';
-import CurrencyPicker from './shared/components/CurrencyPicker';
 
 const MainLayout = () => {
   const { lang } = useParams();
@@ -134,7 +133,6 @@ const MainLayout = () => {
           </h1>
 
           <div className="flex shrink-0 items-center gap-1" dir="ltr">
-            <CurrencyPicker />
             <button
               type="button"
               onClick={() => navigate(`${routePrefix}/settings`)}
@@ -174,10 +172,6 @@ const MainLayout = () => {
             هذه الميزة متاحة في النسخة الكاملة فقط.
           </div>
         )}
-
-        <div className="no-print hidden justify-end px-4 py-2 md:flex">
-          <CurrencyPicker />
-        </div>
 
         {/* min-w-0 يمنع الجداول العريضة من تمديد الصفحة أفقياً */}
         <main className="relative z-10 min-w-0 flex-1 bg-transparent pb-24 md:pb-8">

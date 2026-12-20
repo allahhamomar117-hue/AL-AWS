@@ -104,14 +104,7 @@ const InvoiceViewPage: React.FC = () => {
         });
         setInvoicePrefix(settingsData.invoice_prefix ?? '');
       }
-      const { data: appSettings } = await supabase
-        .from('app_settings')
-        .select('currency_symbol')
-        .eq('id', 1)
-        .eq('company_id', companyId)
-        .maybeSingle();
-      if (appSettings?.currency_symbol)
-        setCurrencySymbol(appSettings.currency_symbol);
+      setCurrencySymbol('$');
       if (routerState && (routerState.isNewInvoice || routerState.itemTitle)) {
         const qty = Number(routerState.itemQuantity) || 1;
         const price = Number(routerState.itemPrice) || 0;

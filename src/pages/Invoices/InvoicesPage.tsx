@@ -221,13 +221,7 @@ const InvoicesPage: React.FC = () => {
         .select('*')
         .eq('id', 1)
         .single();
-      const { data: appSettings } = await supabase
-        .from('app_settings')
-        .select('currency_symbol')
-        .eq('id', 1)
-        .eq('company_id', companyId)
-        .maybeSingle();
-      const nextCurrencySymbol = appSettings?.currency_symbol || '$';
+      const nextCurrencySymbol = '$';
       setCurrencySymbol(nextCurrencySymbol);
 
       // الأحدث أولاً: التاريخ ثم رقم الفاتورة (created_at قد لا يكون موجوداً بكل النسخ،
@@ -323,6 +317,7 @@ const InvoicesPage: React.FC = () => {
         .update({
           client_name: updatedData.client,
           amount: updatedData.amount,
+          usd_amount: updatedData.amount,
           date: updatedData.date,
         })
         .eq('id', id);
@@ -483,6 +478,7 @@ const InvoicesPage: React.FC = () => {
                 number: insertedInvoice.invoice_number,
               }),
               amount: Math.abs(invoiceData.amount),
+              usd_amount: Math.abs(invoiceData.amount),
               date: new Date().toISOString().split('T')[0],
               status: 'completed',
               linked_invoice_id: insertedInvoice.id,

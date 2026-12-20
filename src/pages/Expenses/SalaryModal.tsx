@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { useLang } from '../../shared/hooks/useLang';
-import { LuWallet, LuX, LuUser, LuBanknote, LuCalendar } from 'react-icons/lu';
+import { LuWallet, LuX, LuUser, LuCalendar } from 'react-icons/lu';
 import { FiCheckCircle } from 'react-icons/fi';
-import { useTenant } from '../../shared/contexts/tenantState';
+import FinancialAmountInput from '../../shared/components/FinancialAmountInput';
+import { useFinancialAmount } from '../../shared/components/financialAmountUtils';
 
 export interface SalaryEmployee {
   id: string;
@@ -30,12 +31,10 @@ const SalaryModal: React.FC<SalaryModalProps> = ({
   onAddPayment,
 }) => {
   const { t } = useLang();
-  const { appSettings } = useTenant();
-  const currencySymbol = appSettings.currency_symbol;
+  const financialAmount = useFinancialAmount();
   const [employeeId, setEmployeeId] = useState('');
   const [transactionType, setTransactionType] =
     useState<SalaryTransactionType>('salary');
-  const [amount, setAmount] = useState('');
   const [date, setDate] = useState(
     () => new Date().toISOString().split('T')[0]
   );
@@ -43,12 +42,18 @@ const SalaryModal: React.FC<SalaryModalProps> = ({
   if (!isOpen) return null;
 
   const handleSubmit = async () => {
-    if (!employeeId || !amount) return;
-    const saved = await onAddPayment(employeeId, amount, transactionType, date);
+    if (!employeeId || financialAmount.usdAmount === null) return;
+    const saved = await onAddPayment(
+      employeeId,
+      String(financialAmount.usdAmount),
+      transactionType,
+      date
+    );
     if (!saved) return;
 
     setEmployeeId('');
-    setAmount('');
+    financialAmount.setAmount('');
+    financialAmount.setCurrency('$');
     setTransactionType('salary');
     setDate(new Date().toISOString().slice(0, 10));
 
@@ -128,26 +133,16 @@ const SalaryModal: React.FC<SalaryModalProps> = ({
             </select>
           </label>
 
-          {/* المبلغ */}
-          <div className="space-y-2">
-            <label className="flex items-center gap-2 text-sm font-bold text-secondary dark:text-secondaryLight">
-              <div className="rounded-lg bg-primaryLight/10 p-1.5 text-primaryLight">
-                <LuBanknote size={14} />
-              </div>
-              {t('expenses.salary_modal.amount')} ({currencySymbol})
-            </label>
-
-            <input
-              required
-              type="number"
-              min="0.01"
-              step="0.01"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              placeholder={currencySymbol}
-              className="w-full rounded-xl border border-secondaryLighter bg-background p-3 pr-12 text-sm font-bold text-primary outline-none transition focus:ring-2 focus:ring-primaryLight/40 dark:border-secondary/20 dark:bg-primary dark:text-surface"
-            />
-          </div>
+          <FinancialAmountInput
+            label={t('expenses.salary_modal.amount')}
+            amount={financialAmount.amount}
+            onAmountChange={financialAmount.setAmount}
+            currency={financialAmount.currency}
+            exchangeRate={financialAmount.exchangeRate}
+            onCurrencyChange={financialAmount.setCurrency}
+            onExchangeRateChange={financialAmount.setExchangeRate}
+            amountClassName="rounded-xl dark:border-secondary/20 dark:bg-primary dark:text-surface"
+          />
 
           {/* التاريخ */}
           <div className="space-y-2">
@@ -171,7 +166,11 @@ const SalaryModal: React.FC<SalaryModalProps> = ({
         <div className="flex gap-2 p-4 pt-1">
           <button
             type="button"
-            disabled={!employeeId || !amount || employees.length === 0}
+            disabled={
+              !employeeId ||
+              financialAmount.usdAmount === null ||
+              employees.length === 0
+            }
             className="flex flex-[2] items-center cursor-pointer justify-center gap-2 rounded-xl bg-primaryLight py-3 text-sm font-bold text-primary transition-all hover:scale-[0.98] hover:bg-primaryLight/90 active:scale-95"
             onClick={handleSubmit}
           >

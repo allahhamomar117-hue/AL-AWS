@@ -95,10 +95,7 @@ export function TenantProvider({
                 : current.company,
               appSettings: {
                 logo_url: appSettingsResult.data?.logo_url ?? null,
-                currency_symbol:
-                  appSettingsResult.data?.currency_symbol === 'ل.س'
-                    ? 'ل.س'
-                    : '$',
+                currency_symbol: '$',
                 qr_code_data:
                   appSettingsResult.data?.qr_code_data ?? qrCache.data,
                 qr_code_enabled:
@@ -170,8 +167,7 @@ export function TenantProvider({
           company: companyWithLogo,
           appSettings: {
             logo_url: appSettings?.logo_url ?? null,
-            currency_symbol:
-              appSettings?.currency_symbol === 'ل.س' ? 'ل.س' : '$',
+            currency_symbol: '$',
             qr_code_data: appSettings?.qr_code_data ?? qrCache.data,
             qr_code_enabled: appSettings?.qr_code_enabled ?? qrCache.enabled,
           },
@@ -269,8 +265,7 @@ export function TenantProvider({
           company,
           appSettings: {
             logo_url: appSettings?.logo_url ?? null,
-            currency_symbol:
-              appSettings?.currency_symbol === 'ل.س' ? 'ل.س' : '$',
+            currency_symbol: '$',
             qr_code_data: appSettings?.qr_code_data ?? qrCache.data,
             qr_code_enabled: appSettings?.qr_code_enabled ?? qrCache.enabled,
           },
@@ -359,7 +354,7 @@ export function TenantProvider({
         company: companyWithLogo,
         appSettings: {
           logo_url: appSettings?.logo_url ?? null,
-          currency_symbol: appSettings?.currency_symbol === 'ل.س' ? 'ل.س' : '$',
+          currency_symbol: '$',
           qr_code_data: appSettings?.qr_code_data ?? qrCache.data,
           qr_code_enabled: appSettings?.qr_code_enabled ?? qrCache.enabled,
         },

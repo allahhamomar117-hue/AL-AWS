@@ -196,6 +196,7 @@ const Expenses: React.FC = () => {
       company_id: companyId,
       title: payload.title,
       amount: Number(payload.amount),
+      usd_amount: Number(payload.amount),
       type: payload.type,
       initial: payload.initial,
       date: payload.date || new Date().toISOString().split('T')[0],
@@ -369,6 +370,7 @@ const Expenses: React.FC = () => {
       .update({
         title: updatedPayment.title,
         amount: Number(updatedPayment.amount),
+        usd_amount: Number(updatedPayment.amount),
         type: updatedPayment.type,
         date: updatedPayment.date,
         color: updatedPayment.color || null,
@@ -474,25 +476,21 @@ const Expenses: React.FC = () => {
             isOpen={isElectricityModalOpen}
             onClose={() => setIsElectricityModalOpen(false)}
             onAddPayment={addPayment}
-            currencySymbol={currencySymbol}
           />
           <MaterialsModal
             isOpen={isMaterialsModalOpen}
             onClose={() => setIsMaterialsModalOpen(false)}
             onAddPayment={addMaterialPayment}
-            currencySymbol={currencySymbol}
           />
           <MaintenanceModal
             isOpen={isMaintenanceModalOpen}
             onClose={() => setIsMaintenanceModalOpen(false)}
             onAddPayment={addPayment}
-            currencySymbol={currencySymbol}
           />
           <GeneralExpenseModal
             isOpen={isGeneralModalOpen}
             onClose={() => setIsGeneralModalOpen(false)}
             onAddPayment={addGeneralExpense}
-            currencySymbol={currencySymbol}
           />
           <EditPaymentModal
             isOpen={isEditOpen}

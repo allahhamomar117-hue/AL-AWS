@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import { useLang } from '../../shared/hooks/useLang';
+import FinancialAmountInput from '../../shared/components/FinancialAmountInput';
+import { useFinancialAmount } from '../../shared/components/financialAmountUtils';
 import {
   LuWrench,
   LuX,
   LuCircleCheck,
   LuClipboardList,
-  LuBanknote,
   LuHammer,
   LuCalendar,
 } from 'react-icons/lu';
@@ -13,8 +14,6 @@ import {
 interface ModalProps {
   isOpen: boolean;
   onClose: () => void;
-  currencySymbol: string;
-
   onAddPayment: (
     supplier: string,
     amount: string,
@@ -28,12 +27,11 @@ const MaintenanceModal: React.FC<ModalProps> = ({
   isOpen,
   onClose,
   onAddPayment,
-  currencySymbol,
 }) => {
   const { t } = useLang();
+  const financialAmount = useFinancialAmount();
   const [machine, setMachine] = useState('');
   const [description, setDescription] = useState('');
-  const [amount, setAmount] = useState('');
 
   // ✅ تاريخ افتراضي اليوم
   const [date, setDate] = useState(
@@ -43,11 +41,11 @@ const MaintenanceModal: React.FC<ModalProps> = ({
   if (!isOpen) return null;
 
   const handleSubmit = () => {
-    if (!machine || !description || !amount) return;
+    if (!machine || !description || !financialAmount.usdAmount) return;
 
     onAddPayment(
       'صيانة', // النوع الحقيقي
-      amount, // المبلغ
+      String(financialAmount.usdAmount), // المبلغ بالدولار
       machine + ' - ' + '(' + description + ')', // العنوان
       'Maintenance', // initial
       date
@@ -55,7 +53,8 @@ const MaintenanceModal: React.FC<ModalProps> = ({
 
     setMachine('');
     setDescription('');
-    setAmount('');
+    financialAmount.setAmount('');
+    financialAmount.setCurrency('$');
     setDate(new Date().toISOString().split('T')[0]);
 
     onClose();
@@ -135,22 +134,16 @@ const MaintenanceModal: React.FC<ModalProps> = ({
           </div>
 
           {/* التكلفة */}
-          <div className="space-y-2">
-            <label className="flex items-center gap-2 text-sm font-bold text-secondary dark:text-secondaryLight">
-              <div className="rounded-lg bg-primaryLight/10 p-1.5 text-primaryLight">
-                <LuBanknote size={14} />
-              </div>
-              {t('expenses.maintenance_modal.cost')} ({currencySymbol})
-            </label>
-
-            <input
-              type="number"
-              placeholder={currencySymbol}
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              className="w-full rounded-xl border border-secondaryLighter bg-background p-3 text-sm font-bold text-primary outline-none transition focus:ring-2 focus:ring-primaryLight/40 dark:border-secondary/20 dark:bg-primary dark:text-surface"
-            />
-          </div>
+          <FinancialAmountInput
+            label={t('expenses.maintenance_modal.cost')}
+            amount={financialAmount.amount}
+            onAmountChange={financialAmount.setAmount}
+            currency={financialAmount.currency}
+            exchangeRate={financialAmount.exchangeRate}
+            onCurrencyChange={financialAmount.setCurrency}
+            onExchangeRateChange={financialAmount.setExchangeRate}
+            amountClassName="rounded-xl dark:border-secondary/20 dark:bg-primary dark:text-surface"
+          />
 
           {/* التاريخ */}
           <div className="space-y-2">

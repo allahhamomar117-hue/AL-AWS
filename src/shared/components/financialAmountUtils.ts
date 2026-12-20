@@ -1,0 +1,51 @@
+import { useState } from 'react';
+
+export type FinancialCurrency = '$' | 'ل.س';
+
+const EXCHANGE_RATE_KEY = 'alaws.last-syp-usd-rate';
+
+const readStoredExchangeRate = (): string => {
+  if (typeof window === 'undefined') return '';
+  const storedRate = window.localStorage.getItem(EXCHANGE_RATE_KEY) ?? '';
+  const parsedRate = Number(storedRate);
+  return Number.isFinite(parsedRate) && parsedRate > 0 ? storedRate : '';
+};
+
+export const convertFinancialAmountToUsd = (
+  amount: string | number,
+  currency: FinancialCurrency,
+  exchangeRate: string | number
+): number | null => {
+  const parsedAmount = Number(amount);
+  const parsedRate = Number(exchangeRate);
+  if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) return null;
+  if (currency === 'ل.س' && (!Number.isFinite(parsedRate) || parsedRate <= 0)) {
+    return null;
+  }
+  const usdAmount = currency === 'ل.س' ? parsedAmount / parsedRate : parsedAmount;
+  return Number(usdAmount.toFixed(2));
+};
+
+export const useFinancialAmount = () => {
+  const [amount, setAmount] = useState('');
+  const [currency, setCurrency] = useState<FinancialCurrency>('$');
+  const [exchangeRate, setExchangeRate] = useState(readStoredExchangeRate);
+
+  const updateExchangeRate = (nextRate: string) => {
+    setExchangeRate(nextRate);
+    const parsedRate = Number(nextRate);
+    if (Number.isFinite(parsedRate) && parsedRate > 0) {
+      window.localStorage.setItem(EXCHANGE_RATE_KEY, nextRate);
+    }
+  };
+
+  return {
+    amount,
+    setAmount,
+    currency,
+    setCurrency,
+    exchangeRate,
+    setExchangeRate: updateExchangeRate,
+    usdAmount: convertFinancialAmountToUsd(amount, currency, exchangeRate),
+  };
+};

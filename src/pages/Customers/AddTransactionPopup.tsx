@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
-import { LuCirclePlus, LuDollarSign, LuFileText } from 'react-icons/lu';
+import { LuCirclePlus, LuFileText } from 'react-icons/lu';
 import ResponsiveModal from '../../shared/components/ResponsiveModal';
 import { useLang } from '../../shared/hooks/useLang';
+import FinancialAmountInput from '../../shared/components/FinancialAmountInput';
+import { useFinancialAmount } from '../../shared/components/financialAmountUtils';
 
 // --- Types ---
 interface OpenInvoice {
@@ -31,20 +33,22 @@ const AddTransactionPopup: React.FC<AddTransactionPopupProps> = ({
   openInvoices = [],
 }) => {
   const { t } = useLang();
+  const financialAmount = useFinancialAmount();
   const [type, setType] = useState<'purchase' | 'payment'>('purchase');
   const [title, setTitle] = useState('');
-  const [amount, setAmount] = useState('');
   const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
   const [selectedInvoiceId, setSelectedInvoiceId] = useState<string>('');
   const [saving, setSaving] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title || !amount) return;
+    if (!title || financialAmount.usdAmount === null) return;
 
     // تحويل المبلغ إلى رقم وإعطائه الإشارة الصحيحة (سالب للدفعة، موجب للفاتورة)
     const numericAmount =
-      type === 'payment' ? -Math.abs(Number(amount)) : Math.abs(Number(amount));
+      type === 'payment'
+        ? -Math.abs(financialAmount.usdAmount)
+        : Math.abs(financialAmount.usdAmount);
 
     // إرسال التاريخ كما هو بالتنسيق القياسي YYYY-MM-DD المقبول في قاعدة البيانات
     const formattedDate = date;
@@ -62,7 +66,8 @@ const AddTransactionPopup: React.FC<AddTransactionPopupProps> = ({
       if (!saved) return;
 
       setTitle('');
-      setAmount('');
+      financialAmount.setAmount('');
+      financialAmount.setCurrency('$');
       setSelectedInvoiceId('');
     } finally {
       setSaving(false);
@@ -165,26 +170,16 @@ const AddTransactionPopup: React.FC<AddTransactionPopupProps> = ({
         </div>
 
         {/* المبلغ */}
-        <div>
-          <label className="block text-xs font-bold text-secondary mb-1.5">
-            {t('customers.transaction.amount_label')}
-          </label>
-          <div className="relative">
-            <input
-              type="number"
-              required
-              min="0"
-              step="0.01"
-              placeholder="0.00"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              className="w-full pl-4 pr-10 py-3 bg-secondaryLighter/10 dark:bg-primary border border-secondaryLighter/20 rounded-xl text-sm font-black text-primary dark:text-surface focus:outline-none focus:border-primary dark:focus:border-surface text-right"
-            />
-            <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-secondary">
-              <LuDollarSign size={16} />
-            </div>
-          </div>
-        </div>
+        <FinancialAmountInput
+          label={t('customers.transaction.amount_label')}
+          amount={financialAmount.amount}
+          onAmountChange={financialAmount.setAmount}
+          currency={financialAmount.currency}
+          exchangeRate={financialAmount.exchangeRate}
+          onCurrencyChange={financialAmount.setCurrency}
+          onExchangeRateChange={financialAmount.setExchangeRate}
+          amountClassName="h-auto rounded-xl py-3 text-right font-black"
+        />
 
         {/* التاريخ */}
         <div>

@@ -4,6 +4,8 @@ import PrintLayout from '../components/print/PrintLayout';
 import PrintButton from '../components/ui/PrintButton';
 import { useTenant } from '../shared/contexts/tenantState';
 import { SkeletonShimmer } from '../shared/components/PageSkeleton';
+import FinancialAmountInput from '../shared/components/FinancialAmountInput';
+import { useFinancialAmount } from '../shared/components/financialAmountUtils';
 import { supabase } from '../utils/supabaseClient';
 
 type TransactionType =
@@ -95,6 +97,9 @@ const EmployeesPage = () => {
   const { companyId, isDemoGuest, appSettings, company, invoiceSettings } =
     useTenant();
   const currencySymbol = appSettings.currency_symbol || '$';
+  const transactionFinancialAmount = useFinancialAmount();
+  const salaryAdditionFinancialAmount = useFinancialAmount();
+  const salaryDeductionFinancialAmount = useFinancialAmount();
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [transactions, setTransactions] = useState<EmployeeTransaction[]>([]);
   const [selectedEmployeeId, setSelectedEmployeeId] = useState<string | null>(
@@ -108,9 +113,6 @@ const EmployeesPage = () => {
   const [isEmployeeFormOpen, setIsEmployeeFormOpen] = useState(false);
   const [actionTab, setActionTab] = useState<EmployeeActionTab>('salary');
   const [debtAction, setDebtAction] = useState<DebtAction>('advance');
-  const [transactionAmount, setTransactionAmount] = useState('');
-  const [salaryAddition, setSalaryAddition] = useState('');
-  const [salaryDeduction, setSalaryDeduction] = useState('');
   const [transactionDate, setTransactionDate] = useState(
     new Date().toISOString().slice(0, 10)
   );
@@ -233,8 +235,8 @@ const EmployeesPage = () => {
     ? Math.max(0, getEmployeeBalance(selectedEmployee.id, transactions))
     : 0;
   const salaryBaseAmount = Number(selectedEmployee?.base_salary ?? 0);
-  const salaryAdditionAmount = Number(salaryAddition || 0);
-  const salaryDeductionAmount = Number(salaryDeduction || 0);
+  const salaryAdditionAmount = salaryAdditionFinancialAmount.usdAmount ?? 0;
+  const salaryDeductionAmount = salaryDeductionFinancialAmount.usdAmount ?? 0;
   const salaryNetAmount = Math.max(
     0,
     salaryBaseAmount + salaryAdditionAmount - salaryDeductionAmount
@@ -379,11 +381,15 @@ const EmployeesPage = () => {
 
     if (actionTab === 'salary') {
       const baseSalary = Number(selectedEmployee.base_salary);
-      const addition = Number(salaryAddition || 0);
-      const deduction = Number(salaryDeduction || 0);
+      const addition = salaryAdditionFinancialAmount.usdAmount ?? 0;
+      const deduction = salaryDeductionFinancialAmount.usdAmount ?? 0;
       if (
         !Number.isFinite(baseSalary) ||
         baseSalary < 0 ||
+        (Number(salaryAdditionFinancialAmount.amount) !== 0 &&
+          salaryAdditionFinancialAmount.usdAmount === null) ||
+        (Number(salaryDeductionFinancialAmount.amount) !== 0 &&
+          salaryDeductionFinancialAmount.usdAmount === null) ||
         !Number.isFinite(addition) ||
         addition < 0 ||
         !Number.isFinite(deduction) ||
@@ -408,8 +414,8 @@ const EmployeesPage = () => {
         return;
       }
     } else {
-      const amount = Number(transactionAmount);
-      if (!Number.isFinite(amount) || amount <= 0) {
+      const amount = transactionFinancialAmount.usdAmount;
+      if (amount === null) {
         setError('أدخل مبلغاً أكبر من صفر.');
         return;
       }
@@ -436,6 +442,7 @@ const EmployeesPage = () => {
             employee_id: selectedEmployee.id,
             type: entry.type,
             amount: entry.amount,
+            usd_amount: entry.amount,
             transaction_date:
               actionTab === 'salary'
                 ? new Date().toISOString().slice(0, 10)
@@ -449,9 +456,12 @@ const EmployeesPage = () => {
       const createdTransactions = (data ??
         []) as unknown as EmployeeTransaction[];
       setTransactions((current) => [...createdTransactions, ...current]);
-      setTransactionAmount('');
-      setSalaryAddition('');
-      setSalaryDeduction('');
+      transactionFinancialAmount.setAmount('');
+      transactionFinancialAmount.setCurrency('$');
+      salaryAdditionFinancialAmount.setAmount('');
+      salaryAdditionFinancialAmount.setCurrency('$');
+      salaryDeductionFinancialAmount.setAmount('');
+      salaryDeductionFinancialAmount.setCurrency('$');
       setTransactionNote('');
       setNotice(
         actionTab === 'salary'
@@ -932,32 +942,34 @@ const EmployeesPage = () => {
                           {actionTab === 'salary' ? (
                             <>
                               <div className="grid gap-3 sm:grid-cols-2">
-                                <label className="text-sm font-bold text-slate-700">
-                                  إضافة / مكافأة
-                                  <input
-                                    type="number"
+                                <div>
+                                  <FinancialAmountInput
+                                    label="إضافة / مكافأة"
+                                    amount={salaryAdditionFinancialAmount.amount}
+                                    onAmountChange={salaryAdditionFinancialAmount.setAmount}
+                                    currency={salaryAdditionFinancialAmount.currency}
+                                    exchangeRate={salaryAdditionFinancialAmount.exchangeRate}
+                                    onCurrencyChange={salaryAdditionFinancialAmount.setCurrency}
+                                    onExchangeRateChange={salaryAdditionFinancialAmount.setExchangeRate}
+                                    required={false}
                                     min="0"
-                                    step="0.01"
-                                    value={salaryAddition}
-                                    onChange={(event) =>
-                                      setSalaryAddition(event.target.value)
-                                    }
-                                    className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal"
+                                    amountClassName="h-10"
                                   />
-                                </label>
-                                <label className="text-sm font-bold text-slate-700">
-                                  خصم إضافي
-                                  <input
-                                    type="number"
+                                </div>
+                                <div>
+                                  <FinancialAmountInput
+                                    label="خصم إضافي"
+                                    amount={salaryDeductionFinancialAmount.amount}
+                                    onAmountChange={salaryDeductionFinancialAmount.setAmount}
+                                    currency={salaryDeductionFinancialAmount.currency}
+                                    exchangeRate={salaryDeductionFinancialAmount.exchangeRate}
+                                    onCurrencyChange={salaryDeductionFinancialAmount.setCurrency}
+                                    onExchangeRateChange={salaryDeductionFinancialAmount.setExchangeRate}
+                                    required={false}
                                     min="0"
-                                    step="0.01"
-                                    value={salaryDeduction}
-                                    onChange={(event) =>
-                                      setSalaryDeduction(event.target.value)
-                                    }
-                                    className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal"
+                                    amountClassName="h-10"
                                   />
-                                </label>
+                                </div>
                               </div>
                               <p className="text-xs text-slate-500">
                                 تاريخ التسجيل:{' '}
@@ -997,27 +1009,16 @@ const EmployeesPage = () => {
                                   </button>
                                 ))}
                               </div>
-                              <label className="text-sm font-bold text-slate-700">
-                                {debtAction === 'advance'
-                                  ? 'قيمة السلفة'
-                                  : 'مبلغ التسديد'}
-                                <input
-                                  required
-                                  type="number"
-                                  min="0.01"
-                                  max={
-                                    debtAction === 'repayment'
-                                      ? selectedBalance
-                                      : undefined
-                                  }
-                                  step="0.01"
-                                  value={transactionAmount}
-                                  onChange={(event) =>
-                                    setTransactionAmount(event.target.value)
-                                  }
-                                  className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal"
-                                />
-                              </label>
+                              <FinancialAmountInput
+                                label={debtAction === 'advance' ? 'قيمة السلفة' : 'مبلغ التسديد'}
+                                amount={transactionFinancialAmount.amount}
+                                onAmountChange={transactionFinancialAmount.setAmount}
+                                currency={transactionFinancialAmount.currency}
+                                exchangeRate={transactionFinancialAmount.exchangeRate}
+                                onCurrencyChange={transactionFinancialAmount.setCurrency}
+                                onExchangeRateChange={transactionFinancialAmount.setExchangeRate}
+                                amountClassName="h-10"
+                              />
                               <label className="text-sm font-bold text-slate-700">
                                 التاريخ
                                 <input

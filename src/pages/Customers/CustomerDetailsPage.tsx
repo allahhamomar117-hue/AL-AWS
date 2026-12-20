@@ -326,6 +326,7 @@ const CustomerDetailsPage: React.FC = () => {
             type: newTx.type,
             title: newTx.title,
             amount: finalAmount,
+            usd_amount: finalAmount,
             date: newTx.date,
             status: 'completed',
             linked_invoice_id: newTx.linked_invoice_id,
@@ -488,6 +489,7 @@ const CustomerDetailsPage: React.FC = () => {
         .update({
           title: updatedValues.title,
           amount: newFinalAmount,
+          usd_amount: newFinalAmount,
           date: updatedValues.date,
         })
         .eq('id', oldTx.id);
