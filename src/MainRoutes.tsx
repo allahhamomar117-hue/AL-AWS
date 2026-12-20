@@ -26,9 +26,7 @@ const CompaniesPage = lazy(() => import('./pages/Settings/CompaniesPage'));
 const CompanySettingsPage = lazy(
   () => import('./pages/Settings/CompanySettingsPage')
 );
-const CustomerCustodyPage = lazy(
-  () => import('./pages/CustomerCustodyPage')
-);
+const CustomerCustodyPage = lazy(() => import('./pages/CustomerCustodyPage'));
 const Login = lazy(() => import('./pages/Temp/Login'));
 
 /**
@@ -54,81 +52,84 @@ const MainRoutes = () => {
         </div>
       }
     >
-    <Routes>
-      {/* التوجيه الافتراضي: نحترم آخر لغة مختارة بدل التثبيت على العربية */}
-      <Route path="/" element={<Navigate to={`/${resolveLang()}`} replace />} />
+      <Routes>
+        {/* التوجيه الافتراضي: نحترم آخر لغة مختارة بدل التثبيت على العربية */}
+        <Route
+          path="/"
+          element={<Navigate to={`/${resolveLang()}`} replace />}
+        />
 
-      {/* 2. المسار الجديد المستقل لصفحة تسجيل الدخول (خارج MainLayout) */}
-      <Route path="/:lang/login" element={<Login />} />
-      <Route
-        path="/demo"
-        element={<Navigate to={`/demo/${resolveLang()}`} replace />}
-      />
-      <Route path="/demo/:lang" element={<MainLayout />}>
-        <Route index element={<Dashboard />} />
-        <Route path="Molds" element={<MoldsDashboard />} />
-        <Route path="Molds/:id" element={<TemplateDetails />} />
-        <Route path="operations" element={<CustomerCustodyPage />} />
-        <Route path="admin" element={<CompaniesPage />} />
-        <Route path="inventory" element={<Inventory />} />
+        {/* 2. المسار الجديد المستقل لصفحة تسجيل الدخول (خارج MainLayout) */}
+        <Route path="/:lang/login" element={<Login />} />
         <Route
-          path="inventory/products/:id"
-          element={<InventoryProductDetailsPage />}
+          path="/demo"
+          element={<Navigate to={`/demo/${resolveLang()}`} replace />}
         />
-        <Route
-          path="inventory/materials/:id"
-          element={<StockItemDetailsPage />}
-        />
-        <Route path="inventory/dyes/:id" element={<StockItemDetailsPage />} />
-        <Route path="customer-custody" element={<CustomerCustodyPage />} />
-        <Route path="expenses" element={<Expenses />} />
-        <Route path="statistics" element={<Statistics />} />
-        <Route path="customers" element={<CustomersPage />} />
-        <Route path="customers/:id" element={<CustomerDetailsPage />} />
-        <Route path="employees" element={<EmployeesPage />} />
-        <Route path="invoices" element={<InvoicesPage />} />
-        <Route path="invoices/:id" element={<InvoiceViewPage />} />
-        <Route path="settings" element={<CompanySettingsPage />} />
-        <Route path="companies" element={<CompaniesPage />} />
-        <Route
-          path="company-settings"
-          element={<Navigate to="../settings" replace />}
-        />
-      </Route>
+        <Route path="/demo/:lang" element={<MainLayout />}>
+          <Route index element={<Dashboard />} />
+          <Route path="Molds" element={<MoldsDashboard />} />
+          <Route path="Molds/:id" element={<TemplateDetails />} />
+          <Route path="operations" element={<CustomerCustodyPage />} />
+          <Route path="admin" element={<CompaniesPage />} />
+          <Route path="inventory" element={<Inventory />} />
+          <Route
+            path="inventory/products/:id"
+            element={<InventoryProductDetailsPage />}
+          />
+          <Route
+            path="inventory/materials/:id"
+            element={<StockItemDetailsPage />}
+          />
+          <Route path="inventory/dyes/:id" element={<StockItemDetailsPage />} />
+          <Route path="customer-custody" element={<CustomerCustodyPage />} />
+          <Route path="expenses" element={<Expenses />} />
+          <Route path="statistics" element={<Statistics />} />
+          <Route path="customers" element={<CustomersPage />} />
+          <Route path="customers/:id" element={<CustomerDetailsPage />} />
+          <Route path="employees" element={<EmployeesPage />} />
+          <Route path="invoices" element={<InvoicesPage />} />
+          <Route path="invoices/:id" element={<InvoiceViewPage />} />
+          <Route path="settings" element={<CompanySettingsPage />} />
+          <Route path="companies" element={<CompaniesPage />} />
+          <Route
+            path="company-settings"
+            element={<Navigate to="../settings" replace />}
+          />
+        </Route>
 
-      {/* باقي صفحات النظام المحمية بداخل Layout الداشبورد (لم تتأثر أبداً) */}
-      <Route path="/:lang" element={<MainLayout />}>
-        <Route index element={<Dashboard />} />
-        <Route path="Molds" element={<MoldsDashboard />} />
-        <Route path="Molds/:id" element={<TemplateDetails />} />
-        <Route path="operations" element={<CustomerCustodyPage />} />
-        <Route path="admin" element={<CompaniesPage />} />
-        <Route path="inventory" element={<Inventory />} />
-        <Route
-          path="inventory/products/:id"
-          element={<InventoryProductDetailsPage />}
-        />
-        <Route
-          path="inventory/materials/:id"
-          element={<StockItemDetailsPage />}
-        />
-        <Route path="inventory/dyes/:id" element={<StockItemDetailsPage />} />
-        <Route path="customer-custody" element={<CustomerCustodyPage />} />
-        <Route path="expenses" element={<Expenses />} />
-        <Route path="statistics" element={<Statistics />} />
-        <Route path="customers" element={<CustomersPage />} />
-        <Route path="customers/:id" element={<CustomerDetailsPage />} />
-        <Route path="employees" element={<EmployeesPage />} />
-        <Route path="invoices" element={<InvoicesPage />} />
-        <Route path="invoices/:id" element={<InvoiceViewPage />} />
-        <Route path="settings" element={<CompanySettingsPage />} />
-        <Route path="companies" element={<CompaniesPage />} />
-        <Route
-          path="company-settings"
-          element={<Navigate to="../settings" replace />}
-        />
-      </Route>
-    </Routes>
+        {/* باقي صفحات النظام المحمية بداخل Layout الداشبورد (لم تتأثر أبداً) */}
+        <Route path="/:lang" element={<MainLayout />}>
+          <Route index element={<Dashboard />} />
+          <Route path="Molds" element={<MoldsDashboard />} />
+          <Route path="Molds/:id" element={<TemplateDetails />} />
+          <Route path="operations" element={<CustomerCustodyPage />} />
+          <Route path="admin" element={<CompaniesPage />} />
+          <Route path="inventory" element={<Inventory />} />
+          <Route
+            path="inventory/products/:id"
+            element={<InventoryProductDetailsPage />}
+          />
+          <Route
+            path="inventory/materials/:id"
+            element={<StockItemDetailsPage />}
+          />
+          <Route path="inventory/dyes/:id" element={<StockItemDetailsPage />} />
+          <Route path="customer-custody" element={<CustomerCustodyPage />} />
+          <Route path="expenses" element={<Expenses />} />
+          <Route path="statistics" element={<Statistics />} />
+          <Route path="customers" element={<CustomersPage />} />
+          <Route path="customers/:id" element={<CustomerDetailsPage />} />
+          <Route path="employees" element={<EmployeesPage />} />
+          <Route path="invoices" element={<InvoicesPage />} />
+          <Route path="invoices/:id" element={<InvoiceViewPage />} />
+          <Route path="settings" element={<CompanySettingsPage />} />
+          <Route path="companies" element={<CompaniesPage />} />
+          <Route
+            path="company-settings"
+            element={<Navigate to="../settings" replace />}
+          />
+        </Route>
+      </Routes>
     </Suspense>
   );
 };

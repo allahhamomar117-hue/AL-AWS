@@ -1,5 +1,5 @@
 // MainLayout.tsx
-import { Outlet, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Link, Outlet, useLocation, useNavigate, useParams } from 'react-router-dom';
 import type { MouseEvent } from 'react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -106,11 +106,10 @@ const MainLayout = () => {
 
       <div className="flex min-w-0 flex-1 flex-col bg-transparent">
         <header className="no-print sticky top-0 z-30 flex h-14 items-center justify-between border-b border-slate-200/80 bg-white/95 px-3 text-slate-900 backdrop-blur-md md:hidden">
-          <button
-            type="button"
-            onClick={() => navigate(routePrefix)}
+          <Link
+            to={routePrefix}
             aria-label={t('nav.dashboard')}
-            className="flex h-10 max-w-20 shrink-0 items-center justify-center rounded-md bg-transparent p-0"
+            className="flex h-10 max-w-20 shrink-0 cursor-pointer items-center justify-center rounded-md bg-transparent p-0"
           >
             <img
               key={logoSrc}
@@ -121,7 +120,7 @@ const MainLayout = () => {
               alt={company?.name || 'AL-AWS'}
               className="max-h-9 w-auto max-w-20 object-contain"
             />
-          </button>
+          </Link>
 
           <h1 className="min-w-0 flex-1 truncate px-2 text-center text-sm font-bold text-slate-800">
             {currentPageTitle}

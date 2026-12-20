@@ -9,10 +9,9 @@ import {
   FaCubes,
   FaTimes,
   FaUserTie,
-  FaHome,
   FaChartLine,
 } from 'react-icons/fa';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import { useLang } from './hooks/useLang';
 import { useTenant } from './contexts/tenantState';
@@ -55,7 +54,6 @@ export default function Sidebar({
   };
 
   const menu = [
-    { name: t('nav.dashboard'), icon: FaHome, path: '' },
     {
       name: t('nav.customer_custody'),
       icon: FaCubes,
@@ -104,13 +102,6 @@ export default function Sidebar({
   // إغلاق الدرج بعد الانتقال لصفحة جديدة
   const go = (path: string) => {
     navigate(path ? `${routePrefix}/${path}` : routePrefix);
-    onMobileClose?.();
-  };
-
-  // الرجوع للرئيسية مع الحفاظ على اللغة الحالية.
-  // navigate('/') كان بيوقع على تحويل الجذر الثابت لـ /ar فيرجّع الواجهة للعربي.
-  const goHome = () => {
-    navigate(routePrefix);
     onMobileClose?.();
   };
 
@@ -190,12 +181,12 @@ export default function Sidebar({
           {/* TOP */}
           <div>
             {showLabels && (
-              <button
-                type="button"
-                onClick={goHome}
+              <Link
+                to={routePrefix}
+                onClick={onMobileClose}
                 aria-label={t('nav.dashboard')}
                 className="
-                mb-3 flex min-h-14 w-full items-center justify-center rounded-lg bg-transparent px-4 py-3
+                mb-3 flex min-h-14 w-full cursor-pointer items-center justify-center rounded-lg bg-transparent px-4 py-3
                 transition-colors duration-150 hover:bg-transparent
               "
               >
@@ -208,7 +199,7 @@ export default function Sidebar({
                   alt={`${company?.name || 'AL-AWS'} Logo`}
                   className="mx-auto h-10 max-h-11 w-auto max-w-42.5 object-contain"
                 />
-              </button>
+              </Link>
             )}
 
             {showLabels && (

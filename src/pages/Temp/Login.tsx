@@ -71,7 +71,7 @@ const Login: React.FC = () => {
           // الجلسة محفوظة تحت مفتاح هذا المشروع؛ نثبّت البيئة ثم نعيد التحميل
           // ليُبنى عميل التطبيق على نفس المشروع ويلتقط الجلسة.
           setAppEnv(env);
-          window.location.reload();
+          window.location.assign(`/${lang}`);
           return;
         }
 
