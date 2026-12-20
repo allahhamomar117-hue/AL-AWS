@@ -268,9 +268,18 @@ body {
     transform: skewX(-27deg);
   }
 
-  .print-header-slash-dark { left: 10%; background: #0b2545; }
-  .print-header-slash-blue { left: 42%; background: #0754b8; }
-  .print-header-slash-light { left: 73%; background: #80baf0; }
+  .print-header-slash-dark {
+    left: 10%;
+    background: #0b2545;
+  }
+  .print-header-slash-blue {
+    left: 42%;
+    background: #0754b8;
+  }
+  .print-header-slash-light {
+    left: 73%;
+    background: #80baf0;
+  }
 
   .print-header-company {
     display: grid;
@@ -293,7 +302,10 @@ body {
     text-align: center;
   }
 
-  .print-company-divider { align-self: stretch; background: #cbd5e1; }
+  .print-company-divider {
+    align-self: stretch;
+    background: #cbd5e1;
+  }
 
   .print-company-copy {
     display: flex;
@@ -303,8 +315,15 @@ body {
     text-align: right;
   }
 
-  .print-company-copy strong { color: #0b2545; font-size: 21px; font-weight: 900; }
-  .print-company-copy span { color: #526579; font-size: 12px; }
+  .print-company-copy strong {
+    color: #0b2545;
+    font-size: 21px;
+    font-weight: 900;
+  }
+  .print-company-copy span {
+    color: #526579;
+    font-size: 12px;
+  }
 
   .print-document-footer {
     margin-top: 28px;
@@ -320,9 +339,23 @@ body {
     padding: 0 4px 12px;
   }
 
-  .print-footer-contact { display: flex; flex-direction: column; gap: 4px; color: #526579; font-size: 12px; }
-  .print-footer-contact strong { color: #0b2545; font-size: 16px; }
-  .print-footer-thanks { color: #0754b8; font-size: 18px; font-weight: 900; text-align: right; }
+  .print-footer-contact {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    color: #526579;
+    font-size: 12px;
+  }
+  .print-footer-contact strong {
+    color: #0b2545;
+    font-size: 16px;
+  }
+  .print-footer-thanks {
+    color: #0754b8;
+    font-size: 18px;
+    font-weight: 900;
+    text-align: right;
+  }
 
   .print-footer-stripes {
     display: grid;
@@ -334,8 +367,13 @@ body {
     background: #ffffff;
   }
 
-  .print-footer-stripe-dark { background: #0b2545; }
-  .print-footer-stripe-blue { background: #0754b8; transform: skewX(-25deg); }
+  .print-footer-stripe-dark {
+    background: #0b2545;
+  }
+  .print-footer-stripe-blue {
+    background: #0754b8;
+    transform: skewX(-25deg);
+  }
 }
 
 @media print {
@@ -632,6 +670,7 @@ body {
   .print-document.invoice-print-document .invoice-items-table {
     display: block !important;
     border: 0 !important;
+    margin-bottom: 3mm !important;
   }
 
   .print-document.invoice-print-document .invoice-items-table table {
@@ -642,6 +681,21 @@ body {
   .print-document.invoice-print-document .invoice-parties,
   .print-document.delivery-note-print-document .delivery-parties {
     font-size: 7.5pt !important;
+  }
+
+  .print-document.invoice-print-document .invoice-parties {
+    margin-bottom: 2mm !important;
+    padding-bottom: 2mm !important;
+  }
+
+  .print-document.invoice-print-document .invoice-totals {
+    gap: 1.5mm !important;
+    margin-bottom: 3mm !important;
+  }
+
+  .print-document.invoice-print-document .invoice-amount-words {
+    margin-bottom: 2mm !important;
+    padding-top: 2mm !important;
   }
 
   .print-document.delivery-note-print-document .delivery-items-table {

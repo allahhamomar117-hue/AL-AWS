@@ -789,28 +789,61 @@ export const TemplateDetails: React.FC = () => {
           </p>
         </div>
         <div className="mold-spec-cards grid grid-cols-2 gap-2" dir="rtl">
-          <PrintSpecCard title="ضغط قفل القالب" accentColor="border-blue-700" icon={FiActivity}>
+          <PrintSpecCard
+            title="ضغط قفل القالب"
+            accentColor="border-blue-700"
+            icon={FiActivity}
+          >
             <strong>{currentSpecs.clampForce}</strong>
           </PrintSpecCard>
-          <PrintSpecCard title="الحرارة" accentColor="border-rose-600" icon={FiThermometer}>
+          <PrintSpecCard
+            title="الحرارة"
+            accentColor="border-rose-600"
+            icon={FiThermometer}
+          >
             <strong>{currentSpecs.temperature}</strong> <small>°C</small>
           </PrintSpecCard>
-          <PrintSpecCard title="سماكة القالب" accentColor="border-blue-700" icon={FiSliders}>
+          <PrintSpecCard
+            title="سماكة القالب"
+            accentColor="border-blue-700"
+            icon={FiSliders}
+          >
             <strong>{currentSpecs.moldThickness}</strong> <small>mm</small>
           </PrintSpecCard>
-          <PrintSpecCard title="نوع المواد المستخدمة" accentColor="border-amber-500" icon={FiBox}>
+          <PrintSpecCard
+            title="نوع المواد المستخدمة"
+            accentColor="border-amber-500"
+            icon={FiBox}
+          >
             <strong>{currentSpecs.materialType}</strong>
           </PrintSpecCard>
-          <PrintSpecCard title="ضغط الحقن" accentColor="border-blue-700" icon={FiDroplet}>
+          <PrintSpecCard
+            title="ضغط الحقن"
+            accentColor="border-blue-700"
+            icon={FiDroplet}
+          >
             <strong>{currentSpecs.injectionPressure}</strong> <small>Bar</small>
           </PrintSpecCard>
-          <PrintSpecCard title="كمية المواد" accentColor="border-emerald-600" icon={FiBarChart2} className="col-span-2">
+          <PrintSpecCard
+            title="كمية المواد"
+            accentColor="border-emerald-600"
+            icon={FiBarChart2}
+            className="col-span-2"
+          >
             <strong>{currentSpecs.materialAmount}</strong>
           </PrintSpecCard>
-          <PrintSpecCard title="زمن التبريد" accentColor="border-emerald-600" icon={FiClock}>
+          <PrintSpecCard
+            title="زمن التبريد"
+            accentColor="border-emerald-600"
+            icon={FiClock}
+          >
             <strong>{currentSpecs.coolingTime}</strong> <small>SEC</small>
           </PrintSpecCard>
-          <PrintSpecCard title="زمن الهواء" accentColor="border-emerald-600" icon={FiWind}>
+          <PrintSpecCard
+            title="زمن الهواء"
+            accentColor="border-emerald-600"
+            icon={FiWind}
+          >
             {airTimeLines.length > 1 ? (
               <div className="mold-air-time-lines">
                 {airTimeLines.map((line, index) => (
@@ -820,13 +853,23 @@ export const TemplateDetails: React.FC = () => {
                 ))}
               </div>
             ) : (
-              <p><strong>{airTimeLines[0] ?? '—'}</strong> <small>SEC</small></p>
+              <p>
+                <strong>{airTimeLines[0] ?? '—'}</strong> <small>SEC</small>
+              </p>
             )}
           </PrintSpecCard>
-          <PrintSpecCard title="طول الدفاش" accentColor="border-blue-700" icon={FiMove}>
+          <PrintSpecCard
+            title="طول الدفاش"
+            accentColor="border-blue-700"
+            icon={FiMove}
+          >
             <strong>{currentSpecs.ejectorStroke}</strong> <small>mm</small>
           </PrintSpecCard>
-          <PrintSpecCard title="تقدّم العربة" accentColor="border-blue-700" icon={FiMove}>
+          <PrintSpecCard
+            title="تقدّم العربة"
+            accentColor="border-blue-700"
+            icon={FiMove}
+          >
             <strong>{currentSpecs.carriageStroke}</strong> <small>mm</small>
           </PrintSpecCard>
         </div>

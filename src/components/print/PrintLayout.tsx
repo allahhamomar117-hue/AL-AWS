@@ -63,7 +63,9 @@ const PrintLayout = ({
           <span className="print-header-slash print-header-slash-light" />
         </div>
         <div className="print-header-company" dir="rtl">
-          <span className="print-company-wordmark" dir="ltr">ALAWS</span>
+          <span className="print-company-wordmark" dir="ltr">
+            ALAWS
+          </span>
           <span className="print-company-divider" aria-hidden="true" />
           <div className="print-company-copy">
             <strong>{companyName || 'شركة الأوس'}</strong>
@@ -140,7 +142,9 @@ const PrintLayout = ({
             <span>للاستفسار والتواصل</span>
             <strong dir="ltr">{phone || '0944418415'}</strong>
           </div>
-          <strong className="print-footer-thanks">شكراً لثقتكم بشركة الأوس</strong>
+          <strong className="print-footer-thanks">
+            شكراً لثقتكم بشركة الأوس
+          </strong>
         </div>
         <div className="print-footer-stripes" aria-hidden="true">
           <span className="print-footer-stripe-dark" />

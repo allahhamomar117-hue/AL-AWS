@@ -590,10 +590,9 @@ const InvoiceViewPage: React.FC = () => {
             isArabic ? 'ar-SY' : 'en-GB'
           )}
           dateLabel="تاريخ الإصدار"
-          notes={invoiceData.notes}
           className="invoice-print-document"
         >
-          <div className="invoice-parties mb-4 grid grid-cols-2 gap-3 border-b border-slate-300 pb-3 text-xs">
+          <div className="invoice-parties mb-4 grid grid-cols-1 gap-3 border-b border-slate-300 pb-3 text-xs">
             <section className="min-w-0">
               <h2 className="mb-1 font-black text-[#0044AA]">فاتورة إلى</h2>
               <p className="text-base font-black text-[#0B1F3A]">
@@ -601,25 +600,6 @@ const InvoiceViewPage: React.FC = () => {
               </p>
               <p className="mt-1 leading-5 text-slate-600">
                 {invoiceData.clientAddress || '—'}
-              </p>
-            </section>
-            <section className="min-w-0 border-s border-slate-300 ps-3">
-              <h2 className="mb-1 font-black text-[#0044AA]">بيانات التسليم</h2>
-              <p className="flex justify-between gap-2">
-                <span>إشعار التسليم</span>
-                <strong>
-                  {invoiceData.deliveryNoteReference ||
-                    invoiceData.deliveryNoteId?.slice(0, 8) ||
-                    '—'}
-                </strong>
-              </p>
-              <p className="mt-1 flex justify-between gap-2">
-                <span>المستلم / السائق</span>
-                <strong>{invoiceData.deliverySignerName || '—'}</strong>
-              </p>
-              <p className="mt-1 flex justify-between gap-2">
-                <span>رقم السيارة</span>
-                <strong>{invoiceData.vehicleNumber || '—'}</strong>
               </p>
             </section>
           </div>
@@ -764,7 +744,7 @@ const InvoiceViewPage: React.FC = () => {
             </table>
           </div>
 
-          <div className="flex flex-col items-end gap-2 mb-6">
+          <div className="invoice-totals flex flex-col items-end gap-2 mb-6">
             <div className="print-summary w-full sm:w-64 flex justify-between items-center bg-gray-50 p-2 rounded-md text-xs">
               <span className="text-gray-500 font-medium">
                 {t('invoices.view.subtotal')}
