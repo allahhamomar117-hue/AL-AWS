@@ -129,7 +129,6 @@ const InvoiceViewPage: React.FC = () => {
           finalTotal: finalTotalValue,
           paidAmount: 0,
           notes: routerState.notes || '',
-          paymentMethod: undefined,
           date: new Date().toISOString().split('T')[0],
           items: [
             {

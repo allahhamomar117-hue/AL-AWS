@@ -86,6 +86,7 @@ const CompanySettingsPage = () => {
   const logoInputRef = useRef<HTMLInputElement>(null);
   const qrInputRef = useRef<HTMLInputElement>(null);
   const logoSrc = company?.logo_url || appSettings.logo_url || '/logo1.png';
+  const currency = appSettings.currency_symbol || '$';
 
   useEffect(() => {
     if (!canManage || isDemoGuest) return;
@@ -880,7 +881,6 @@ const CompanySettingsPage = () => {
                       </button>
                     </div>
                   </section>
-
                 </div>
               )}
 
