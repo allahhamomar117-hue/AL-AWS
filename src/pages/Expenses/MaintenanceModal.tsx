@@ -4,7 +4,6 @@ import FinancialAmountInput from '../../shared/components/FinancialAmountInput';
 import { useFinancialAmount } from '../../shared/components/financialAmountUtils';
 import {
   LuWrench,
-  LuX,
   LuCircleCheck,
   LuClipboardList,
   LuHammer,
@@ -13,7 +12,6 @@ import {
 
 interface ModalProps {
   isOpen: boolean;
-  onClose: () => void;
   onAddPayment: (
     supplier: string,
     amount: string,
@@ -25,7 +23,6 @@ interface ModalProps {
 
 const MaintenanceModal: React.FC<ModalProps> = ({
   isOpen,
-  onClose,
   onAddPayment,
 }) => {
   const { t } = useLang();
@@ -57,19 +54,10 @@ const MaintenanceModal: React.FC<ModalProps> = ({
     financialAmount.setCurrency('$');
     setDate(new Date().toISOString().split('T')[0]);
 
-    onClose();
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      {/* الخلفية */}
-      <div
-        className="absolute inset-0 bg-black/40 backdrop-blur-sm"
-        onClick={onClose}
-      />
-
-      {/* المودال */}
-      <div className="relative w-full max-w-sm overflow-hidden rounded-2xl border border-secondaryLighter bg-surface shadow-2xl dark:border-secondary/20 dark:bg-primaryDark animate-in zoom-in-95 duration-200">
+    <section className="w-full min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-secondaryLighter/40 bg-primaryLight/5 p-4 dark:border-secondary/10">
           <div className="flex items-center gap-3">
@@ -88,12 +76,6 @@ const MaintenanceModal: React.FC<ModalProps> = ({
             </div>
           </div>
 
-          <button
-            onClick={onClose}
-            className="rounded-full p-2 cursor-pointer text-secondary transition-all hover:bg-error/10 hover:text-error dark:text-secondaryLight"
-          >
-            <LuX size={18} />
-          </button>
         </div>
 
         {/* Body */}
@@ -164,24 +146,18 @@ const MaintenanceModal: React.FC<ModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="flex gap-2 p-4 pt-1">
+        <div className="p-4 pt-1">
           <button
-            className="flex flex-[2] cursor-pointer items-center justify-center gap-2 rounded-xl bg-primaryLight py-3 text-sm font-bold text-primary transition-all hover:scale-[0.98] hover:bg-primaryLight/90 active:scale-95"
+            type="button"
+            className="flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-brand py-3 text-sm font-bold text-white transition-colors hover:bg-brand/90"
             onClick={handleSubmit}
           >
             <LuCircleCheck size={17} />
             {t('expenses.maintenance_modal.confirm')}
           </button>
 
-          <button
-            onClick={onClose}
-            className="flex-1 rounded-xl cursor-pointer border border-secondaryLighter py-3 text-sm font-bold text-secondary transition hover:bg-background dark:border-secondary/20 dark:text-secondaryLight dark:hover:bg-primary"
-          >
-            {t('common.cancel')}
-          </button>
         </div>
-      </div>
-    </div>
+    </section>
   );
 };
 

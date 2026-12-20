@@ -1,12 +1,10 @@
 import React, { useState } from 'react';
-import ResponsiveModal from '../../shared/components/ResponsiveModal';
 import { useLang } from '../../shared/hooks/useLang';
 import FinancialAmountInput from '../../shared/components/FinancialAmountInput';
 import { useFinancialAmount } from '../../shared/components/financialAmountUtils';
 
 interface GeneralExpenseModalProps {
   isOpen: boolean;
-  onClose: () => void;
   onAddPayment: (
     title: string,
     description: string,
@@ -17,7 +15,6 @@ interface GeneralExpenseModalProps {
 
 const GeneralExpenseModal: React.FC<GeneralExpenseModalProps> = ({
   isOpen,
-  onClose,
   onAddPayment,
 }) => {
   const { t } = useLang();
@@ -35,11 +32,6 @@ const GeneralExpenseModal: React.FC<GeneralExpenseModalProps> = ({
     financialAmount.setCurrency('$');
     setDate(new Date().toISOString().slice(0, 10));
     setError('');
-  };
-
-  const handleClose = () => {
-    resetForm();
-    onClose();
   };
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -60,7 +52,6 @@ const GeneralExpenseModal: React.FC<GeneralExpenseModalProps> = ({
         )
       ) {
         resetForm();
-        onClose();
       }
     } catch (submitError: unknown) {
       setError(
@@ -73,14 +64,16 @@ const GeneralExpenseModal: React.FC<GeneralExpenseModalProps> = ({
     }
   };
 
+  if (!isOpen) return null;
+
   return (
-    <ResponsiveModal
-      isOpen={isOpen}
-      onClose={handleClose}
-      title={t('expenses.general_modal.title')}
-      size="sm"
-    >
-      <form onSubmit={handleSubmit} className="space-y-4">
+    <section className="w-full min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900">
+      <header className="border-b border-slate-200 px-4 py-3 dark:border-slate-700">
+        <h2 className="text-base font-extrabold text-slate-900 dark:text-slate-100">
+          {t('expenses.general_modal.title')}
+        </h2>
+      </header>
+      <form onSubmit={handleSubmit} className="space-y-4 p-4">
         <label className="block text-sm font-bold text-slate-700 dark:text-slate-200">
           {t('expenses.general_modal.expense_title')}
           <input
@@ -131,22 +124,15 @@ const GeneralExpenseModal: React.FC<GeneralExpenseModalProps> = ({
           <button
             type="submit"
             disabled={isSaving}
-            className="min-h-10 flex-1 rounded-lg bg-primary-600 px-4 text-sm font-bold text-white hover:bg-primary-700 disabled:opacity-50"
+            className="min-h-11 flex-1 rounded-lg bg-brand px-4 text-sm font-bold text-white hover:bg-brand/90 disabled:opacity-50"
           >
             {isSaving
               ? t('common.loading')
               : t('expenses.general_modal.confirm')}
           </button>
-          <button
-            type="button"
-            onClick={handleClose}
-            className="min-h-10 rounded-lg border border-slate-300 px-4 text-sm font-bold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
-          >
-            {t('common.cancel')}
-          </button>
         </div>
       </form>
-    </ResponsiveModal>
+    </section>
   );
 };
 

@@ -17,6 +17,7 @@ import {
   LuTrash2,
   LuHistory,
   LuSearch,
+  LuArrowLeft,
 } from 'react-icons/lu';
 import { useTenant } from '../../shared/contexts/tenantState';
 import { saveMaterialStockAdjustment } from '../Inventory/useInventory';
@@ -67,6 +68,8 @@ interface InventoryInsertData {
   color?: string | null;
 }
 
+type ExpenseSection = 'electricity' | 'materials' | 'maintenance' | 'other';
+
 const parseAmount = (value: string | number): number => {
   if (typeof value === 'number') return Number.isFinite(value) ? value : 0;
   const cleaned = value.trim().replace(/[^\d,.-]/g, '');
@@ -95,18 +98,14 @@ const Expenses: React.FC = () => {
   const queryClient = useQueryClient();
   const { companyId, appSettings } = useTenant();
   const currencySymbol = appSettings.currency_symbol;
-  const [isElectricityModalOpen, setIsElectricityModalOpen] = useState(false);
-  const [isMaterialsModalOpen, setIsMaterialsModalOpen] = useState(false);
-  const [isMaintenanceModalOpen, setIsMaintenanceModalOpen] = useState(false);
-  const [isGeneralModalOpen, setIsGeneralModalOpen] = useState(false);
+  const [activeSection, setActiveSection] = useState<ExpenseSection>('electricity');
+  const [showHistory, setShowHistory] = useState(false);
 
   const { t, lang } = useLang();
   const [payments, setPayments] = useState<PaymentRow[]>([]);
   const [editingPayment, setEditingPayment] = useState<PaymentRow | null>(null);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [expenseCategories, setExpenseCategories] = useState<string[]>([]);
-  const [selectedExpenseType, setSelectedExpenseType] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
 
   // عناوين الفئات الثابتة مخزّنة بالعربي في قاعدة البيانات، فنترجمها عند العرض فقط
@@ -152,23 +151,6 @@ const Expenses: React.FC = () => {
 
   useEffect(() => {
     fetchExpenses();
-    const fetchLists = async () => {
-      const { data } = await supabase
-        .from('app_settings')
-        .select('expense_categories')
-        .eq('id', 1)
-        .eq('company_id', companyId)
-        .maybeSingle();
-      if (Array.isArray(data?.expense_categories)) {
-        setExpenseCategories(
-          data.expense_categories.filter(
-            (item): item is string =>
-              typeof item === 'string' && item !== 'رواتب وأجور'
-          )
-        );
-      }
-    };
-    void fetchLists();
   }, [companyId]);
 
   // --- 2. إضافة دفعة ومزامنتها مع السيرفر ---
@@ -409,19 +391,21 @@ const Expenses: React.FC = () => {
   const filteredPayments = useMemo(() => {
     const query = searchQuery.trim().toLocaleLowerCase(lang);
     return payments.filter((payment) => {
-      const matchesType =
-        !selectedExpenseType ||
-        payment.type.includes(selectedExpenseType) ||
-        payment.title.includes(selectedExpenseType);
+      const matchesSection =
+        (activeSection === 'electricity' && payment.initial === 'Electricity') ||
+        (activeSection === 'materials' &&
+          (payment.initial === 'RawMaterial' || payment.initial === 'Dye')) ||
+        (activeSection === 'maintenance' && payment.initial === 'Maintenance') ||
+        (activeSection === 'other' && payment.initial === 'Other');
       const matchesQuery =
         !query ||
         [payment.title, payment.type, payment.date, payment.amount]
           .join(' ')
           .toLocaleLowerCase(lang)
           .includes(query);
-      return matchesType && matchesQuery;
+      return matchesSection && matchesQuery;
     });
-  }, [lang, payments, searchQuery, selectedExpenseType]);
+  }, [activeSection, lang, payments, searchQuery]);
   if (loading) {
     return <PageSkeleton variant="page" />;
   }
@@ -434,64 +418,65 @@ const Expenses: React.FC = () => {
         <main className="mx-auto min-w-0 max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
           {/* Header */}
           <div className="flex flex-col gap-3">
-            <div className="flex items-center justify-between gap-3">
-              <h1 className="hidden text-2xl font-black text-slate-900 md:block">
+            <header className="flex items-center justify-between gap-3">
+              <h1 className="text-xl font-black text-slate-900 sm:text-2xl">
                 {t('expenses.title')}
               </h1>
-            </div>
-            <div className="grid grid-cols-4 gap-1.5">
               <button
                 type="button"
-                onClick={() => setIsElectricityModalOpen(true)}
-                className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white px-1 py-1 text-[10px] font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700 sm:flex-row sm:px-3 sm:text-sm"
+                onClick={() => {
+                  setShowHistory((current) => !current);
+                  setSearchQuery('');
+                }}
+                className="flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-sm font-bold text-brand hover:bg-blue-50"
               >
-                <LuZap /> {t('expenses.cat_electricity')}
+                {showHistory ? (
+                  <LuArrowLeft aria-hidden="true" size={17} />
+                ) : (
+                  <LuHistory aria-hidden="true" size={17} />
+                )}
+                {showHistory ? 'العودة إلى النموذج' : 'السجل'}
+              </button>
+            </header>
+            <nav
+              aria-label="أقسام المصروفات"
+              className="grid min-w-0 grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-sm sm:grid-cols-4"
+            >
+              <button
+                type="button"
+                aria-pressed={activeSection === 'electricity'}
+                onClick={() => { setActiveSection('electricity'); setShowHistory(false); }}
+                className={`flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg px-1.5 text-xs font-bold transition-colors sm:px-3 sm:text-sm ${activeSection === 'electricity' ? 'bg-brand text-white' : 'text-slate-600 hover:bg-slate-100'}`}
+              >
+                <LuZap aria-hidden="true" /> <span className="truncate">{t('expenses.cat_electricity')}</span>
               </button>
               <button
                 type="button"
-                onClick={() => setIsMaterialsModalOpen(true)}
-                className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white px-1 py-1 text-[10px] font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700 sm:flex-row sm:px-3 sm:text-sm"
+                aria-pressed={activeSection === 'materials'}
+                onClick={() => { setActiveSection('materials'); setShowHistory(false); }}
+                className={`flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg px-1.5 text-xs font-bold transition-colors sm:px-3 sm:text-sm ${activeSection === 'materials' ? 'bg-brand text-white' : 'text-slate-600 hover:bg-slate-100'}`}
               >
-                <LuBox /> {t('expenses.cat_materials')}
+                <LuBox aria-hidden="true" /> <span className="truncate">{t('expenses.cat_materials')}</span>
               </button>
               <button
                 type="button"
-                onClick={() => setIsMaintenanceModalOpen(true)}
-                className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white px-1 py-1 text-[10px] font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700 sm:flex-row sm:px-3 sm:text-sm"
+                aria-pressed={activeSection === 'maintenance'}
+                onClick={() => { setActiveSection('maintenance'); setShowHistory(false); }}
+                className={`flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg px-1.5 text-xs font-bold transition-colors sm:px-3 sm:text-sm ${activeSection === 'maintenance' ? 'bg-brand text-white' : 'text-slate-600 hover:bg-slate-100'}`}
               >
-                <LuWrench /> {t('expenses.cat_maintenance')}
+                <LuWrench aria-hidden="true" /> <span className="truncate">{t('expenses.cat_maintenance')}</span>
               </button>
               <button
                 type="button"
-                onClick={() => setIsGeneralModalOpen(true)}
-                className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white px-1 py-1 text-[10px] font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700 sm:flex-row sm:px-3 sm:text-sm"
+                aria-pressed={activeSection === 'other'}
+                onClick={() => { setActiveSection('other'); setShowHistory(false); }}
+                className={`flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg px-1.5 text-xs font-bold transition-colors sm:px-3 sm:text-sm ${activeSection === 'other' ? 'bg-brand text-white' : 'text-slate-600 hover:bg-slate-100'}`}
               >
-                <LuWallet /> {t('expenses.cat_other')}
+                <LuWallet aria-hidden="true" /> <span className="truncate">{t('expenses.cat_other')}</span>
               </button>
-            </div>
+            </nav>
           </div>
 
-          {/* Modals */}
-          <ElectricityModal
-            isOpen={isElectricityModalOpen}
-            onClose={() => setIsElectricityModalOpen(false)}
-            onAddPayment={addPayment}
-          />
-          <MaterialsModal
-            isOpen={isMaterialsModalOpen}
-            onClose={() => setIsMaterialsModalOpen(false)}
-            onAddPayment={addMaterialPayment}
-          />
-          <MaintenanceModal
-            isOpen={isMaintenanceModalOpen}
-            onClose={() => setIsMaintenanceModalOpen(false)}
-            onAddPayment={addPayment}
-          />
-          <GeneralExpenseModal
-            isOpen={isGeneralModalOpen}
-            onClose={() => setIsGeneralModalOpen(false)}
-            onAddPayment={addGeneralExpense}
-          />
           <EditPaymentModal
             isOpen={isEditOpen}
             onClose={() => setIsEditOpen(false)}
@@ -518,40 +503,42 @@ const Expenses: React.FC = () => {
             </article>
           </section>
 
-          {/* Table */}
+          {!showHistory ? (
+            <>
+              <ElectricityModal
+                isOpen={activeSection === 'electricity'}
+                onAddPayment={addPayment}
+              />
+              <MaterialsModal
+                isOpen={activeSection === 'materials'}
+                onAddPayment={addMaterialPayment}
+              />
+              <MaintenanceModal
+                isOpen={activeSection === 'maintenance'}
+                onAddPayment={addPayment}
+              />
+              <GeneralExpenseModal
+                isOpen={activeSection === 'other'}
+                onAddPayment={addGeneralExpense}
+              />
+            </>
+          ) : (
           <section>
             <div className="mb-3 flex items-center gap-2 text-slate-800">
               <LuHistory />
-              <h2 className="font-bold text-lg">{t('expenses.ledger')}</h2>
+              <h2 className="text-lg font-bold">سجل {activeSection === 'electricity' ? t('expenses.cat_electricity') : activeSection === 'materials' ? t('expenses.cat_materials') : activeSection === 'maintenance' ? t('expenses.cat_maintenance') : t('expenses.cat_other')}</h2>
             </div>
-            <div className="mb-3 grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(220px,280px)]">
+            <div className="mb-3">
               <label className="relative block">
                 <LuSearch className="absolute inset-s-3 top-3 text-slate-400" />
                 <input
                   type="search"
                   value={searchQuery}
                   onChange={(event) => setSearchQuery(event.target.value)}
-                  placeholder="ابحث في الدفعات"
+                  placeholder="ابحث في السجل"
                   className="h-10 w-full rounded-lg border border-slate-200 bg-white ps-10 pe-3 text-sm text-slate-800 outline-none focus:border-primary-500"
                 />
               </label>
-              <select
-                aria-label="تصفية حسب التصنيف أو طريقة الدفع"
-                value={selectedExpenseType}
-                onChange={(event) => setSelectedExpenseType(event.target.value)}
-                className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800"
-              >
-                <option value="">كل الحركات</option>
-                {expenseCategories.length > 0 && (
-                  <optgroup label="تصنيفات المصاريف">
-                    {expenseCategories.map((item) => (
-                      <option key={`category-${item}`} value={item}>
-                        {item}
-                      </option>
-                    ))}
-                  </optgroup>
-                )}
-              </select>
             </div>
             <div className="hidden overflow-hidden rounded-xl border border-slate-200 bg-white text-slate-800 shadow-sm md:block">
               <table className="w-full text-start">
@@ -685,6 +672,7 @@ const Expenses: React.FC = () => {
               )}
             </div>
           </section>
+          )}
         </main>
       </div>
     </>

@@ -574,7 +574,9 @@ const InvoiceViewPage: React.FC = () => {
                         {col.label}
                       </span>
                       <span className="min-w-0 wrap-break-word text-left font-medium text-gray-800">
-                        {value === undefined || value === null || String(value).trim() === ''
+                        {value === undefined ||
+                        value === null ||
+                        String(value).trim() === ''
                           ? '—'
                           : String(value)}
                       </span>

@@ -22,7 +22,8 @@ export const convertFinancialAmountToUsd = (
   if (currency === 'ل.س' && (!Number.isFinite(parsedRate) || parsedRate <= 0)) {
     return null;
   }
-  const usdAmount = currency === 'ل.س' ? parsedAmount / parsedRate : parsedAmount;
+  const usdAmount =
+    currency === 'ل.س' ? parsedAmount / parsedRate : parsedAmount;
   return Number(usdAmount.toFixed(2));
 };
 

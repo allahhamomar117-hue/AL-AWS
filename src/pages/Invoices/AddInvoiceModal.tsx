@@ -394,7 +394,9 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
       const currentItem = finalItems[i];
       const finalQuantity = Number(currentItem.item_quantity) || 1;
       const enteredPrice = Number(currentItem.item_price) || 0;
-      const finalPrice = Number((enteredPrice / invoiceExchangeRate).toFixed(2));
+      const finalPrice = Number(
+        (enteredPrice / invoiceExchangeRate).toFixed(2)
+      );
 
       if (invoiceType === 'products') {
         if (!currentItem.product_id) {

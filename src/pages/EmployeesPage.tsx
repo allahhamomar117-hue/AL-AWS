@@ -945,12 +945,24 @@ const EmployeesPage = () => {
                                 <div>
                                   <FinancialAmountInput
                                     label="إضافة / مكافأة"
-                                    amount={salaryAdditionFinancialAmount.amount}
-                                    onAmountChange={salaryAdditionFinancialAmount.setAmount}
-                                    currency={salaryAdditionFinancialAmount.currency}
-                                    exchangeRate={salaryAdditionFinancialAmount.exchangeRate}
-                                    onCurrencyChange={salaryAdditionFinancialAmount.setCurrency}
-                                    onExchangeRateChange={salaryAdditionFinancialAmount.setExchangeRate}
+                                    amount={
+                                      salaryAdditionFinancialAmount.amount
+                                    }
+                                    onAmountChange={
+                                      salaryAdditionFinancialAmount.setAmount
+                                    }
+                                    currency={
+                                      salaryAdditionFinancialAmount.currency
+                                    }
+                                    exchangeRate={
+                                      salaryAdditionFinancialAmount.exchangeRate
+                                    }
+                                    onCurrencyChange={
+                                      salaryAdditionFinancialAmount.setCurrency
+                                    }
+                                    onExchangeRateChange={
+                                      salaryAdditionFinancialAmount.setExchangeRate
+                                    }
                                     required={false}
                                     min="0"
                                     amountClassName="h-10"
@@ -959,12 +971,24 @@ const EmployeesPage = () => {
                                 <div>
                                   <FinancialAmountInput
                                     label="خصم إضافي"
-                                    amount={salaryDeductionFinancialAmount.amount}
-                                    onAmountChange={salaryDeductionFinancialAmount.setAmount}
-                                    currency={salaryDeductionFinancialAmount.currency}
-                                    exchangeRate={salaryDeductionFinancialAmount.exchangeRate}
-                                    onCurrencyChange={salaryDeductionFinancialAmount.setCurrency}
-                                    onExchangeRateChange={salaryDeductionFinancialAmount.setExchangeRate}
+                                    amount={
+                                      salaryDeductionFinancialAmount.amount
+                                    }
+                                    onAmountChange={
+                                      salaryDeductionFinancialAmount.setAmount
+                                    }
+                                    currency={
+                                      salaryDeductionFinancialAmount.currency
+                                    }
+                                    exchangeRate={
+                                      salaryDeductionFinancialAmount.exchangeRate
+                                    }
+                                    onCurrencyChange={
+                                      salaryDeductionFinancialAmount.setCurrency
+                                    }
+                                    onExchangeRateChange={
+                                      salaryDeductionFinancialAmount.setExchangeRate
+                                    }
                                     required={false}
                                     min="0"
                                     amountClassName="h-10"
@@ -1010,13 +1034,25 @@ const EmployeesPage = () => {
                                 ))}
                               </div>
                               <FinancialAmountInput
-                                label={debtAction === 'advance' ? 'قيمة السلفة' : 'مبلغ التسديد'}
+                                label={
+                                  debtAction === 'advance'
+                                    ? 'قيمة السلفة'
+                                    : 'مبلغ التسديد'
+                                }
                                 amount={transactionFinancialAmount.amount}
-                                onAmountChange={transactionFinancialAmount.setAmount}
+                                onAmountChange={
+                                  transactionFinancialAmount.setAmount
+                                }
                                 currency={transactionFinancialAmount.currency}
-                                exchangeRate={transactionFinancialAmount.exchangeRate}
-                                onCurrencyChange={transactionFinancialAmount.setCurrency}
-                                onExchangeRateChange={transactionFinancialAmount.setExchangeRate}
+                                exchangeRate={
+                                  transactionFinancialAmount.exchangeRate
+                                }
+                                onCurrencyChange={
+                                  transactionFinancialAmount.setCurrency
+                                }
+                                onExchangeRateChange={
+                                  transactionFinancialAmount.setExchangeRate
+                                }
                                 amountClassName="h-10"
                               />
                               <label className="text-sm font-bold text-slate-700">

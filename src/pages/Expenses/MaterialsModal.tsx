@@ -5,7 +5,6 @@ import FinancialAmountInput from '../../shared/components/FinancialAmountInput';
 import { useFinancialAmount } from '../../shared/components/financialAmountUtils';
 import {
   LuBox,
-  LuX,
   LuCircleCheck,
   LuPackageSearch,
   LuTruck,
@@ -16,7 +15,6 @@ import {
 
 interface ModalProps {
   isOpen: boolean;
-  onClose: () => void;
   // تم تحديث الـ Props لاستقبال حقل الكمية وتغيير المسميات لتطابق جدول المصروفات
   onAddPayment: (
     title: string, // اسم المادة (لتتم المزامنة بها في المستودع)
@@ -40,7 +38,6 @@ const presetColors = [
 
 const MaterialsModal: React.FC<ModalProps> = ({
   isOpen,
-  onClose,
   onAddPayment,
 }) => {
   const { t } = useLang();
@@ -93,22 +90,13 @@ const MaterialsModal: React.FC<ModalProps> = ({
       setShowPicker(false);
       setDate(new Date().toISOString().split('T')[0]);
 
-      onClose();
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      {/* الخلفية */}
-      <div
-        className="absolute inset-0 bg-black/40 backdrop-blur-sm"
-        onClick={saving ? undefined : onClose}
-      />
-
-      {/* المودال */}
-      <div className="relative w-full max-w-sm overflow-hidden rounded-2xl border border-secondaryLighter bg-surface shadow-2xl dark:border-secondary/20 dark:bg-primaryDark">
+    <section className="w-full min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-secondaryLighter/40 bg-primaryLight/5 p-4 dark:border-secondary/10">
           <div className="flex items-center gap-3">
@@ -126,17 +114,9 @@ const MaterialsModal: React.FC<ModalProps> = ({
             </div>
           </div>
 
-          <button
-            onClick={onClose}
-            disabled={saving}
-            className="rounded-full p-2 cursor-pointer text-secondary hover:bg-error/10 hover:text-error"
-          >
-            <LuX size={18} />
-          </button>
         </div>
 
-        {/* Body + SCROLL */}
-        <div className="max-h-[70vh] overflow-y-auto space-y-4 p-4">
+        <div className="space-y-4 p-4">
           {/* نوع المادة */}
           <div className="space-y-2">
             <label className="flex items-center gap-2 text-sm font-bold text-secondary">
@@ -268,26 +248,19 @@ const MaterialsModal: React.FC<ModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="flex gap-2 p-4 border-t dark:border-secondary/10">
+        <div className="border-t p-4 dark:border-secondary/10">
           <button
+            type="button"
             onClick={handleSubmit}
             disabled={saving}
-            className="flex-1 cursor-pointer flex items-center justify-center gap-2 rounded-xl bg-primaryLight py-3 text-sm font-bold text-primary hover:opacity-90 transition-all"
+            className="flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-brand py-3 text-sm font-bold text-white transition-colors hover:bg-brand/90 disabled:opacity-50"
           >
             <LuCircleCheck size={16} />
             {saving ? 'جارٍ الحفظ...' : t('expenses.materials_modal.confirm')}
           </button>
 
-          <button
-            onClick={onClose}
-            disabled={saving}
-            className="flex-1 cursor-pointer rounded-xl border py-3 text-sm font-bold dark:text-surface dark:border-secondary/30 hover:bg-gray-50 dark:hover:bg-primary transition-all"
-          >
-            {t('common.cancel')}
-          </button>
         </div>
-      </div>
-    </div>
+    </section>
   );
 };
 
