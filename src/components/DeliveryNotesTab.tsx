@@ -966,6 +966,26 @@ const DeliveryNotesTab = ({
               dateLabel="تاريخ التسليم"
               showSignatures={false}
               className="delivery-note-print-document"
+              footerContent={
+                <section className="print-only delivery-signature-grid mt-8 grid grid-cols-1 text-left text-xs">
+                  <div className="min-h-28 p-3">
+                    <p className="font-bold">توقيع السائق المستلم</p>
+                    <p className="mt-1">
+                      {noteBeingPrinted.signature_name ||
+                        noteBeingPrinted.driver_name}
+                    </p>
+                    {noteBeingPrinted.signature_data_url && (
+                      <img
+                        src={noteBeingPrinted.signature_data_url}
+                        alt="التوقيع الإلكتروني للمستلم"
+                        className="mx-auto mt-1 h-14 max-w-full object-contain"
+                      />
+                    )}
+                    <div className="mt-1 border-t border-slate-400 pt-1" />
+                  </div>
+                  <div className="mt-16 border-t border-slate-400 pt-2" />
+                </section>
+              }
             >
               <div className="delivery-parties mb-4 grid grid-cols-2 gap-3 border-b border-slate-300 pb-3 text-xs">
                 <section>
@@ -1090,24 +1110,6 @@ const DeliveryNotesTab = ({
                     لم يُسجّل توقيع لهذا الإشعار بعد.
                   </p>
                 )}
-              </section>
-              <section className="print-only delivery-signature-grid mt-8 grid grid-cols-1 text-left text-xs">
-                <div className="min-h-28 p-3">
-                  <p className="font-bold">توقيع السائق المستلم</p>
-                  <p className="mt-1">
-                    {noteBeingPrinted.signature_name ||
-                      noteBeingPrinted.driver_name}
-                  </p>
-                  {noteBeingPrinted.signature_data_url && (
-                    <img
-                      src={noteBeingPrinted.signature_data_url}
-                      alt="التوقيع الإلكتروني للمستلم"
-                      className="mx-auto mt-1 h-14 max-w-full object-contain"
-                    />
-                  )}
-                  <div className="mt-1 border-t border-slate-400 pt-1" />
-                </div>
-                <div className="mt-16 border-t border-slate-400 pt-2" />
               </section>
             </PrintLayout>
           </div>

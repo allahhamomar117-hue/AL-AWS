@@ -591,6 +591,17 @@ const InvoiceViewPage: React.FC = () => {
           )}
           dateLabel="تاريخ الإصدار"
           className="invoice-print-document"
+          footerContent={
+            <div className="invoice-amount-words mb-5 border-t border-slate-300 pt-3 text-right text-xs">
+              <span className="block text-slate-500">المبلغ كتابةً</span>
+              <strong className="mt-1 block text-sm text-[#0B1F3A]">
+                {formatAmountInArabicWords(
+                  invoiceData.finalTotal,
+                  currencySymbol
+                )}
+              </strong>
+            </div>
+          }
         >
           <div className="invoice-parties mb-4 grid grid-cols-1 gap-3 border-b border-slate-300 pb-3 text-xs">
             <section className="min-w-0">
@@ -798,15 +809,6 @@ const InvoiceViewPage: React.FC = () => {
                 </div>
               </>
             )}
-          </div>
-          <div className="invoice-amount-words mb-5 border-t border-slate-300 pt-3 text-right text-xs">
-            <span className="block text-slate-500">المبلغ كتابةً</span>
-            <strong className="mt-1 block text-sm text-[#0B1F3A]">
-              {formatAmountInArabicWords(
-                invoiceData.finalTotal,
-                currencySymbol
-              )}
-            </strong>
           </div>
         </PrintLayout>
       </div>

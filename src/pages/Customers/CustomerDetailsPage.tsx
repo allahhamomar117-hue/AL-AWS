@@ -1389,6 +1389,12 @@ const CustomerDetailsPage: React.FC = () => {
         notes={customerInfo.notes}
         showSignatures={false}
         className="print-only statement-print-document"
+        footerContent={
+          <div className="statement-signature mt-8 min-h-20 text-xs font-bold">
+            <p>ختم وتوقيع إدارة المعمل</p>
+            <div className="mt-12 w-1/2 border-t border-slate-400" />
+          </div>
+        }
       >
         <div className="statement-summary mb-4 grid grid-cols-2 gap-3 border-b border-slate-300 pb-3 text-xs">
           <p>
@@ -1460,10 +1466,6 @@ const CustomerDetailsPage: React.FC = () => {
           <span>
             {totalBalance.toLocaleString()} {currencySymbol}
           </span>
-        </div>
-        <div className="statement-signature mt-8 min-h-20 text-xs font-bold">
-          <p>ختم وتوقيع إدارة المعمل</p>
-          <div className="mt-12 w-1/2 border-t border-slate-400" />
         </div>
       </PrintLayout>
     </>

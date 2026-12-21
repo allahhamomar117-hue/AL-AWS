@@ -436,7 +436,7 @@ body {
     flex-direction: column !important;
     width: 100% !important;
     max-width: none !important;
-    min-height: 0 !important;
+    min-height: 210mm !important;
     margin: 0 !important;
     padding: 4mm !important;
     overflow: visible !important;

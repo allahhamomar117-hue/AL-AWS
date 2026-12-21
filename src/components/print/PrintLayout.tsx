@@ -19,6 +19,7 @@ interface PrintLayoutProps {
   recipientSignatureLabel?: string;
   managementSignatureLabel?: string;
   className?: string;
+  footerContent?: ReactNode;
   children: ReactNode;
 }
 
@@ -40,6 +41,7 @@ const PrintLayout = ({
   recipientSignatureLabel = 'توقيع المستلم',
   managementSignatureLabel = 'ختم وتوقيع إدارة المعمل',
   className = '',
+  footerContent,
   children,
 }: PrintLayoutProps) => {
   const printRoot =
@@ -49,7 +51,7 @@ const PrintLayout = ({
 
   const documentContent = (
     <article
-      className={`print-document relative isolate overflow-hidden bg-white p-4 text-[#0B1F3A] sm:p-6 print:p-4 ${className}`}
+      className={`print-document relative isolate overflow-hidden bg-white p-4 text-[#0B1F3A] sm:p-6 print:min-h-[210mm] print:flex print:flex-col print:p-4 ${className}`}
     >
       <header className="print-document-header" dir="ltr">
         <div className="print-header-title-frame">
@@ -104,9 +106,12 @@ const PrintLayout = ({
         </div>
       ) : null}
 
-      <div className="print-content relative z-10 min-w-0">{children}</div>
+      <div className="print-content relative z-10 min-w-0 print:flex-1">
+        {children}
+      </div>
 
       <footer className="print-document-footer relative z-10 mt-8">
+        {footerContent}
         {notes && (
           <div className="mb-5 rounded-md border border-slate-200 bg-slate-50 p-3 text-xs leading-6">
             <strong className="mb-1 block">ملاحظات وشروط</strong>
