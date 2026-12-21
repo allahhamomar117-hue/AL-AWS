@@ -220,6 +220,7 @@ body {
     min-height: 120px;
     margin-bottom: 20px;
     border-top: 5px solid #0b2545;
+    overflow: hidden;
     background: #ffffff;
   }
 
@@ -236,7 +237,7 @@ body {
     padding: 18px 24px 18px 12px;
     background: #0b2545;
     color: #ffffff;
-    clip-path: polygon(0 0, 100% 0, 79% 100%, 0 100%);
+    clip-path: polygon(0 0, 100% 0, calc(100% - 44px) 100%, 0 100%);
     text-align: left;
   }
 
@@ -255,45 +256,13 @@ body {
   }
 
   .print-header-slashes {
-    position: relative;
-    display: flex;
-    align-items: stretch;
-    height: 100%;
-    min-width: 38px;
-    margin-left: -2px;
-    overflow: hidden;
-    z-index: 1;
-  }
-
-  .print-header-slash {
     display: block;
+    flex: 0 0 70px;
+    width: 70px;
     height: 100%;
-    position: relative;
-    transform: skewX(-20deg);
-    margin: 0;
-  }
-
-  .print-header-slash-white {
-    width: 4px;
-    background: #fff;
-    z-index: 2;
-  }
-  .print-header-slash-dark {
-    width: 12px;
-    background: #0044aa;
-    z-index: 3;
-  }
-  .print-header-slash-white2 {
-    margin-left: -2px;
-    width: 4px;
-    background: #fff;
-    z-index: 4;
-  }
-  .print-header-slash-blue {
-    width: 6px;
-    background: #60a5fa;
-    z-index: 5;
-    margin-left: -2px;
+    margin-left: -44px;
+    align-self: stretch;
+    z-index: 1;
   }
 
   .print-header-company {
@@ -480,6 +449,7 @@ body {
     margin: 0 0 5mm !important;
     padding-top: 1mm;
     border-top: 1.2mm solid #0b2545;
+    overflow: hidden;
     background: #ffffff !important;
     color: #0b2545 !important;
   }
@@ -497,7 +467,7 @@ body {
     padding: 3mm 5mm 3mm 3mm;
     background: #0b2545 !important;
     color: #ffffff !important;
-    clip-path: polygon(0 0, 100% 0, 79% 100%, 0 100%);
+    clip-path: polygon(0 0, 100% 0, calc(100% - 44px) 100%, 0 100%);
     text-align: left;
   }
 
@@ -514,39 +484,6 @@ body {
     font-size: 7pt;
     font-weight: 700;
     line-height: 1.2;
-  }
-
-  .print-header-slashes {
-    position: relative;
-    flex: 0 0 6%;
-    min-width: 5mm;
-    background: #ffffff !important;
-  }
-
-  .print-header-slash {
-    position: absolute;
-    top: -1mm;
-    bottom: 0;
-    width: 2.5mm;
-    transform: skewX(-27deg);
-  }
-
-  .print-header-slash-dark {
-    left: 3%;
-    width: 3.5mm;
-    background: #0044aa !important;
-  }
-
-  .print-header-slash-blue {
-    left: 40%;
-    width: 2.5mm;
-    background: #80baf0 !important;
-  }
-
-  .print-header-slash-light {
-    left: 76%;
-    width: 1.5mm;
-    background: #cbd5e1 !important;
   }
 
   .print-header-company {

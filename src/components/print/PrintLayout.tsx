@@ -58,12 +58,18 @@ const PrintLayout = ({
             {englishTitle && <p dir="ltr">{englishTitle}</p>}
           </div>
         </div>
-        <div className="print-header-slashes" aria-hidden="true">
-          <span className="print-header-slash print-header-slash-white" />
-          <span className="print-header-slash print-header-slash-dark" />
-          <span className="print-header-slash print-header-slash-white print-header-slash-white2" />
-          <span className="print-header-slash print-header-slash-blue" />
-        </div>
+        <svg
+          className="print-header-slashes"
+          viewBox="0 0 70 120"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <polygon points="44,0 48,0 4,120 0,120" fill="#ffffff" />
+          <polygon points="48,0 60,0 16,120 4,120" fill="#0044AA" />
+          <polygon points="60,0 64,0 20,120 16,120" fill="#ffffff" />
+          <polygon points="64,0 70,0 26,120 20,120" fill="#60A5FA" />
+        </svg>
         <div className="print-header-company" dir="rtl">
           <img
             src={logoUrl || '/logo1.png'}
