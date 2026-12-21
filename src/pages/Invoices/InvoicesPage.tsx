@@ -312,7 +312,7 @@ const InvoicesPage: React.FC = () => {
     updatedData: { client: string; amount: number; date: string }
   ) => {
     try {
-      const { error } = await supabase
+      const { data: updatedInvoice, error } = await supabase
         .from('invoices')
         .update({
           client_name: updatedData.client,
@@ -320,9 +320,12 @@ const InvoicesPage: React.FC = () => {
           usd_amount: updatedData.amount,
           date: updatedData.date,
         })
-        .eq('id', id);
+        .eq('id', id)
+        .eq('company_id', companyId)
+        .select('id')
+        .single();
 
-      if (!error) {
+      if (!error && updatedInvoice?.id === id) {
         setRecentInvoices((prev) =>
           prev.map((inv) =>
             inv.id === id
@@ -336,8 +339,9 @@ const InvoicesPage: React.FC = () => {
           )
         );
       } else {
-        console.error('خطأ أثناء تحديث بيانات الفاتورة:', error);
-        alert(error.message);
+        const message = error?.message ?? 'لم يتم العثور على الفاتورة المطلوبة.';
+        console.error('خطأ أثناء تحديث بيانات الفاتورة:', error ?? message);
+        alert(message);
       }
     } catch (err) {
       console.error('حدث خطأ غير متوقع أثناء التعديل:', err);
@@ -414,6 +418,17 @@ const InvoicesPage: React.FC = () => {
         alert(`${t('invoices.list.err_save')} ${invoiceError.message}`);
         return false;
       }
+      if (
+        !insertedInvoice ||
+        typeof insertedInvoice.id !== 'string' ||
+        insertedInvoice.id.trim() === ''
+      ) {
+        const message = 'لم يتم إرجاع معرف صالح للفاتورة المحفوظة.';
+        console.error(message, insertedInvoice);
+        alert(message);
+        return false;
+      }
+      const createdInvoiceId = insertedInvoice.id;
 
       // تقديم العداد ليعرض الرقم القادم بترويسة الصفحة
       const upcomingNumber = await syncInvoiceCounter(
@@ -429,7 +444,7 @@ const InvoicesPage: React.FC = () => {
         const itemsToInsert = items.map((item) => ({
           company_id: companyId,
           ...item,
-          invoice_id: insertedInvoice.id, // ربط كل صنف برقم الفاتورة الجديدة
+          invoice_id: createdInvoiceId, // ربط كل صنف بمعرف الفاتورة الجديدة
         }));
 
         const { error: itemsError } = await supabase
@@ -467,6 +482,21 @@ const InvoicesPage: React.FC = () => {
 
       // 5. تسجيل المعاملات وتحديث رصيد الزبون
       if (customer_id) {
+        const { data: persistedInvoice, error: invoiceLookupError } =
+          await supabase
+            .from('invoices')
+            .select('id')
+            .eq('id', createdInvoiceId)
+            .eq('company_id', companyId)
+            .single();
+
+        if (invoiceLookupError || persistedInvoice?.id !== createdInvoiceId) {
+          throw new Error(
+            invoiceLookupError?.message ??
+              'تعذر التحقق من وجود الفاتورة قبل ربط حركة العميل بها.'
+          );
+        }
+
         const { error: txError } = await supabase
           .from('customer_transactions')
           .insert([
@@ -481,7 +511,7 @@ const InvoicesPage: React.FC = () => {
               usd_amount: Math.abs(invoiceData.amount),
               date: new Date().toISOString().split('T')[0],
               status: 'completed',
-              linked_invoice_id: insertedInvoice.id,
+              linked_invoice_id: createdInvoiceId,
               paid_amount: 0,
             },
           ]);
@@ -513,7 +543,7 @@ const InvoicesPage: React.FC = () => {
         setRecentInvoices((prev) =>
           [
             {
-              id: insertedInvoice.id,
+              id: createdInvoiceId,
               invoiceType,
               invoiceNumber: insertedInvoice.invoice_number,
               createdAt: insertedInvoice.created_at ?? new Date().toISOString(),
@@ -521,7 +551,7 @@ const InvoicesPage: React.FC = () => {
               date: insertedInvoice.date,
               amount: Number(insertedInvoice.amount),
               onView: () =>
-                navigate(`${routePrefix}/invoices/${insertedInvoice.id}`),
+                navigate(`${routePrefix}/invoices/${createdInvoiceId}`),
             },
             ...prev,
           ]
@@ -529,7 +559,7 @@ const InvoicesPage: React.FC = () => {
             .slice(0, 10)
         );
 
-        navigate(`${routePrefix}/invoices/${insertedInvoice.id}`);
+        navigate(`${routePrefix}/invoices/${createdInvoiceId}`);
         return true;
       }
 
