@@ -59,9 +59,10 @@ const PrintLayout = ({
           </div>
         </div>
         <div className="print-header-slashes" aria-hidden="true">
+          <span className="print-header-slash print-header-slash-white" />
           <span className="print-header-slash print-header-slash-dark" />
+          <span className="print-header-slash print-header-slash-white print-header-slash-white2" />
           <span className="print-header-slash print-header-slash-blue" />
-          <span className="print-header-slash print-header-slash-light" />
         </div>
         <div className="print-header-company" dir="rtl">
           <img
@@ -140,7 +141,10 @@ const PrintLayout = ({
             )}
           </div>
         )}
-        <div className="print-footer-copy flex items-end justify-between" dir="rtl">
+        <div
+          className="print-footer-copy flex items-end justify-between"
+          dir="rtl"
+        >
           <strong className="print-footer-thanks">
             شكراً لثقتكم بشركة الأوس
           </strong>

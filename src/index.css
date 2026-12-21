@@ -256,32 +256,44 @@ body {
 
   .print-header-slashes {
     position: relative;
-    flex: 0 0 6%;
-    min-width: 22px;
+    display: flex;
+    align-items: stretch;
+    height: 100%;
+    min-width: 38px;
+    margin-left: -2px;
+    overflow: hidden;
+    z-index: 1;
   }
 
   .print-header-slash {
-    position: absolute;
-    top: -5px;
-    bottom: 0;
-    width: 10px;
-    transform: skewX(-27deg);
+    display: block;
+    height: 100%;
+    position: relative;
+    transform: skewX(-20deg);
+    margin: 0;
   }
 
+  .print-header-slash-white {
+    width: 4px;
+    background: #fff;
+    z-index: 2;
+  }
   .print-header-slash-dark {
-    left: 3%;
-    width: 14px;
+    width: 12px;
     background: #0044aa;
+    z-index: 3;
+  }
+  .print-header-slash-white2 {
+    margin-left: -2px;
+    width: 4px;
+    background: #fff;
+    z-index: 4;
   }
   .print-header-slash-blue {
-    left: 40%;
-    width: 10px;
-    background: #80baf0;
-  }
-  .print-header-slash-light {
-    left: 76%;
     width: 6px;
-    background: #cbd5e1;
+    background: #60a5fa;
+    z-index: 5;
+    margin-left: -2px;
   }
 
   .print-header-company {
