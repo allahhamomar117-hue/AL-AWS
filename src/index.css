@@ -223,7 +223,6 @@ body {
     flex: 0 0 85px;
     margin-bottom: 20px;
     border-top: 5px solid #0f2c59;
-    overflow: hidden;
     background: #ffffff;
   }
 
@@ -273,10 +272,9 @@ body {
   }
 
   .print-header-company {
-    display: grid;
-    flex: 1 0 fit-content;
-    min-width: fit-content;
-    grid-template-columns: minmax(76px, 28%) 1px max-content;
+    display: flex;
+    flex: 0 0 auto;
+    min-width: max-content;
     align-items: center;
     gap: 8px;
     padding: 6px 8px 6px 6px;
@@ -286,7 +284,7 @@ body {
 
   .print-company-logo {
     display: block;
-    width: 100%;
+    width: auto;
     height: 56px;
     object-fit: contain;
   }
@@ -479,7 +477,6 @@ body {
     margin: 0 0 5mm !important;
     padding-top: 1mm;
     border-top: 1.2mm solid #0f2c59;
-    overflow: hidden;
     background: #ffffff !important;
     color: #0f2c59 !important;
   }
@@ -519,10 +516,9 @@ body {
   }
 
   .print-header-company {
-    display: grid;
-    flex: 1 1 auto;
-    min-width: 0;
-    grid-template-columns: minmax(20mm, 31%) 0.4mm minmax(0, 1fr);
+    display: flex;
+    flex: 0 0 auto;
+    min-width: max-content;
     align-items: center;
     gap: 3mm;
     padding: 2mm 3mm 2mm 2mm;
@@ -532,7 +528,7 @@ body {
 
   .print-company-logo {
     display: block;
-    width: 100%;
+    width: auto;
     height: 15mm;
     object-fit: contain;
   }
@@ -952,7 +948,7 @@ body {
   }
 
   .print-document .print-company-logo {
-    max-width: 30mm !important;
+    max-width: none !important;
     max-height: 18mm !important;
     object-fit: contain !important;
   }
@@ -1175,9 +1171,8 @@ body {
   }
 
   .print-header-company {
-    flex: 1 0 fit-content !important;
-    min-width: fit-content !important;
-    grid-template-columns: minmax(20mm, 28%) 0.4mm max-content !important;
+    flex: 0 0 auto !important;
+    min-width: max-content !important;
     gap: 2mm !important;
     padding: 1mm 2mm 1mm 1mm !important;
   }

@@ -78,11 +78,13 @@ const PrintLayout = ({
           <polygon points="57,0 64,0 29,120 22,120" fill="#60A5FA" />
         </svg>
         <div className="print-header-company" dir="rtl">
-          <img
-            src={logoUrl || '/logo1.png'}
-            alt="ALAWS"
-            className="print-company-logo h-14"
-          />
+          <div className="shrink-0 flex items-center">
+            <img
+              src={logoUrl || '/logo1.png'}
+              alt="ALAWS"
+              className="print-company-logo w-auto h-14 max-w-none object-contain shrink-0"
+            />
+          </div>
           <span className="print-company-divider" aria-hidden="true" />
           <div className="print-company-copy">
             <strong>{normalizeEnglishNumerals(companyName || 'شركة الأوس')}</strong>
