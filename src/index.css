@@ -674,10 +674,19 @@ body {
 
   .print-document.mold-info-a4 .mold-spec-cards {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 2mm !important;
+    padding: 0 !important;
   }
 
   .print-document.mold-info-a4 .mold-spec-card {
-    min-height: 25mm;
+    position: relative;
+    display: flex !important;
+    min-height: 18mm;
+    align-items: center;
+    gap: 2mm;
+    border: 0.3mm solid #e2e8f0 !important;
+    border-radius: 3mm !important;
+    padding: 2.5mm 3mm !important;
     background-color: #ffffff !important;
   }
 
@@ -685,60 +694,214 @@ body {
     min-width: 0;
   }
 
-  .print-document.mold-info-a4 .mold-spec-card {
-    display: flex !important;
-    align-items: center;
-    justify-content: space-between;
-    gap: 3mm;
-    border: 0.3mm solid #e2e8f0 !important;
-    border-right-width: 1.2mm !important;
-    border-radius: 3mm !important;
-    padding: 3mm !important;
-    box-shadow: none !important;
+  .print-document.mold-info-a4 .mold-spec-accent {
+    align-self: stretch;
+    width: 1mm;
+    flex: 0 0 1mm;
+    border-radius: 999px;
+  }
+
+  .print-document.mold-info-a4 .mold-accent-navy {
+    background: #0b2545 !important;
+  }
+
+  .print-document.mold-info-a4 .mold-accent-red {
+    background: #dc2626 !important;
+  }
+
+  .print-document.mold-info-a4 .mold-accent-amber {
+    background: #f59e0b !important;
+  }
+
+  .print-document.mold-info-a4 .mold-accent-blue {
+    background: #2563eb !important;
+  }
+
+  .print-document.mold-info-a4 .mold-accent-slate {
+    background: #475569 !important;
+  }
+
+  .print-document.mold-info-a4 .mold-accent-green {
+    background: #16a34a !important;
   }
 
   .print-document.mold-info-a4 .mold-spec-title {
-    margin: 0 0 1.5mm;
+    margin: 0 0 1mm;
     color: #64748b !important;
-    font-size: 8pt;
+    font-size: 7.5pt;
     font-weight: 700;
   }
 
   .print-document.mold-info-a4 .mold-spec-value {
     color: #0754b8 !important;
-    font-size: 15pt;
+    font-size: 12pt;
     font-weight: 900;
-    line-height: 1.35;
+    line-height: 1.25;
   }
 
   .print-document.mold-info-a4 .mold-spec-value small {
     color: #526579 !important;
-    font-size: 7pt;
+    font-size: 6.5pt;
     font-weight: 400;
   }
 
   .print-document.mold-info-a4 .mold-spec-icon {
     display: inline-flex;
-    width: 9mm;
-    height: 9mm;
-    flex: 0 0 9mm;
+    width: 7mm;
+    height: 7mm;
+    flex: 0 0 7mm;
     align-items: center;
     justify-content: center;
     border-radius: 2mm;
     background: #eaf1f8 !important;
     color: #526579 !important;
-    font-size: 15pt;
+  }
+
+  .print-document.mold-info-a4 .mold-spec-icon svg {
+    width: 4.5mm;
+    height: 4.5mm;
+  }
+
+  .print-document.mold-info-a4 .mold-spec-heading {
+    margin-bottom: 2mm !important;
+    font-size: 10pt !important;
+  }
+
+  .print-document.mold-info-a4 .mold-summary {
+    display: block !important;
+    margin-bottom: 3mm !important;
+    border: 0.3mm solid #e2e8f0 !important;
+    border-radius: 3mm !important;
+    padding: 3mm !important;
+    font-size: 8pt !important;
+  }
+
+  .print-document.mold-info-a4 .mold-summary h2 {
+    margin-top: 1mm !important;
+    font-size: 16pt !important;
+    line-height: 1.2 !important;
+  }
+
+  .print-document.mold-info-a4 .mold-summary > div:last-child {
+    margin-top: 2mm !important;
+    gap: 2mm !important;
+  }
+
+  .print-document.mold-info-a4 .mold-summary > div:last-child > div {
+    padding: 2mm !important;
+  }
+
+  .print-document.mold-info-a4 .mold-temperature-value {
+    display: flex;
+    align-items: center;
+    gap: 1mm;
+    color: #dc2626 !important;
+  }
+
+  .print-document.mold-info-a4 .mold-temperature-value svg {
+    width: 4mm;
+    height: 4mm;
+  }
+
+  .print-document.mold-info-a4 .mold-temperature-value small {
+    color: #dc2626 !important;
+    font-size: 6.5pt;
+  }
+
+  .print-document.mold-info-a4 .mold-temperature-kelvin {
+    display: flex;
+    align-items: center;
+    gap: 2mm;
+    margin-top: 1mm;
+    color: #64748b !important;
+    font-size: 6.5pt;
+    font-weight: 600;
+  }
+
+  .print-document.mold-info-a4 .mold-temperature-progress {
+    height: 1.2mm;
+    flex: 1;
+    overflow: hidden;
+    border-radius: 999px;
+    background: #fee2e2 !important;
+  }
+
+  .print-document.mold-info-a4 .mold-temperature-progress span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: #dc2626 !important;
+  }
+
+  .print-document.mold-info-a4 .mold-amount-content {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 3mm;
+  }
+
+  .print-document.mold-info-a4 .mold-amount-content > strong {
+    color: #166534 !important;
+    font-size: 19pt;
+    line-height: 1;
+  }
+
+  .print-document.mold-info-a4 .mold-amount-icon {
+    color: #16a34a !important;
+  }
+
+  .print-document.mold-info-a4 .mold-amount-icon svg {
+    width: 5mm;
+    height: 5mm;
   }
 
   .print-document.mold-info-a4 .mold-air-time-lines {
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: 1mm;
-    font-size: 8pt;
+    padding-left: 5mm;
+    font-size: 7pt;
   }
 
   .print-document.mold-info-a4 .mold-air-time-lines p {
     margin: 0;
+    white-space: nowrap;
+  }
+
+  .print-document.mold-info-a4 .mold-air-time-lines svg {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 4mm;
+    height: 4mm;
+    transform: translateY(-50%);
+  }
+
+  .print-document.mold-info-a4 .mold-stroke-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .print-document.mold-info-a4 .mold-stroke-grid > div {
+    display: flex;
+    align-items: baseline;
+    gap: 1mm;
+  }
+
+  .print-document.mold-info-a4 .mold-stroke-grid > div + div {
+    border-right: 0.3mm solid #e2e8f0;
+    padding-right: 3mm;
+  }
+
+  .print-document.mold-info-a4 .mold-stroke-grid > div > span {
+    margin-left: auto;
+    color: #64748b !important;
+    font-size: 7pt;
+  }
+
+  .print-document.mold-info-a4 .mold-air-time-lines {
+    line-height: 1.25;
   }
 
   .print-document .invoice-amount-words,
@@ -983,22 +1146,15 @@ body {
   }
 
   .print-document.mold-info-a4 .mold-summary {
-    gap: 1.5mm !important;
-    margin-bottom: 2mm !important;
-    padding-bottom: 2mm !important;
-    font-size: 8pt !important;
+    gap: 2mm !important;
   }
 
   .print-document.mold-info-a4 .mold-spec-cards {
-    gap: 2mm !important;
-    padding: 2mm !important;
     break-inside: avoid !important;
     page-break-inside: avoid !important;
   }
 
   .print-document.mold-info-a4 .mold-spec-card {
-    min-height: 21mm !important;
-    padding: 2mm !important;
+    min-height: 17mm !important;
   }
-
 }
