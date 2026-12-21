@@ -61,9 +61,22 @@ interface LocationRouterState {
   itemPrice?: number;
 }
 
+const normalizeEnglishNumerals = (value: string) =>
+  value
+    .replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)))
+    .replace(/[۰-۹]/g, (digit) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)));
+
+const formatInvoiceDate = (value: string) => {
+  const date = new Date(value);
+  const month = String(date.getUTCMonth() + 1).padStart(2, '0');
+  const day = String(date.getUTCDate()).padStart(2, '0');
+
+  return `${date.getUTCFullYear()}/${month}/${day}`;
+};
+
 const InvoiceViewPage: React.FC = () => {
   const navigate = useNavigate();
-  const { t, isArabic } = useLang();
+  const { t } = useLang();
   const { id } = useParams<{ id: string }>();
   const location = useLocation();
   const { company, companyId } = useTenant();
@@ -470,26 +483,26 @@ const InvoiceViewPage: React.FC = () => {
         <PrintLayout
           title={t('invoices.view.invoice')}
           englishTitle="INVOICE"
-          companyName={company?.name || 'شركة الأوس'}
+          companyName={normalizeEnglishNumerals(company?.name || 'شركة الأوس')}
           logoUrl={company?.logo_url}
-          address={invoiceContact.address}
-          phone={invoiceContact.phone}
-          documentNumber={`${invoicePrefix}${invoiceData.invoiceNumber}`}
-          documentNumberLabel="رقم الفاتورة"
-          date={new Date(invoiceData.date).toLocaleDateString(
-            isArabic ? 'ar-SY' : 'en-GB'
+          address={normalizeEnglishNumerals(invoiceContact.address)}
+          phone={normalizeEnglishNumerals(invoiceContact.phone)}
+          documentNumber={normalizeEnglishNumerals(
+            `${invoicePrefix}${invoiceData.invoiceNumber}`
           )}
+          documentNumberLabel="رقم الفاتورة"
+          date={formatInvoiceDate(invoiceData.date)}
           dateLabel="تاريخ الإصدار"
           className="invoice-print-document"
         >
-          <div className="invoice-parties mb-4 grid grid-cols-1 gap-3 border-b border-slate-300 pb-3 text-xs">
+          <div className="invoice-parties mb-4 grid grid-cols-1 gap-3 border-b border-slate-300 pb-3 text-xs print:text-[13px]">
             <section className="min-w-0">
               <h2 className="mb-1 font-black text-[#0044AA]">فاتورة إلى</h2>
-              <p className="text-base font-black text-[#0B1F3A]">
-                {invoiceData.clientName}
+              <p className="text-base font-black text-[#0B1F3A] print:text-[16px]">
+                {normalizeEnglishNumerals(invoiceData.clientName)}
               </p>
-              <p className="mt-1 leading-5 text-slate-600">
-                {invoiceData.clientAddress || '—'}
+              <p className="mt-1 leading-5 text-slate-600 print:text-[13px]">
+                {normalizeEnglishNumerals(invoiceData.clientAddress || '—')}
               </p>
             </section>
           </div>
@@ -504,17 +517,17 @@ const InvoiceViewPage: React.FC = () => {
                   if (col.id === 'title') {
                     return (
                       <div key={col.id} className="min-w-0">
-                        <h3 className="wrap-break-word text-sm font-bold text-gray-900">
-                          {item.title}
+                        <h3 className="wrap-break-word text-sm font-bold text-gray-900 print:text-[15px]">
+                          {normalizeEnglishNumerals(item.title)}
                         </h3>
                         {item.subTitle?.trim() && (
-                          <p className="mt-1 wrap-break-word text-xs text-gray-500">
-                            الوصف الإضافي: {item.subTitle}
+                          <p className="mt-1 wrap-break-word text-xs text-gray-500 print:text-[13px]">
+                            الوصف الإضافي: {normalizeEnglishNumerals(item.subTitle)}
                           </p>
                         )}
                         {item.reference?.trim() && (
-                          <p className="wrap-break-word font-mono text-[10px] text-gray-500">
-                            المرجع: {item.reference}
+                          <p className="wrap-break-word font-mono text-[13px] text-gray-500">
+                            المرجع: {normalizeEnglishNumerals(item.reference)}
                           </p>
                         )}
                       </div>
@@ -524,12 +537,12 @@ const InvoiceViewPage: React.FC = () => {
                   if (col.id === 'price' || col.id === 'total') {
                     value = `${currencySymbol} ${Number(value).toFixed(2)}`;
                   } else if (col.id === 'quantity') {
-                    value = item.quantity.toLocaleString();
+                    value = item.quantity.toLocaleString('en-US');
                   }
                   return (
                     <div
                       key={col.id}
-                      className="flex min-w-0 items-start justify-between gap-3 border-t border-gray-100 pt-2 text-xs"
+                      className="flex min-w-0 items-start justify-between gap-3 border-t border-gray-100 pt-2 text-xs print:text-[13px]"
                     >
                       <span className="shrink-0 font-semibold text-gray-500">
                         {col.label}
@@ -539,7 +552,7 @@ const InvoiceViewPage: React.FC = () => {
                         value === null ||
                         String(value).trim() === ''
                           ? '—'
-                          : String(value)}
+                          : normalizeEnglishNumerals(String(value))}
                       </span>
                     </div>
                   );
@@ -548,13 +561,13 @@ const InvoiceViewPage: React.FC = () => {
             ))}
           </div>
           <div className="invoice-items-table mb-5 hidden rounded-lg border border-gray-100 lg:block">
-            <table className="print-zebra w-full border-collapse text-[13px] text-right print:min-w-0">
+            <table className="print-zebra w-full border-collapse text-[13px] text-right print:min-w-0 print:text-[13px]">
               <thead>
-                <tr className="bg-[#0F2C59] text-[12px] text-white">
+                <tr className="bg-[#0F2C59] text-[14px] font-bold text-white print:text-[14px] print:font-bold">
                   {visibleColumns.map((col, index) => (
                     <th
                       key={col.id}
-                      className={`p-2.5 ${col.align} ${index === 0 ? 'rounded-r-lg' : ''} ${index === visibleColumns.length - 1 ? 'rounded-l-lg' : ''}`}
+                      className={`px-2.5 py-2.5 ${col.align} print:py-2.5 ${index === 0 ? 'rounded-r-lg' : ''} ${index === visibleColumns.length - 1 ? 'rounded-l-lg' : ''}`}
                     >
                       {col.label}
                     </th>
@@ -571,17 +584,17 @@ const InvoiceViewPage: React.FC = () => {
                       if (col.id === 'title') {
                         return (
                           <td key={col.id} className="p-2.5 text-right">
-                            <div className="font-bold text-gray-900 text-xs">
-                              {item.title}
+                              <div className="font-bold text-gray-900 text-[15px] print:text-[15px]">
+                              {normalizeEnglishNumerals(item.title)}
                             </div>
                             {item.subTitle?.trim() && (
-                              <div className="text-gray-400 text-[12px] mt-0.5">
-                                الوصف الإضافي: {item.subTitle}
+                              <div className="text-gray-500 text-[13px] mt-0.5 print:text-[13px]">
+                                الوصف الإضافي: {normalizeEnglishNumerals(item.subTitle)}
                               </div>
                             )}
                             {item.reference?.trim() && (
-                              <div className="text-gray-400 text-[12px] font-mono">
-                                المرجع: {item.reference}
+                              <div className="text-gray-500 text-[13px] font-mono print:text-[13px]">
+                                المرجع: {normalizeEnglishNumerals(item.reference)}
                               </div>
                             )}
                           </td>
@@ -591,7 +604,7 @@ const InvoiceViewPage: React.FC = () => {
                         return (
                           <td
                             key={col.id}
-                            className={`p-2.5 font-mono text-xs ${col.align} ${col.id === 'total' ? 'font-bold text-primary-700' : ''}`}
+                            className={`p-2.5 font-mono text-[13px] print:text-[13px] ${col.align} ${col.id === 'total' ? 'font-bold text-primary-700' : ''}`}
                           >
                             {currencySymbol}{' '}
                             {Number(item[col.id as keyof InvoiceItem]).toFixed(
@@ -604,16 +617,16 @@ const InvoiceViewPage: React.FC = () => {
                         return (
                           <td
                             key={col.id}
-                            className="p-2.5 text-center font-bold text-gray-900 text-xs"
+                            className="p-2.5 text-center font-bold text-gray-900 text-[13px] print:text-[13px]"
                           >
-                            {item.quantity.toLocaleString()}
+                            {item.quantity.toLocaleString('en-US')}
                           </td>
                         );
                       }
                       return (
                         <td
                           key={col.id}
-                          className={`p-2.5 text-xs ${col.align} text-gray-600`}
+                          className={`p-2.5 text-[13px] print:text-[13px] ${col.align} text-gray-600`}
                         >
                           {(() => {
                             const value = item[col.id as keyof InvoiceItem];
@@ -622,7 +635,7 @@ const InvoiceViewPage: React.FC = () => {
                               String(value).trim() === '' ? (
                               <span className="text-gray-400">—</span>
                             ) : (
-                              value
+                              normalizeEnglishNumerals(String(value))
                             );
                           })()}
                         </td>
@@ -636,19 +649,19 @@ const InvoiceViewPage: React.FC = () => {
 
           <div className="invoice-totals flex flex-col items-end gap-2 mb-6">
             <div className="print-summary w-full sm:w-64 flex justify-between items-center bg-gray-50 p-2 rounded-md text-xs">
-              <span className="text-gray-500 font-medium">
+              <span className="text-gray-500 font-medium print:text-[15px]">
                 {t('invoices.view.subtotal')}
               </span>
-              <span className="font-bold font-mono text-gray-900">
+              <span className="font-bold font-mono text-gray-900 print:text-[15px]">
                 {currencySymbol} {invoiceData.subTotal.toFixed(2)}
               </span>
             </div>
             {invoiceData.discount > 0 && (
               <div className="print-summary w-full sm:w-64 flex justify-between items-center bg-gray-50 p-2 rounded-md text-xs">
-                <span className="text-gray-500 font-medium">
+                <span className="text-gray-500 font-medium print:text-[15px]">
                   {t('invoices.view.discount')}
                 </span>
-                <span className="font-bold font-mono text-gray-900">
+                <span className="font-bold font-mono text-gray-900 print:text-[15px]">
                   {currencySymbol} {invoiceData.discount.toFixed(2)}
                 </span>
               </div>
@@ -656,11 +669,11 @@ const InvoiceViewPage: React.FC = () => {
             <div className="print-summary w-full sm:w-64 flex justify-between items-center rounded-lg border border-[#0044AA] bg-[#EFF6FF] p-3 text-[#0044AA]">
               <div className="flex items-center gap-1.5">
                 <LuWallet className="w-4 h-4 opacity-80" />
-                <span className="text-[10px] font-bold">
+                <span className="text-[15px] font-bold print:text-[15px]">
                   {t('invoices.view.grand_total')}
                 </span>
               </div>
-                <span className="invoice-grand-total-value text-[20px] font-bold font-mono">
+              <span className="invoice-grand-total-value text-[22px] font-bold font-mono print:text-[22px]">
                 {currencySymbol} {invoiceData.finalTotal.toFixed(2)}
               </span>
             </div>

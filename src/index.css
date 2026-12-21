@@ -287,7 +287,7 @@ body {
   .print-company-logo {
     display: block;
     width: 100%;
-    height: 48px;
+    height: 56px;
     object-fit: contain;
   }
 
@@ -307,12 +307,12 @@ body {
 
   .print-company-copy strong {
     color: #0f2c59;
-    font-size: 18px;
+    font-size: 20px;
     font-weight: 900;
   }
   .print-company-copy span {
     color: #526579;
-    font-size: 11px;
+    font-size: 12px;
     white-space: nowrap;
   }
 
@@ -335,15 +335,17 @@ body {
     flex-direction: column;
     gap: 4px;
     color: #526579;
-    font-size: 12px;
+    font-size: 15px;
+    font-weight: 700;
   }
   .print-footer-contact strong {
     color: #0f2c59;
     font-size: 16px;
+    font-weight: 700;
   }
   .print-footer-thanks {
     color: #0754b8;
-    font-size: 18px;
+    font-size: 16px;
     font-weight: 900;
     text-align: right;
   }
@@ -372,7 +374,7 @@ body {
   }
 
   .print-company-copy strong {
-    font-size: 18px;
+    font-size: 20px;
   }
 
   .print-footer-contact strong {
@@ -380,7 +382,7 @@ body {
   }
 
   .print-footer-thanks {
-    font-size: 18px;
+    font-size: 16px;
   }
 }
 
@@ -531,7 +533,7 @@ body {
   .print-company-logo {
     display: block;
     width: 100%;
-    height: 13mm;
+    height: 15mm;
     object-fit: contain;
   }
 
@@ -557,7 +559,7 @@ body {
 
   .print-company-copy span {
     color: #526579 !important;
-    font-size: 7.5pt;
+    font-size: 9pt;
     line-height: 1.2;
   }
 
@@ -580,17 +582,19 @@ body {
     flex-direction: column;
     gap: 1mm;
     color: #526579 !important;
-    font-size: 7pt;
+    font-size: 11pt;
+    font-weight: 700;
   }
 
   .print-footer-contact strong {
     color: #0f2c59 !important;
-    font-size: 11pt;
+    font-size: 12pt;
+    font-weight: 700;
   }
 
   .print-footer-thanks {
     color: #0754b8 !important;
-    font-size: 11pt;
+    font-size: 12pt;
     font-weight: 900;
     text-align: right;
   }
@@ -1024,7 +1028,7 @@ body {
   }
 
   .print-document .print-footer-thanks {
-    font-size: 13.5pt !important;
+    font-size: 12pt !important;
   }
 
   .print-document .statement-final-balance,
@@ -1185,12 +1189,12 @@ body {
   }
 
   .print-company-copy strong {
-    font-size: 12pt !important;
+    font-size: 15pt !important;
     white-space: nowrap !important;
   }
 
   .print-company-copy span {
-    font-size: 6.5pt !important;
+    font-size: 9pt !important;
     white-space: nowrap !important;
   }
 
@@ -1246,5 +1250,80 @@ body {
 
   .print-document.mold-info-a4 .mold-spec-value {
     font-size: 14pt !important;
+  }
+
+  .print-document.invoice-print-document .print-document-meta,
+  .print-document.invoice-print-document .print-document-meta p,
+  .print-document.invoice-print-document .print-document-meta strong {
+    font-size: 10.5pt !important;
+    font-weight: 600 !important;
+  }
+
+  .print-document.invoice-print-document .invoice-parties {
+    font-size: 9.75pt !important;
+  }
+
+  .print-document.invoice-print-document .invoice-parties h2 {
+    font-size: 10.5pt !important;
+  }
+
+  .print-document.invoice-print-document .invoice-parties p:first-of-type {
+    font-size: 12pt !important;
+  }
+
+  .print-document.invoice-print-document .invoice-parties p:last-of-type {
+    font-size: 9.75pt !important;
+  }
+
+  .print-document.invoice-print-document .invoice-items-table table {
+    font-size: 9.75pt !important;
+  }
+
+  .print-document.invoice-print-document .invoice-items-table th {
+    padding-top: 2.5mm !important;
+    padding-bottom: 2.5mm !important;
+    font-size: 10.5pt !important;
+    font-weight: 700 !important;
+  }
+
+  .print-document.invoice-print-document .invoice-items-table td,
+  .print-document.invoice-print-document .invoice-items-table td > *,
+  .print-document.invoice-print-document .invoice-items-table td > div {
+    font-size: 9.75pt !important;
+  }
+
+  .print-document.invoice-print-document .invoice-items-table td > div:first-child {
+    font-size: 11.25pt !important;
+    font-weight: 700 !important;
+  }
+
+  .print-document.invoice-print-document .invoice-totals {
+    gap: 2mm !important;
+  }
+
+  .print-document.invoice-print-document .print-summary {
+    width: 78mm !important;
+    min-height: 12mm;
+    padding: 3mm !important;
+  }
+
+  .print-document.invoice-print-document .print-summary > span,
+  .print-document.invoice-print-document .print-summary > div > span {
+    font-size: 11.25pt !important;
+  }
+
+  .print-document.invoice-print-document .invoice-grand-total-value {
+    font-size: 16.5pt !important;
+    font-weight: 700 !important;
+  }
+
+  .print-document .print-footer-contact {
+    font-size: 11.25pt !important;
+    font-weight: 700 !important;
+  }
+
+  .print-document.invoice-print-document .print-signatures {
+    font-size: 11.25pt !important;
+    font-weight: 700 !important;
   }
 }

@@ -23,6 +23,11 @@ interface PrintLayoutProps {
   children: ReactNode;
 }
 
+const normalizeEnglishNumerals = (value: string) =>
+  value
+    .replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)))
+    .replace(/[۰-۹]/g, (digit) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)));
+
 const PrintLayout = ({
   title,
   englishTitle,
@@ -76,31 +81,33 @@ const PrintLayout = ({
           <img
             src={logoUrl || '/logo1.png'}
             alt="ALAWS"
-            className="print-company-logo"
+            className="print-company-logo h-14"
           />
           <span className="print-company-divider" aria-hidden="true" />
           <div className="print-company-copy">
-            <strong>{companyName || 'شركة الأوس'}</strong>
-            <span>{address || 'القدم - قبل جسر سبينة'}</span>
-            <span dir="ltr">{phone || '0944418415'}</span>
+            <strong>{normalizeEnglishNumerals(companyName || 'شركة الأوس')}</strong>
+            <span>{normalizeEnglishNumerals(address || 'القدم - قبل جسر سبينة')}</span>
+            <span dir="ltr">{normalizeEnglishNumerals(phone || '0944418415')}</span>
           </div>
         </div>
       </header>
 
       {(documentNumber !== undefined && documentNumber !== null) || date ? (
-        <div className="print-document-meta mb-4 flex flex-wrap items-center justify-between gap-2 border-y border-[#cbd5e1] bg-[#eff4fa] px-3 py-2 text-xs text-slate-600">
+        <div className="print-document-meta mb-4 flex flex-wrap items-center justify-between gap-2 border-y border-[#cbd5e1] bg-[#eff4fa] px-3 py-2 text-xs text-slate-600 print:text-[14px] print:font-semibold">
           {documentNumber !== undefined && documentNumber !== null && (
             <p>
               {documentNumberLabel}:{' '}
               <strong className="font-mono text-[#0B1F3A]">
-                {documentNumber}
+                {normalizeEnglishNumerals(String(documentNumber))}
               </strong>
             </p>
           )}
           {date && (
             <p>
               {dateLabel}:{' '}
-              <strong className="font-mono text-[#0B1F3A]">{date}</strong>
+              <strong className="font-mono text-[#0B1F3A]">
+                {normalizeEnglishNumerals(date)}
+              </strong>
             </p>
           )}
         </div>
@@ -115,7 +122,7 @@ const PrintLayout = ({
         {notes && (
           <div className="mb-5 rounded-md border border-slate-200 bg-slate-50 p-3 text-xs leading-6">
             <strong className="mb-1 block">ملاحظات وشروط</strong>
-            <p className="whitespace-pre-wrap">{notes}</p>
+            <p className="whitespace-pre-wrap">{normalizeEnglishNumerals(notes)}</p>
           </div>
         )}
         {showSignatures && (
@@ -141,11 +148,11 @@ const PrintLayout = ({
                     className="h-19 w-19 border border-slate-200 bg-white object-contain p-1"
                   />
                 ) : (
-                  <div className="flex h-19 w-19 items-center justify-center border border-dashed border-slate-300 text-[10px] font-semibold text-slate-400">
+                  <div className="flex h-19 w-19 items-center justify-center border border-dashed border-slate-300 text-[13px] font-semibold text-slate-400">
                     QR Code
                   </div>
                 )}
-                <span className="text-[9px] text-slate-500">
+                <span className="text-[13px] text-slate-500">
                   امسح للتواصل / التحقق
                 </span>
               </div>
@@ -161,14 +168,20 @@ const PrintLayout = ({
           </strong>
           <div className="print-footer-contact" dir="rtl">
             <span>للاستفسار والتواصل</span>
-            <strong dir="ltr">{phone || '0944418415'}</strong>
+            <strong dir="ltr">
+              {normalizeEnglishNumerals(phone || '0944418415')}
+            </strong>
           </div>
         </div>
         <div className="print-footer-stripes" aria-hidden="true">
-          <svg viewBox="0 0 640 12" preserveAspectRatio="none">
-            <polygon points="5,0 214,0 209,12 0,12" fill="#0F2C59" />
-            <polygon points="219,0 425,0 420,12 214,12" fill="#0754B8" />
-            <polygon points="430,0 640,0 635,12 425,12" fill="#0F2C59" />
+          <svg
+            viewBox="0 0 1000 12"
+            preserveAspectRatio="none"
+            className="w-full h-[8px]"
+          >
+            <polygon points="0,0 190,0 175,12 0,12" fill="#0B2545" />
+            <polygon points="202,0 272,0 257,12 187,12" fill="#0044AA" />
+            <polygon points="284,0 1000,0 1000,12 269,12" fill="#0B2545" />
           </svg>
         </div>
       </footer>
