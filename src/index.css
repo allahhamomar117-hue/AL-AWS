@@ -1155,6 +1155,43 @@ body {
   }
 
   .print-document.mold-info-a4 .mold-spec-card {
-    min-height: 17mm !important;
+    min-height: 22mm !important;
+    padding: 4mm !important;
+  }
+
+  .print-document.mold-info-a4 {
+    box-sizing: border-box !important;
+    display: flex !important;
+    width: 100% !important;
+    height: 297mm !important;
+    min-height: 297mm !important;
+    max-height: 297mm !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+    overflow: hidden !important;
+    page: mold-a4;
+  }
+
+  .print-document.mold-info-a4 .print-content {
+    display: flex !important;
+    min-height: 0 !important;
+    flex: 1 1 0% !important;
+    flex-direction: column !important;
+  }
+
+  .print-document.mold-info-a4 .mold-spec-cards {
+    min-height: 0 !important;
+    flex: 1 1 auto !important;
+    grid-auto-rows: minmax(22mm, 1fr) !important;
+    gap: 3mm 4mm !important;
+    align-content: stretch !important;
+  }
+
+  .print-document.mold-info-a4 .mold-spec-title {
+    font-size: 8.5pt !important;
+  }
+
+  .print-document.mold-info-a4 .mold-spec-value {
+    font-size: 14pt !important;
   }
 }

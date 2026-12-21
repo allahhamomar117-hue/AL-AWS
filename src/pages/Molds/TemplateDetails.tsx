@@ -785,7 +785,7 @@ export const TemplateDetails: React.FC = () => {
         dateLabel="تاريخ الطباعة"
         notes={templateHeader.notes}
         showSignatures={false}
-        className="print-only mold-info-a4"
+        className="print-only mold-info-a4 print:min-h-[297mm] print:h-[297mm] print:flex print:flex-col print:justify-between"
       >
         <div className="mold-summary mb-3 rounded-xl border border-slate-200 p-4">
           <div className="flex items-start justify-between gap-3">
