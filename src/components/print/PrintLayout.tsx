@@ -78,18 +78,24 @@ const PrintLayout = ({
           <polygon points="57,0 64,0 29,120 22,120" fill="#60A5FA" />
         </svg>
         <div className="print-header-company" dir="rtl">
-          <div className="overflow-visible shrink-0 flex items-center justify-center px-3">
+          <div className="overflow-visible shrink-0 flex items-center px-3">
             <img
               src={logoUrl || '/logo1.png'}
               alt="ALAWS"
-              className="h-12 w-auto max-w-full object-contain block"
+              className="h-14 w-auto max-w-full object-contain block"
             />
           </div>
           <span className="print-company-divider" aria-hidden="true" />
           <div className="print-company-copy">
-            <strong>{normalizeEnglishNumerals(companyName || 'شركة الأوس')}</strong>
-            <span>{normalizeEnglishNumerals(address || 'القدم - قبل جسر سبينة')}</span>
-            <span dir="ltr">{normalizeEnglishNumerals(phone || '0944418415')}</span>
+            <strong>
+              {normalizeEnglishNumerals(companyName || 'شركة الأوس')}
+            </strong>
+            <span>
+              {normalizeEnglishNumerals(address || 'القدم - قبل جسر سبينة')}
+            </span>
+            <span dir="ltr">
+              {normalizeEnglishNumerals(phone || '0944418415')}
+            </span>
           </div>
         </div>
       </header>
@@ -97,7 +103,7 @@ const PrintLayout = ({
       {(documentNumber !== undefined && documentNumber !== null) || date ? (
         <div className="print-document-meta mb-4 flex flex-wrap items-center justify-between gap-2 border-y border-[#cbd5e1] bg-[#eff4fa] px-3 py-2 text-xs text-slate-600 print:text-[14px] print:font-semibold">
           {documentNumber !== undefined && documentNumber !== null && (
-            <p>
+            <p className="flex items-center gap-2">
               {documentNumberLabel}:{' '}
               <strong className="print-document-number font-mono text-[#0B1F3A]">
                 {normalizeEnglishNumerals(String(documentNumber))}
@@ -105,12 +111,20 @@ const PrintLayout = ({
             </p>
           )}
           {date && (
-            <p>
-              {dateLabel}:{' '}
-              <strong className="print-document-date font-mono text-[#0B1F3A]">
-                {normalizeEnglishNumerals(date)}
-              </strong>
-            </p>
+            <>
+              {documentNumber !== undefined && documentNumber !== null && (
+                <span
+                  className="print-meta-divider h-7 w-px shrink-0 bg-slate-300"
+                  aria-hidden="true"
+                />
+              )}
+              <p className="flex items-center gap-2">
+                {dateLabel}:{' '}
+                <strong className="print-document-date font-mono text-[#0B1F3A]">
+                  {normalizeEnglishNumerals(date)}
+                </strong>
+              </p>
+            </>
           )}
         </div>
       ) : null}
@@ -124,7 +138,9 @@ const PrintLayout = ({
         {notes && (
           <div className="mb-5 rounded-md border border-slate-200 bg-slate-50 p-3 text-xs leading-6">
             <strong className="mb-1 block">ملاحظات وشروط</strong>
-            <p className="whitespace-pre-wrap">{normalizeEnglishNumerals(notes)}</p>
+            <p className="whitespace-pre-wrap">
+              {normalizeEnglishNumerals(notes)}
+            </p>
           </div>
         )}
         {showSignatures && (
@@ -162,7 +178,7 @@ const PrintLayout = ({
           </div>
         )}
         <div
-          className="print-footer-copy flex items-end justify-between"
+          className="print-footer-copy mt-4 border-t border-slate-300 pt-3 flex items-end justify-between"
           dir="rtl"
         >
           <strong className="print-footer-thanks">

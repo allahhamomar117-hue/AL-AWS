@@ -1266,7 +1266,10 @@ body {
     font-size: 9.75pt !important;
   }
 
-  .print-document.invoice-print-document .invoice-items-table td > div:first-child {
+  .print-document.invoice-print-document
+    .invoice-items-table
+    td
+    > div:first-child {
     font-size: 11.25pt !important;
     font-weight: 700 !important;
   }
@@ -1328,7 +1331,10 @@ body {
     font-size: 15px !important;
   }
 
-  .print-document.invoice-print-document .invoice-items-table td > div:nth-child(n + 2) {
+  .print-document.invoice-print-document
+    .invoice-items-table
+    td
+    > div:nth-child(n + 2) {
     font-size: 14px !important;
   }
 
@@ -1358,5 +1364,110 @@ body {
 
   .print-document.invoice-print-document .print-footer-contact strong {
     font-size: 18px !important;
+  }
+}
+
+@media print {
+  .print-document .print-company-divider {
+    align-self: center !important;
+    width: 1px !important;
+    height: 3rem !important;
+    flex: 0 0 1px !important;
+  }
+
+  .print-document .print-company-copy strong {
+    font-size: 24px !important;
+    font-weight: 700 !important;
+  }
+
+  .print-document .print-company-copy span {
+    font-size: 13px !important;
+  }
+
+  .print-document .print-footer-copy {
+    margin-top: 4mm !important;
+    border-top: 1px solid #cbd5e1 !important;
+    padding-top: 3mm !important;
+  }
+
+  .print-document .print-footer-thanks {
+    font-size: 20px !important;
+    font-weight: 700 !important;
+  }
+
+  .print-document .print-footer-contact {
+    font-size: 16px !important;
+    font-weight: 700 !important;
+  }
+
+  .print-document .print-footer-contact strong {
+    font-size: 18px !important;
+    font-weight: 700 !important;
+  }
+
+  .print-document.invoice-print-document .print-document-meta {
+    flex-wrap: nowrap !important;
+  }
+
+  .print-document.invoice-print-document .print-document-meta p {
+    font-size: 15px !important;
+  }
+
+  .print-document.invoice-print-document .print-document-number {
+    font-size: 26px !important;
+    font-weight: 800 !important;
+  }
+
+  .print-document.invoice-print-document .print-document-date {
+    font-size: 16px !important;
+    font-weight: 600 !important;
+  }
+
+  .print-document.invoice-print-document .invoice-parties h2,
+  .print-document.invoice-print-document .invoice-client-name {
+    font-size: 20px !important;
+    font-weight: 700 !important;
+  }
+
+  .print-document.invoice-print-document .invoice-parties p:last-of-type {
+    font-size: 15px !important;
+  }
+
+  .print-document.invoice-print-document .invoice-items-table th {
+    padding-top: 12px !important;
+    padding-bottom: 12px !important;
+    font-size: 17px !important;
+    font-weight: 700 !important;
+  }
+
+  .print-document.invoice-print-document .invoice-items-table td,
+  .print-document.invoice-print-document .invoice-items-table td > *,
+  .print-document.invoice-print-document .invoice-items-table td > div {
+    font-size: 17px !important;
+  }
+
+  .print-document.invoice-print-document
+    .invoice-items-table
+    td
+    > div:nth-child(n + 2) {
+    font-size: 15px !important;
+  }
+
+  .print-document.invoice-print-document .invoice-subtotal-label,
+  .print-document.invoice-print-document .invoice-subtotal-value {
+    font-size: 18px !important;
+    font-weight: 600 !important;
+  }
+
+  .print-document.invoice-print-document .invoice-grand-total-value {
+    font-size: 28px !important;
+    font-weight: 800 !important;
+  }
+
+  .print-document.invoice-print-document .print-signatures,
+  .print-document.invoice-print-document .print-signatures > div,
+  .print-document.invoice-print-document .print-signatures > div > div {
+    font-size: 16px !important;
+    font-weight: 700 !important;
   }
 }
