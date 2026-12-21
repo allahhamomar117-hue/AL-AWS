@@ -60,15 +60,15 @@ const PrintLayout = ({
         </div>
         <svg
           className="print-header-slashes"
-          viewBox="0 0 70 120"
+          viewBox="0 0 64 120"
           preserveAspectRatio="none"
           aria-hidden="true"
           focusable="false"
         >
-          <polygon points="44,0 48,0 4,120 0,120" fill="#ffffff" />
-          <polygon points="48,0 60,0 16,120 4,120" fill="#0044AA" />
-          <polygon points="60,0 64,0 20,120 16,120" fill="#ffffff" />
-          <polygon points="64,0 70,0 26,120 20,120" fill="#60A5FA" />
+          <polygon points="35,0 39,0 4,120 0,120" fill="#ffffff" />
+          <polygon points="39,0 53,0 18,120 4,120" fill="#0044AA" />
+          <polygon points="53,0 57,0 22,120 18,120" fill="#ffffff" />
+          <polygon points="57,0 64,0 29,120 22,120" fill="#60A5FA" />
         </svg>
         <div className="print-header-company" dir="rtl">
           <img

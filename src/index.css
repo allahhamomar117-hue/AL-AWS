@@ -891,6 +891,32 @@ body {
   }
 }
 
+@media screen {
+  .print-header-title {
+    clip-path: polygon(0 0, 100% 0, calc(100% - 35px) 100%, 0 100%);
+  }
+
+  .print-header-slashes {
+    width: 64px;
+    height: 85px;
+    flex: 0 0 64px;
+    margin-left: -35px;
+  }
+}
+
+@media print {
+  .print-header-title {
+    clip-path: polygon(0 0, 100% 0, calc(100% - 35px) 100%, 0 100%) !important;
+  }
+
+  .print-header-slashes {
+    width: 64px !important;
+    height: 85px !important;
+    flex: 0 0 64px !important;
+    margin-left: -35px !important;
+  }
+}
+
 @media print {
   @page {
     margin: 0 !important;
@@ -920,10 +946,10 @@ body {
 
   .print-header-slashes {
     display: block !important;
-    width: 50px !important;
+    width: 64px !important;
     height: 85px !important;
     max-height: 85px !important;
-    flex: 0 0 50px !important;
+    flex: 0 0 64px !important;
     flex-shrink: 0 !important;
     align-self: center !important;
   }
