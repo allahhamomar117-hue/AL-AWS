@@ -217,7 +217,10 @@ body {
     display: flex;
     align-items: stretch;
     width: 100%;
-    min-height: 120px;
+    height: 85px;
+    min-height: 85px;
+    max-height: 85px;
+    flex: 0 0 85px;
     margin-bottom: 20px;
     border-top: 5px solid #0b2545;
     overflow: hidden;
@@ -226,15 +229,16 @@ body {
 
   .print-header-title-frame {
     flex: 0 0 41%;
+    min-width: 0;
   }
 
   .print-header-title {
     display: flex;
     height: 100%;
-    min-height: 115px;
+    min-height: 0;
     flex-direction: column;
     justify-content: center;
-    padding: 18px 24px 18px 12px;
+    padding: 8px 18px 8px 10px;
     background: #0b2545;
     color: #ffffff;
     clip-path: polygon(0 0, 100% 0, calc(100% - 44px) 100%, 0 100%);
@@ -243,13 +247,13 @@ body {
 
   .print-header-title h1 {
     margin: 0;
-    font-size: 24px;
+    font-size: 20px;
     font-weight: 900;
     line-height: 1.2;
   }
 
   .print-header-title p {
-    margin: 6px 0 0;
+    margin: 3px 0 0;
     color: #dbeafe;
     font-size: 11px;
     font-weight: 700;
@@ -257,22 +261,23 @@ body {
 
   .print-header-slashes {
     display: block;
-    flex: 0 0 70px;
-    width: 70px;
-    height: 100%;
+    flex: 0 0 50px;
+    width: 50px;
+    height: 85px;
     margin-left: -44px;
-    align-self: stretch;
+    align-self: center;
+    flex-shrink: 0;
     z-index: 1;
   }
 
   .print-header-company {
     display: grid;
-    flex: 1 1 auto;
-    min-width: 0;
-    grid-template-columns: minmax(90px, 31%) 1px minmax(0, 1fr);
+    flex: 1 0 fit-content;
+    min-width: fit-content;
+    grid-template-columns: minmax(76px, 28%) 1px max-content;
     align-items: center;
-    gap: 14px;
-    padding: 8px 14px 8px 8px;
+    gap: 8px;
+    padding: 6px 8px 6px 6px;
     background: #ffffff;
     direction: rtl;
   }
@@ -291,20 +296,22 @@ body {
 
   .print-company-copy {
     display: flex;
-    min-width: 0;
+    min-width: fit-content;
     flex-direction: column;
-    gap: 4px;
+    gap: 2px;
     text-align: right;
+    white-space: nowrap;
   }
 
   .print-company-copy strong {
     color: #0b2545;
-    font-size: 21px;
+    font-size: 18px;
     font-weight: 900;
   }
   .print-company-copy span {
     color: #526579;
-    font-size: 12px;
+    font-size: 11px;
+    white-space: nowrap;
   }
 
   .print-document-footer {
@@ -431,13 +438,15 @@ body {
     max-width: none !important;
     min-height: 0 !important;
     margin: 0 !important;
-    padding: 0 !important;
+    padding: 4mm !important;
     overflow: visible !important;
     border: 0 !important;
     border-radius: 0 !important;
     box-shadow: none !important;
     background: #ffffff !important;
     color: #0b1f3a !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
   }
 
   .print-document-header {
@@ -880,4 +889,90 @@ body {
     )[class~='bg-white'][class*='rounded'][class*='border'] {
     background-color: rgb(13 27 48 / 88%);
   }
+}
+
+@media print {
+  @page {
+    margin: 0 !important;
+  }
+
+  .print-document {
+    padding: 4mm !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+    background: #ffffff !important;
+  }
+
+  .print-document-header {
+    height: 85px !important;
+    min-height: 85px !important;
+    max-height: 85px !important;
+    flex: 0 0 85px !important;
+    margin-bottom: 3mm !important;
+    padding-top: 0 !important;
+    overflow: hidden !important;
+  }
+
+  .print-header-title-frame,
+  .print-header-title {
+    min-height: 0 !important;
+  }
+
+  .print-header-slashes {
+    display: block !important;
+    width: 50px !important;
+    height: 85px !important;
+    max-height: 85px !important;
+    flex: 0 0 50px !important;
+    flex-shrink: 0 !important;
+    align-self: center !important;
+  }
+
+  .print-header-company {
+    flex: 1 0 fit-content !important;
+    min-width: fit-content !important;
+    grid-template-columns: minmax(20mm, 28%) 0.4mm max-content !important;
+    gap: 2mm !important;
+    padding: 1mm 2mm 1mm 1mm !important;
+  }
+
+  .print-company-copy {
+    min-width: fit-content !important;
+    gap: 0.5mm !important;
+    white-space: nowrap !important;
+  }
+
+  .print-company-copy strong {
+    font-size: 12pt !important;
+    white-space: nowrap !important;
+  }
+
+  .print-company-copy span {
+    font-size: 6.5pt !important;
+    white-space: nowrap !important;
+  }
+
+  .print-document-footer {
+    padding-top: 2mm !important;
+  }
+
+  .print-document.mold-info-a4 .mold-summary {
+    gap: 1.5mm !important;
+    margin-bottom: 2mm !important;
+    padding-bottom: 2mm !important;
+    font-size: 8pt !important;
+  }
+
+  .print-document.mold-info-a4 .mold-spec-cards {
+    gap: 2mm !important;
+    padding: 2mm !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  .print-document.mold-info-a4 .mold-spec-card {
+    min-height: 21mm !important;
+    padding: 2mm !important;
+  }
+
 }

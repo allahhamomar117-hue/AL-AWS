@@ -788,7 +788,7 @@ export const TemplateDetails: React.FC = () => {
             <strong>نوع المواد:</strong> {currentSpecs.materialType}
           </p>
         </div>
-        <div className="mold-spec-cards grid grid-cols-2 gap-2" dir="rtl">
+        <div className="mold-spec-cards grid grid-cols-2 gap-2 print:gap-2 print:p-2" dir="rtl">
           <PrintSpecCard
             title="ضغط قفل القالب"
             accentColor="border-blue-700"

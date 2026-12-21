@@ -49,7 +49,7 @@ const PrintLayout = ({
 
   const documentContent = (
     <article
-      className={`print-document relative isolate overflow-hidden bg-white p-4 text-[#0B1F3A] sm:p-6 ${className}`}
+      className={`print-document relative isolate overflow-hidden bg-white p-4 text-[#0B1F3A] sm:p-6 print:p-4 ${className}`}
     >
       <header className="print-document-header" dir="ltr">
         <div className="print-header-title-frame">
