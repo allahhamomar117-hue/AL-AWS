@@ -282,13 +282,6 @@ body {
     direction: rtl;
   }
 
-  .print-company-logo {
-    display: block;
-    width: auto;
-    height: 56px;
-    object-fit: contain;
-  }
-
   .print-company-divider {
     align-self: stretch;
     background: #cbd5e1;
@@ -524,13 +517,6 @@ body {
     padding: 2mm 3mm 2mm 2mm;
     background: #ffffff !important;
     direction: rtl;
-  }
-
-  .print-company-logo {
-    display: block;
-    width: auto;
-    height: 15mm;
-    object-fit: contain;
   }
 
   .print-company-divider {
@@ -947,12 +933,6 @@ body {
     border-color: #0f2c59 !important;
   }
 
-  .print-document .print-company-logo {
-    max-width: none !important;
-    max-height: 18mm !important;
-    object-fit: contain !important;
-  }
-
   .print-document.mold-info-a4 {
     page: mold-a4;
     min-height: 0 !important;
@@ -1152,7 +1132,6 @@ body {
     flex: 0 0 85px !important;
     margin-bottom: 3mm !important;
     padding-top: 0 !important;
-    overflow: hidden !important;
   }
 
   .print-header-title-frame,
@@ -1320,5 +1299,64 @@ body {
   .print-document.invoice-print-document .print-signatures {
     font-size: 11.25pt !important;
     font-weight: 700 !important;
+  }
+
+  .print-document.invoice-print-document .print-document-number {
+    font-size: 22px !important;
+    font-weight: 700 !important;
+  }
+
+  .print-document.invoice-print-document .print-document-date {
+    font-size: 15px !important;
+  }
+
+  .print-document.invoice-print-document .invoice-client-name {
+    font-size: 18px !important;
+    font-weight: 700 !important;
+  }
+
+  .print-document.invoice-print-document .invoice-parties p:last-of-type {
+    font-size: 15px !important;
+  }
+
+  .print-document.invoice-print-document .invoice-items-table th {
+    font-size: 15px !important;
+  }
+
+  .print-document.invoice-print-document .invoice-items-table td,
+  .print-document.invoice-print-document .invoice-items-table td > * {
+    font-size: 15px !important;
+  }
+
+  .print-document.invoice-print-document .invoice-items-table td > div:nth-child(n + 2) {
+    font-size: 14px !important;
+  }
+
+  .print-document.invoice-print-document .invoice-subtotal-label,
+  .print-document.invoice-print-document .invoice-subtotal-value {
+    font-size: 16px !important;
+  }
+
+  .print-document.invoice-print-document .invoice-grand-total-value {
+    font-size: 24px !important;
+    font-weight: 700 !important;
+  }
+
+  .print-document.invoice-print-document .print-signatures,
+  .print-document.invoice-print-document .print-signatures > div,
+  .print-document.invoice-print-document .print-signatures > div > div {
+    font-size: 16px !important;
+    font-weight: 700 !important;
+  }
+
+  .print-document.invoice-print-document .print-footer-thanks,
+  .print-document.invoice-print-document .print-footer-contact,
+  .print-document.invoice-print-document .print-footer-contact strong {
+    font-size: 16px !important;
+    font-weight: 700 !important;
+  }
+
+  .print-document.invoice-print-document .print-footer-contact strong {
+    font-size: 18px !important;
   }
 }

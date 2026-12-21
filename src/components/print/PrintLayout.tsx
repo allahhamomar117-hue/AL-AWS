@@ -56,7 +56,7 @@ const PrintLayout = ({
 
   const documentContent = (
     <article
-      className={`print-document relative isolate overflow-hidden bg-white p-4 text-[#0B1F3A] sm:p-6 print:min-h-[210mm] print:flex print:flex-col print:p-4 ${className}`}
+      className={`print-document relative isolate bg-white p-4 text-[#0B1F3A] sm:p-6 print:min-h-[210mm] print:flex print:flex-col print:p-4 ${className}`}
     >
       <header className="print-document-header" dir="ltr">
         <div className="print-header-title-frame">
@@ -78,11 +78,11 @@ const PrintLayout = ({
           <polygon points="57,0 64,0 29,120 22,120" fill="#60A5FA" />
         </svg>
         <div className="print-header-company" dir="rtl">
-          <div className="shrink-0 flex items-center">
+          <div className="overflow-visible shrink-0 flex items-center justify-center px-3">
             <img
               src={logoUrl || '/logo1.png'}
               alt="ALAWS"
-              className="print-company-logo w-auto h-14 max-w-none object-contain shrink-0"
+              className="h-12 w-auto max-w-full object-contain block"
             />
           </div>
           <span className="print-company-divider" aria-hidden="true" />
@@ -99,7 +99,7 @@ const PrintLayout = ({
           {documentNumber !== undefined && documentNumber !== null && (
             <p>
               {documentNumberLabel}:{' '}
-              <strong className="font-mono text-[#0B1F3A]">
+              <strong className="print-document-number font-mono text-[#0B1F3A]">
                 {normalizeEnglishNumerals(String(documentNumber))}
               </strong>
             </p>
@@ -107,7 +107,7 @@ const PrintLayout = ({
           {date && (
             <p>
               {dateLabel}:{' '}
-              <strong className="font-mono text-[#0B1F3A]">
+              <strong className="print-document-date font-mono text-[#0B1F3A]">
                 {normalizeEnglishNumerals(date)}
               </strong>
             </p>
@@ -181,9 +181,9 @@ const PrintLayout = ({
             preserveAspectRatio="none"
             className="w-full h-[8px]"
           >
-            <polygon points="0,0 190,0 175,12 0,12" fill="#0B2545" />
-            <polygon points="202,0 272,0 257,12 187,12" fill="#0044AA" />
-            <polygon points="284,0 1000,0 1000,12 269,12" fill="#0B2545" />
+            <polygon points="0,0 716,0 731,12 0,12" fill="#0B2545" />
+            <polygon points="728,0 798,0 813,12 743,12" fill="#0044AA" />
+            <polygon points="810,0 1000,0 1000,12 825,12" fill="#0B2545" />
           </svg>
         </div>
       </footer>
