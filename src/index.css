@@ -653,11 +653,6 @@ body {
     margin-bottom: 3mm !important;
   }
 
-  .print-document.invoice-print-document .invoice-amount-words {
-    margin-bottom: 2mm !important;
-    padding-top: 2mm !important;
-  }
-
   .print-document.delivery-note-print-document .delivery-items-table {
     display: table !important;
   }
@@ -904,7 +899,6 @@ body {
     line-height: 1.25;
   }
 
-  .print-document .invoice-amount-words,
   .print-document .statement-signature,
   .print-document .delivery-signature-grid {
     break-inside: avoid !important;
