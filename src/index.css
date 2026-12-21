@@ -222,7 +222,7 @@ body {
     max-height: 85px;
     flex: 0 0 85px;
     margin-bottom: 20px;
-    border-top: 5px solid #0b2545;
+    border-top: 5px solid #0f2c59;
     overflow: hidden;
     background: #ffffff;
   }
@@ -237,12 +237,13 @@ body {
     height: 100%;
     min-height: 0;
     flex-direction: column;
+    align-items: center;
     justify-content: center;
     padding: 8px 18px 8px 10px;
-    background: #0b2545;
+    background: #0f2c59;
     color: #ffffff;
     clip-path: polygon(0 0, 100% 0, calc(100% - 44px) 100%, 0 100%);
-    text-align: left;
+    text-align: center;
   }
 
   .print-header-title h1 {
@@ -255,8 +256,9 @@ body {
   .print-header-title p {
     margin: 3px 0 0;
     color: #dbeafe;
-    font-size: 11px;
-    font-weight: 700;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.2em;
   }
 
   .print-header-slashes {
@@ -285,7 +287,7 @@ body {
   .print-company-logo {
     display: block;
     width: 100%;
-    height: 40px;
+    height: 48px;
     object-fit: contain;
   }
 
@@ -304,7 +306,7 @@ body {
   }
 
   .print-company-copy strong {
-    color: #0b2545;
+    color: #0f2c59;
     font-size: 18px;
     font-weight: 900;
   }
@@ -336,7 +338,7 @@ body {
     font-size: 12px;
   }
   .print-footer-contact strong {
-    color: #0b2545;
+    color: #0f2c59;
     font-size: 16px;
   }
   .print-footer-thanks {
@@ -347,21 +349,38 @@ body {
   }
 
   .print-footer-stripes {
-    display: grid;
+    display: block;
     width: 100%;
     height: 8px;
-    grid-template-columns: minmax(0, 1fr) 52px 104px;
-    gap: 4px;
     overflow: hidden;
     background: #ffffff;
   }
 
-  .print-footer-stripe-dark {
-    background: #0b2545;
+  .print-footer-stripes svg {
+    display: block;
+    width: 100%;
+    height: 100%;
   }
-  .print-footer-stripe-blue {
-    background: #0754b8;
-    transform: skewX(-25deg);
+
+  .print-document :is(p, span, li, td, th, label, small, strong, div) {
+    font-size: 13px;
+    line-height: 1.45;
+  }
+
+  .print-header-title p {
+    font-size: 12px;
+  }
+
+  .print-company-copy strong {
+    font-size: 18px;
+  }
+
+  .print-footer-contact strong {
+    font-size: 16px;
+  }
+
+  .print-footer-thanks {
+    font-size: 18px;
   }
 }
 
@@ -457,10 +476,10 @@ body {
     min-height: 29mm;
     margin: 0 0 5mm !important;
     padding-top: 1mm;
-    border-top: 1.2mm solid #0b2545;
+    border-top: 1.2mm solid #0f2c59;
     overflow: hidden;
     background: #ffffff !important;
-    color: #0b2545 !important;
+    color: #0f2c59 !important;
   }
 
   .print-header-title-frame {
@@ -472,12 +491,13 @@ body {
     display: flex;
     height: 100%;
     flex-direction: column;
+    align-items: center;
     justify-content: center;
     padding: 3mm 5mm 3mm 3mm;
-    background: #0b2545 !important;
+    background: #0f2c59 !important;
     color: #ffffff !important;
     clip-path: polygon(0 0, 100% 0, calc(100% - 44px) 100%, 0 100%);
-    text-align: left;
+    text-align: center;
   }
 
   .print-header-title h1 {
@@ -490,8 +510,9 @@ body {
   .print-header-title p {
     margin: 1mm 0 0;
     color: #dbeafe !important;
-    font-size: 7pt;
-    font-weight: 700;
+    font-size: 9pt;
+    font-weight: 600;
+    letter-spacing: 0.2em;
     line-height: 1.2;
   }
 
@@ -510,7 +531,7 @@ body {
   .print-company-logo {
     display: block;
     width: 100%;
-    height: 10mm;
+    height: 13mm;
     object-fit: contain;
   }
 
@@ -528,7 +549,7 @@ body {
   }
 
   .print-company-copy strong {
-    color: #0b2545 !important;
+    color: #0f2c59 !important;
     font-size: 15pt;
     font-weight: 900;
     line-height: 1.2;
@@ -563,7 +584,7 @@ body {
   }
 
   .print-footer-contact strong {
-    color: #0b2545 !important;
+    color: #0f2c59 !important;
     font-size: 11pt;
   }
 
@@ -575,22 +596,17 @@ body {
   }
 
   .print-footer-stripes {
-    display: grid;
+    display: block;
     width: 100%;
     height: 2mm;
-    grid-template-columns: minmax(0, 1fr) 13mm 26mm;
-    gap: 1mm;
     overflow: hidden;
     background: #ffffff !important;
   }
 
-  .print-footer-stripe-dark {
-    background: #0b2545 !important;
-  }
-
-  .print-footer-stripe-blue {
-    background: #0754b8 !important;
-    transform: skewX(-25deg);
+  .print-footer-stripes svg {
+    display: block;
+    width: 100%;
+    height: 100%;
   }
 
   .print-document-footer .print-signatures > div {
@@ -604,8 +620,8 @@ body {
   .print-document table {
     width: 100% !important;
     border-collapse: collapse !important;
-    font-size: 8pt !important;
-    line-height: 1.25 !important;
+    font-size: 9.5pt !important;
+    line-height: 1.35 !important;
     overflow-wrap: anywhere;
   }
 
@@ -620,7 +636,7 @@ body {
   }
 
   .print-document.quote-print-document .quote-items-table table {
-    font-size: 7pt !important;
+    font-size: 9.5pt !important;
   }
 
   .print-document.invoice-print-document .invoice-mobile-items {
@@ -635,12 +651,12 @@ body {
 
   .print-document.invoice-print-document .invoice-items-table table {
     display: table !important;
-    font-size: 7pt !important;
+    font-size: 9.5pt !important;
   }
 
   .print-document.invoice-print-document .invoice-parties,
   .print-document.delivery-note-print-document .delivery-parties {
-    font-size: 7.5pt !important;
+    font-size: 9.5pt !important;
   }
 
   .print-document.invoice-print-document .invoice-parties {
@@ -658,7 +674,7 @@ body {
   }
 
   .print-document.statement-print-document table {
-    font-size: 7pt !important;
+    font-size: 9.5pt !important;
   }
 
   .print-document.statement-print-document .statement-final-balance {
@@ -697,7 +713,7 @@ body {
   }
 
   .print-document.mold-info-a4 .mold-accent-navy {
-    background: #0b2545 !important;
+    background: #0f2c59 !important;
   }
 
   .print-document.mold-info-a4 .mold-accent-red {
@@ -723,7 +739,7 @@ body {
   .print-document.mold-info-a4 .mold-spec-title {
     margin: 0 0 1mm;
     color: #64748b !important;
-    font-size: 7.5pt;
+    font-size: 9pt;
     font-weight: 700;
   }
 
@@ -736,7 +752,7 @@ body {
 
   .print-document.mold-info-a4 .mold-spec-value small {
     color: #526579 !important;
-    font-size: 6.5pt;
+    font-size: 8pt;
     font-weight: 400;
   }
 
@@ -800,7 +816,7 @@ body {
 
   .print-document.mold-info-a4 .mold-temperature-value small {
     color: #dc2626 !important;
-    font-size: 6.5pt;
+    font-size: 8pt;
   }
 
   .print-document.mold-info-a4 .mold-temperature-kelvin {
@@ -809,7 +825,7 @@ body {
     gap: 2mm;
     margin-top: 1mm;
     color: #64748b !important;
-    font-size: 6.5pt;
+    font-size: 8pt;
     font-weight: 600;
   }
 
@@ -856,7 +872,7 @@ body {
     flex-direction: column;
     gap: 1mm;
     padding-left: 5mm;
-    font-size: 7pt;
+    font-size: 9pt;
   }
 
   .print-document.mold-info-a4 .mold-air-time-lines p {
@@ -892,7 +908,7 @@ body {
   .print-document.mold-info-a4 .mold-stroke-grid > div > span {
     margin-left: auto;
     color: #64748b !important;
-    font-size: 7pt;
+    font-size: 9pt;
   }
 
   .print-document.mold-info-a4 .mold-air-time-lines {
@@ -923,12 +939,12 @@ body {
   }
 
   .print-document th {
-    background-color: #0b2b4b !important;
+    background-color: #0f2c59 !important;
     color: #ffffff !important;
   }
 
   .print-document .print-brand-rule {
-    border-color: #0b2b4b !important;
+    border-color: #0f2c59 !important;
   }
 
   .print-document .print-company-logo {
@@ -983,6 +999,49 @@ body {
 
   .print-document .print-zebra tbody tr:nth-child(even) {
     background-color: #f8fafc !important;
+  }
+
+  .print-document :is(p, span, li, td, th, label, small, strong, div) {
+    font-size: 9.5pt !important;
+    line-height: 1.4 !important;
+  }
+
+  .print-document .print-header-title h1 {
+    font-size: 17pt !important;
+  }
+
+  .print-document .print-header-title p {
+    font-size: 9pt !important;
+    letter-spacing: 0.2em;
+  }
+
+  .print-document .print-company-copy strong {
+    font-size: 15pt !important;
+  }
+
+  .print-document .print-footer-contact strong {
+    font-size: 12pt !important;
+  }
+
+  .print-document .print-footer-thanks {
+    font-size: 13.5pt !important;
+  }
+
+  .print-document .statement-final-balance,
+  .print-document .mold-amount-content > strong {
+    font-size: 15pt !important;
+    font-weight: 700 !important;
+  }
+
+  .print-document .invoice-grand-total-value,
+  .print-document .quote-item-total,
+  .print-document .statement-final-balance > span:last-child {
+    font-size: 15pt !important;
+    font-weight: 700 !important;
+  }
+
+  .print-document.mold-info-a4 .mold-spec-value {
+    font-size: 12pt !important;
   }
 }
 

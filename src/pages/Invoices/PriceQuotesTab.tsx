@@ -530,7 +530,7 @@ const PriceQuotesTab = ({
               key={item.id}
               className="quote-item break-inside-avoid mb-4"
             >
-              <h3 className="bg-[#0B2B4B] px-3 py-2 text-sm font-black text-white">
+              <h3 className="bg-[#0F2C59] px-3 py-2 text-sm font-black text-white">
                 {item.item_name}
               </h3>
               <table className="w-full border-collapse text-right text-[10px]">
@@ -588,7 +588,7 @@ const PriceQuotesTab = ({
               </table>
               <div className="mt-2 flex items-center justify-between bg-[#0754b8] px-3 py-2 text-white">
                 <strong className="text-xs">أجرة تصنيع الكيلوغرام</strong>
-                <strong className="text-base">
+                <strong className="quote-item-total text-base">
                   {formatNumber(values.costPerKg)} {quoteCurrency} / كغ
                 </strong>
               </div>

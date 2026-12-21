@@ -165,9 +165,11 @@ const PrintLayout = ({
           </div>
         </div>
         <div className="print-footer-stripes" aria-hidden="true">
-          <span className="print-footer-stripe-dark" />
-          <span className="print-footer-stripe-blue" />
-          <span className="print-footer-stripe-dark" />
+          <svg viewBox="0 0 640 12" preserveAspectRatio="none">
+            <polygon points="5,0 214,0 209,12 0,12" fill="#0F2C59" />
+            <polygon points="219,0 425,0 420,12 214,12" fill="#0754B8" />
+            <polygon points="430,0 640,0 635,12 425,12" fill="#0F2C59" />
+          </svg>
         </div>
       </footer>
     </article>

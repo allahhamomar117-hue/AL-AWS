@@ -548,9 +548,9 @@ const InvoiceViewPage: React.FC = () => {
             ))}
           </div>
           <div className="invoice-items-table mb-5 hidden rounded-lg border border-gray-100 lg:block">
-            <table className="print-zebra w-full border-collapse text-xs text-right print:min-w-0">
+            <table className="print-zebra w-full border-collapse text-[13px] text-right print:min-w-0">
               <thead>
-                <tr className="bg-brand text-[11px] text-white">
+                <tr className="bg-[#0F2C59] text-[12px] text-white">
                   {visibleColumns.map((col, index) => (
                     <th
                       key={col.id}
@@ -575,12 +575,12 @@ const InvoiceViewPage: React.FC = () => {
                               {item.title}
                             </div>
                             {item.subTitle?.trim() && (
-                              <div className="text-gray-400 text-[10px] mt-0.5">
+                              <div className="text-gray-400 text-[12px] mt-0.5">
                                 الوصف الإضافي: {item.subTitle}
                               </div>
                             )}
                             {item.reference?.trim() && (
-                              <div className="text-gray-400 text-[9px] font-mono">
+                              <div className="text-gray-400 text-[12px] font-mono">
                                 المرجع: {item.reference}
                               </div>
                             )}
@@ -660,7 +660,7 @@ const InvoiceViewPage: React.FC = () => {
                   {t('invoices.view.grand_total')}
                 </span>
               </div>
-              <span className="text-base font-black font-mono">
+                <span className="invoice-grand-total-value text-[20px] font-bold font-mono">
                 {currencySymbol} {invoiceData.finalTotal.toFixed(2)}
               </span>
             </div>
