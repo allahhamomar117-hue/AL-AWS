@@ -177,7 +177,9 @@ const MainLayout = () => {
 
         {/* min-w-0 يمنع الجداول العريضة من تمديد الصفحة أفقياً */}
         <main className="relative z-10 min-w-0 flex-1 bg-transparent pb-24 md:pb-8">
-          <Outlet />
+          <div key={location.pathname} className="page-enter">
+            <Outlet />
+          </div>
         </main>
       </div>
 

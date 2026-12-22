@@ -231,7 +231,7 @@ export default function Sidebar({
                       group relative flex items-center
                       ${showLabels ? 'gap-3 px-3' : 'justify-center'}
                       min-h-11 border-s-4 py-2.5 rounded-lg cursor-pointer
-                      transition-colors duration-150 ease-out
+                      sidebar-item transition-colors duration-150 ease-out
                       hover:bg-slate-50
                       ${
                         isActive
@@ -240,7 +240,7 @@ export default function Sidebar({
                       }
                     `}
                   >
-                    <Icon className="shrink-0 text-base" />
+                    <Icon className="interactive-icon shrink-0 text-base" />
 
                     {showLabels && (
                       <span className="font-medium text-sm relative">
