@@ -281,8 +281,8 @@ body {
     flex: 1 1 0%;
     min-width: 0;
     align-items: center;
-    gap: 8px;
-    padding: 6px 8px 6px 6px;
+    gap: 6px;
+    padding: 6px 4px;
     background: #ffffff;
     direction: rtl;
   }
@@ -304,13 +304,16 @@ body {
 
   .print-company-copy strong {
     color: #0f2c59;
-    font-size: 20px;
+    font-size: 18px;
     font-weight: 900;
+    line-height: 1.1;
+    white-space: nowrap;
   }
   .print-company-copy span {
     color: #526579;
-    font-size: 12px;
-    overflow-wrap: anywhere;
+    font-size: 10.5px;
+    line-height: 1.2;
+    white-space: nowrap;
   }
 
   .print-document-footer {
@@ -364,6 +367,18 @@ body {
   .print-document :is(p, span, li, td, th, label, small, strong, div) {
     font-size: 13px;
     line-height: 1.45;
+  }
+
+  .print-document .print-company-copy strong {
+    font-size: 18px;
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+
+  .print-document .print-company-copy span {
+    font-size: 10.5px;
+    line-height: 1.2;
+    white-space: nowrap;
   }
 
   .print-header-title p {
@@ -1383,12 +1398,16 @@ body {
   }
 
   .print-document .print-company-copy strong {
-    font-size: 24px !important;
+    font-size: 18px !important;
     font-weight: 700 !important;
+    line-height: 1.1 !important;
+    white-space: nowrap !important;
   }
 
   .print-document .print-company-copy span {
-    font-size: 13px !important;
+    font-size: 10.5px !important;
+    line-height: 1.2 !important;
+    white-space: nowrap !important;
   }
 
   .print-document .print-footer-copy {
@@ -1509,20 +1528,22 @@ body {
     pointer-events: none;
     z-index: 0;
     overflow: hidden;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
   }
 
   .print-watermark img {
-    width: 70%;
-    max-width: 340px;
+    width: 85%;
+    max-width: 420px;
     max-height: 82%;
     object-fit: contain;
-    opacity: 0.07;
+    opacity: 0.14;
     filter: grayscale(100%);
-    transform: rotate(-32deg);
+    transform: rotate(-30deg);
   }
 
   .print-document.mold-info-a4 .print-watermark img {
-    max-width: 420px;
+    max-width: 560px;
   }
 
   .print-document-header {
@@ -1532,6 +1553,8 @@ body {
   .print-header-company {
     flex: 1 1 0% !important;
     min-width: 0 !important;
+    gap: 1.5mm !important;
+    padding: 1mm !important;
   }
 
   .print-company-copy {
@@ -1543,8 +1566,8 @@ body {
 
   .print-company-copy strong,
   .print-company-copy span {
-    white-space: normal !important;
-    overflow-wrap: anywhere !important;
+    white-space: nowrap !important;
+    overflow-wrap: normal !important;
   }
 
   .print-document-meta {

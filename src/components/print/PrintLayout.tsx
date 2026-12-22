@@ -81,7 +81,7 @@ const PrintLayout = ({
           <polygon points="57,0 64,0 29,120 22,120" fill="#60A5FA" />
         </svg>
         <div className="print-header-company" dir="rtl">
-          <div className="overflow-visible shrink-0 flex items-center px-3">
+          <div className="overflow-visible shrink-0 flex items-center px-2">
             <img
               src={logoUrl || '/logo1.png'}
               alt="ALAWS"
@@ -90,13 +90,13 @@ const PrintLayout = ({
           </div>
           <span className="print-company-divider" aria-hidden="true" />
           <div className="print-company-copy">
-            <strong>
+            <strong className="whitespace-nowrap text-[18px] font-bold leading-tight">
               {normalizeEnglishNumerals(companyName || 'شركة الأوس')}
             </strong>
-            <span>
+            <span className="whitespace-nowrap text-[10.5px] leading-snug">
               {normalizeEnglishNumerals(address || 'القدم - قبل جسر سبينة')}
             </span>
-            <span dir="ltr">
+            <span className="whitespace-nowrap text-[11px] leading-snug" dir="ltr">
               {normalizeEnglishNumerals(phone || '0944418415')}
             </span>
           </div>
@@ -187,7 +187,10 @@ const PrintLayout = ({
           <strong className="print-footer-thanks">
             شكراً لثقتكم بشركة الأوس
           </strong>
-          <div className="print-footer-contact flex items-center gap-2" dir="rtl">
+          <div
+            className="print-footer-contact flex items-center gap-2"
+            dir="rtl"
+          >
             <span>للاستفسار والتواصل</span>
             <strong dir="ltr">
               {normalizeEnglishNumerals(phone || '0944418415')}
