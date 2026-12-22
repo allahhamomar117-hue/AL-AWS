@@ -564,13 +564,13 @@ const InvoiceViewPage: React.FC = () => {
             ))}
           </div>
           <div className="invoice-items-table mb-5 hidden rounded-lg border border-gray-100 lg:block">
-            <table className="print-zebra w-full border-collapse text-[17px] text-right print:min-w-0">
+            <table className="print-zebra w-full table-fixed border-collapse text-[17px] text-right print:min-w-0">
               <thead>
                 <tr className="bg-[#0F2C59] text-[17px] font-bold text-white print:font-bold">
                   {visibleColumns.map((col, index) => (
                     <th
                       key={col.id}
-                      className={`px-2.5 py-3 ${col.align} ${index === 0 ? 'rounded-r-lg' : ''} ${index === visibleColumns.length - 1 ? 'rounded-l-lg' : ''}`}
+                      className={`px-1.5 py-3 ${col.align} ${index === 0 ? 'rounded-r-lg' : ''} ${index === visibleColumns.length - 1 ? 'rounded-l-lg' : ''}`}
                     >
                       {col.label}
                     </th>
@@ -586,7 +586,7 @@ const InvoiceViewPage: React.FC = () => {
                     {visibleColumns.map((col) => {
                       if (col.id === 'title') {
                         return (
-                          <td key={col.id} className="p-2.5 text-right">
+                          <td key={col.id} className="px-1.5 py-2 text-right">
                             <div className="font-bold text-gray-900 text-[17px]">
                               {normalizeEnglishNumerals(item.title)}
                             </div>
@@ -609,7 +609,7 @@ const InvoiceViewPage: React.FC = () => {
                         return (
                           <td
                             key={col.id}
-                            className={`p-2.5 font-mono text-[17px] ${col.align} ${col.id === 'total' ? 'font-bold text-primary-700' : ''}`}
+                            className={`px-1.5 py-2 font-mono text-[17px] ${col.align} ${col.id === 'total' ? 'font-bold text-primary-700' : ''}`}
                           >
                             {currencySymbol}{' '}
                             {Number(item[col.id as keyof InvoiceItem]).toFixed(
@@ -622,7 +622,7 @@ const InvoiceViewPage: React.FC = () => {
                         return (
                           <td
                             key={col.id}
-                            className="p-2.5 text-center font-bold text-gray-900 text-[17px]"
+                            className="px-1.5 py-2 text-center font-bold text-gray-900 text-[17px]"
                           >
                             {item.quantity.toLocaleString('en-US')}
                           </td>
@@ -631,7 +631,7 @@ const InvoiceViewPage: React.FC = () => {
                       return (
                         <td
                           key={col.id}
-                          className={`p-2.5 text-[17px] ${col.align} text-gray-600`}
+                          className={`px-1.5 py-2 text-[17px] ${col.align} text-gray-600`}
                         >
                           {(() => {
                             const value = item[col.id as keyof InvoiceItem];
@@ -653,7 +653,7 @@ const InvoiceViewPage: React.FC = () => {
           </div>
 
           <div className="invoice-totals mt-4 flex flex-col items-end gap-2 border-t border-slate-300 pt-4 mb-6">
-            <div className="print-summary w-full sm:w-64 flex justify-between items-center bg-gray-50 p-2 rounded-md text-xs">
+            <div className="print-summary w-full max-w-[300px] sm:w-64 flex justify-between items-center bg-gray-50 p-2 rounded-md text-xs">
               <span className="invoice-subtotal-label text-[18px] font-semibold text-gray-500">
                 {t('invoices.view.subtotal')}
               </span>
@@ -662,7 +662,7 @@ const InvoiceViewPage: React.FC = () => {
               </span>
             </div>
             {invoiceData.discount > 0 && (
-              <div className="print-summary w-full sm:w-64 flex justify-between items-center bg-gray-50 p-2 rounded-md text-xs">
+              <div className="print-summary w-full max-w-[300px] sm:w-64 flex justify-between items-center bg-gray-50 p-2 rounded-md text-xs">
                 <span className="text-gray-500 font-medium print:text-[15px]">
                   {t('invoices.view.discount')}
                 </span>
@@ -671,7 +671,7 @@ const InvoiceViewPage: React.FC = () => {
                 </span>
               </div>
             )}
-            <div className="print-summary w-full sm:w-64 flex justify-between items-center rounded-lg border border-[#0044AA] bg-[#EFF6FF] p-3 text-[#0044AA]">
+            <div className="print-summary w-full max-w-[300px] sm:w-64 flex justify-between items-center rounded-lg border border-[#0044AA] bg-[#EFF6FF] p-3 text-[#0044AA]">
               <div className="flex items-center gap-1.5">
                 <LuWallet className="w-4 h-4 opacity-80" />
                 <span className="text-[16px] font-bold">
@@ -684,7 +684,7 @@ const InvoiceViewPage: React.FC = () => {
             </div>
             {invoiceData.paidAmount > 0 && (
               <>
-                <div className="print-summary w-full sm:w-64 flex justify-between items-center rounded-md border border-gray-200 bg-white p-2 text-xs">
+                <div className="print-summary w-full max-w-[300px] sm:w-64 flex justify-between items-center rounded-md border border-gray-200 bg-white p-2 text-xs">
                   <span className="font-medium text-gray-600">
                     المبلغ المدفوع
                   </span>
@@ -692,7 +692,7 @@ const InvoiceViewPage: React.FC = () => {
                     {currencySymbol} {invoiceData.paidAmount.toFixed(2)}
                   </span>
                 </div>
-                <div className="print-summary w-full sm:w-64 flex justify-between items-center rounded-md border border-[#0044AA]/25 bg-[#F8FAFC] p-2 text-xs">
+                <div className="print-summary w-full max-w-[300px] sm:w-64 flex justify-between items-center rounded-md border border-[#0044AA]/25 bg-[#F8FAFC] p-2 text-xs">
                   <span className="font-bold text-[#0B1F3A]">
                     الرصيد المتبقي
                   </span>

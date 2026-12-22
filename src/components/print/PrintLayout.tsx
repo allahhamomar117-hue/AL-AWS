@@ -56,9 +56,12 @@ const PrintLayout = ({
 
   const documentContent = (
     <article
-      className={`print-document relative isolate bg-white p-4 text-[#0B1F3A] sm:p-6 print:min-h-[210mm] print:flex print:flex-col print:p-4 ${className}`}
+      className={`print-document relative isolate w-full max-w-full box-border overflow-x-hidden bg-white p-4 text-[#0B1F3A] sm:p-6 print:min-h-[210mm] print:flex print:flex-col print:p-4 ${className}`}
     >
-      <header className="print-document-header" dir="ltr">
+      <div className="print-watermark" aria-hidden="true">
+        <img src={logoUrl || '/logo1.png'} alt="" />
+      </div>
+      <header className="print-document-header relative z-10" dir="ltr">
         <div className="print-header-title-frame">
           <div className="print-header-title" dir="rtl">
             <h1>{title}</h1>
@@ -101,9 +104,9 @@ const PrintLayout = ({
       </header>
 
       {(documentNumber !== undefined && documentNumber !== null) || date ? (
-        <div className="print-document-meta mb-4 flex flex-wrap items-center justify-between gap-2 border-y border-[#cbd5e1] bg-[#eff4fa] px-3 py-2 text-xs text-slate-600 print:text-[14px] print:font-semibold">
+        <div className="print-document-meta mb-4 flex w-full items-center justify-between gap-2 border-y border-[#cbd5e1] bg-[#eff4fa] px-3 py-2 text-xs text-slate-600 print:text-[14px] print:font-semibold">
           {documentNumber !== undefined && documentNumber !== null && (
-            <p className="flex items-center gap-2">
+            <p className="flex min-w-0 items-center gap-2">
               {documentNumberLabel}:{' '}
               <strong className="print-document-number font-mono text-[#0B1F3A]">
                 {normalizeEnglishNumerals(String(documentNumber))}
@@ -118,7 +121,7 @@ const PrintLayout = ({
                   aria-hidden="true"
                 />
               )}
-              <p className="flex items-center gap-2">
+              <p className="flex min-w-0 items-center gap-2">
                 {dateLabel}:{' '}
                 <strong className="print-document-date font-mono text-[#0B1F3A]">
                   {normalizeEnglishNumerals(date)}
@@ -178,13 +181,13 @@ const PrintLayout = ({
           </div>
         )}
         <div
-          className="print-footer-copy mt-4 border-t border-slate-300 pt-3 flex items-end justify-between"
+          className="print-footer-copy mt-4 flex w-full items-center justify-between gap-2 border-t border-slate-300 pt-3"
           dir="rtl"
         >
           <strong className="print-footer-thanks">
             شكراً لثقتكم بشركة الأوس
           </strong>
-          <div className="print-footer-contact" dir="rtl">
+          <div className="print-footer-contact flex items-center gap-2" dir="rtl">
             <span>للاستفسار والتواصل</span>
             <strong dir="ltr">
               {normalizeEnglishNumerals(phone || '0944418415')}
