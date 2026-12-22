@@ -172,11 +172,11 @@ const PrintLayout = ({
           >
             <div className="pt-6">
               <div>{recipientSignatureLabel}</div>
-              <div className="mt-8 border-t border-slate-400" />
+              <div className="mt-[42px] border-t border-slate-400" />
             </div>
             <div className="pt-6">
               <div>{managementSignatureLabel}</div>
-              <div className="mt-8 border-t border-slate-400" />
+              <div className="mt-[42px] border-t border-slate-400" />
             </div>
             {showQr && (
               <div className="flex flex-col items-center gap-1">

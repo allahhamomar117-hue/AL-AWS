@@ -602,7 +602,11 @@ const InvoiceViewPage: React.FC = () => {
           )}
           documentNumberLabel="رقم الفاتورة"
           documentNumberValueClassName="print-invoice-number print:text-[26px]"
-          documentNumberValueStyle={{ fontSize: '20pt', fontWeight: 800, lineHeight: 1 }}
+          documentNumberValueStyle={{
+            fontSize: '20pt',
+            fontWeight: 800,
+            lineHeight: 1,
+          }}
           date={formatInvoiceDate(invoiceData.date)}
           dateLabel="تاريخ الإصدار"
           dateValueClassName="print-invoice-date print:text-[20px]"
@@ -826,7 +830,14 @@ const InvoiceViewPage: React.FC = () => {
                 <span className="print-amount-words-label block text-xs text-slate-500">
                   المبلغ كتابةً
                 </span>
-                <strong className="print-amount-words mt-1 block text-[15px] font-bold leading-snug text-[#0B1F3A] print:text-[15px]">
+                <strong
+                  className="print-amount-words mt-1 block font-bold text-[#0B1F3A]"
+                  style={{
+                    fontSize: '14.5pt',
+                    fontWeight: 700,
+                    lineHeight: 1.35,
+                  }}
+                >
                   {normalizeEnglishNumerals(
                     formatAmountInArabicWords(
                       invoiceData.finalTotal,

@@ -1747,14 +1747,6 @@ body {
   font-size: 13px !important;
 }
 
-.print-document.invoice-print-document
-  .invoice-amount-words
-  > strong.print-amount-words {
-  font-size: 15px !important;
-  font-weight: 700 !important;
-  line-height: 1.4 !important;
-}
-
 @media print {
   html body .print-document.invoice-print-document .print-invoice-number {
     font-size: 20pt !important;
@@ -1775,8 +1767,8 @@ body {
   .print-document.invoice-print-document
     .invoice-amount-words
     > strong.print-amount-words {
-    font-size: 15px !important;
+    font-size: 14.5pt !important;
     font-weight: 700 !important;
-    line-height: 1.4 !important;
+    line-height: 1.35 !important;
   }
 }
