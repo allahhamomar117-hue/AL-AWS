@@ -674,7 +674,7 @@ const InvoiceViewPage: React.FC = () => {
                   {visibleColumns.map((col, index) => (
                     <th
                       key={col.id}
-                      className={`px-1.5 py-3 ${col.align} ${index === 0 ? 'rounded-r-lg' : ''} ${index === visibleColumns.length - 1 ? 'rounded-l-lg' : ''}`}
+                      className={`px-1.5 py-3 align-middle ${col.id === 'title' ? 'w-[34%]' : ''} ${col.align} ${index === 0 ? 'rounded-r-lg' : ''} ${index === visibleColumns.length - 1 ? 'rounded-l-lg' : ''}`}
                     >
                       {col.label}
                     </th>
@@ -690,12 +690,15 @@ const InvoiceViewPage: React.FC = () => {
                     {visibleColumns.map((col) => {
                       if (col.id === 'title') {
                         return (
-                          <td key={col.id} className="px-1.5 py-2 text-right">
+                          <td
+                            key={col.id}
+                            className="w-[34%] px-1.5 py-3 align-middle text-right"
+                          >
                             <div className="font-bold text-gray-900 text-[17px]">
                               {normalizeEnglishNumerals(item.title)}
                             </div>
                             {item.subTitle?.trim() && (
-                              <div className="mt-0.5 text-[15px] text-gray-500">
+                              <div className="invoice-item-subtitle mt-0.5 whitespace-nowrap text-[15px] text-gray-500">
                                 {normalizeEnglishNumerals(item.subTitle)}
                               </div>
                             )}
@@ -706,7 +709,7 @@ const InvoiceViewPage: React.FC = () => {
                         return (
                           <td
                             key={col.id}
-                            className={`px-1.5 py-2 font-mono text-[17px] ${col.align} ${col.id === 'total' ? 'font-bold text-primary-700' : ''}`}
+                            className={`px-1.5 py-3 align-middle font-mono text-[17px] ${col.align} ${col.id === 'total' ? 'font-bold text-primary-700' : ''}`}
                           >
                             {currencySymbol}{' '}
                             {Number(item[col.id as keyof InvoiceItem]).toFixed(
@@ -719,7 +722,7 @@ const InvoiceViewPage: React.FC = () => {
                         return (
                           <td
                             key={col.id}
-                            className="px-1.5 py-2 text-center font-bold text-gray-900 text-[17px]"
+                            className="px-1.5 py-3 align-middle text-center font-bold text-gray-900 text-[17px]"
                           >
                             {item.quantity.toLocaleString('en-US')}
                           </td>
@@ -728,7 +731,7 @@ const InvoiceViewPage: React.FC = () => {
                       return (
                         <td
                           key={col.id}
-                          className={`px-1.5 py-2 text-[17px] ${col.align} text-gray-600`}
+                          className={`px-1.5 py-3 align-middle text-[17px] ${col.align} text-gray-600`}
                         >
                           {(() => {
                             const value = item[col.id as keyof InvoiceItem];
@@ -812,11 +815,14 @@ const InvoiceViewPage: React.FC = () => {
                   </>
                 )}
               </div>
-              <div className="invoice-amount-words min-w-0 text-right" dir="rtl">
+              <div
+                className="invoice-amount-words min-w-0 text-right"
+                dir="rtl"
+              >
                 <span className="block text-xs text-slate-500">
                   المبلغ كتابةً
                 </span>
-                <strong className="mt-1 block text-sm text-[#0B1F3A]">
+                <strong className="mt-1 block text-[16px] font-bold leading-snug text-[#0B1F3A] print:text-[16px]">
                   {normalizeEnglishNumerals(
                     formatAmountInArabicWords(
                       invoiceData.finalTotal,

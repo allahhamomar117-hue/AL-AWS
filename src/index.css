@@ -421,6 +421,18 @@ body {
     font-weight: 700 !important;
   }
 
+  .print-document.invoice-print-document .print-document-number {
+    font-size: 24px !important;
+    font-weight: 800 !important;
+    line-height: 1 !important;
+  }
+
+  .print-document.invoice-print-document .print-document-date {
+    font-size: 19px !important;
+    font-weight: 700 !important;
+    line-height: 1 !important;
+  }
+
   .print-header-title p {
     font-size: 12px;
   }
@@ -1445,6 +1457,37 @@ body {
 
   .print-document.invoice-print-document .print-footer-contact strong {
     font-size: 18px !important;
+  }
+}
+
+@media print {
+  .print-document.invoice-print-document .print-document-number {
+    font-size: 24px !important;
+    font-weight: 800 !important;
+    line-height: 1 !important;
+  }
+
+  .print-document.invoice-print-document .print-document-date {
+    font-size: 19px !important;
+    font-weight: 700 !important;
+    line-height: 1 !important;
+  }
+
+  .print-document.invoice-print-document .invoice-items-table tbody td {
+    padding-top: 12px !important;
+    padding-bottom: 12px !important;
+    vertical-align: middle !important;
+  }
+
+  .print-document.invoice-print-document .invoice-item-subtitle {
+    white-space: nowrap !important;
+    overflow-wrap: normal !important;
+  }
+
+  .print-document.invoice-print-document .invoice-amount-words > strong {
+    font-size: 16px !important;
+    font-weight: 700 !important;
+    line-height: 1.375 !important;
   }
 }
 

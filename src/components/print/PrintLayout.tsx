@@ -112,7 +112,7 @@ const PrintLayout = ({
       {(documentNumber !== undefined && documentNumber !== null) || date ? (
         <div className="print-document-meta relative z-10 mb-4 flex w-full items-center justify-between gap-2 border-y border-[#cbd5e1] bg-[#eff4fa] px-3 py-2 text-xs text-slate-600 print:text-[14px] print:font-semibold">
           {documentNumber !== undefined && documentNumber !== null && (
-            <p className="flex min-w-0 items-center gap-2">
+            <p className="flex min-w-0 items-center gap-2 whitespace-nowrap">
               {documentNumberLabel}:{' '}
               <strong className="print-document-number font-mono text-[22px] font-extrabold text-[#0B1F3A]">
                 {normalizeEnglishNumerals(String(documentNumber))}
@@ -127,7 +127,7 @@ const PrintLayout = ({
                   aria-hidden="true"
                 />
               )}
-              <p className="flex min-w-0 items-center gap-2">
+              <p className="flex min-w-0 items-center gap-2 whitespace-nowrap">
                 {dateLabel}:{' '}
                 <strong className="print-document-date font-mono text-[18px] font-bold text-[#0B1F3A]">
                   {normalizeEnglishNumerals(date)}
