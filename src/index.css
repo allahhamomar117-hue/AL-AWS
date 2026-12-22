@@ -1759,20 +1759,22 @@ body {
   font-size: 13px !important;
 }
 
-.print-document.invoice-print-document .invoice-amount-words > strong.print-amount-words {
+.print-document.invoice-print-document
+  .invoice-amount-words
+  > strong.print-amount-words {
   font-size: 20px !important;
   font-weight: 800 !important;
   line-height: 1.4 !important;
 }
 
 @media print {
-  .print-document.invoice-print-document .print-invoice-number {
+  html body .print-layout .print-invoice-number {
     font-size: 26px !important;
     font-weight: 800 !important;
     line-height: 1 !important;
   }
 
-  .print-document.invoice-print-document .print-invoice-date {
+  html body .print-layout .print-invoice-date {
     font-size: 20px !important;
     font-weight: 700 !important;
     line-height: 1 !important;
@@ -1782,7 +1784,9 @@ body {
     font-size: 13px !important;
   }
 
-  .print-document.invoice-print-document .invoice-amount-words > strong.print-amount-words {
+  .print-document.invoice-print-document
+    .invoice-amount-words
+    > strong.print-amount-words {
     font-size: 20px !important;
     font-weight: 800 !important;
     line-height: 1.4 !important;

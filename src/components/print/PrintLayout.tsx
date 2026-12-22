@@ -60,7 +60,7 @@ const PrintLayout = ({
 
   const documentContent = (
     <article
-      className={`print-document relative isolate w-full max-w-full box-border overflow-hidden bg-white p-4 text-[#0B1F3A] sm:p-6 print:min-h-[210mm] print:flex print:flex-col print:p-4 ${className}`}
+      className={`print-layout print-document relative isolate w-full max-w-full box-border overflow-hidden bg-white p-4 text-[#0B1F3A] sm:p-6 print:min-h-[210mm] print:flex print:flex-col print:p-4 ${className}`}
     >
       <div
         className="print-watermark absolute inset-0 flex items-center justify-center pointer-events-none z-0 overflow-hidden"
@@ -118,7 +118,9 @@ const PrintLayout = ({
           {documentNumber !== undefined && documentNumber !== null && (
             <p className="flex min-w-0 items-center gap-2 whitespace-nowrap">
               {documentNumberLabel}:{' '}
-              <strong className={`print-document-number ${documentNumberValueClassName} font-mono text-[22px] font-extrabold text-[#0B1F3A]`}>
+              <strong
+                className={`print-document-number ${documentNumberValueClassName} font-mono text-[22px] font-extrabold text-[#0B1F3A]`}
+              >
                 {normalizeEnglishNumerals(String(documentNumber))}
               </strong>
             </p>
@@ -133,7 +135,9 @@ const PrintLayout = ({
               )}
               <p className="flex min-w-0 items-center gap-2 whitespace-nowrap">
                 {dateLabel}:{' '}
-                <strong className={`print-document-date ${dateValueClassName} font-mono text-[18px] font-bold text-[#0B1F3A]`}>
+                <strong
+                  className={`print-document-date ${dateValueClassName} font-mono text-[18px] font-bold text-[#0B1F3A]`}
+                >
                   {normalizeEnglishNumerals(date)}
                 </strong>
               </p>

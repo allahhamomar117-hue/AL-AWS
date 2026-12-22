@@ -601,10 +601,10 @@ const InvoiceViewPage: React.FC = () => {
             `${invoicePrefix}${invoiceData.invoiceNumber}`
           )}
           documentNumberLabel="رقم الفاتورة"
-          documentNumberValueClassName="print-invoice-number"
+          documentNumberValueClassName="print-invoice-number print:text-[26px]"
           date={formatInvoiceDate(invoiceData.date)}
           dateLabel="تاريخ الإصدار"
-          dateValueClassName="print-invoice-date"
+          dateValueClassName="print-invoice-date print:text-[20px]"
           className="invoice-print-document"
         >
           <div className="invoice-parties mb-4 grid grid-cols-1 gap-3 border-b border-slate-300 pb-3 text-xs print:text-[13px]">
