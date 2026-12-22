@@ -56,9 +56,12 @@ const PrintLayout = ({
 
   const documentContent = (
     <article
-      className={`print-document relative isolate w-full max-w-full box-border overflow-x-hidden bg-white p-4 text-[#0B1F3A] sm:p-6 print:min-h-[210mm] print:flex print:flex-col print:p-4 ${className}`}
+      className={`print-document relative isolate w-full max-w-full box-border overflow-hidden bg-white p-4 text-[#0B1F3A] sm:p-6 print:min-h-[210mm] print:flex print:flex-col print:p-4 ${className}`}
     >
-      <div className="print-watermark" aria-hidden="true">
+      <div
+        className="print-watermark absolute inset-0 flex items-center justify-center pointer-events-none z-0 overflow-hidden"
+        aria-hidden="true"
+      >
         <img src={logoUrl || '/logo1.png'} alt="" />
       </div>
       <header className="print-document-header relative z-10" dir="ltr">
@@ -96,7 +99,10 @@ const PrintLayout = ({
             <span className="whitespace-nowrap text-[10.5px] leading-snug">
               {normalizeEnglishNumerals(address || 'القدم - قبل جسر سبينة')}
             </span>
-            <span className="whitespace-nowrap text-[11px] leading-snug" dir="ltr">
+            <span
+              className="whitespace-nowrap text-[11px] leading-snug"
+              dir="ltr"
+            >
               {normalizeEnglishNumerals(phone || '0944418415')}
             </span>
           </div>
@@ -104,7 +110,7 @@ const PrintLayout = ({
       </header>
 
       {(documentNumber !== undefined && documentNumber !== null) || date ? (
-        <div className="print-document-meta mb-4 flex w-full items-center justify-between gap-2 border-y border-[#cbd5e1] bg-[#eff4fa] px-3 py-2 text-xs text-slate-600 print:text-[14px] print:font-semibold">
+        <div className="print-document-meta relative z-10 mb-4 flex w-full items-center justify-between gap-2 border-y border-[#cbd5e1] bg-[#eff4fa] px-3 py-2 text-xs text-slate-600 print:text-[14px] print:font-semibold">
           {documentNumber !== undefined && documentNumber !== null && (
             <p className="flex min-w-0 items-center gap-2">
               {documentNumberLabel}:{' '}

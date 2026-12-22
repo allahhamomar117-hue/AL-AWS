@@ -102,7 +102,37 @@ body {
 }
 
 .print-watermark {
-  display: none;
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.print-watermark img {
+  width: 85%;
+  max-width: 420px;
+  max-height: 82%;
+  object-fit: contain;
+  opacity: 0.14;
+  filter: grayscale(100%);
+  transform: rotate(-30deg);
+}
+
+.print-document.mold-info-a4 .print-watermark img {
+  max-width: 560px;
+}
+
+.print-document-header,
+.print-document-meta,
+.print-content,
+.print-document-footer {
+  position: relative;
+  z-index: 10;
+  min-width: 0;
 }
 
 .dark body {
