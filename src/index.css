@@ -1750,8 +1750,8 @@ body {
 .print-document.invoice-print-document
   .invoice-amount-words
   > strong.print-amount-words {
-  font-size: 20px !important;
-  font-weight: 800 !important;
+  font-size: 15px !important;
+  font-weight: 700 !important;
   line-height: 1.4 !important;
 }
 
@@ -1775,8 +1775,8 @@ body {
   .print-document.invoice-print-document
     .invoice-amount-words
     > strong.print-amount-words {
-    font-size: 20px !important;
-    font-weight: 800 !important;
+    font-size: 15px !important;
+    font-weight: 700 !important;
     line-height: 1.4 !important;
   }
 }

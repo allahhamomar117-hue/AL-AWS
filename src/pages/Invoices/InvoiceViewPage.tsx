@@ -826,7 +826,7 @@ const InvoiceViewPage: React.FC = () => {
                 <span className="print-amount-words-label block text-xs text-slate-500">
                   المبلغ كتابةً
                 </span>
-                <strong className="print-amount-words mt-1 block text-[16px] font-bold leading-snug text-[#0B1F3A] print:text-[16px]">
+                <strong className="print-amount-words mt-1 block text-[15px] font-bold leading-snug text-[#0B1F3A] print:text-[15px]">
                   {normalizeEnglishNumerals(
                     formatAmountInArabicWords(
                       invoiceData.finalTotal,

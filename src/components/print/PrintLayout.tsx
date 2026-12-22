@@ -168,7 +168,7 @@ const PrintLayout = ({
         )}
         {showSignatures && (
           <div
-            className={`print-signatures mb-4 grid ${showQr ? 'grid-cols-3' : 'grid-cols-2'} items-end gap-5 text-center text-xs`}
+            className={`print-signatures mb-4 print:mb-6 grid ${showQr ? 'grid-cols-3' : 'grid-cols-2'} items-end gap-5 text-center text-xs`}
           >
             <div className="pt-6">
               <div>{recipientSignatureLabel}</div>
