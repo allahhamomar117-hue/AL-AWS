@@ -1743,18 +1743,6 @@ body {
   }
 }
 
-.print-document.invoice-print-document .print-invoice-number {
-  font-size: 26px !important;
-  font-weight: 800 !important;
-  line-height: 1 !important;
-}
-
-.print-document.invoice-print-document .print-invoice-date {
-  font-size: 20px !important;
-  font-weight: 700 !important;
-  line-height: 1 !important;
-}
-
 .print-document.invoice-print-document .print-amount-words-label {
   font-size: 13px !important;
 }
@@ -1768,14 +1756,14 @@ body {
 }
 
 @media print {
-  html body .print-layout .print-invoice-number {
-    font-size: 26px !important;
+  html body .print-document.invoice-print-document .print-invoice-number {
+    font-size: 20pt !important;
     font-weight: 800 !important;
     line-height: 1 !important;
   }
 
-  html body .print-layout .print-invoice-date {
-    font-size: 20px !important;
+  html body .print-document.invoice-print-document .print-invoice-date {
+    font-size: 14pt !important;
     font-weight: 700 !important;
     line-height: 1 !important;
   }

@@ -602,9 +602,11 @@ const InvoiceViewPage: React.FC = () => {
           )}
           documentNumberLabel="رقم الفاتورة"
           documentNumberValueClassName="print-invoice-number print:text-[26px]"
+          documentNumberValueStyle={{ fontSize: '20pt', fontWeight: 800, lineHeight: 1 }}
           date={formatInvoiceDate(invoiceData.date)}
           dateLabel="تاريخ الإصدار"
           dateValueClassName="print-invoice-date print:text-[20px]"
+          dateValueStyle={{ fontSize: '14pt', fontWeight: 700, lineHeight: 1 }}
           className="invoice-print-document"
         >
           <div className="invoice-parties mb-4 grid grid-cols-1 gap-3 border-b border-slate-300 pb-3 text-xs print:text-[13px]">

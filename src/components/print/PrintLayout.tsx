@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
 interface PrintLayoutProps {
@@ -11,9 +11,11 @@ interface PrintLayoutProps {
   documentNumber?: string | number | null;
   documentNumberLabel?: string;
   documentNumberValueClassName?: string;
+  documentNumberValueStyle?: CSSProperties;
   date?: string | null;
   dateLabel?: string;
   dateValueClassName?: string;
+  dateValueStyle?: CSSProperties;
   notes?: string | null;
   qrCodeData?: string | null;
   showQr?: boolean;
@@ -40,9 +42,11 @@ const PrintLayout = ({
   documentNumber,
   documentNumberLabel = 'رقم المستند',
   documentNumberValueClassName = '',
+  documentNumberValueStyle,
   date,
   dateLabel = 'التاريخ',
   dateValueClassName = '',
+  dateValueStyle,
   notes,
   qrCodeData,
   showQr = false,
@@ -120,6 +124,7 @@ const PrintLayout = ({
               {documentNumberLabel}:{' '}
               <strong
                 className={`print-document-number ${documentNumberValueClassName} font-mono text-[22px] font-extrabold text-[#0B1F3A]`}
+                style={documentNumberValueStyle}
               >
                 {normalizeEnglishNumerals(String(documentNumber))}
               </strong>
@@ -137,6 +142,7 @@ const PrintLayout = ({
                 {dateLabel}:{' '}
                 <strong
                   className={`print-document-date ${dateValueClassName} font-mono text-[18px] font-bold text-[#0B1F3A]`}
+                  style={dateValueStyle}
                 >
                   {normalizeEnglishNumerals(date)}
                 </strong>
@@ -162,7 +168,7 @@ const PrintLayout = ({
         )}
         {showSignatures && (
           <div
-            className={`print-signatures grid ${showQr ? 'grid-cols-3' : 'grid-cols-2'} items-end gap-5 text-center text-xs`}
+            className={`print-signatures mb-4 grid ${showQr ? 'grid-cols-3' : 'grid-cols-2'} items-end gap-5 text-center text-xs`}
           >
             <div className="pt-6">
               <div>{recipientSignatureLabel}</div>
