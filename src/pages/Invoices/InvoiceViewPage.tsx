@@ -61,6 +61,116 @@ interface LocationRouterState {
   itemPrice?: number;
 }
 
+const arabicOnes = [
+  'صفر',
+  'واحد',
+  'اثنان',
+  'ثلاثة',
+  'أربعة',
+  'خمسة',
+  'ستة',
+  'سبعة',
+  'ثمانية',
+  'تسعة',
+  'عشرة',
+  'أحد عشر',
+  'اثنا عشر',
+  'ثلاثة عشر',
+  'أربعة عشر',
+  'خمسة عشر',
+  'ستة عشر',
+  'سبعة عشر',
+  'ثمانية عشر',
+  'تسعة عشر',
+];
+
+const arabicTens = [
+  '',
+  '',
+  'عشرون',
+  'ثلاثون',
+  'أربعون',
+  'خمسون',
+  'ستون',
+  'سبعون',
+  'ثمانون',
+  'تسعون',
+];
+
+const integerToArabicWords = (value: number): string => {
+  const number = Math.floor(Math.abs(value));
+  if (number === 0) return arabicOnes[0];
+
+  const hundreds = [
+    '',
+    'مئة',
+    'مئتان',
+    'ثلاثمئة',
+    'أربعمئة',
+    'خمسمئة',
+    'ستمئة',
+    'سبعمئة',
+    'ثمانمئة',
+    'تسعمئة',
+  ];
+  const scales = ['', 'ألف', 'مليون', 'مليار'];
+  const scaleDuals = ['', 'ألفان', 'مليونان', 'ملياران'];
+  const scalePlurals = ['', 'آلاف', 'ملايين', 'مليارات'];
+  const parts: string[] = [];
+  let remainder = number;
+  let scaleIndex = 0;
+
+  while (remainder > 0 && scaleIndex < scales.length) {
+    const group = remainder % 1000;
+    if (group > 0) {
+      const groupParts: string[] = [];
+      const hundred = Math.floor(group / 100);
+      const rest = group % 100;
+      if (hundred > 0) groupParts.push(hundreds[hundred]);
+      if (rest > 0) {
+        const words =
+          rest < 20
+            ? arabicOnes[rest]
+            : rest % 10 === 0
+              ? arabicTens[Math.floor(rest / 10)]
+              : `${arabicOnes[rest % 10]} و ${arabicTens[Math.floor(rest / 10)]}`;
+        groupParts.push(words);
+      }
+      let groupText = groupParts.join(' و ');
+      if (scaleIndex > 0) {
+        const scaleName = scales[scaleIndex];
+        const scaleText =
+          group === 1
+            ? scaleName
+            : group === 2
+              ? scaleDuals[scaleIndex]
+              : group < 11
+                ? `${arabicOnes[group]} ${scalePlurals[scaleIndex]}`
+                : `${groupText} ${scaleName}`;
+        groupText = scaleText;
+      }
+      parts.unshift(groupText);
+    }
+    remainder = Math.floor(remainder / 1000);
+    scaleIndex += 1;
+  }
+
+  return parts.join(' و ');
+};
+
+const formatAmountInArabicWords = (amount: number, currencySymbol: string) => {
+  const fixedAmount = Math.abs(amount).toFixed(2).split('.');
+  const wholeAmount = Number(fixedAmount[0]);
+  const minorAmount = Number(fixedAmount[1]);
+  const currencyName = currencySymbol === '$' ? 'دولار أمريكي' : 'ليرة سورية';
+  const minorName = currencySymbol === '$' ? 'سنت' : 'قرش';
+  const minorText =
+    minorAmount > 0
+      ? ` و ${integerToArabicWords(minorAmount)} ${minorName}`
+      : '';
+  return `${integerToArabicWords(wholeAmount)} ${currencyName}${minorText} فقط لا غير`;
+};
+
 const normalizeEnglishNumerals = (value: string) =>
   value
     .replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)))
@@ -524,13 +634,7 @@ const InvoiceViewPage: React.FC = () => {
                         </h3>
                         {item.subTitle?.trim() && (
                           <p className="mt-1 wrap-break-word text-[14px] text-gray-500">
-                            الوصف الإضافي:{' '}
                             {normalizeEnglishNumerals(item.subTitle)}
-                          </p>
-                        )}
-                        {item.reference?.trim() && (
-                          <p className="wrap-break-word font-mono text-[13px] text-gray-500">
-                            المرجع: {normalizeEnglishNumerals(item.reference)}
                           </p>
                         )}
                       </div>
@@ -592,14 +696,7 @@ const InvoiceViewPage: React.FC = () => {
                             </div>
                             {item.subTitle?.trim() && (
                               <div className="mt-0.5 text-[15px] text-gray-500">
-                                الوصف الإضافي:{' '}
                                 {normalizeEnglishNumerals(item.subTitle)}
-                              </div>
-                            )}
-                            {item.reference?.trim() && (
-                              <div className="text-gray-500 text-[13px] font-mono print:text-[13px]">
-                                المرجع:{' '}
-                                {normalizeEnglishNumerals(item.reference)}
                               </div>
                             )}
                           </td>
@@ -652,60 +749,83 @@ const InvoiceViewPage: React.FC = () => {
             </table>
           </div>
 
-          <div className="invoice-totals mt-4 flex flex-col items-end gap-2 border-t border-slate-300 pt-4 mb-6">
-            <div className="print-summary w-full max-w-[300px] sm:w-64 flex justify-between items-center bg-gray-50 p-2 rounded-md text-xs">
-              <span className="invoice-subtotal-label text-[18px] font-semibold text-gray-500">
-                {t('invoices.view.subtotal')}
-              </span>
-              <span className="invoice-subtotal-value font-semibold font-mono text-[18px] text-gray-900">
-                {currencySymbol} {invoiceData.subTotal.toFixed(2)}
-              </span>
-            </div>
-            {invoiceData.discount > 0 && (
-              <div className="print-summary w-full max-w-[300px] sm:w-64 flex justify-between items-center bg-gray-50 p-2 rounded-md text-xs">
-                <span className="text-gray-500 font-medium print:text-[15px]">
-                  {t('invoices.view.discount')}
-                </span>
-                <span className="font-bold font-mono text-gray-900 print:text-[15px]">
-                  {currencySymbol} {invoiceData.discount.toFixed(2)}
-                </span>
-              </div>
-            )}
-            <div className="print-summary w-full max-w-[300px] sm:w-64 flex justify-between items-center rounded-lg border border-[#0044AA] bg-[#EFF6FF] p-3 text-[#0044AA]">
-              <div className="flex items-center gap-1.5">
-                <LuWallet className="w-4 h-4 opacity-80" />
-                <span className="text-[16px] font-bold">
-                  {t('invoices.view.grand_total')}
-                </span>
-              </div>
-              <span className="invoice-grand-total-value text-[28px] font-extrabold font-mono">
-                {currencySymbol} {invoiceData.finalTotal.toFixed(2)}
-              </span>
-            </div>
-            {invoiceData.paidAmount > 0 && (
-              <>
-                <div className="print-summary w-full max-w-[300px] sm:w-64 flex justify-between items-center rounded-md border border-gray-200 bg-white p-2 text-xs">
-                  <span className="font-medium text-gray-600">
-                    المبلغ المدفوع
+          <div className="invoice-totals mt-4 border-t border-slate-300 pt-4 mb-6">
+            <div
+              className="invoice-totals-row grid w-full grid-cols-1 gap-3 sm:grid-cols-2"
+              dir="ltr"
+            >
+              <div
+                className="invoice-total-boxes flex min-w-0 flex-col items-start gap-2"
+                dir="rtl"
+              >
+                <div className="print-summary w-full max-w-[300px] sm:w-64 flex justify-between items-center bg-gray-50 p-2 rounded-md text-xs">
+                  <span className="invoice-subtotal-label text-[18px] font-semibold text-gray-500">
+                    {t('invoices.view.subtotal')}
                   </span>
-                  <span className="font-bold font-mono text-gray-900">
-                    {currencySymbol} {invoiceData.paidAmount.toFixed(2)}
+                  <span className="invoice-subtotal-value font-semibold font-mono text-[18px] text-gray-900">
+                    {currencySymbol} {invoiceData.subTotal.toFixed(2)}
                   </span>
                 </div>
-                <div className="print-summary w-full max-w-[300px] sm:w-64 flex justify-between items-center rounded-md border border-[#0044AA]/25 bg-[#F8FAFC] p-2 text-xs">
-                  <span className="font-bold text-[#0B1F3A]">
-                    الرصيد المتبقي
-                  </span>
-                  <span className="font-black font-mono text-[#0044AA]">
-                    {currencySymbol}{' '}
-                    {Math.max(
-                      0,
-                      invoiceData.finalTotal - invoiceData.paidAmount
-                    ).toFixed(2)}
+                {invoiceData.discount > 0 && (
+                  <div className="print-summary w-full max-w-[300px] sm:w-64 flex justify-between items-center bg-gray-50 p-2 rounded-md text-xs">
+                    <span className="text-gray-500 font-medium print:text-[15px]">
+                      {t('invoices.view.discount')}
+                    </span>
+                    <span className="font-bold font-mono text-gray-900 print:text-[15px]">
+                      {currencySymbol} {invoiceData.discount.toFixed(2)}
+                    </span>
+                  </div>
+                )}
+                <div className="print-summary w-full max-w-[300px] sm:w-64 flex justify-between items-center rounded-lg border border-[#0044AA] bg-[#EFF6FF] p-3 text-[#0044AA]">
+                  <div className="flex items-center gap-1.5">
+                    <LuWallet className="w-4 h-4 opacity-80" />
+                    <span className="text-[16px] font-bold">
+                      {t('invoices.view.grand_total')}
+                    </span>
+                  </div>
+                  <span className="invoice-grand-total-value text-[28px] font-extrabold font-mono">
+                    {currencySymbol} {invoiceData.finalTotal.toFixed(2)}
                   </span>
                 </div>
-              </>
-            )}
+                {invoiceData.paidAmount > 0 && (
+                  <>
+                    <div className="print-summary w-full max-w-[300px] sm:w-64 flex justify-between items-center rounded-md border border-gray-200 bg-white p-2 text-xs">
+                      <span className="font-medium text-gray-600">
+                        المبلغ المدفوع
+                      </span>
+                      <span className="font-bold font-mono text-gray-900">
+                        {currencySymbol} {invoiceData.paidAmount.toFixed(2)}
+                      </span>
+                    </div>
+                    <div className="print-summary w-full max-w-[300px] sm:w-64 flex justify-between items-center rounded-md border border-[#0044AA]/25 bg-[#F8FAFC] p-2 text-xs">
+                      <span className="font-bold text-[#0B1F3A]">
+                        الرصيد المتبقي
+                      </span>
+                      <span className="font-black font-mono text-[#0044AA]">
+                        {currencySymbol}{' '}
+                        {Math.max(
+                          0,
+                          invoiceData.finalTotal - invoiceData.paidAmount
+                        ).toFixed(2)}
+                      </span>
+                    </div>
+                  </>
+                )}
+              </div>
+              <div className="invoice-amount-words min-w-0 text-right" dir="rtl">
+                <span className="block text-xs text-slate-500">
+                  المبلغ كتابةً
+                </span>
+                <strong className="mt-1 block text-sm text-[#0B1F3A]">
+                  {normalizeEnglishNumerals(
+                    formatAmountInArabicWords(
+                      invoiceData.finalTotal,
+                      currencySymbol
+                    )
+                  )}
+                </strong>
+              </div>
+            </div>
           </div>
         </PrintLayout>
       </div>

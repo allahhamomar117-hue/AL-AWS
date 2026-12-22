@@ -411,6 +411,16 @@ body {
     white-space: nowrap;
   }
 
+  .print-document .print-document-number {
+    font-size: 22px !important;
+    font-weight: 800 !important;
+  }
+
+  .print-document .print-document-date {
+    font-size: 18px !important;
+    font-weight: 700 !important;
+  }
+
   .print-header-title p {
     font-size: 12px;
   }
@@ -703,8 +713,27 @@ body {
   }
 
   .print-document.invoice-print-document .invoice-totals {
-    gap: 1.5mm !important;
     margin-bottom: 3mm !important;
+  }
+
+  .print-document.invoice-print-document .invoice-totals-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+    gap: 3mm !important;
+  }
+
+  .print-document.invoice-print-document .invoice-total-boxes {
+    align-items: flex-start !important;
+  }
+
+  .print-document.invoice-print-document .invoice-total-boxes > .print-summary {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  .print-document.invoice-print-document .invoice-amount-words {
+    min-width: 0 !important;
+    overflow-wrap: anywhere;
   }
 
   .print-document.delivery-note-print-document .delivery-items-table {

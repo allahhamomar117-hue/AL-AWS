@@ -114,7 +114,7 @@ const PrintLayout = ({
           {documentNumber !== undefined && documentNumber !== null && (
             <p className="flex min-w-0 items-center gap-2">
               {documentNumberLabel}:{' '}
-              <strong className="print-document-number font-mono text-[#0B1F3A]">
+              <strong className="print-document-number font-mono text-[22px] font-extrabold text-[#0B1F3A]">
                 {normalizeEnglishNumerals(String(documentNumber))}
               </strong>
             </p>
@@ -129,7 +129,7 @@ const PrintLayout = ({
               )}
               <p className="flex min-w-0 items-center gap-2">
                 {dateLabel}:{' '}
-                <strong className="print-document-date font-mono text-[#0B1F3A]">
+                <strong className="print-document-date font-mono text-[18px] font-bold text-[#0B1F3A]">
                   {normalizeEnglishNumerals(date)}
                 </strong>
               </p>
@@ -157,14 +157,12 @@ const PrintLayout = ({
             className={`print-signatures grid ${showQr ? 'grid-cols-3' : 'grid-cols-2'} items-end gap-5 text-center text-xs`}
           >
             <div className="pt-6">
-              <div className="border-t border-slate-400 pt-2">
-                {recipientSignatureLabel}
-              </div>
+              <div>{recipientSignatureLabel}</div>
+              <div className="mt-8 border-t border-slate-400" />
             </div>
             <div className="pt-6">
-              <div className="border-t border-slate-400 pt-2">
-                {managementSignatureLabel}
-              </div>
+              <div>{managementSignatureLabel}</div>
+              <div className="mt-8 border-t border-slate-400" />
             </div>
             {showQr && (
               <div className="flex flex-col items-center gap-1">
