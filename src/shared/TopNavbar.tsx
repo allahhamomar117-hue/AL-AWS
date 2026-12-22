@@ -62,7 +62,7 @@ export default function TopNavbar() {
   ];
 
   return (
-    <header className="sticky top-0 z-40 flex h-16 w-full items-center justify-between gap-3 border-b border-slate-200 bg-white/95 px-4 text-slate-900 shadow-sm backdrop-blur print:hidden">
+    <header className="sticky top-0 z-40 flex h-20 w-full items-center justify-between gap-3 border-b border-slate-200 bg-white/95 px-6 text-slate-900 shadow-sm backdrop-blur print:hidden">
       <Link
         to={routePrefix}
         aria-label={t('nav.dashboard')}
@@ -75,11 +75,8 @@ export default function TopNavbar() {
             event.currentTarget.src = '/logo1.png';
           }}
           alt={company?.name || 'AL AWS'}
-          className="h-9 w-auto max-w-12 object-contain"
+          className="h-10 w-auto max-w-12 object-contain"
         />
-        <span className="hidden text-sm font-bold text-slate-800 lg:inline">
-          AL AWS
-        </span>
       </Link>
 
       <nav
@@ -98,13 +95,13 @@ export default function TopNavbar() {
                 key={path}
                 to={`${routePrefix}/${path}`}
                 aria-current={active ? 'page' : undefined}
-                className={`inline-flex shrink-0 items-center gap-2 rounded-xl border px-3 py-2 text-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-slate-100 ${
+                className={`inline-flex shrink-0 items-center gap-2 rounded-xl border px-3.5 py-2.5 text-[15px] font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:bg-slate-100 ${
                   active
                     ? 'border-blue-200/70 bg-blue-50 font-bold text-blue-700'
                     : 'border-transparent text-slate-600 hover:text-slate-900'
                 }`}
               >
-                <Icon aria-hidden="true" size={17} />
+                <Icon aria-hidden="true" className="h-5 w-5" />
                 <span>{label}</span>
               </Link>
             );
@@ -123,9 +120,9 @@ export default function TopNavbar() {
               state: { openInvoiceModal: true },
             });
           }}
-          className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-brand px-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-brand-hover"
+          className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-brand px-5 py-2.5 text-[15px] font-bold text-white shadow-sm transition-colors hover:bg-brand-hover"
         >
-          <Plus aria-hidden="true" size={17} />
+          <Plus aria-hidden="true" className="h-5 w-5" />
           <span className="whitespace-nowrap">{t('nav.add_invoice')}</span>
         </button>
 
@@ -135,9 +132,9 @@ export default function TopNavbar() {
             onClick={() => navigate(`${routePrefix}/companies`)}
             aria-label={isArabic ? 'إدارة المعامل' : 'Manage companies'}
             title={isArabic ? 'إدارة المعامل' : 'Manage companies'}
-            className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
+            className="flex items-center justify-center rounded-xl p-2.5 text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
           >
-            <Factory aria-hidden="true" size={18} />
+            <Factory aria-hidden="true" className="h-5 w-5" />
           </button>
         )}
 
@@ -146,9 +143,9 @@ export default function TopNavbar() {
           onClick={() => navigate(`${routePrefix}/settings`)}
           aria-label={t('nav.settings')}
           title={t('nav.settings')}
-          className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
+          className="flex items-center justify-center rounded-xl p-2.5 text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
         >
-          <Settings aria-hidden="true" size={18} />
+          <Settings aria-hidden="true" className="h-5 w-5" />
         </button>
       </div>
     </header>
