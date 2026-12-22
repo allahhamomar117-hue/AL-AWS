@@ -4,7 +4,6 @@ import {
   Factory,
   Layers3,
   Package,
-  Plus,
   ReceiptText,
   Settings,
   UserRound,
@@ -20,8 +19,7 @@ export default function TopNavbar() {
   const navigate = useNavigate();
   const location = useLocation();
   const { t, isArabic } = useLang();
-  const { company, appSettings, membership, isDemoGuest, notifyDemoBlocked } =
-    useTenant();
+  const { company, appSettings, membership } = useTenant();
   const logoSrc = company?.logo_url || appSettings.logo_url || '/logo1.png';
   const segments = location.pathname.split('/').filter(Boolean);
   const isDemoPath = segments[0] === 'demo';
@@ -75,7 +73,7 @@ export default function TopNavbar() {
             event.currentTarget.src = '/logo1.png';
           }}
           alt={company?.name || 'AL AWS'}
-          className="h-10 w-auto max-w-12 object-contain"
+          className="h-12 w-auto object-contain"
         />
       </Link>
 
@@ -109,23 +107,6 @@ export default function TopNavbar() {
       </nav>
 
       <div className="flex shrink-0 items-center gap-1.5">
-        <button
-          type="button"
-          onClick={() => {
-            if (isDemoGuest) {
-              notifyDemoBlocked();
-              return;
-            }
-            navigate(`${routePrefix}/invoices`, {
-              state: { openInvoiceModal: true },
-            });
-          }}
-          className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-brand px-5 py-2.5 text-[15px] font-bold text-white shadow-sm transition-colors hover:bg-brand-hover"
-        >
-          <Plus aria-hidden="true" className="h-5 w-5" />
-          <span className="whitespace-nowrap">{t('nav.add_invoice')}</span>
-        </button>
-
         {membership.role === 'SUPER_ADMIN' && (
           <button
             type="button"
