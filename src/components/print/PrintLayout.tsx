@@ -10,8 +10,10 @@ interface PrintLayoutProps {
   phone?: string | null;
   documentNumber?: string | number | null;
   documentNumberLabel?: string;
+  documentNumberValueClassName?: string;
   date?: string | null;
   dateLabel?: string;
+  dateValueClassName?: string;
   notes?: string | null;
   qrCodeData?: string | null;
   showQr?: boolean;
@@ -37,8 +39,10 @@ const PrintLayout = ({
   phone,
   documentNumber,
   documentNumberLabel = 'رقم المستند',
+  documentNumberValueClassName = '',
   date,
   dateLabel = 'التاريخ',
+  dateValueClassName = '',
   notes,
   qrCodeData,
   showQr = false,
@@ -114,7 +118,7 @@ const PrintLayout = ({
           {documentNumber !== undefined && documentNumber !== null && (
             <p className="flex min-w-0 items-center gap-2 whitespace-nowrap">
               {documentNumberLabel}:{' '}
-              <strong className="print-document-number font-mono text-[22px] font-extrabold text-[#0B1F3A]">
+              <strong className={`print-document-number ${documentNumberValueClassName} font-mono text-[22px] font-extrabold text-[#0B1F3A]`}>
                 {normalizeEnglishNumerals(String(documentNumber))}
               </strong>
             </p>
@@ -129,7 +133,7 @@ const PrintLayout = ({
               )}
               <p className="flex min-w-0 items-center gap-2 whitespace-nowrap">
                 {dateLabel}:{' '}
-                <strong className="print-document-date font-mono text-[18px] font-bold text-[#0B1F3A]">
+                <strong className={`print-document-date ${dateValueClassName} font-mono text-[18px] font-bold text-[#0B1F3A]`}>
                   {normalizeEnglishNumerals(date)}
                 </strong>
               </p>

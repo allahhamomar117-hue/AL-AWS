@@ -1742,3 +1742,49 @@ body {
     gap: 2mm !important;
   }
 }
+
+.print-document.invoice-print-document .print-invoice-number {
+  font-size: 26px !important;
+  font-weight: 800 !important;
+  line-height: 1 !important;
+}
+
+.print-document.invoice-print-document .print-invoice-date {
+  font-size: 20px !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+}
+
+.print-document.invoice-print-document .print-amount-words-label {
+  font-size: 13px !important;
+}
+
+.print-document.invoice-print-document .invoice-amount-words > strong.print-amount-words {
+  font-size: 20px !important;
+  font-weight: 800 !important;
+  line-height: 1.4 !important;
+}
+
+@media print {
+  .print-document.invoice-print-document .print-invoice-number {
+    font-size: 26px !important;
+    font-weight: 800 !important;
+    line-height: 1 !important;
+  }
+
+  .print-document.invoice-print-document .print-invoice-date {
+    font-size: 20px !important;
+    font-weight: 700 !important;
+    line-height: 1 !important;
+  }
+
+  .print-document.invoice-print-document .print-amount-words-label {
+    font-size: 13px !important;
+  }
+
+  .print-document.invoice-print-document .invoice-amount-words > strong.print-amount-words {
+    font-size: 20px !important;
+    font-weight: 800 !important;
+    line-height: 1.4 !important;
+  }
+}
