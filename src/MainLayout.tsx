@@ -22,7 +22,7 @@ import {
   Wrench,
 } from 'lucide-react';
 import { isLang } from './i18n';
-import Sidebar from './shared/Sidebar';
+import TopNavbar from './shared/TopNavbar';
 import { useTenant } from './shared/contexts/tenantState';
 import { useAuthUser } from './shared/hooks/useAuthUser';
 
@@ -99,7 +99,7 @@ const MainLayout = () => {
   return (
     // الاتجاه يأتي من <html dir> — لا حاجة لـ flex-row-reverse
     <div
-      className="print-page-shell relative isolate flex min-h-screen bg-transparent text-slate-900 dark:bg-transparent dark:text-slate-100"
+      className="print-page-shell relative isolate flex min-h-screen flex-col bg-transparent text-slate-900 dark:bg-transparent dark:text-slate-100"
       onClickCapture={blockDemoWrite}
       onSubmitCapture={(event) => {
         if (!isDemoGuest) return;
@@ -108,8 +108,8 @@ const MainLayout = () => {
         window.dispatchEvent(new Event('demo-action-blocked'));
       }}
     >
-      <div className="no-print hidden md:block">
-        <Sidebar />
+      <div className="no-print hidden md:block print:hidden">
+        <TopNavbar />
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col bg-transparent">
@@ -152,7 +152,7 @@ const MainLayout = () => {
         </header>
 
         {isDemoGuest && (
-          <div className="no-print sticky top-16 z-20 flex flex-col gap-2 border-b border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 sm:flex-row sm:items-center sm:justify-between lg:top-0">
+          <div className="no-print sticky top-16 z-20 flex flex-col gap-2 border-b border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 sm:flex-row sm:items-center sm:justify-between lg:top-16">
             <p>
               أنت تتصفح النسخة التجريبية الحية (للقراءة والاستعراض فقط) — للعودة
               وتسجيل الدخول لحسابك
@@ -177,7 +177,10 @@ const MainLayout = () => {
 
         {/* min-w-0 يمنع الجداول العريضة من تمديد الصفحة أفقياً */}
         <main className="relative z-10 min-w-0 flex-1 bg-transparent pb-24 md:pb-8">
-          <div key={location.pathname} className="page-enter">
+          <div
+            key={location.pathname}
+            className="page-enter mx-auto w-full max-w-360 px-4 py-6 sm:px-6 print:mx-0 print:max-w-none print:px-0 print:py-0"
+          >
             <Outlet />
           </div>
         </main>
@@ -217,6 +220,7 @@ const MainLayout = () => {
             label: t('nav.mold_work_orders'),
             path: 'mold-work-orders',
             Icon: Wrench,
+            enabled: false,
           },
           {
             key: 'customers',
@@ -252,28 +256,30 @@ const MainLayout = () => {
                 },
               ]
             : []),
-        ].map(({ key, label, path, Icon }) => {
-          const active =
-            currentRoute.toLowerCase() === path.toLowerCase() ||
-            (path === 'operations' && currentRoute === 'customer-custody') ||
-            (path === 'admin' && currentRoute === 'companies');
-          return (
-            <button
-              key={key}
-              type="button"
-              onClick={() => navigate(`${routePrefix}/${path}`)}
-              aria-current={active ? 'page' : undefined}
-              className={`flex min-h-14 min-w-17.5 shrink-0 flex-col items-center justify-center gap-1 rounded-none px-1 py-2 text-[10px] ${active ? 'text-[#0044AA]' : 'text-slate-500'}`}
-            >
-              <Icon
-                aria-hidden="true"
-                size={19}
-                strokeWidth={active ? 2.5 : 2}
-              />
-              <span className="max-w-full truncate">{label}</span>
-            </button>
-          );
-        })}
+        ]
+          .filter(({ enabled }) => enabled !== false)
+          .map(({ key, label, path, Icon }) => {
+            const active =
+              currentRoute.toLowerCase() === path.toLowerCase() ||
+              (path === 'operations' && currentRoute === 'customer-custody') ||
+              (path === 'admin' && currentRoute === 'companies');
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => navigate(`${routePrefix}/${path}`)}
+                aria-current={active ? 'page' : undefined}
+                className={`flex min-h-14 min-w-17.5 shrink-0 flex-col items-center justify-center gap-1 rounded-none px-1 py-2 text-[10px] ${active ? 'text-[#0044AA]' : 'text-slate-500'}`}
+              >
+                <Icon
+                  aria-hidden="true"
+                  size={19}
+                  strokeWidth={active ? 2.5 : 2}
+                />
+                <span className="max-w-full truncate">{label}</span>
+              </button>
+            );
+          })}
       </nav>
     </div>
   );
