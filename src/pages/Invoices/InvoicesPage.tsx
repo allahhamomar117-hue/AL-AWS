@@ -637,16 +637,16 @@ const InvoicesPage: React.FC = () => {
         </header>
         <nav
           aria-label="أقسام الفواتير"
-          className="sticky top-14 z-30 grid grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-sm sm:grid-cols-4 md:top-0"
+          className="sticky top-14 z-30 mb-4 grid grid-cols-1 gap-2.5 rounded-xl border border-slate-200 bg-white p-2.5 shadow-sm sm:grid-cols-2 md:top-0 md:mb-0 md:grid-cols-4 md:gap-1 md:p-1"
         >
           <button
             type="button"
             aria-pressed={activeTab === 'invoices'}
             onClick={() => openInvoiceForm('customer')}
-            className={`min-h-10 rounded-lg px-1.5 text-xs font-bold transition-colors sm:px-3 sm:text-sm ${
+            className={`min-h-10 rounded-xl border border-slate-200/80 px-4 py-3 text-center text-[14px] font-semibold leading-snug transition-colors md:rounded-lg md:border-transparent md:px-3 md:py-0 md:text-sm md:font-bold md:leading-normal ${
               activeTab === 'invoices'
                 ? 'bg-primary-600 text-white'
-                : 'text-slate-600 hover:bg-slate-100'
+                : 'text-slate-600 hover:bg-slate-100 md:border-transparent'
             }`}
           >
             فاتورة للعميل
@@ -655,10 +655,10 @@ const InvoicesPage: React.FC = () => {
             type="button"
             aria-pressed={activeTab === 'products'}
             onClick={() => openInvoiceForm('products')}
-            className={`min-h-10 rounded-lg px-1.5 text-xs font-bold transition-colors sm:px-3 sm:text-sm ${
+            className={`min-h-10 rounded-xl border border-slate-200/80 px-4 py-3 text-center text-[14px] font-semibold leading-snug transition-colors md:rounded-lg md:border-transparent md:px-3 md:py-0 md:text-sm md:font-bold md:leading-normal ${
               activeTab === 'products'
                 ? 'bg-primary-600 text-white'
-                : 'text-slate-600 hover:bg-slate-100'
+                : 'text-slate-600 hover:bg-slate-100 md:border-transparent'
             }`}
           >
             فاتورة منتجات
@@ -670,10 +670,10 @@ const InvoicesPage: React.FC = () => {
               setActiveTab('quotes');
               setShowHistory(false);
             }}
-            className={`min-h-10 rounded-lg px-1.5 text-xs font-bold transition-colors sm:px-3 sm:text-sm ${
+            className={`min-h-10 rounded-xl border border-slate-200/80 px-4 py-3 text-center text-[14px] font-semibold leading-snug transition-colors md:rounded-lg md:border-transparent md:px-3 md:py-0 md:text-sm md:font-bold md:leading-normal ${
               activeTab === 'quotes'
                 ? 'bg-primary-600 text-white'
-                : 'text-slate-600 hover:bg-slate-100'
+                : 'text-slate-600 hover:bg-slate-100 md:border-transparent'
             }`}
           >
             عروض الأسعار (قبل الاعتماد)
@@ -685,10 +685,10 @@ const InvoicesPage: React.FC = () => {
               setActiveTab('deliveries');
               setShowHistory(false);
             }}
-            className={`min-h-10 rounded-lg px-1.5 text-xs font-bold transition-colors sm:px-3 sm:text-sm ${
+            className={`min-h-10 rounded-xl border border-slate-200/80 px-4 py-3 text-center text-[14px] font-semibold leading-snug transition-colors md:rounded-lg md:border-transparent md:px-3 md:py-0 md:text-sm md:font-bold md:leading-normal ${
               activeTab === 'deliveries'
                 ? 'bg-primary-600 text-white'
-                : 'text-slate-600 hover:bg-slate-100'
+                : 'text-slate-600 hover:bg-slate-100 md:border-transparent'
             }`}
           >
             إشعارات التسليم (دفعات الشحن)

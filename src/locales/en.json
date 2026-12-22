@@ -407,7 +407,7 @@
       "choose_client": "Choose customer *",
       "loading": "Loading...",
       "choose_from_clients": "-- Choose a factory customer --",
-      "discount": "Total discount ($)",
+      "discount": "Total discount",
       "items": "Products / requested items",
       "delete_item": "Remove this product",
       "item_no": "Item no. {{number}}",
