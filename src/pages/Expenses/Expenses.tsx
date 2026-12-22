@@ -1,5 +1,14 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import PageSkeleton from '../../shared/components/PageSkeleton';
+import {
+  PAGE_CARD_CLASS,
+  PAGE_CONTENT_CLASS,
+  PAGE_HISTORY_ACTION_CLASS,
+  PAGE_SEARCH_CLASS,
+  PAGE_SHELL_CLASS,
+  PageActionBar,
+  PageTabs,
+} from '../../shared/components/PageDesignSystem';
 import { useQueryClient } from '@tanstack/react-query';
 import { useLang } from '../../shared/hooks/useLang';
 import ElectricityModal from './ElectricityModal';
@@ -433,23 +442,24 @@ const Expenses: React.FC = () => {
 
   return (
     <>
-      <div className="min-h-screen bg-transparent font-cairo">
+      <div className={PAGE_SHELL_CLASS}>
         {/* min-w-0 ضروري: بدونها الجدول العريض (min-w-[600px]) بيمدّد الصفحة أفقياً
           بدل ما يمرّر داخل حاوية overflow-x-auto */}
-        <main className="mx-auto min-w-0 max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
-          {/* Header */}
-          <div className="flex flex-col gap-3">
-            <header className="flex items-center justify-between gap-3">
+        <main className={PAGE_CONTENT_CLASS}>
+          <PageActionBar
+            title={
               <h1 className="text-xl font-black text-slate-900 sm:text-2xl">
                 {t('expenses.title')}
               </h1>
+            }
+            actions={
               <button
                 type="button"
                 onClick={() => {
                   setShowHistory((current) => !current);
                   setSearchQuery('');
                 }}
-                className="flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-sm font-bold text-brand hover:bg-blue-50"
+                className={PAGE_HISTORY_ACTION_CLASS}
               >
                 {showHistory ? (
                   <LuArrowLeft aria-hidden="true" size={17} />
@@ -458,65 +468,39 @@ const Expenses: React.FC = () => {
                 )}
                 {showHistory ? 'العودة إلى النموذج' : 'السجل'}
               </button>
-            </header>
-            <nav
-              aria-label="أقسام المصروفات"
-              className="grid min-w-0 grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-sm sm:grid-cols-4"
-            >
-              <button
-                type="button"
-                aria-pressed={activeSection === 'electricity'}
-                onClick={() => {
-                  setActiveSection('electricity');
-                  setShowHistory(false);
-                }}
-                className={`flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg px-1.5 text-xs font-bold transition-colors sm:px-3 sm:text-sm ${activeSection === 'electricity' ? 'bg-brand text-white' : 'text-slate-600 hover:bg-slate-100'}`}
-              >
-                <LuZap aria-hidden="true" />{' '}
-                <span className="truncate">
-                  {t('expenses.cat_electricity')}
-                </span>
-              </button>
-              <button
-                type="button"
-                aria-pressed={activeSection === 'materials'}
-                onClick={() => {
-                  setActiveSection('materials');
-                  setShowHistory(false);
-                }}
-                className={`flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg px-1.5 text-xs font-bold transition-colors sm:px-3 sm:text-sm ${activeSection === 'materials' ? 'bg-brand text-white' : 'text-slate-600 hover:bg-slate-100'}`}
-              >
-                <LuBox aria-hidden="true" />{' '}
-                <span className="truncate">{t('expenses.cat_materials')}</span>
-              </button>
-              <button
-                type="button"
-                aria-pressed={activeSection === 'maintenance'}
-                onClick={() => {
-                  setActiveSection('maintenance');
-                  setShowHistory(false);
-                }}
-                className={`flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg px-1.5 text-xs font-bold transition-colors sm:px-3 sm:text-sm ${activeSection === 'maintenance' ? 'bg-brand text-white' : 'text-slate-600 hover:bg-slate-100'}`}
-              >
-                <LuWrench aria-hidden="true" />{' '}
-                <span className="truncate">
-                  {t('expenses.cat_maintenance')}
-                </span>
-              </button>
-              <button
-                type="button"
-                aria-pressed={activeSection === 'other'}
-                onClick={() => {
-                  setActiveSection('other');
-                  setShowHistory(false);
-                }}
-                className={`flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg px-1.5 text-xs font-bold transition-colors sm:px-3 sm:text-sm ${activeSection === 'other' ? 'bg-brand text-white' : 'text-slate-600 hover:bg-slate-100'}`}
-              >
-                <LuWallet aria-hidden="true" />{' '}
-                <span className="truncate">{t('expenses.cat_other')}</span>
-              </button>
-            </nav>
-          </div>
+            }
+          />
+          <PageTabs
+            items={[
+              {
+                id: 'electricity',
+                label: t('expenses.cat_electricity'),
+                icon: <LuZap aria-hidden="true" />,
+              },
+              {
+                id: 'materials',
+                label: t('expenses.cat_materials'),
+                icon: <LuBox aria-hidden="true" />,
+              },
+              {
+                id: 'maintenance',
+                label: t('expenses.cat_maintenance'),
+                icon: <LuWrench aria-hidden="true" />,
+              },
+              {
+                id: 'other',
+                label: t('expenses.cat_other'),
+                icon: <LuWallet aria-hidden="true" />,
+              },
+            ]}
+            activeId={activeSection}
+            onChange={(id) => {
+              setActiveSection(id);
+              setShowHistory(false);
+            }}
+            label="أقسام المصروفات"
+            className="sm:grid-cols-4"
+          />
 
           <EditPaymentModal
             isOpen={isEditOpen}
@@ -526,7 +510,7 @@ const Expenses: React.FC = () => {
             currencySymbol={currencySymbol}
           />
           <section className="grid gap-3 sm:grid-cols-3">
-            <article className="rounded-xl border border-slate-200 bg-white p-4">
+            <article className={PAGE_CARD_CLASS}>
               <p className="text-sm font-bold text-slate-500">
                 {t('expenses.total')}
               </p>
@@ -534,7 +518,7 @@ const Expenses: React.FC = () => {
                 {currencySymbol} {totalPayments.toLocaleString()}
               </p>
             </article>
-            <article className="rounded-xl border border-slate-200 bg-white p-4">
+            <article className={PAGE_CARD_CLASS}>
               <p className="text-sm font-bold text-slate-500">
                 {t('expenses.payments_ops')}
               </p>
@@ -586,7 +570,7 @@ const Expenses: React.FC = () => {
                     value={searchQuery}
                     onChange={(event) => setSearchQuery(event.target.value)}
                     placeholder="ابحث في السجل"
-                    className="h-10 w-full rounded-lg border border-slate-200 bg-white ps-10 pe-3 text-sm text-slate-800 outline-none focus:border-primary-500"
+                    className={`${PAGE_SEARCH_CLASS} ps-10`}
                   />
                 </label>
               </div>

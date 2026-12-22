@@ -1,5 +1,13 @@
 import React, { useCallback, useState, useEffect } from 'react';
 import PageSkeleton from '../../shared/components/PageSkeleton';
+import {
+  PAGE_CONTENT_CLASS,
+  PAGE_HISTORY_ACTION_CLASS,
+  PAGE_SEARCH_CLASS,
+  PAGE_SHELL_CLASS,
+  PageActionBar,
+  PageTabs,
+} from '../../shared/components/PageDesignSystem';
 import { LuHistory, LuEye, LuPencil, LuTrash2 } from 'react-icons/lu';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { supabase } from '../../utils/supabaseClient';
@@ -339,7 +347,8 @@ const InvoicesPage: React.FC = () => {
           )
         );
       } else {
-        const message = error?.message ?? 'لم يتم العثور على الفاتورة المطلوبة.';
+        const message =
+          error?.message ?? 'لم يتم العثور على الفاتورة المطلوبة.';
         console.error('خطأ أثناء تحديث بيانات الفاتورة:', error ?? message);
         alert(message);
       }
@@ -603,97 +612,59 @@ const InvoicesPage: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-transparent p-4 font-cairo sm:p-6">
-      <main className="mx-auto min-w-0 max-w-7xl space-y-6">
-        <header className="flex items-center justify-between gap-3">
-          <div className="hidden md:block">
-            <h1 className="text-2xl font-black text-slate-900">الفواتير</h1>
-            {activeTab === 'invoices' && (
-              <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-bold text-[#0044AA]">
-                {t('invoices.list.next_invoice_no')} #{invoicePrefix}
-                {invoiceHeader.invoiceNumber}
-                <button
-                  type="button"
-                  onClick={() => setIsEditModalOpen(true)}
-                  aria-label={t('invoices.list.edit_factory')}
-                  title={t('invoices.list.edit_factory')}
-                  className="flex h-6 w-6 min-h-6 items-center justify-center rounded-full p-0 text-[#0044AA] hover:bg-blue-100"
-                >
-                  <LuPencil aria-hidden="true" size={12} />
-                </button>
-              </span>
-            )}
-          </div>
-          <div className="flex shrink-0 items-center gap-2">
+    <div className={PAGE_SHELL_CLASS}>
+      <main className={PAGE_CONTENT_CLASS}>
+        <PageActionBar
+          title={
+            <div className="hidden md:block">
+              <h1 className="text-2xl font-black text-slate-900">الفواتير</h1>
+              {activeTab === 'invoices' && (
+                <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-bold text-[#0044AA]">
+                  {t('invoices.list.next_invoice_no')} #{invoicePrefix}
+                  {invoiceHeader.invoiceNumber}
+                  <button
+                    type="button"
+                    onClick={() => setIsEditModalOpen(true)}
+                    aria-label={t('invoices.list.edit_factory')}
+                    title={t('invoices.list.edit_factory')}
+                    className="flex h-6 w-6 min-h-6 items-center justify-center rounded-full p-0 text-[#0044AA] hover:bg-blue-100"
+                  >
+                    <LuPencil aria-hidden="true" size={12} />
+                  </button>
+                </span>
+              )}
+            </div>
+          }
+          actions={
             <button
               type="button"
               onClick={() => setShowHistory((current) => !current)}
-              className="flex h-9 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:bg-slate-50"
+              className={PAGE_HISTORY_ACTION_CLASS}
             >
               <LuHistory aria-hidden="true" size={14} />
               {showHistory ? 'العودة إلى النموذج' : 'السجل'}
             </button>
-          </div>
-        </header>
-        <nav
-          aria-label="أقسام الفواتير"
-          className="sticky top-14 z-30 mb-4 grid grid-cols-1 gap-2.5 rounded-xl border border-slate-200 bg-white p-2.5 shadow-sm sm:grid-cols-2 md:top-0 md:mb-0 md:grid-cols-4 md:gap-1 md:p-1"
-        >
-          <button
-            type="button"
-            aria-pressed={activeTab === 'invoices'}
-            onClick={() => openInvoiceForm('customer')}
-            className={`min-h-10 rounded-xl border border-slate-200/80 px-4 py-3 text-center text-[14px] font-semibold leading-snug transition-colors md:rounded-lg md:border-transparent md:px-3 md:py-0 md:text-sm md:font-bold md:leading-normal ${
-              activeTab === 'invoices'
-                ? 'bg-primary-600 text-white'
-                : 'text-slate-600 hover:bg-slate-100 md:border-transparent'
-            }`}
-          >
-            فاتورة للعميل
-          </button>
-          <button
-            type="button"
-            aria-pressed={activeTab === 'products'}
-            onClick={() => openInvoiceForm('products')}
-            className={`min-h-10 rounded-xl border border-slate-200/80 px-4 py-3 text-center text-[14px] font-semibold leading-snug transition-colors md:rounded-lg md:border-transparent md:px-3 md:py-0 md:text-sm md:font-bold md:leading-normal ${
-              activeTab === 'products'
-                ? 'bg-primary-600 text-white'
-                : 'text-slate-600 hover:bg-slate-100 md:border-transparent'
-            }`}
-          >
-            فاتورة منتجات
-          </button>
-          <button
-            type="button"
-            aria-pressed={activeTab === 'quotes'}
-            onClick={() => {
-              setActiveTab('quotes');
+          }
+        />
+        <PageTabs
+          items={[
+            { id: 'invoices', label: 'فاتورة للعميل' },
+            { id: 'products', label: 'فاتورة منتجات' },
+            { id: 'quotes', label: 'عروض الأسعار (قبل الاعتماد)' },
+            { id: 'deliveries', label: 'إشعارات التسليم (دفعات الشحن)' },
+          ]}
+          activeId={activeTab}
+          onChange={(id) => {
+            if (id === 'invoices') openInvoiceForm('customer');
+            else if (id === 'products') openInvoiceForm('products');
+            else {
+              setActiveTab(id);
               setShowHistory(false);
-            }}
-            className={`min-h-10 rounded-xl border border-slate-200/80 px-4 py-3 text-center text-[14px] font-semibold leading-snug transition-colors md:rounded-lg md:border-transparent md:px-3 md:py-0 md:text-sm md:font-bold md:leading-normal ${
-              activeTab === 'quotes'
-                ? 'bg-primary-600 text-white'
-                : 'text-slate-600 hover:bg-slate-100 md:border-transparent'
-            }`}
-          >
-            عروض الأسعار (قبل الاعتماد)
-          </button>
-          <button
-            type="button"
-            aria-pressed={activeTab === 'deliveries'}
-            onClick={() => {
-              setActiveTab('deliveries');
-              setShowHistory(false);
-            }}
-            className={`min-h-10 rounded-xl border border-slate-200/80 px-4 py-3 text-center text-[14px] font-semibold leading-snug transition-colors md:rounded-lg md:border-transparent md:px-3 md:py-0 md:text-sm md:font-bold md:leading-normal ${
-              activeTab === 'deliveries'
-                ? 'bg-primary-600 text-white'
-                : 'text-slate-600 hover:bg-slate-100 md:border-transparent'
-            }`}
-          >
-            إشعارات التسليم (دفعات الشحن)
-          </button>
-        </nav>
+            }
+          }}
+          label="أقسام الفواتير"
+          className="sticky top-14 z-30 md:top-0 md:grid-cols-4"
+        />
         {showHistory && (
           <label className="relative block">
             <span className="sr-only">البحث في السجل</span>
@@ -702,7 +673,7 @@ const InvoicesPage: React.FC = () => {
               value={invoiceSearch}
               onChange={(event) => setInvoiceSearch(event.target.value)}
               placeholder="ابحث بالرقم أو العميل أو التاريخ أو الاسم"
-              className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800 outline-none focus:border-primary-500"
+              className={`${PAGE_SEARCH_CLASS} ps-4`}
             />
           </label>
         )}

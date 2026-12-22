@@ -1,5 +1,13 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import PageSkeleton from '../../shared/components/PageSkeleton';
+import {
+  PAGE_CONTENT_CLASS,
+  PAGE_PRIMARY_ACTION_CLASS,
+  PAGE_SEARCH_CLASS,
+  PAGE_SHELL_CLASS,
+  PageActionBar,
+  PageTabs,
+} from '../../shared/components/PageDesignSystem';
 import { useLang } from '../../shared/hooks/useLang';
 import { useNavigate, useParams } from 'react-router-dom';
 import { TemplateCard } from './TemplateCard';
@@ -268,26 +276,29 @@ const MoldsDashboard: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-transparent font-cairo">
-      <div className="mx-auto max-w-7xl space-y-6 p-4 text-right sm:p-6 lg:p-8">
-        {/* Page Title */}
-        <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
-          <div className="hidden items-center gap-2 md:flex">
-            <h1 className="ui-page-title">{t('molds.title')}</h1>
-            <span className="rounded-full bg-blue-50 px-2 py-0.5 text-xs font-bold text-[#0044AA]">
-              {totalTemplates}
-            </span>
-          </div>
-
-          {activeTab !== 'trials' && (
-            <button
-              onClick={() => setIsModalOpen(true)}
-              className="flex h-10 items-center gap-2 rounded-lg bg-primary-600 px-4 font-bold text-white transition-colors hover:bg-primary-700"
-            >
-              <span>{t('molds.add_mold')}</span>
-            </button>
-          )}
-        </div>
+    <div className={PAGE_SHELL_CLASS}>
+      <div className={`${PAGE_CONTENT_CLASS} text-right`}>
+        <PageActionBar
+          title={
+            <div className="hidden items-center gap-2 md:flex">
+              <h1 className="ui-page-title">{t('molds.title')}</h1>
+              <span className="rounded-full bg-blue-50 px-2 py-0.5 text-xs font-bold text-[#0044AA]">
+                {totalTemplates}
+              </span>
+            </div>
+          }
+          actions={
+            activeTab !== 'trials' ? (
+              <button
+                type="button"
+                onClick={() => setIsModalOpen(true)}
+                className={PAGE_PRIMARY_ACTION_CLASS}
+              >
+                <span>{t('molds.add_mold')}</span>
+              </button>
+            ) : null
+          }
+        />
         {errorMessage && (
           <p
             role="alert"
@@ -305,30 +316,17 @@ const MoldsDashboard: React.FC = () => {
           </p>
         )}
 
-        <nav
-          className="grid grid-cols-2 gap-1.5 sm:grid-cols-3"
-          role="tablist"
-          aria-label={t('molds.title')}
-        >
-          {(
-            [
-              ['public', t('molds.tabs.public')],
-              ['private', t('molds.tabs.private')],
-              ['trials', t('molds.tabs.trials')],
-            ] as const
-          ).map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              aria-selected={activeTab === id}
-              onClick={() => setActiveTab(id)}
-              className={`min-h-10 rounded-lg border px-1.5 py-2 text-xs font-bold transition sm:px-3 sm:text-sm ${activeTab === id ? 'border-brand bg-brand text-white' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'}`}
-            >
-              {label}
-            </button>
-          ))}
-        </nav>
+        <PageTabs
+          items={[
+            { id: 'public', label: t('molds.tabs.public') },
+            { id: 'private', label: t('molds.tabs.private') },
+            { id: 'trials', label: t('molds.tabs.trials') },
+          ]}
+          activeId={activeTab}
+          onChange={setActiveTab}
+          label={t('molds.title')}
+          className="sm:grid-cols-3"
+        />
 
         {activeTab !== 'trials' && (
           <>
@@ -340,7 +338,7 @@ const MoldsDashboard: React.FC = () => {
                   value={searchQuery}
                   onChange={(event) => setSearchQuery(event.target.value)}
                   placeholder={t('molds.search_placeholder')}
-                  className="h-10 w-full rounded-lg border border-slate-200 bg-white ps-10 pe-3 text-sm text-slate-800 outline-none focus:border-primary-500"
+                  className={`${PAGE_SEARCH_CLASS} ps-10`}
                 />
               </label>
               <select

@@ -20,7 +20,7 @@ interface ProductCardProps {
 }
 
 const cardBase =
-  'border border-slate-200 bg-white rounded-xl shadow-sm transition-shadow hover:shadow-md cursor-pointer';
+  'cursor-pointer rounded-2xl border border-slate-200/80 bg-white shadow-sm transition-shadow hover:shadow-md';
 
 const cardWidth = 'min-w-[calc(100%/3-1rem)]';
 

@@ -1,5 +1,12 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import PageSkeleton from '../../shared/components/PageSkeleton';
+import {
+  PAGE_CONTENT_CLASS,
+  PAGE_PRIMARY_ACTION_CLASS,
+  PAGE_SEARCH_CLASS,
+  PAGE_SHELL_CLASS,
+  PageActionBar,
+} from '../../shared/components/PageDesignSystem';
 import { useNavigate, useParams } from 'react-router-dom';
 import { LuSearch, LuCreditCard } from 'react-icons/lu';
 import { supabase } from '../../utils/supabaseClient';
@@ -246,20 +253,24 @@ const CustomersPage: React.FC = () => {
 
   return (
     <>
-      <div className="min-h-screen space-y-6 bg-transparent p-4 font-cairo sm:p-6">
-        <div className="flex items-center justify-between gap-3">
-          <h1 className="ui-page-title hidden md:block">
-            {t('customers.title')}
-          </h1>
-          <div className="flex flex-wrap gap-2">
-            <button
-              onClick={() => setIsModalOpen(true)}
-              className="flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-primary-600 px-3 text-xs font-bold text-white transition-colors hover:bg-primary-700 sm:px-4 sm:text-sm"
-            >
-              <LuCreditCard /> {t('customers.add')}
-            </button>
-          </div>
-        </div>
+      <div className={PAGE_SHELL_CLASS}>
+        <div className={PAGE_CONTENT_CLASS}>
+          <PageActionBar
+            title={
+              <h1 className="ui-page-title hidden md:block">
+                {t('customers.title')}
+              </h1>
+            }
+            actions={
+              <button
+                type="button"
+                onClick={() => setIsModalOpen(true)}
+                className={PAGE_PRIMARY_ACTION_CLASS}
+              >
+                <LuCreditCard aria-hidden="true" /> {t('customers.add')}
+              </button>
+            }
+          />
         {mutationError && (
           <p
             role="alert"
@@ -298,7 +309,7 @@ const CustomersPage: React.FC = () => {
               <input
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="ui-input ps-10 pe-3 text-slate-800"
+                className={`${PAGE_SEARCH_CLASS} ps-10`}
                 placeholder={t('customers.search_placeholder')}
               />
             </div>
@@ -346,6 +357,7 @@ const CustomersPage: React.FC = () => {
           onClose={() => setIsModalOpen(false)}
           onSave={handleSaveCustomer}
         />
+        </div>
       </div>
     </>
   );

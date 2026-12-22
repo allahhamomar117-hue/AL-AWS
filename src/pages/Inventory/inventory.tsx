@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { MaterialSection } from './MaterialSection';
 import ProductSection from './ProductSection';
-import { LuPaintbrush, LuBox, LuSearch } from 'react-icons/lu';
+import { LuPaintbrush, LuBox, LuPlus, LuSearch } from 'react-icons/lu';
 import AddProductModal from './AddProductModal';
 import AddStockItemModal from './AddStockItemModal';
 import CustomerCustodyPage from '../CustomerCustodyPage';
@@ -19,6 +19,14 @@ import type { MaterialItem, DyeItem, CreateProductDto } from './useInventory';
 import { DEFAULT_MAX_MATERIAL, DEFAULT_MAX_DYE } from './stockUtils';
 import { useLang } from '../../shared/hooks/useLang';
 import PageSkeleton from '../../shared/components/PageSkeleton';
+import {
+  PAGE_CONTENT_CLASS,
+  PAGE_PRIMARY_ACTION_CLASS,
+  PAGE_SEARCH_CLASS,
+  PAGE_SHELL_CLASS,
+  PageActionBar,
+  PageTabs,
+} from '../../shared/components/PageDesignSystem';
 
 type InventoryCategory = 'products' | 'materials' | 'dyes' | 'customer-custody';
 const Inventory: React.FC = () => {
@@ -89,44 +97,67 @@ const Inventory: React.FC = () => {
 
   return (
     <>
-      <div className="min-h-screen bg-transparent p-4 sm:p-6 lg:p-8">
-        <div className="mx-auto w-full max-w-7xl space-y-6">
-          {/* العناوين والترويسة */}
-          <div className="flex items-center justify-between gap-3">
-            <div className="hidden md:block">
-              <h1 className="ui-page-title">{t('inventory.title')}</h1>
-              <p className="mt-1 hidden text-sm text-slate-500 sm:block">
-                {t('inventory.subtitle')}
-              </p>
-            </div>
-          </div>
+      <div className={PAGE_SHELL_CLASS}>
+        <div className={PAGE_CONTENT_CLASS}>
+          <PageActionBar
+            title={
+              <div className="hidden md:block">
+                <h1 className="ui-page-title">{t('inventory.title')}</h1>
+                <p className="mt-1 hidden text-sm text-slate-500 sm:block">
+                  {t('inventory.subtitle')}
+                </p>
+              </div>
+            }
+            actions={
+              activeTab !== 'customer-custody' ? (
+                <button
+                  type="button"
+                  onClick={() =>
+                    activeTab === 'products'
+                      ? setShowProductModal(true)
+                      : openStockItemModal(activeTab)
+                  }
+                  className={PAGE_PRIMARY_ACTION_CLASS}
+                >
+                  <LuPlus aria-hidden="true" />
+                  {activeTab === 'products'
+                    ? t('inventory.add_product')
+                    : activeTab === 'materials'
+                      ? t('inventory.add_stock_modal.add_material_button')
+                      : t('inventory.add_stock_modal.add_dye_button')}
+                </button>
+              ) : null
+            }
+          />
 
-          <nav
-            className="grid grid-cols-2 gap-1.5 sm:grid-cols-4"
-            role="tablist"
-            aria-label={t('inventory.title')}
-          >
-            {(
-              [
-                ['products', t('inventory.products'), LuBox],
-                ['materials', t('inventory.materials'), LuBox],
-                ['dyes', t('inventory.dyes'), LuPaintbrush],
-                ['customer-custody', 'مواد الغير (أمانات الزبائن)', LuBox],
-              ] as const
-            ).map(([id, label, Icon]) => (
-              <button
-                key={id}
-                type="button"
-                role="tab"
-                aria-selected={activeTab === id}
-                onClick={() => setActiveTab(id)}
-                className={`flex min-h-10 items-center justify-center gap-1 rounded-lg border px-1.5 py-2 text-xs font-bold transition sm:gap-2 sm:px-3 sm:text-sm ${activeTab === id ? 'border-brand bg-brand text-white' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'}`}
-              >
-                <Icon aria-hidden="true" />
-                {label}
-              </button>
-            ))}
-          </nav>
+          <PageTabs
+            items={[
+              {
+                id: 'products',
+                label: t('inventory.products'),
+                icon: <LuBox aria-hidden="true" />,
+              },
+              {
+                id: 'materials',
+                label: t('inventory.materials'),
+                icon: <LuBox aria-hidden="true" />,
+              },
+              {
+                id: 'dyes',
+                label: t('inventory.dyes'),
+                icon: <LuPaintbrush aria-hidden="true" />,
+              },
+              {
+                id: 'customer-custody',
+                label: 'مواد الغير (أمانات الزبائن)',
+                icon: <LuBox aria-hidden="true" />,
+              },
+            ]}
+            activeId={activeTab}
+            onChange={setActiveTab}
+            label={t('inventory.title')}
+            className="sm:grid-cols-4"
+          />
 
           <AddProductModal
             isOpen={showProductModal}
@@ -145,13 +176,13 @@ const Inventory: React.FC = () => {
 
           <div className="grid gap-2">
             <label className="relative block">
-              <LuSearch className="absolute inset-s-3 top-3 text-slate-400" />
+              <LuSearch className="absolute inset-s-3 top-3.5 text-slate-400" />
               <input
                 type="search"
                 value={inventorySearch}
                 onChange={(event) => setInventorySearch(event.target.value)}
                 placeholder="ابحث عن صنف في المستودع"
-                className="ui-input ps-10 pe-3 text-slate-800"
+                className={`${PAGE_SEARCH_CLASS} ps-10`}
               />
             </label>
           </div>

@@ -8,6 +8,14 @@ import {
 } from 'react-icons/lu';
 import { useTenant } from '../shared/contexts/tenantState';
 import { SkeletonShimmer } from '../shared/components/PageSkeleton';
+import {
+  PAGE_CARD_CLASS,
+  PAGE_CONTENT_CLASS,
+  PAGE_HISTORY_ACTION_CLASS,
+  PAGE_SHELL_CLASS,
+  PageActionBar,
+  PageTabs,
+} from '../shared/components/PageDesignSystem';
 import CustomerSelect from '../shared/components/CustomerSelect';
 import { supabase } from '../utils/supabaseClient';
 
@@ -528,60 +536,62 @@ const CustomerCustodyPage = ({
   };
 
   return (
-    <main className="min-h-screen bg-transparent p-4 font-cairo sm:p-6">
-      <div className="mx-auto max-w-7xl space-y-4">
-        <header className="flex flex-wrap items-center justify-between gap-3">
-          {!custodyOnly && <div className="hidden items-center gap-2 md:flex">
-            <h1 className="text-xl font-semibold text-primary-800">التشغيل</h1>
-            <p className="mt-1 text-sm text-slate-500">
-              أوامر إنتاج المعمل وتحديث المخزون.
-            </p>
-          </div>}
-          {isDemoGuest && (
-            <span className="rounded-lg bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-800">
-              وضع المعاينة للقراءة فقط
-            </span>
-          )}
-        </header>
-
-        {!custodyOnly && <div className="flex items-center gap-1.5">
-          <nav
-            aria-label="أقسام التشغيل"
-            className="grid min-w-0 flex-1 grid-cols-1 gap-1.5 rounded-xl bg-slate-100 p-1 dark:bg-slate-800"
-            role="tablist"
-          >
-            {[{ id: 'run', label: 'أمر تشغيل', icon: LuFactory }].map(({ id, label, icon: Icon }) => (
-              <button
-                key={id}
-                type="button"
-                role="tab"
-                aria-selected={activeTab === id}
-                onClick={() => setActiveTab(id as typeof activeTab)}
-                className={`flex min-h-10 items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium transition sm:text-sm ${
-                  activeTab === id
-                    ? 'bg-white text-[#0044AA] shadow-sm dark:bg-slate-700 dark:text-blue-200'
-                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
-                }`}
-              >
-                <Icon aria-hidden="true" className="shrink-0" />
-                <span className="truncate">{label}</span>
-              </button>
-            ))}
-          </nav>
-          <button
-            type="button"
-            onClick={() =>
-              setActiveTab((tab) => (tab === 'history' ? 'run' : 'history'))
+    <main className={PAGE_SHELL_CLASS}>
+      <div className={PAGE_CONTENT_CLASS}>
+        {!custodyOnly && (
+          <PageActionBar
+            title={
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="hidden md:block">
+                  <h1 className="text-xl font-semibold text-primary-800">
+                    التشغيل
+                  </h1>
+                  <p className="mt-1 text-sm text-slate-500">
+                    أوامر إنتاج المعمل وتحديث المخزون.
+                  </p>
+                </div>
+                {isDemoGuest && (
+                  <span className="rounded-lg bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-800">
+                    وضع المعاينة للقراءة فقط
+                  </span>
+                )}
+              </div>
             }
-            aria-label="سجل أوامر التشغيل"
-            aria-pressed={activeTab === 'history'}
-            title="السجل"
-            className={`flex h-11 shrink-0 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-medium ${activeTab === 'history' ? 'border-brand bg-brand text-white' : 'border-slate-200 bg-white text-[#0044AA] hover:bg-blue-50 dark:border-slate-700 dark:bg-slate-900'}`}
-          >
-            <LuClipboardList aria-hidden="true" />
-            <span>السجل</span>
-          </button>
-        </div>}
+            actions={
+              <button
+                type="button"
+                onClick={() =>
+                  setActiveTab((tab) =>
+                    tab === 'history' ? 'run' : 'history'
+                  )
+                }
+                aria-label="سجل أوامر التشغيل"
+                aria-pressed={activeTab === 'history'}
+                title="السجل"
+                className={PAGE_HISTORY_ACTION_CLASS}
+              >
+                <LuClipboardList aria-hidden="true" />
+                <span>السجل</span>
+              </button>
+            }
+          />
+        )}
+
+        {!custodyOnly && (
+          <PageTabs
+            items={[
+              {
+                id: 'run',
+                label: 'أمر تشغيل',
+                icon: <LuFactory aria-hidden="true" />,
+              },
+            ]}
+            activeId={activeTab === 'run' ? 'run' : null}
+            onChange={() => setActiveTab('run')}
+            label="أقسام التشغيل"
+            className="grid-cols-1"
+          />
+        )}
 
         {error && (
           <p
@@ -603,7 +613,7 @@ const CustomerCustodyPage = ({
         {activeTab === 'custody' && (
           <>
             <section className="grid gap-3 sm:grid-cols-2">
-              <article className="rounded-xl border border-slate-200 bg-white p-4">
+              <article className={PAGE_CARD_CLASS}>
                 <p className="text-sm font-bold text-slate-500">
                   أمانات المواد الموجودة للغير
                 </p>
@@ -612,7 +622,7 @@ const CustomerCustodyPage = ({
                   <span className="text-sm">كغ</span>
                 </p>
               </article>
-              <article className="rounded-xl border border-slate-200 bg-white p-4">
+              <article className={PAGE_CARD_CLASS}>
                 <p className="text-sm font-bold text-slate-500">
                   القطع قيد التسليم للزبائن
                 </p>

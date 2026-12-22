@@ -36,7 +36,7 @@ const RawMaterialCard: React.FC<RawMaterialCardProps> = ({
     <button
       type="button"
       onClick={onOpen}
-      className="relative flex min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white p-4 text-start transition-shadow hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 dark:border-slate-700 dark:bg-slate-900"
+      className="relative flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-4 text-start shadow-sm transition-shadow hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 dark:border-slate-700 dark:bg-slate-900 sm:p-5"
       aria-label={`${name}: ${amount} ${unit}`}
     >
       {statusLabel && (

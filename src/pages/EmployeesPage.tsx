@@ -4,6 +4,13 @@ import PrintLayout from '../components/print/PrintLayout';
 import PrintButton from '../components/ui/PrintButton';
 import { useTenant } from '../shared/contexts/tenantState';
 import { SkeletonShimmer } from '../shared/components/PageSkeleton';
+import {
+  PAGE_CONTENT_CLASS,
+  PAGE_PRIMARY_ACTION_CLASS,
+  PAGE_SHELL_CLASS,
+  PageActionBar,
+  PageTabs,
+} from '../shared/components/PageDesignSystem';
 import FinancialAmountInput from '../shared/components/FinancialAmountInput';
 import { useFinancialAmount } from '../shared/components/financialAmountUtils';
 import { supabase } from '../utils/supabaseClient';
@@ -483,43 +490,47 @@ const EmployeesPage = () => {
 
   return (
     <>
-      <main className="min-h-screen bg-transparent p-4 font-cairo sm:p-6">
-        <div className="mx-auto max-w-7xl space-y-6">
-          <header className="flex items-center justify-between gap-2">
-            {selectedEmployee ? (
-              <button
-                type="button"
-                onClick={() => setSelectedEmployeeId(null)}
-                className="flex h-10 min-w-0 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-              >
-                <span aria-hidden="true">←</span>
-                <span className="truncate">العودة لقائمة الموظفين</span>
-              </button>
-            ) : (
-              <div className="hidden md:block">
-                <h1 className="text-2xl font-semibold text-primary-800">
-                  الموظفون
-                </h1>
-              </div>
-            )}
-            <div className="flex shrink-0 items-center gap-2">
-              {isDemoGuest && (
-                <span className="rounded-lg bg-amber-50 px-3 py-2 text-sm font-bold text-amber-800">
-                  وضع المعاينة للقراءة فقط
-                </span>
-              )}
-              {!isDemoGuest && (
+      <main className={PAGE_SHELL_CLASS}>
+        <div className={PAGE_CONTENT_CLASS}>
+          <PageActionBar
+            title={
+              selectedEmployee ? (
                 <button
                   type="button"
-                  onClick={startCreateEmployee}
-                  className="flex h-10 items-center gap-2 rounded-xl bg-brand px-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#003388] sm:px-4"
+                  onClick={() => setSelectedEmployeeId(null)}
+                  className="flex h-10 min-w-0 items-center gap-2 rounded-xl border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50"
                 >
-                  <FaPlus />
-                  إضافة موظف
+                  <span aria-hidden="true">←</span>
+                  <span className="truncate">العودة لقائمة الموظفين</span>
                 </button>
-              )}
-            </div>
-          </header>
+              ) : (
+                <div className="hidden md:block">
+                  <h1 className="text-2xl font-semibold text-primary-800">
+                    الموظفون
+                  </h1>
+                </div>
+              )
+            }
+            actions={
+              <>
+                {isDemoGuest && (
+                  <span className="rounded-lg bg-amber-50 px-3 py-2 text-sm font-bold text-amber-800">
+                    وضع المعاينة للقراءة فقط
+                  </span>
+                )}
+                {!isDemoGuest && (
+                  <button
+                    type="button"
+                    onClick={startCreateEmployee}
+                    className={PAGE_PRIMARY_ACTION_CLASS}
+                  >
+                    <FaPlus />
+                    إضافة موظف
+                  </button>
+                )}
+              </>
+            }
+          />
 
           {error && (
             <p
@@ -908,28 +919,20 @@ const EmployeesPage = () => {
                           إجراءات سريعة
                         </h2>
                       </div>
-                      <div className="grid grid-cols-1 border-b border-slate-200 sm:grid-cols-3">
-                        {(
-                          [
-                            ['salary', 'تسليم راتب الشهر'],
-                            ['debt', 'سلفة / دين أو تسديد'],
-                            ['history', 'البيانات والسجل'],
-                          ] as const
-                        ).map(([tab, label]) => (
-                          <button
-                            key={tab}
-                            type="button"
-                            aria-pressed={actionTab === tab}
-                            onClick={() => {
-                              setActionTab(tab);
-                              setError('');
-                            }}
-                            className={`min-h-11 border-b-2 px-3 py-2 text-sm font-bold transition-colors ${actionTab === tab ? 'border-primary-600 bg-primary-50 text-primary-800' : 'border-transparent text-slate-500 hover:bg-slate-50'}`}
-                          >
-                            {label}
-                          </button>
-                        ))}
-                      </div>
+                      <PageTabs
+                        items={[
+                          { id: 'salary', label: 'تسليم راتب الشهر' },
+                          { id: 'debt', label: 'سلفة / دين أو تسديد' },
+                          { id: 'history', label: 'البيانات والسجل' },
+                        ]}
+                        activeId={actionTab}
+                        onChange={(id) => {
+                          setActionTab(id);
+                          setError('');
+                        }}
+                        label="إجراءات الموظف"
+                        className="m-3 sm:grid-cols-3"
+                      />
                       {isDemoGuest ? (
                         <p className="p-4 text-sm text-slate-500">
                           إجراءات الرواتب والسلف متاحة في النسخة الكاملة.
@@ -1015,24 +1018,16 @@ const EmployeesPage = () => {
                             </>
                           ) : actionTab === 'debt' ? (
                             <div className="grid gap-3 sm:grid-cols-2">
-                              <div className="flex rounded-lg border border-slate-200 p-1 sm:col-span-2">
-                                {(
-                                  [
-                                    ['advance', 'تسجيل سلفة جديدة'],
-                                    ['repayment', 'تسديد دفعة'],
-                                  ] as const
-                                ).map(([tab, label]) => (
-                                  <button
-                                    key={tab}
-                                    type="button"
-                                    aria-pressed={debtAction === tab}
-                                    onClick={() => setDebtAction(tab)}
-                                    className={`min-h-10 flex-1 rounded-md px-3 text-sm font-bold ${debtAction === tab ? 'bg-brand text-white' : 'text-slate-600 hover:bg-slate-50'}`}
-                                  >
-                                    {label}
-                                  </button>
-                                ))}
-                              </div>
+                              <PageTabs
+                                items={[
+                                  { id: 'advance', label: 'تسجيل سلفة جديدة' },
+                                  { id: 'repayment', label: 'تسديد دفعة' },
+                                ]}
+                                activeId={debtAction}
+                                onChange={setDebtAction}
+                                label="نوع حركة الدين"
+                                className="sm:col-span-2"
+                              />
                               <FinancialAmountInput
                                 label={
                                   debtAction === 'advance'

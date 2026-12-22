@@ -18,6 +18,11 @@ import {
   YAxis,
 } from 'recharts';
 import PageSkeleton from '../../shared/components/PageSkeleton';
+import {
+  PAGE_CARD_CLASS,
+  PAGE_CONTENT_CLASS,
+  PAGE_SHELL_CLASS,
+} from '../../shared/components/PageDesignSystem';
 import { supabase } from '../../utils/supabaseClient'; // استدعاء العميل الموحد والآمن
 import { useLang } from '../../shared/hooks/useLang';
 import { useTenant } from '../../shared/contexts/tenantState';
@@ -293,8 +298,8 @@ function Statistics() {
 
   return (
     <>
-      <div className="no-print min-h-screen bg-transparent font-cairo">
-        <div className="mx-auto max-w-7xl space-y-4 px-3 py-4 sm:px-5 sm:py-6">
+      <div className={`no-print ${PAGE_SHELL_CLASS}`}>
+        <div className={PAGE_CONTENT_CLASS}>
           <header className="hidden md:block">
             <h1 className="text-xl font-bold text-slate-900">
               {t('statistics.title')}
@@ -311,7 +316,7 @@ function Statistics() {
             {statsCards.map(({ title, amount, description, Icon, color }) => (
               <article
                 key={title}
-                className="min-w-0 rounded-2xl border border-slate-200/80 bg-white p-3.5 sm:p-4"
+                className={`${PAGE_CARD_CLASS} min-w-0`}
               >
                 <div className="mb-3 flex items-center justify-between gap-2">
                   <p className="truncate text-xs font-medium text-slate-500 sm:text-sm">
