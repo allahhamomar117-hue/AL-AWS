@@ -533,59 +533,61 @@ const PriceQuotesTab = ({
               <h3 className="bg-[#0F2C59] px-3 py-2 text-sm font-black text-white">
                 {item.item_name}
               </h3>
-              <table className="w-full border-collapse text-right text-[10px]">
-                <thead>
-                  <tr className="bg-[#eaf1f8] text-[#0B2B4B]">
-                    <th className="p-2">البيان</th>
-                    <th className="p-2">أساس الاحتساب</th>
-                    <th className="p-2">القيمة</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td className="border-b border-slate-200 p-2">
-                      كمية الإنتاج
-                    </td>
-                    <td className="border-b border-slate-200 p-2">
-                      خلال {formatNumber(hours)} ساعة
-                    </td>
-                    <td className="border-b border-slate-200 p-2 font-bold">
-                      {formatNumber(totalKg)} كغ
-                    </td>
-                  </tr>
-                  <tr>
-                    <td className="border-b border-slate-200 p-2">
-                      إنتاج الساعة
-                    </td>
-                    <td className="border-b border-slate-200 p-2">
-                      {formatNumber(totalKg)} ÷ {formatNumber(hours)}
-                    </td>
-                    <td className="border-b border-slate-200 p-2 font-bold">
-                      {formatNumber(values.kgPerHour)} كغ / ساعة
-                    </td>
-                  </tr>
-                  <tr>
-                    <td className="border-b border-slate-200 p-2">
-                      إيجار الماكينة
-                    </td>
-                    <td className="border-b border-slate-200 p-2">
-                      {item.machine_name} لمدة {formatNumber(hours)} ساعة
-                    </td>
-                    <td className="border-b border-slate-200 p-2 font-bold">
-                      {formatNumber(rent)} {quoteCurrency}
-                    </td>
-                  </tr>
-                  <tr>
-                    <td className="p-2">أجرة الساعة</td>
-                    <td className="p-2">
-                      {formatNumber(rent)} ÷ {formatNumber(hours)}
-                    </td>
-                    <td className="p-2 font-bold">
-                      {formatNumber(values.hourlyRate)} {quoteCurrency}
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
+              <div className="overflow-x-auto print:overflow-visible">
+                <table className="w-full border-collapse text-right text-[10px]">
+                  <thead>
+                    <tr className="bg-[#eaf1f8] text-[#0B2B4B]">
+                      <th className="p-2">البيان</th>
+                      <th className="p-2">أساس الاحتساب</th>
+                      <th className="p-2">القيمة</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td className="border-b border-slate-200 p-2">
+                        كمية الإنتاج
+                      </td>
+                      <td className="border-b border-slate-200 p-2">
+                        خلال {formatNumber(hours)} ساعة
+                      </td>
+                      <td className="border-b border-slate-200 p-2 font-bold">
+                        {formatNumber(totalKg)} كغ
+                      </td>
+                    </tr>
+                    <tr>
+                      <td className="border-b border-slate-200 p-2">
+                        إنتاج الساعة
+                      </td>
+                      <td className="border-b border-slate-200 p-2">
+                        {formatNumber(totalKg)} ÷ {formatNumber(hours)}
+                      </td>
+                      <td className="border-b border-slate-200 p-2 font-bold">
+                        {formatNumber(values.kgPerHour)} كغ / ساعة
+                      </td>
+                    </tr>
+                    <tr>
+                      <td className="border-b border-slate-200 p-2">
+                        إيجار الماكينة
+                      </td>
+                      <td className="border-b border-slate-200 p-2">
+                        {item.machine_name} لمدة {formatNumber(hours)} ساعة
+                      </td>
+                      <td className="border-b border-slate-200 p-2 font-bold">
+                        {formatNumber(rent)} {quoteCurrency}
+                      </td>
+                    </tr>
+                    <tr>
+                      <td className="p-2">أجرة الساعة</td>
+                      <td className="p-2">
+                        {formatNumber(rent)} ÷ {formatNumber(hours)}
+                      </td>
+                      <td className="p-2 font-bold">
+                        {formatNumber(values.hourlyRate)} {quoteCurrency}
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
               <div className="mt-2 flex items-center justify-between bg-[#0754b8] px-3 py-2 text-white">
                 <strong className="text-xs">أجرة تصنيع الكيلوغرام</strong>
                 <strong className="quote-item-total text-base">

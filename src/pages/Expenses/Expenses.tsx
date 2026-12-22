@@ -590,7 +590,7 @@ const Expenses: React.FC = () => {
                   />
                 </label>
               </div>
-              <div className="hidden overflow-hidden rounded-xl border border-slate-200 bg-white text-slate-800 shadow-sm md:block">
+              <div className="hidden overflow-x-auto rounded-xl border border-slate-200 bg-white text-slate-800 shadow-sm md:block">
                 <table className="w-full text-start">
                   <thead>
                     <tr className="bg-slate-50 text-sm text-slate-500">

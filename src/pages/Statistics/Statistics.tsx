@@ -578,30 +578,36 @@ function Statistics() {
             </div>
           ))}
         </div>
-        <table className="print-zebra w-full border-collapse text-right text-xs">
-          <thead>
-            <tr>
-              <th className="border border-slate-300 p-2">التاريخ</th>
-              <th className="border border-slate-300 p-2">التصنيف</th>
-              <th className="border border-slate-300 p-2">البيان</th>
-              <th className="border border-slate-300 p-2">المبلغ</th>
-            </tr>
-          </thead>
-          <tbody>
-            {payments.map((payment) => (
-              <tr key={payment.id}>
-                <td className="border border-slate-200 p-2">{payment.date}</td>
-                <td className="border border-slate-200 p-2">
-                  {payment.initial}
-                </td>
-                <td className="border border-slate-200 p-2">{payment.title}</td>
-                <td className="border border-slate-200 p-2 text-left font-mono">
-                  {Number(payment.amount).toLocaleString()} {currencySymbol}
-                </td>
+        <div className="overflow-x-auto print:overflow-visible">
+          <table className="print-zebra w-full border-collapse text-right text-xs">
+            <thead>
+              <tr>
+                <th className="border border-slate-300 p-2">التاريخ</th>
+                <th className="border border-slate-300 p-2">التصنيف</th>
+                <th className="border border-slate-300 p-2">البيان</th>
+                <th className="border border-slate-300 p-2">المبلغ</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {payments.map((payment) => (
+                <tr key={payment.id}>
+                  <td className="border border-slate-200 p-2">
+                    {payment.date}
+                  </td>
+                  <td className="border border-slate-200 p-2">
+                    {payment.initial}
+                  </td>
+                  <td className="border border-slate-200 p-2">
+                    {payment.title}
+                  </td>
+                  <td className="border border-slate-200 p-2 text-left font-mono">
+                    {Number(payment.amount).toLocaleString()} {currencySymbol}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </PrintLayout>
     </>
   );

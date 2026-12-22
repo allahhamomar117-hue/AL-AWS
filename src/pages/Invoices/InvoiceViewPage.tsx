@@ -675,7 +675,7 @@ const InvoiceViewPage: React.FC = () => {
               </article>
             ))}
           </div>
-          <div className="invoice-items-table mb-5 hidden rounded-lg border border-gray-100 lg:block">
+          <div className="invoice-items-table mb-5 hidden overflow-x-auto rounded-lg border border-gray-100 print:overflow-visible lg:block">
             <table className="print-zebra w-full table-fixed border-collapse text-[17px] text-right print:min-w-0">
               <thead>
                 <tr className="bg-[#0F2C59] text-[17px] font-bold text-white print:font-bold">

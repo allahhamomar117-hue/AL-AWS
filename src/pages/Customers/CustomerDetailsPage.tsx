@@ -1411,56 +1411,60 @@ const CustomerDetailsPage: React.FC = () => {
             {totalBalance.toLocaleString()} {currencySymbol}
           </p>
         </div>
-        <table className="print-zebra w-full border-collapse text-right text-xs">
-          <thead>
-            <tr>
-              <th className="border border-slate-300 p-2">التاريخ</th>
-              <th className="border border-slate-300 p-2">البيان</th>
-              <th className="border border-slate-300 p-2">نوع الحركة</th>
-              <th className="border border-slate-300 p-2">المبلغ</th>
-              <th className="border border-slate-300 p-2">المدفوع</th>
-              <th className="border border-slate-300 p-2">الرصيد</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td className="border border-slate-200 p-2">—</td>
-              <td className="border border-slate-200 p-2">رصيد افتتاحي</td>
-              <td className="border border-slate-200 p-2">—</td>
-              <td className="border border-slate-200 p-2">—</td>
-              <td className="border border-slate-200 p-2">—</td>
-              <td className="border border-slate-200 p-2 font-bold">
-                0 {currencySymbol}
-              </td>
-            </tr>
-            {statementRows.map((transaction) => (
-              <tr key={transaction.id}>
-                <td className="border border-slate-200 p-2 whitespace-nowrap">
-                  {new Date(transaction.date).toLocaleDateString(
-                    isArabic ? 'ar-SY' : 'en-GB'
-                  )}
-                </td>
-                <td className="border border-slate-200 p-2">
-                  {transaction.title}
-                </td>
-                <td className="border border-slate-200 p-2">
-                  {transaction.type === 'payment' ? 'دفعة' : 'فاتورة / مشتريات'}
-                </td>
-                <td className="border border-slate-200 p-2 font-mono">
-                  {Math.abs(transaction.amount).toLocaleString()}{' '}
-                  {currencySymbol}
-                </td>
-                <td className="border border-slate-200 p-2 font-mono">
-                  {(transaction.paid_amount || 0).toLocaleString()}{' '}
-                  {currencySymbol}
-                </td>
-                <td className="border border-slate-200 p-2 font-mono font-bold">
-                  {transaction.runningBalance.toLocaleString()} {currencySymbol}
+        <div className="overflow-x-auto print:overflow-visible">
+          <table className="print-zebra w-full border-collapse text-right text-xs">
+            <thead>
+              <tr>
+                <th className="border border-slate-300 p-2">التاريخ</th>
+                <th className="border border-slate-300 p-2">البيان</th>
+                <th className="border border-slate-300 p-2">نوع الحركة</th>
+                <th className="border border-slate-300 p-2">المبلغ</th>
+                <th className="border border-slate-300 p-2">المدفوع</th>
+                <th className="border border-slate-300 p-2">الرصيد</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td className="border border-slate-200 p-2">—</td>
+                <td className="border border-slate-200 p-2">رصيد افتتاحي</td>
+                <td className="border border-slate-200 p-2">—</td>
+                <td className="border border-slate-200 p-2">—</td>
+                <td className="border border-slate-200 p-2">—</td>
+                <td className="border border-slate-200 p-2 font-bold">
+                  0 {currencySymbol}
                 </td>
               </tr>
-            ))}
-          </tbody>
-        </table>
+              {statementRows.map((transaction) => (
+                <tr key={transaction.id}>
+                  <td className="border border-slate-200 p-2 whitespace-nowrap">
+                    {new Date(transaction.date).toLocaleDateString(
+                      isArabic ? 'ar-SY' : 'en-GB'
+                    )}
+                  </td>
+                  <td className="border border-slate-200 p-2">
+                    {transaction.title}
+                  </td>
+                  <td className="border border-slate-200 p-2">
+                    {transaction.type === 'payment'
+                      ? 'دفعة'
+                      : 'فاتورة / مشتريات'}
+                  </td>
+                  <td className="border border-slate-200 p-2 font-mono">
+                    {Math.abs(transaction.amount).toLocaleString()}{' '}
+                    {currencySymbol}
+                  </td>
+                  <td className="border border-slate-200 p-2 font-mono">
+                    {(transaction.paid_amount || 0).toLocaleString()}{' '}
+                    {currencySymbol}
+                  </td>
+                  <td className="border border-slate-200 p-2 font-mono font-bold">
+                    {transaction.runningBalance.toLocaleString()} {currencySymbol}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
         <div className="statement-final-balance mt-4 flex justify-between bg-[#0754b8] p-3 text-sm font-black text-white">
           <span>الرصيد النهائي المستحق</span>
           <span>

@@ -16,6 +16,7 @@ import {
   Layers3,
   Package,
   ReceiptText,
+  Settings,
   UserRound,
   UsersRound,
   WalletCards,
@@ -24,14 +25,12 @@ import {
 import { isLang } from './i18n';
 import TopNavbar from './shared/TopNavbar';
 import { useTenant } from './shared/contexts/tenantState';
-import { useAuthUser } from './shared/hooks/useAuthUser';
 
 const MainLayout = () => {
   const { lang } = useParams();
   const location = useLocation();
   const { i18n, t } = useTranslation();
   const { company, appSettings, membership, isDemoGuest } = useTenant();
-  const { initial } = useAuthUser();
   const logoSrc = company?.logo_url || appSettings.logo_url || '/logo1.png';
   const navigate = useNavigate();
   const [demoNotice, setDemoNotice] = useState(false);
@@ -108,7 +107,7 @@ const MainLayout = () => {
         window.dispatchEvent(new Event('demo-action-blocked'));
       }}
     >
-      <div className="no-print hidden md:block print:hidden">
+      <div className="no-print hidden md:flex print:hidden">
         <TopNavbar />
       </div>
 
@@ -135,6 +134,17 @@ const MainLayout = () => {
           </h1>
 
           <div className="flex shrink-0 items-center gap-1" dir="ltr">
+            {membership.role === 'SUPER_ADMIN' && (
+              <button
+                type="button"
+                onClick={() => navigate(`${routePrefix}/companies`)}
+                aria-label={isEnglish ? 'Manage companies' : 'إدارة المعامل'}
+                title={isEnglish ? 'Manage companies' : 'إدارة المعامل'}
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-slate-50 p-0 text-[#0044AA]"
+              >
+                <Factory aria-hidden="true" size={17} />
+              </button>
+            )}
             <button
               type="button"
               onClick={() => navigate(`${routePrefix}/settings`)}
@@ -142,11 +152,7 @@ const MainLayout = () => {
               title={t('nav.settings')}
               className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-slate-50 p-0 text-sm font-bold text-[#0044AA]"
             >
-              {initial !== '?' ? (
-                initial
-              ) : (
-                <UserRound aria-hidden="true" size={17} />
-              )}
+              <Settings aria-hidden="true" size={17} />
             </button>
           </div>
         </header>
@@ -176,10 +182,10 @@ const MainLayout = () => {
         )}
 
         {/* min-w-0 يمنع الجداول العريضة من تمديد الصفحة أفقياً */}
-        <main className="relative z-10 min-w-0 flex-1 bg-transparent pb-24 md:pb-8">
+        <main className="relative z-10 min-w-0 flex-1 overflow-x-hidden bg-transparent pb-24 md:pb-6">
           <div
             key={location.pathname}
-            className="page-enter mx-auto w-full max-w-360 px-4 py-6 sm:px-6 print:mx-0 print:max-w-none print:px-0 print:py-0"
+            className="page-enter mx-auto w-full max-w-360 px-3 py-6 sm:px-6 print:mx-0 print:max-w-none print:px-0 print:py-0"
           >
             <Outlet />
           </div>
@@ -188,7 +194,7 @@ const MainLayout = () => {
 
       <nav
         aria-label={isEnglish ? 'Primary navigation' : 'التنقل الرئيسي'}
-        className="no-print no-scrollbar fixed inset-x-0 bottom-0 z-40 flex items-center gap-1 overflow-x-auto border-t border-slate-200 bg-white/95 px-2 py-1.5 pb-[calc(env(safe-area-inset-bottom)+0.375rem)] shadow-lg backdrop-blur-md md:hidden"
+        className="no-print no-scrollbar fixed bottom-0 inset-x-0 z-40 flex items-center gap-1 overflow-x-auto border-t border-slate-200 bg-white/95 px-2 py-1.5 pb-[calc(env(safe-area-inset-bottom)+0.375rem)] shadow-lg backdrop-blur-md md:hidden"
       >
         {[
           {
@@ -269,14 +275,14 @@ const MainLayout = () => {
                 type="button"
                 onClick={() => navigate(`${routePrefix}/${path}`)}
                 aria-current={active ? 'page' : undefined}
-                className={`flex min-h-14 min-w-17.5 shrink-0 flex-col items-center justify-center gap-1 rounded-none px-1 py-2 text-[10px] ${active ? 'text-[#0044AA]' : 'text-slate-500'}`}
+                className={`flex min-h-14 min-w-17.5 shrink-0 flex-col items-center justify-center gap-1 rounded-none px-2 py-2 text-[11px] ${active ? 'text-[#0044AA]' : 'text-slate-500'}`}
               >
                 <Icon
                   aria-hidden="true"
                   size={19}
                   strokeWidth={active ? 2.5 : 2}
                 />
-                <span className="max-w-full truncate">{label}</span>
+                <span className="whitespace-nowrap">{label}</span>
               </button>
             );
           })}

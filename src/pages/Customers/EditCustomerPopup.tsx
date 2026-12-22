@@ -95,7 +95,7 @@ const EditCustomerPopup: React.FC<EditCustomerPopupProps> = ({
         </div>
 
         {/* رقم الموبايل والموقع */}
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <label className="block text-sm font-bold text-secondary mb-1">
               رقم الموبايل
@@ -124,7 +124,7 @@ const EditCustomerPopup: React.FC<EditCustomerPopupProps> = ({
         </div>
 
         {/* الاختصار */}
-        <div className="grid grid-cols-2 gap-4">
+        <div>
           <div>
             <label className="block text-sm font-bold text-secondary mb-1">
               {t('customers.form.initials_label')}
@@ -138,7 +138,6 @@ const EditCustomerPopup: React.FC<EditCustomerPopupProps> = ({
               placeholder="BG"
             />
           </div>
-          <div></div>
         </div>
 
         {/* ملاحظات */}

@@ -96,7 +96,7 @@ const AddCustomerPopup: React.FC<AddCustomerPopupProps> = ({
         </div>
 
         {/* رقم الموبايل والموقع */}
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <label className="block text-sm font-bold text-secondary mb-1">
               {t('customers.form.phone_label')}
@@ -125,7 +125,7 @@ const AddCustomerPopup: React.FC<AddCustomerPopupProps> = ({
         </div>
 
         {/* الاختصار */}
-        <div className="grid grid-cols-2 gap-4">
+        <div>
           <div>
             <label className="block text-sm font-bold text-secondary mb-1">
               {t('customers.form.initials_label')}
@@ -139,8 +139,6 @@ const AddCustomerPopup: React.FC<AddCustomerPopupProps> = ({
               placeholder="BG"
             />
           </div>
-          {/* يمكنك هنا وضع حقل المعاملات أو الرصيد مستقبلاً إذا أردت استخدام الصف الفارغ */}
-          <div></div>
         </div>
 
         {/* ملاحظات */}
