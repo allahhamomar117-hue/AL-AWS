@@ -1,6 +1,14 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useLang } from '../../shared/hooks/useLang';
-import { LuFilePlus, LuTrash2, LuPlus } from 'react-icons/lu';
+import {
+  LuFilePlus,
+  LuTrash2,
+  LuPlus,
+  LuTruck,
+  LuSearch,
+  LuX,
+} from 'react-icons/lu';
 import { supabase } from '../../utils/supabaseClient';
 import { useTenant } from '../../shared/contexts/tenantState';
 import { SkeletonShimmer } from '../../shared/components/PageSkeleton';
@@ -40,6 +48,7 @@ export interface NewInvoiceFormData {
   delivery_signature_data_url?: string;
   delivery_signer_name?: string;
   delivery_signed_at?: string;
+  delivery_note_ids?: string[];
   items: InvoiceItem[]; // تحويل المنتجات إلى مصفوفة
 }
 
@@ -97,6 +106,24 @@ interface InvoiceQuoteItem {
   note: string | null;
 }
 
+interface InvoiceDeliveryNote {
+  id: string;
+  document_number: number;
+  customer_name: string;
+  production_run_id: string;
+  quantity_kg: number;
+  quantity_pieces: number;
+  delivery_date: string;
+  product_name: string;
+}
+
+type DeliveryNoteRow = Omit<InvoiceDeliveryNote, 'product_name'>;
+
+interface ProductionRunProduct {
+  id: string;
+  product_name: string;
+}
+
 type InvoiceType = 'products' | 'customer';
 
 const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
@@ -121,6 +148,17 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
   >([]);
   const [loadingQuotes, setLoadingQuotes] = useState(false);
   const [selectedImportQuoteId, setSelectedImportQuoteId] = useState('');
+  const [deliveryNotes, setDeliveryNotes] = useState<InvoiceDeliveryNote[]>([]);
+  const [loadingDeliveryNotes, setLoadingDeliveryNotes] = useState(false);
+  const [deliveryNotesError, setDeliveryNotesError] = useState('');
+  const [isDeliveryNotePickerOpen, setIsDeliveryNotePickerOpen] =
+    useState(false);
+  const [deliveryNoteSearch, setDeliveryNoteSearch] = useState('');
+  const [selectedDeliveryNoteIds, setSelectedDeliveryNoteIds] = useState<
+    string[]
+  >([]);
+  const [deliveryNoteSelectionError, setDeliveryNoteSelectionError] =
+    useState('');
 
   const [invoiceType, setInvoiceType] =
     useState<InvoiceType>(initialInvoiceType);
@@ -217,6 +255,65 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
   }, [isOpen, companyId]);
 
   useEffect(() => {
+    if (!isOpen) return;
+    let active = true;
+    const loadAvailableDeliveryNotes = async () => {
+      setLoadingDeliveryNotes(true);
+      setDeliveryNotesError('');
+      const { data, error } = await supabase
+        .from('delivery_notes')
+        .select(
+          'id, document_number, customer_name, production_run_id, quantity_kg, quantity_pieces, delivery_date'
+        )
+        .eq('company_id', companyId)
+        .is('invoice_id', null)
+        .order('delivery_date', { ascending: false });
+
+      if (!active) return;
+      if (error) {
+        setDeliveryNotesError(`تعذر تحميل إشعارات التسليم: ${error.message}`);
+        setLoadingDeliveryNotes(false);
+        return;
+      }
+
+      const rows = (data ?? []) as unknown as DeliveryNoteRow[];
+      const runIds = [...new Set(rows.map((note) => note.production_run_id))];
+      let productsByRunId = new Map<string, string>();
+      if (runIds.length > 0) {
+        const { data: runsData, error: runsError } = await supabase
+          .from('production_runs')
+          .select('id, product_name')
+          .eq('company_id', companyId)
+          .in('id', runIds);
+        if (!active) return;
+        if (runsError) {
+          setDeliveryNotesError(
+            `تعذر تحميل أصناف إشعارات التسليم: ${runsError.message}`
+          );
+          setLoadingDeliveryNotes(false);
+          return;
+        }
+        const runs = (runsData ?? []) as unknown as ProductionRunProduct[];
+        productsByRunId = new Map(
+          runs.map((run) => [run.id, run.product_name])
+        );
+      }
+
+      setDeliveryNotes(
+        rows.map((note) => ({
+          ...note,
+          product_name: productsByRunId.get(note.production_run_id) ?? '—',
+        }))
+      );
+      setLoadingDeliveryNotes(false);
+    };
+    void loadAvailableDeliveryNotes();
+    return () => {
+      active = false;
+    };
+  }, [isOpen, companyId]);
+
+  useEffect(() => {
     if (isOpen && !initialData) setInvoiceType(initialInvoiceType);
   }, [initialData, initialInvoiceType, isOpen]);
 
@@ -239,6 +336,7 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
     setDeliverySignerName(initialData.deliverySignerName ?? '');
     setDeliverySignedAt(initialData.deliverySignedAt ?? '');
     setSelectedImportQuoteId('');
+    setSelectedDeliveryNoteIds([]);
   }, [isOpen, initialData, loadingCustomers, dbCustomers]);
 
   if (!isOpen) return null;
@@ -255,6 +353,10 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
     setDeliverySignatureDataUrl('');
     setDeliverySignerName('');
     setDeliverySignedAt('');
+    setSelectedDeliveryNoteIds([]);
+    setIsDeliveryNotePickerOpen(false);
+    setDeliveryNoteSearch('');
+    setDeliveryNoteSelectionError('');
     onClose();
   };
 
@@ -284,6 +386,166 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
       quote.customer_name.trim().toLocaleLowerCase() ===
         selectedCustomerName.trim().toLocaleLowerCase()
   );
+
+  const visibleDeliveryNotes = deliveryNotes.filter((note) => {
+    const matchesCustomer =
+      !selectedCustomerName || note.customer_name === selectedCustomerName;
+    const search = deliveryNoteSearch.trim().toLocaleLowerCase();
+    const matchesSearch =
+      !search ||
+      `${note.customer_name} ${note.document_number} ${formatDocumentNumber(
+        'D',
+        note.document_number
+      )}`
+        .toLocaleLowerCase()
+        .includes(search);
+    return matchesCustomer && matchesSearch;
+  });
+  const selectedDeliveryNotes = deliveryNotes.filter((note) =>
+    selectedDeliveryNoteIds.includes(note.id)
+  );
+  const selectedDeliveryWeight = selectedDeliveryNotes.reduce(
+    (total, note) => total + (Number(note.quantity_kg) || 0),
+    0
+  );
+  const selectedDeliveryPieces = selectedDeliveryNotes.reduce(
+    (total, note) => total + (Number(note.quantity_pieces) || 0),
+    0
+  );
+
+  const toggleDeliveryNote = (note: InvoiceDeliveryNote) => {
+    setDeliveryNoteSelectionError('');
+    if (selectedDeliveryNoteIds.includes(note.id)) {
+      setSelectedDeliveryNoteIds((current) =>
+        current.filter((id) => id !== note.id)
+      );
+      return;
+    }
+    if (
+      selectedDeliveryNotes.some(
+        (selectedNote) => selectedNote.customer_name !== note.customer_name
+      )
+    ) {
+      setDeliveryNoteSelectionError(
+        'لا يمكن دمج إشعارات تسليم تخص زبونين مختلفين في فاتورة واحدة.'
+      );
+      return;
+    }
+    setSelectedDeliveryNoteIds((current) => [...current, note.id]);
+  };
+
+  const toggleAllVisibleDeliveryNotes = () => {
+    setDeliveryNoteSelectionError('');
+    if (selectedDeliveryNoteIds.length > 0) {
+      setSelectedDeliveryNoteIds([]);
+      return;
+    }
+    const visibleIds = visibleDeliveryNotes.map((note) => note.id);
+    const visibleCustomers = new Set(
+      visibleDeliveryNotes.map((note) => note.customer_name)
+    );
+    if (visibleCustomers.size > 1) {
+      setDeliveryNoteSelectionError(
+        'اختر زبوناً واحداً بالبحث أولاً، فلا يمكن إصدار فاتورة تضم أكثر من زبون.'
+      );
+      return;
+    }
+    const selectedCustomer =
+      selectedDeliveryNotes[0]?.customer_name ??
+      visibleDeliveryNotes[0]?.customer_name;
+    if (
+      selectedCustomer &&
+      visibleDeliveryNotes.some(
+        (note) => note.customer_name !== selectedCustomer
+      )
+    ) {
+      setDeliveryNoteSelectionError(
+        'لا يمكن دمج إشعارات تسليم تخص زبونين مختلفين في فاتورة واحدة.'
+      );
+      return;
+    }
+    setSelectedDeliveryNoteIds((current) => [
+      ...new Set([...current, ...visibleIds]),
+    ]);
+  };
+
+  const handleCustomerChange = (customerName: string) => {
+    const selectedNoteCustomer = selectedDeliveryNotes[0]?.customer_name;
+    if (
+      selectedNoteCustomer &&
+      customerName &&
+      selectedNoteCustomer !== customerName
+    ) {
+      setDeliveryNoteSelectionError(
+        'أزل إشعارات الزبون المحدد قبل تغيير الزبون في الفاتورة.'
+      );
+      return;
+    }
+    setDeliveryNoteSelectionError('');
+    setSelectedCustomerName(customerName);
+  };
+
+  const addSelectedDeliveryNotes = () => {
+    if (selectedDeliveryNotes.length === 0) {
+      setDeliveryNoteSelectionError('حدد إشعار تسليم واحداً على الأقل.');
+      return;
+    }
+    const customerName = selectedDeliveryNotes[0].customer_name;
+    if (
+      selectedDeliveryNotes.some((note) => note.customer_name !== customerName)
+    ) {
+      setDeliveryNoteSelectionError(
+        'لا يمكن دمج إشعارات تسليم تخص زبونين مختلفين في فاتورة واحدة.'
+      );
+      return;
+    }
+    if (selectedCustomerName && selectedCustomerName !== customerName) {
+      setDeliveryNoteSelectionError(
+        'الإشعارات المحددة تخص زبوناً مختلفاً عن الزبون المختار في الفاتورة.'
+      );
+      return;
+    }
+
+    const groupedNotes = new Map<string, InvoiceDeliveryNote[]>();
+    selectedDeliveryNotes.forEach((note) => {
+      const key = note.product_name.trim().toLocaleLowerCase();
+      groupedNotes.set(key, [...(groupedNotes.get(key) ?? []), note]);
+    });
+    const importedItems = [...groupedNotes.values()].map((notesForProduct) => {
+      const firstNote = notesForProduct[0];
+      const totalKg = notesForProduct.reduce(
+        (total, note) => total + (Number(note.quantity_kg) || 0),
+        0
+      );
+      const totalPieces = notesForProduct.reduce(
+        (total, note) => total + (Number(note.quantity_pieces) || 0),
+        0
+      );
+      const references = notesForProduct
+        .map((note) => formatDocumentNumber('D', note.document_number))
+        .join(', ');
+      return {
+        ...getEmptyItem(),
+        item_title: firstNote.product_name,
+        item_reference: `مرتبط بإشعارات: ${references}`,
+        item_material_qty: `${totalPieces} قطعة`,
+        item_weight: `${totalKg.toFixed(3)} كغ`,
+        item_quantity: totalKg,
+      };
+    });
+
+    const currentItems = items.filter(
+      (item) =>
+        item.item_title.trim() ||
+        item.item_subtitle.trim() ||
+        item.item_reference.trim()
+    );
+    setItems([...currentItems, ...importedItems]);
+    setSelectedCustomerName(customerName);
+    setInvoiceType('customer');
+    setIsDeliveryNotePickerOpen(false);
+    setDeliveryNoteSelectionError('');
+  };
 
   const importInvoiceQuote = (quoteId: string) => {
     setSelectedImportQuoteId(quoteId);
@@ -387,6 +649,14 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
       alert(t('invoices.add.err_no_items'));
       return;
     }
+    if (
+      selectedDeliveryNotes.some(
+        (note) => note.customer_name !== client.name
+      )
+    ) {
+      alert('إشعارات التسليم المحددة لا تخص الزبون المختار في الفاتورة.');
+      return;
+    }
 
     const finalItems = [...items];
     let totalItemsAmount = 0;
@@ -455,6 +725,12 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
         delivery_signature_data_url: deliverySignatureDataUrl || undefined,
         delivery_signer_name: deliverySignerName || undefined,
         delivery_signed_at: deliverySignedAt || undefined,
+        delivery_note_ids:
+          selectedDeliveryNoteIds.length > 0
+            ? selectedDeliveryNoteIds
+            : deliveryNoteId
+              ? [deliveryNoteId]
+              : undefined,
         items: finalItems,
       });
 
@@ -467,6 +743,7 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
       setNotes('');
       setVehicleNumber('');
       setItems([getEmptyItem()]);
+      setSelectedDeliveryNoteIds([]);
       setInvoiceType(initialInvoiceType);
       financialAmount.setCurrency('$');
       onClose();
@@ -545,7 +822,7 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
                 <CustomerSelect
                   required
                   value={selectedCustomerName}
-                  onChange={setSelectedCustomerName}
+                  onChange={handleCustomerChange}
                   customers={dbCustomers.map((customer) => customer.name)}
                   disabled={loadingCustomers || dbCustomers.length === 0}
                   placeholder={
@@ -555,6 +832,18 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
                   }
                   className="mt-0! rounded-xl border-gray-200 px-3 py-2 dark:border-primary/40 dark:bg-primary dark:text-surface"
                 />
+                {invoiceType === 'customer' && (
+                  <button
+                    type="button"
+                    onClick={() => setIsDeliveryNotePickerOpen(true)}
+                    className="mt-2 flex min-h-10 items-center justify-center gap-2 rounded-xl border border-[#0044AA]/30 bg-blue-50 px-3 py-2 text-sm font-bold text-[#0044AA] hover:bg-blue-100"
+                  >
+                    <LuTruck aria-hidden="true" />
+                    إضافة إشعارات تسليم
+                    {selectedDeliveryNoteIds.length > 0 &&
+                      ` (${selectedDeliveryNoteIds.length})`}
+                  </button>
+                )}
               </div>
               <div className="flex flex-col gap-1.5 text-right">
                 <FinancialAmountInput
@@ -830,7 +1119,11 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
                       <input
                         type="number"
                         required
-                        min={initialData ? '0.001' : '1'}
+                        min={
+                          initialData || selectedDeliveryNoteIds.length > 0
+                            ? '0.001'
+                            : '1'
+                        }
                         value={item.item_quantity}
                         onChange={(e) =>
                           handleItemChange(
@@ -928,6 +1221,177 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
           </form>
         </>
       </div>
+      {isDeliveryNotePickerOpen &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-950/60 p-3 sm:p-6"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delivery-note-picker-title"
+          >
+            <section className="flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+              <header className="flex items-center justify-between gap-3 border-b border-slate-200 p-4 sm:p-5">
+                <div>
+                  <h2
+                    id="delivery-note-picker-title"
+                    className="text-lg font-black text-slate-900"
+                  >
+                    إضافة إشعارات تسليم
+                  </h2>
+                  <p className="mt-1 text-xs text-slate-500">
+                    {selectedCustomerName
+                      ? `إشعارات غير مفوترة للزبون: ${selectedCustomerName}`
+                      : 'اختر إشعارات زبون واحد فقط لكل فاتورة.'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsDeliveryNotePickerOpen(false)}
+                  aria-label="إغلاق"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"
+                >
+                  <LuX aria-hidden="true" />
+                </button>
+              </header>
+
+              <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 p-3 sm:p-4">
+                {!selectedCustomerName && (
+                  <label className="relative min-w-[12rem] flex-1">
+                    <LuSearch
+                      aria-hidden="true"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
+                    />
+                    <input
+                      type="search"
+                      value={deliveryNoteSearch}
+                      onChange={(event) =>
+                        setDeliveryNoteSearch(event.target.value)
+                      }
+                      placeholder="ابحث باسم الزبون أو رقم السند"
+                      className="w-full rounded-xl border border-slate-200 py-2 pe-10 ps-3 text-sm outline-none focus:border-blue-400"
+                    />
+                  </label>
+                )}
+                <button
+                  type="button"
+                  onClick={toggleAllVisibleDeliveryNotes}
+                  disabled={visibleDeliveryNotes.length === 0}
+                  className="min-h-10 rounded-xl border border-slate-200 px-3 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                >
+                  {selectedDeliveryNoteIds.length > 0
+                    ? 'إلغاء التحديد'
+                    : 'تحديد الكل'}
+                </button>
+              </div>
+
+              {deliveryNoteSelectionError && (
+                <p
+                  role="alert"
+                  className="mx-3 mt-3 rounded-lg bg-rose-50 p-3 text-sm font-semibold text-rose-700 sm:mx-4"
+                >
+                  {deliveryNoteSelectionError}
+                </p>
+              )}
+              {deliveryNotesError && (
+                <p
+                  role="alert"
+                  className="m-4 rounded-lg bg-rose-50 p-3 text-sm text-rose-700"
+                >
+                  {deliveryNotesError}
+                </p>
+              )}
+
+              <div className="min-h-0 flex-1 space-y-2 overflow-y-auto p-3 sm:p-4">
+                {loadingDeliveryNotes ? (
+                  <p className="py-8 text-center text-sm text-slate-500">
+                    جارٍ تحميل إشعارات التسليم...
+                  </p>
+                ) : visibleDeliveryNotes.length === 0 ? (
+                  <p className="py-8 text-center text-sm text-slate-500">
+                    لا توجد إشعارات تسليم غير مفوترة مطابقة.
+                  </p>
+                ) : (
+                  visibleDeliveryNotes.map((note) => (
+                    <label
+                      key={note.id}
+                      className="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 p-3 hover:border-blue-300 hover:bg-blue-50/40"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={selectedDeliveryNoteIds.includes(note.id)}
+                        onChange={() => toggleDeliveryNote(note)}
+                        className="mt-1 h-4 w-4 shrink-0 accent-blue-700"
+                      />
+                      <span className="min-w-0 flex-1">
+                        <span className="flex flex-wrap items-center justify-between gap-1">
+                          <span className="font-bold text-slate-900">
+                            {formatDocumentNumber('D', note.document_number)}
+                          </span>
+                          {!selectedCustomerName && (
+                            <span className="text-sm font-bold text-blue-800">
+                              {note.customer_name}
+                            </span>
+                          )}
+                        </span>
+                        <span className="mt-1 block text-sm text-slate-700">
+                          {note.product_name}
+                        </span>
+                        <span className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-500">
+                          <span>{note.delivery_date}</span>
+                          <span>{Number(note.quantity_kg).toLocaleString()} كغ</span>
+                          <span>
+                            {Number(note.quantity_pieces).toLocaleString()} قطعة
+                          </span>
+                        </span>
+                      </span>
+                    </label>
+                  ))
+                )}
+              </div>
+
+              <footer className="space-y-3 border-t border-slate-200 bg-slate-50 p-3 sm:p-4">
+                <div className="grid grid-cols-3 gap-2 text-center text-xs sm:text-sm">
+                  <p className="rounded-lg bg-white p-2 text-slate-600">
+                    المحدد
+                    <strong className="mt-1 block text-slate-900">
+                      {selectedDeliveryNotes.length}
+                    </strong>
+                  </p>
+                  <p className="rounded-lg bg-white p-2 text-slate-600">
+                    إجمالي الوزن
+                    <strong className="mt-1 block text-slate-900">
+                      {selectedDeliveryWeight.toLocaleString()} كغ
+                    </strong>
+                  </p>
+                  <p className="rounded-lg bg-white p-2 text-slate-600">
+                    إجمالي القطع
+                    <strong className="mt-1 block text-slate-900">
+                      {selectedDeliveryPieces.toLocaleString()} قطعة
+                    </strong>
+                  </p>
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={addSelectedDeliveryNotes}
+                    disabled={selectedDeliveryNotes.length === 0}
+                    className="min-h-11 flex-1 rounded-xl bg-[#0044AA] px-4 text-sm font-bold text-white hover:bg-[#003388] disabled:opacity-50"
+                  >
+                    تم / إضافة للفاتورة
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsDeliveryNotePickerOpen(false)}
+                    className="min-h-11 rounded-xl border border-slate-200 px-4 text-sm font-bold text-slate-700"
+                  >
+                    إلغاء
+                  </button>
+                </div>
+              </footer>
+            </section>
+          </div>,
+          document.body
+        )}
     </section>
   );
 };

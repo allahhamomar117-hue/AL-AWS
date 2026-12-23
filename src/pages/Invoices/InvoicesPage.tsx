@@ -401,7 +401,12 @@ const InvoicesPage: React.FC = () => {
   ): Promise<boolean> => {
     try {
       // 1. فصل المنتجات و ID العميل عن البيانات الأساسية للفاتورة
-      const { items, customer_id, ...mainInvoiceData } = invoiceData;
+      const {
+        items,
+        customer_id,
+        delivery_note_ids,
+        ...mainInvoiceData
+      } = invoiceData;
 
       // 1.b حجز الرقم التسلسلي التالي (#1003 → #1004)
       const nextInvoiceNumber = await getNextInvoiceNumber(
@@ -448,6 +453,25 @@ const InvoicesPage: React.FC = () => {
         return false;
       }
       const createdInvoiceId = insertedInvoice.id;
+
+      if (delivery_note_ids && delivery_note_ids.length > 0) {
+        const { data: linkedNotes, error: linkError } = await supabase
+          .from('delivery_notes')
+          .update({ invoice_id: createdInvoiceId })
+          .eq('company_id', companyId)
+          .is('invoice_id', null)
+          .in('id', delivery_note_ids)
+          .select('id');
+
+        if (linkError) {
+          throw new Error(`تعذر ربط إشعارات التسليم بالفاتورة: ${linkError.message}`);
+        }
+        if ((linkedNotes ?? []).length !== delivery_note_ids.length) {
+          throw new Error(
+            'تعذر ربط جميع إشعارات التسليم؛ ربما تمت فوترتها في عملية أخرى.'
+          );
+        }
+      }
 
       // تقديم العداد ليعرض الرقم القادم بترويسة الصفحة
       const upcomingNumber = await getNextInvoiceNumber(companyId, invoiceType);

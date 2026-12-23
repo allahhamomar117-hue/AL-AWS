@@ -38,6 +38,7 @@ interface DeliveryNote {
   batch_number: number;
   quantity_kg: number;
   quantity_pieces: number;
+  invoice_id?: string | null;
   driver_name: string;
   vehicle_number: string;
   delivery_date: string;
@@ -329,7 +330,7 @@ const DeliveryNotesTab = ({
       let notesQuery = supabase
         .from('delivery_notes')
         .select(
-          'id, company_id, document_number, customer_name, production_run_id, batch_number, quantity_kg, quantity_pieces, driver_name, vehicle_number, delivery_date, signature_data_url, signature_name, signature_signed_at'
+          'id, company_id, document_number, customer_name, production_run_id, batch_number, quantity_kg, quantity_pieces, driver_name, vehicle_number, delivery_date, signature_data_url, signature_name, signature_signed_at, invoice_id'
         )
         .eq('company_id', companyId)
         .order('batch_number', { ascending: false });
@@ -791,8 +792,15 @@ const DeliveryNotesTab = ({
                         الدفعة {note.batch_number} · {note.delivery_date}
                       </p>
                     </div>
-                    <span className="shrink-0 text-xs font-semibold text-slate-600">
-                      {note.signature_data_url ? 'موقّع' : 'بانتظار التوقيع'}
+                    <span className="flex shrink-0 flex-col items-end gap-1 text-xs font-semibold text-slate-600">
+                      {note.invoice_id && (
+                        <span className="rounded-full bg-emerald-100 px-2 py-1 text-emerald-800">
+                          تمت الفوترة
+                        </span>
+                      )}
+                      <span>
+                        {note.signature_data_url ? 'موقّع' : 'بانتظار التوقيع'}
+                      </span>
                     </span>
                   </div>
                   <p className="wrap-break-word text-sm text-slate-700">
@@ -820,7 +828,7 @@ const DeliveryNotesTab = ({
                         ? 'جارٍ التحديث...'
                         : 'معاينة وطباعة'}
                     </button>
-                    {onConvertToInvoice && (
+                    {onConvertToInvoice && !note.invoice_id && (
                       <button
                         type="button"
                         onClick={() => convertDeliveryNoteToInvoice(note)}
@@ -863,6 +871,11 @@ const DeliveryNotesTab = ({
                         <span className="block font-normal">
                           الدفعة رقم {note.batch_number}
                         </span>
+                        {note.invoice_id && (
+                          <span className="mt-1 inline-block rounded-full bg-emerald-100 px-2 py-1 text-[10px] font-semibold text-emerald-800">
+                            تمت الفوترة
+                          </span>
+                        )}
                       </td>
                       <td className="wrap-break-word px-2 py-3">
                         {runById.get(note.production_run_id)?.product_name ??
@@ -902,7 +915,7 @@ const DeliveryNotesTab = ({
                               ? 'جارٍ التحديث...'
                               : 'معاينة'}
                           </button>
-                          {onConvertToInvoice && (
+                          {onConvertToInvoice && !note.invoice_id && (
                             <button
                               type="button"
                               onClick={() => convertDeliveryNoteToInvoice(note)}
