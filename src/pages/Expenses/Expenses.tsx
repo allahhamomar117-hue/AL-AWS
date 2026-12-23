@@ -447,11 +447,6 @@ const Expenses: React.FC = () => {
           بدل ما يمرّر داخل حاوية overflow-x-auto */}
         <main className={PAGE_CONTENT_CLASS}>
           <PageActionBar
-            title={
-              <h1 className="text-xl font-black text-slate-900 sm:text-2xl">
-                {t('expenses.title')}
-              </h1>
-            }
             actions={
               <button
                 type="button"
