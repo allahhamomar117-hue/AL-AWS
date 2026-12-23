@@ -126,6 +126,10 @@ interface ProductionRunProduct {
 
 type InvoiceType = 'products' | 'customer';
 
+const deliveryNotePageSize = 500;
+
+const normalizeCustomerName = (name: string) => name.trim().toLowerCase();
+
 const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
   isOpen,
   onClose,
@@ -260,31 +264,41 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
     const loadAvailableDeliveryNotes = async () => {
       setLoadingDeliveryNotes(true);
       setDeliveryNotesError('');
-      const { data, error } = await supabase
-        .from('delivery_notes')
-        .select(
-          'id, document_number, customer_name, production_run_id, quantity_kg, quantity_pieces, delivery_date'
-        )
-        .eq('company_id', companyId)
-        .is('invoice_id', null)
-        .order('delivery_date', { ascending: false });
+      const rows: DeliveryNoteRow[] = [];
+      for (let offset = 0; ; offset += deliveryNotePageSize) {
+        const { data, error } = await supabase
+          .from('delivery_notes')
+          .select(
+            'id, document_number, customer_name, production_run_id, quantity_kg, quantity_pieces, delivery_date'
+          )
+          .eq('company_id', companyId)
+          .is('invoice_id', null)
+          .order('delivery_date', { ascending: false })
+          .order('id', { ascending: true })
+          .range(offset, offset + deliveryNotePageSize - 1);
 
-      if (!active) return;
-      if (error) {
-        setDeliveryNotesError(`تعذر تحميل إشعارات التسليم: ${error.message}`);
-        setLoadingDeliveryNotes(false);
-        return;
+        if (!active) return;
+        if (error) {
+          setDeliveryNotesError(
+            `تعذر تحميل إشعارات التسليم: ${error.message}`
+          );
+          setLoadingDeliveryNotes(false);
+          return;
+        }
+
+        const page = (data ?? []) as unknown as DeliveryNoteRow[];
+        rows.push(...page);
+        if (page.length < deliveryNotePageSize) break;
       }
 
-      const rows = (data ?? []) as unknown as DeliveryNoteRow[];
       const runIds = [...new Set(rows.map((note) => note.production_run_id))];
-      let productsByRunId = new Map<string, string>();
-      if (runIds.length > 0) {
+      const runs: ProductionRunProduct[] = [];
+      for (let index = 0; index < runIds.length; index += deliveryNotePageSize) {
         const { data: runsData, error: runsError } = await supabase
           .from('production_runs')
           .select('id, product_name')
           .eq('company_id', companyId)
-          .in('id', runIds);
+          .in('id', runIds.slice(index, index + deliveryNotePageSize));
         if (!active) return;
         if (runsError) {
           setDeliveryNotesError(
@@ -293,11 +307,11 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
           setLoadingDeliveryNotes(false);
           return;
         }
-        const runs = (runsData ?? []) as unknown as ProductionRunProduct[];
-        productsByRunId = new Map(
-          runs.map((run) => [run.id, run.product_name])
-        );
+        runs.push(...((runsData ?? []) as unknown as ProductionRunProduct[]));
       }
+      const productsByRunId = new Map(
+        runs.map((run) => [run.id, run.product_name])
+      );
 
       setDeliveryNotes(
         rows.map((note) => ({
@@ -389,15 +403,17 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
 
   const visibleDeliveryNotes = deliveryNotes.filter((note) => {
     const matchesCustomer =
-      !selectedCustomerName || note.customer_name === selectedCustomerName;
-    const search = deliveryNoteSearch.trim().toLocaleLowerCase();
+      !selectedCustomerName ||
+      normalizeCustomerName(note.customer_name) ===
+        normalizeCustomerName(selectedCustomerName);
+    const search = deliveryNoteSearch.trim().toLowerCase();
     const matchesSearch =
       !search ||
       `${note.customer_name} ${note.document_number} ${formatDocumentNumber(
         'D',
         note.document_number
       )}`
-        .toLocaleLowerCase()
+        .toLowerCase()
         .includes(search);
     return matchesCustomer && matchesSearch;
   });
@@ -427,7 +443,9 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
     }
     if (
       selectedDeliveryNotes.some(
-        (selectedNote) => selectedNote.customer_name !== note.customer_name
+        (selectedNote) =>
+          normalizeCustomerName(selectedNote.customer_name) !==
+          normalizeCustomerName(note.customer_name)
       )
     ) {
       setDeliveryNoteSelectionError(
@@ -446,7 +464,9 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
     }
     const visibleIds = visibleDeliveryNotes.map((note) => note.id);
     const visibleCustomers = new Set(
-      visibleDeliveryNotes.map((note) => note.customer_name)
+      visibleDeliveryNotes.map((note) =>
+        normalizeCustomerName(note.customer_name)
+      )
     );
     if (visibleCustomers.size > 1) {
       setDeliveryNoteSelectionError(
@@ -460,7 +480,9 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
     if (
       selectedCustomer &&
       visibleDeliveryNotes.some(
-        (note) => note.customer_name !== selectedCustomer
+        (note) =>
+          normalizeCustomerName(note.customer_name) !==
+          normalizeCustomerName(selectedCustomer)
       )
     ) {
       setDeliveryNoteSelectionError(
@@ -478,7 +500,8 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
     if (
       selectedNoteCustomer &&
       customerName &&
-      selectedNoteCustomer !== customerName
+      normalizeCustomerName(selectedNoteCustomer) !==
+        normalizeCustomerName(customerName)
     ) {
       setDeliveryNoteSelectionError(
         'أزل إشعارات الزبون المحدد قبل تغيير الزبون في الفاتورة.'
@@ -496,14 +519,22 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
     }
     const customerName = selectedDeliveryNotes[0].customer_name;
     if (
-      selectedDeliveryNotes.some((note) => note.customer_name !== customerName)
+      selectedDeliveryNotes.some(
+        (note) =>
+          normalizeCustomerName(note.customer_name) !==
+          normalizeCustomerName(customerName)
+      )
     ) {
       setDeliveryNoteSelectionError(
         'لا يمكن دمج إشعارات تسليم تخص زبونين مختلفين في فاتورة واحدة.'
       );
       return;
     }
-    if (selectedCustomerName && selectedCustomerName !== customerName) {
+    if (
+      selectedCustomerName &&
+      normalizeCustomerName(selectedCustomerName) !==
+        normalizeCustomerName(customerName)
+    ) {
       setDeliveryNoteSelectionError(
         'الإشعارات المحددة تخص زبوناً مختلفاً عن الزبون المختار في الفاتورة.'
       );
@@ -546,7 +577,12 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
         item.item_reference.trim()
     );
     setItems([...currentItems, ...importedItems]);
-    setSelectedCustomerName(customerName);
+    const matchedCustomer = dbCustomers.find(
+      (customer) =>
+        normalizeCustomerName(customer.name) ===
+        normalizeCustomerName(customerName)
+    );
+    setSelectedCustomerName(matchedCustomer?.name ?? customerName);
     setInvoiceType('customer');
     const referenceLine = `مرتبط بإشعارات: ${selectedDeliveryNoteReferences}`;
     setDeliveryNoteReference(referenceLine);
@@ -668,7 +704,9 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
     }
     if (
       selectedDeliveryNotes.some(
-        (note) => note.customer_name !== client.name
+        (note) =>
+          normalizeCustomerName(note.customer_name) !==
+          normalizeCustomerName(client.name)
       )
     ) {
       alert('إشعارات التسليم المحددة لا تخص الزبون المختار في الفاتورة.');
@@ -801,51 +839,7 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-6">
-            <div className="flex flex-col gap-1.5 text-right">
-              <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">
-                استيراد بيانات من عرض سعر محفوظ
-              </label>
-              {loadingQuotes && (
-                <div role="status" aria-busy="true">
-                  <SkeletonShimmer className="h-4 w-40" />
-                </div>
-              )}
-              <select
-                value={selectedImportQuoteId}
-                onChange={(event) => importInvoiceQuote(event.target.value)}
-                disabled={loadingQuotes || invoiceQuotes.length === 0}
-                className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-800 dark:border-primary/40 dark:bg-primary dark:text-surface"
-              >
-                <option value="">
-                  {filteredInvoiceQuotes.length > 0
-                    ? 'اختر عرض سعر لاستيراد بياناته'
-                    : selectedCustomerName
-                      ? 'لا توجد عروض محفوظة لهذا الزبون'
-                      : 'لا توجد عروض أسعار محفوظة'}
-                </option>
-                {filteredInvoiceQuotes.map((quote) => {
-                  const itemCount = invoiceQuoteItems.filter(
-                    (item) => item.price_quote_id === quote.id
-                  ).length;
-                  const date = new Date(quote.quote_date).toLocaleDateString(
-                    'ar'
-                  );
-                  const customerLabel = selectedCustomerName
-                    ? ''
-                    : `${quote.customer_name} · `;
-                  return (
-                    <option key={quote.id} value={quote.id}>
-                      {customerLabel}
-                      {formatDocumentNumber('Q', quote.document_number)} ·{' '}
-                      {quote.title} · {date} · {itemCount} بند
-                    </option>
-                  );
-                })}
-              </select>
-            </div>
-
-            {/* القسم الأول: بيانات العميل والخصم */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-gray-50 dark:bg-primary/5 p-4 rounded-xl border border-gray-100 dark:border-primary/20">
+            <div className="space-y-3">
               <div className="flex flex-col gap-1.5 text-right">
                 <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">
                   {t('invoices.add.choose_client')}
@@ -863,19 +857,65 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
                   }
                   className="mt-0! rounded-xl border-gray-200 px-3 py-2 dark:border-primary/40 dark:bg-primary dark:text-surface"
                 />
-                {invoiceType === 'customer' && (
-                  <button
-                    type="button"
-                    onClick={() => setIsDeliveryNotePickerOpen(true)}
-                    className="mt-2 flex min-h-10 items-center justify-center gap-2 rounded-xl border border-[#0044AA]/30 bg-blue-50 px-3 py-2 text-sm font-bold text-[#0044AA] hover:bg-blue-100"
-                  >
-                    <LuTruck aria-hidden="true" />
-                    إضافة إشعارات تسليم
-                    {selectedDeliveryNoteIds.length > 0 &&
-                      ` (${selectedDeliveryNoteIds.length})`}
-                  </button>
-                )}
               </div>
+              {invoiceType === 'customer' && (
+                <button
+                  type="button"
+                  onClick={() => setIsDeliveryNotePickerOpen(true)}
+                  className="flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-[#0044AA]/30 bg-blue-50 px-3 py-2 text-sm font-bold text-[#0044AA] hover:bg-blue-100"
+                >
+                  <LuTruck aria-hidden="true" />
+                  إضافة إشعارات تسليم
+                  {selectedDeliveryNoteIds.length > 0 &&
+                    ` (${selectedDeliveryNoteIds.length})`}
+                </button>
+              )}
+              <div className="flex flex-col gap-1.5 text-right">
+                <label className="text-xs font-bold text-gray-700 dark:text-secondaryLight">
+                  استيراد بيانات من عرض سعر محفوظ
+                </label>
+                {loadingQuotes && (
+                  <div role="status" aria-busy="true">
+                    <SkeletonShimmer className="h-4 w-40" />
+                  </div>
+                )}
+                <select
+                  value={selectedImportQuoteId}
+                  onChange={(event) => importInvoiceQuote(event.target.value)}
+                  disabled={loadingQuotes || invoiceQuotes.length === 0}
+                  className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-800 dark:border-primary/40 dark:bg-primary dark:text-surface"
+                >
+                  <option value="">
+                    {filteredInvoiceQuotes.length > 0
+                      ? 'اختر عرض سعر لاستيراد بياناته'
+                      : selectedCustomerName
+                        ? 'لا توجد عروض محفوظة لهذا الزبون'
+                        : 'لا توجد عروض أسعار محفوظة'}
+                  </option>
+                  {filteredInvoiceQuotes.map((quote) => {
+                    const itemCount = invoiceQuoteItems.filter(
+                      (item) => item.price_quote_id === quote.id
+                    ).length;
+                    const date = new Date(quote.quote_date).toLocaleDateString(
+                      'ar'
+                    );
+                    const customerLabel = selectedCustomerName
+                      ? ''
+                      : `${quote.customer_name} · `;
+                    return (
+                      <option key={quote.id} value={quote.id}>
+                        {customerLabel}
+                        {formatDocumentNumber('Q', quote.document_number)} ·{' '}
+                        {quote.title} · {date} · {itemCount} بند
+                      </option>
+                    );
+                  })}
+                </select>
+              </div>
+            </div>
+
+            {/* القسم الأول: بيانات العميل والخصم */}
+            <div className="grid grid-cols-1 gap-4 rounded-xl border border-gray-100 bg-gray-50 p-4 dark:border-primary/20 dark:bg-primary/5 sm:grid-cols-2">
               <div className="flex flex-col gap-1.5 text-right">
                 <FinancialAmountInput
                   label={t('invoices.add.discount')}
@@ -1286,23 +1326,29 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
               </header>
 
               <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 p-3 sm:p-4">
-                {!selectedCustomerName && (
-                  <label className="relative min-w-[12rem] flex-1">
-                    <LuSearch
-                      aria-hidden="true"
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
-                    />
-                    <input
-                      type="search"
-                      value={deliveryNoteSearch}
-                      onChange={(event) =>
-                        setDeliveryNoteSearch(event.target.value)
-                      }
-                      placeholder="ابحث باسم الزبون أو رقم السند"
-                      className="w-full rounded-xl border border-slate-200 py-2 pe-10 ps-3 text-sm outline-none focus:border-blue-400"
-                    />
-                  </label>
-                )}
+                <label className="relative min-w-[12rem] flex-1">
+                  <LuSearch
+                    aria-hidden="true"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
+                  />
+                  <input
+                    type="search"
+                    value={deliveryNoteSearch}
+                    onChange={(event) =>
+                      setDeliveryNoteSearch(event.target.value)
+                    }
+                    placeholder="ابحث باسم الزبون أو رقم السند (مثل D-1)"
+                    className="w-full rounded-xl border border-slate-200 py-2 pe-10 ps-3 text-sm outline-none focus:border-blue-400"
+                  />
+                </label>
+                <p
+                  aria-live="polite"
+                  className="w-full text-xs text-slate-500 sm:w-auto"
+                >
+                  {loadingDeliveryNotes
+                    ? 'جارٍ تحميل عدد الإشعارات غير المفوترة...'
+                    : `المتاح غير المفوتر: ${deliveryNotes.length} · المعروض: ${visibleDeliveryNotes.length}`}
+                </p>
                 <button
                   type="button"
                   onClick={toggleAllVisibleDeliveryNotes}
