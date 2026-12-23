@@ -82,7 +82,8 @@ interface CustomerMoldRecord {
 interface CustomerDeliveryRecord {
   id: string;
   document_number: number;
-  production_run_id: string;
+  product_name: string;
+  production_run_id: string | null;
   batch_number: number;
   quantity_kg: number;
   quantity_pieces: number;
@@ -263,7 +264,7 @@ const CustomerDetailsPage: React.FC = () => {
         supabase
           .from('delivery_notes')
           .select(
-            'id, document_number, production_run_id, batch_number, quantity_kg, quantity_pieces, driver_name, vehicle_number, delivery_date, signature_data_url, signature_name, signature_signed_at'
+            'id, document_number, product_name, production_run_id, batch_number, quantity_kg, quantity_pieces, driver_name, vehicle_number, delivery_date, signature_data_url, signature_name, signature_signed_at'
           )
           .eq('company_id', companyId)
           .eq('customer_name', resolvedCustomerName)
@@ -670,10 +671,9 @@ const CustomerDetailsPage: React.FC = () => {
     ? `/demo/${lang || 'ar'}`
     : `/${lang || 'ar'}`;
   const openDeliveryInvoice = (delivery: CustomerDeliveryRecord) => {
-    const run = customerRuns.find(
-      (entry) => entry.id === delivery.production_run_id
-    );
-    if (!run) return;
+    const run = delivery.production_run_id
+      ? customerRuns.find((entry) => entry.id === delivery.production_run_id)
+      : undefined;
     const reference = `سند تسليم بضائع ${formatDocumentNumber(
       'D',
       delivery.document_number
@@ -697,7 +697,7 @@ const CustomerDetailsPage: React.FC = () => {
           items: [
             {
               product_id: null,
-              item_title: run.product_name,
+              item_title: delivery.product_name || run?.product_name || 'صنف',
               item_subtitle: `${delivery.quantity_pieces} قطعة · ${delivery.quantity_kg} كغ`,
               item_reference: reference,
               item_material_type: '',
@@ -1103,7 +1103,7 @@ const CustomerDetailsPage: React.FC = () => {
                               'D',
                               delivery.document_number
                             )}{' '}
-                            · {run?.product_name ?? 'صنف'} · الدفعة{' '}
+                            · {delivery.product_name || run?.product_name || 'صنف'} · الدفعة{' '}
                             {delivery.batch_number}
                           </p>
                           <p className="mt-1 text-xs text-slate-500">
@@ -1125,15 +1125,13 @@ const CustomerDetailsPage: React.FC = () => {
                           >
                             طباعة
                           </button>
-                          {run && (
-                            <button
-                              type="button"
-                              onClick={() => openDeliveryInvoice(delivery)}
-                              className="h-9 rounded-lg bg-brand px-3 text-xs font-semibold text-white"
-                            >
-                              تحويل إلى فاتورة
-                            </button>
-                          )}
+                          <button
+                            type="button"
+                            onClick={() => openDeliveryInvoice(delivery)}
+                            className="h-9 rounded-lg bg-brand px-3 text-xs font-semibold text-white"
+                          >
+                            تحويل إلى فاتورة
+                          </button>
                         </div>
                       </li>
                     );

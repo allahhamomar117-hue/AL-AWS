@@ -33,7 +33,8 @@ interface DeliveryNote {
   company_id: string;
   document_number: number;
   customer_name: string;
-  production_run_id: string;
+  product_name: string;
+  production_run_id: string | null;
   batch_number: number;
   quantity_kg: number;
   quantity_pieces: number;
@@ -249,6 +250,7 @@ const DeliveryNotesTab = ({
   const [runs, setRuns] = useState<ProductionRun[]>([]);
   const [notes, setNotes] = useState<DeliveryNote[]>([]);
   const [selectedRunId, setSelectedRunId] = useState('');
+  const [productName, setProductName] = useState('');
   const [batchNumber, setBatchNumber] = useState('1');
   const [quantityKg, setQuantityKg] = useState('');
   const [quantityPieces, setQuantityPieces] = useState('');
@@ -274,9 +276,11 @@ const DeliveryNotesTab = ({
   const noteBeingPrinted = notes.find((note) => note.id === printingNoteId);
   const runById = new Map(runs.map((run) => [run.id, run]));
   const filteredNotes = notes.filter((note) => {
-    const run = runById.get(note.production_run_id);
+    const run = note.production_run_id
+      ? runById.get(note.production_run_id)
+      : undefined;
     const searchText = historyOnly ? searchTerm.trim().toLocaleLowerCase() : '';
-    return `${note.customer_name} ${run?.product_name ?? ''} ${note.driver_name} ${note.vehicle_number} ${note.delivery_date} ${note.batch_number} ${formatDocumentNumber(
+    return `${note.customer_name} ${note.product_name} ${run?.product_name ?? ''} ${note.driver_name} ${note.vehicle_number} ${note.delivery_date} ${note.batch_number} ${formatDocumentNumber(
       'D',
       note.document_number
     )} ${note.document_number}`
@@ -327,7 +331,7 @@ const DeliveryNotesTab = ({
       let notesQuery = supabase
         .from('delivery_notes')
         .select(
-          'id, company_id, document_number, customer_name, production_run_id, batch_number, quantity_kg, quantity_pieces, driver_name, vehicle_number, delivery_date, signature_data_url, signature_name, signature_signed_at, invoice_id'
+          'id, company_id, document_number, customer_name, product_name, production_run_id, batch_number, quantity_kg, quantity_pieces, driver_name, vehicle_number, delivery_date, signature_data_url, signature_name, signature_signed_at, invoice_id'
         )
         .eq('company_id', companyId)
         .order('batch_number', { ascending: false });
@@ -351,16 +355,7 @@ const DeliveryNotesTab = ({
       const loadedNotes = (noteResult.data ?? []) as unknown as DeliveryNote[];
       setRuns(loadedRuns);
       setNotes(loadedNotes);
-      setSelectedRunId((current) =>
-        loadedRuns.some(
-          (run) =>
-            run.id === current && run.produced_quantity > run.delivered_quantity
-        )
-          ? current
-          : (loadedRuns.find(
-              (run) => run.produced_quantity > run.delivered_quantity
-            )?.id ?? '')
-      );
+      setSelectedRunId('');
       setBatchNumber(String((loadedNotes[0]?.batch_number ?? 0) + 1));
       setLoadingCustomerData(false);
     };
@@ -379,7 +374,7 @@ const DeliveryNotesTab = ({
       const { data, error: loadError } = await supabase
         .from('delivery_notes')
         .select(
-          'id, company_id, document_number, customer_name, production_run_id, batch_number, quantity_kg, quantity_pieces, driver_name, vehicle_number, delivery_date, signature_data_url, signature_name, signature_signed_at'
+          'id, company_id, document_number, customer_name, product_name, production_run_id, batch_number, quantity_kg, quantity_pieces, driver_name, vehicle_number, delivery_date, signature_data_url, signature_name, signature_signed_at'
         )
         .eq('id', noteId)
         .eq('company_id', companyId)
@@ -462,8 +457,8 @@ const DeliveryNotesTab = ({
     const pieces = Number(quantityPieces);
     const batch = Number(batchNumber);
     if (
-      !customerName ||
-      !selectedRun ||
+      !customerName.trim() ||
+      !productName.trim() ||
       !Number.isFinite(batch) ||
       !Number.isInteger(batch) ||
       batch < 1 ||
@@ -471,11 +466,10 @@ const DeliveryNotesTab = ({
       kg <= 0 ||
       !Number.isInteger(pieces) ||
       pieces <= 0 ||
-      pieces > selectedRun.produced_quantity - selectedRun.delivered_quantity ||
       !driverName.trim() ||
       !vehicleNumber.trim()
     ) {
-      setError('تحقق من الدفعة والتشغيل والكميات وبيانات السائق والسيارة.');
+      setError('تحقق من الزبون والصنف والدفعة والكميات وبيانات السائق والسيارة.');
       return;
     }
 
@@ -488,7 +482,8 @@ const DeliveryNotesTab = ({
         {
           p_company_id: companyId,
           p_customer_name: customerName,
-          p_production_run_id: selectedRun.id,
+          p_product_name: productName.trim(),
+          p_production_run_id: selectedRun?.id ?? null,
           p_batch_number: batch,
           p_quantity_kg: kg,
           p_quantity_pieces: pieces,
@@ -498,12 +493,18 @@ const DeliveryNotesTab = ({
         }
       );
       if (saveError) throw new Error(saveError.message);
+      setProductName('');
+      setSelectedRunId('');
       setQuantityKg('');
       setQuantityPieces('');
       setDriverName('');
       setVehicleNumber('');
       setDeliveryDate(TODAY);
-      setNotice('تم حفظ إشعار التسليم وتحديث رصيد التشغيل.');
+      setNotice(
+        selectedRun
+          ? 'تم حفظ إشعار التسليم وتحديث رصيد التشغيل.'
+          : 'تم حفظ إشعار التسليم.'
+      );
       setRefreshKey((current) => current + 1);
     } catch (caught: unknown) {
       setError(
@@ -550,7 +551,7 @@ const DeliveryNotesTab = ({
                 إشعار تسليم جديد
               </h2>
               <p className="mt-1 text-xs text-slate-500">
-                الدفعات مرتبطة بتشغيل الزبون المختار فقط.
+                اختر صنفًا من تشغيل الزبون أو اكتب اسم صنف جديد.
               </p>
             </div>
           </div>
@@ -563,10 +564,11 @@ const DeliveryNotesTab = ({
                 customers={customers.map((customer) => customer.name)}
                 onChange={(nextCustomer) => {
                   setCustomerName(nextCustomer);
+                  setSelectedRunId('');
+                  setProductName('');
                   if (!nextCustomer) {
                     setRuns([]);
                     setNotes([]);
-                    setSelectedRunId('');
                     setBatchNumber('1');
                   }
                 }}
@@ -587,15 +589,19 @@ const DeliveryNotesTab = ({
               />
             </label>
             <label className="text-xs font-bold text-slate-600 sm:col-span-2">
-              الصنف الجاري
+              تشغيل جاري (اختياري)
               <select
-                required
                 value={selectedRunId}
-                onChange={(event) => setSelectedRunId(event.target.value)}
+                onChange={(event) => {
+                  const runId = event.target.value;
+                  setSelectedRunId(runId);
+                  const run = runs.find((item) => item.id === runId);
+                  if (run) setProductName(run.product_name);
+                }}
                 disabled={loadingCustomerData || runs.length === 0}
                 className="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal"
               >
-                <option value="">اختر تشغيلًا قيد التسليم</option>
+                <option value="">بدون ربط بتشغيل</option>
                 {runs
                   .filter(
                     (run) => run.produced_quantity > run.delivered_quantity
@@ -608,6 +614,16 @@ const DeliveryNotesTab = ({
                     </option>
                   ))}
               </select>
+            </label>
+            <label className="text-xs font-bold text-slate-600">
+              اسم الصنف
+              <input
+                required
+                value={productName}
+                onChange={(event) => setProductName(event.target.value)}
+                placeholder="اكتب اسم الصنف"
+                className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal"
+              />
             </label>
             <label className="text-xs font-bold text-slate-600">
               الكمية بالكغ
@@ -627,12 +643,6 @@ const DeliveryNotesTab = ({
                 required
                 type="number"
                 min="1"
-                max={
-                  selectedRun
-                    ? selectedRun.produced_quantity -
-                      selectedRun.delivered_quantity
-                    : undefined
-                }
                 step="1"
                 value={quantityPieces}
                 onChange={(event) => setQuantityPieces(event.target.value)}
@@ -668,41 +678,16 @@ const DeliveryNotesTab = ({
               />
             </label>
           </div>
-          {customerName && (
-            <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3">
-              <p className="text-sm font-bold text-amber-900">
-                التشغيل الجاري للزبون {customerName}
-              </p>
-              <div className="mt-2 space-y-1 text-xs text-amber-900">
-                {runs.filter(
-                  (run) => run.produced_quantity > run.delivered_quantity
-                ).length === 0 ? (
-                  <p>لا توجد أصناف متبقية للتسليم.</p>
-                ) : (
-                  runs
-                    .filter(
-                      (run) => run.produced_quantity > run.delivered_quantity
-                    )
-                    .map((run) => (
-                      <p key={run.id}>
-                        {run.product_name}: منتج{' '}
-                        {formatNumber(run.produced_quantity, 0)}، سُلّم{' '}
-                        {formatNumber(run.delivered_quantity, 0)}، متبقي{' '}
-                        {formatNumber(
-                          run.produced_quantity - run.delivered_quantity,
-                          0
-                        )}{' '}
-                        قطعة
-                      </p>
-                    ))
-                )}
-              </div>
-            </div>
-          )}
           <div className="mt-4 flex justify-end">
             <button
               type="submit"
-              disabled={saving || !selectedRun}
+              disabled={
+                saving ||
+                !customerName.trim() ||
+                !productName.trim() ||
+                !quantityKg ||
+                !quantityPieces
+              }
               className="h-10 rounded-lg bg-primary-700 px-5 text-sm font-bold text-white hover:bg-primary-800 disabled:opacity-50"
             >
               {saving ? 'جارٍ حفظ الإشعار...' : 'حفظ إشعار التسليم'}
@@ -819,7 +804,10 @@ const DeliveryNotesTab = ({
                         )}
                       </td>
                       <td className="wrap-break-word px-2 py-3">
-                        {runById.get(note.production_run_id)?.product_name ??
+                        {(note.product_name ||
+                          (note.production_run_id
+                            ? runById.get(note.production_run_id)?.product_name
+                            : null)) ??
                           '—'}
                       </td>
                       <td className="wrap-break-word px-2 py-3">
@@ -973,8 +961,12 @@ const DeliveryNotesTab = ({
                   <tr>
                     <td className="border-b border-slate-200 p-2">1</td>
                     <td className="border-b border-slate-200 p-2 font-bold">
-                      {runById.get(noteBeingPrinted.production_run_id)
-                        ?.product_name ?? '—'}
+                      {(noteBeingPrinted.product_name ||
+                        (noteBeingPrinted.production_run_id
+                          ? runById.get(noteBeingPrinted.production_run_id)
+                              ?.product_name
+                          : null)) ??
+                        '—'}
                     </td>
                     <td className="border-b border-slate-200 p-2">غير محدد</td>
                     <td className="border-b border-slate-200 p-2 font-bold">

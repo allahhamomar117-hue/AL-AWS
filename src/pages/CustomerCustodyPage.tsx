@@ -56,7 +56,8 @@ interface DeliveryNote {
   id: string;
   document_number: number;
   customer_name: string;
-  production_run_id: string;
+  product_name: string;
+  production_run_id: string | null;
   batch_number: number;
   quantity_kg: number;
   quantity_pieces: number;
@@ -207,7 +208,7 @@ const CustomerCustodyPage = ({
         supabase
           .from('delivery_notes')
           .select(
-            'id, document_number, customer_name, production_run_id, batch_number, quantity_kg, quantity_pieces, driver_name, vehicle_number, delivery_date'
+            'id, document_number, customer_name, product_name, production_run_id, batch_number, quantity_kg, quantity_pieces, driver_name, vehicle_number, delivery_date'
           )
           .eq('company_id', companyId)
           .order('delivery_date', { ascending: false }),
@@ -1002,9 +1003,13 @@ const CustomerCustodyPage = ({
                                           note.document_number
                                         )}{' '}
                                         · الدفعة {note.batch_number} ·{' '}
-                                        {productionRunById.get(
-                                          note.production_run_id
-                                        )?.product_name ?? 'صنف'}
+                                        {note.product_name ||
+                                          (note.production_run_id
+                                            ? productionRunById.get(
+                                                note.production_run_id
+                                              )?.product_name
+                                            : null) ||
+                                          'صنف'}
                                       </span>
                                       <span className="text-slate-500">
                                         {formatNumber(note.quantity_kg, 3)} كغ ·{' '}

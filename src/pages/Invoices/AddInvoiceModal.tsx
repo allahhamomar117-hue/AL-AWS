@@ -110,14 +110,14 @@ interface InvoiceDeliveryNote {
   id: string;
   document_number: number;
   customer_name: string;
-  production_run_id: string;
+  production_run_id: string | null;
   quantity_kg: number;
   quantity_pieces: number;
   delivery_date: string;
   product_name: string;
 }
 
-type DeliveryNoteRow = Omit<InvoiceDeliveryNote, 'product_name'>;
+type DeliveryNoteRow = InvoiceDeliveryNote;
 
 interface ProductionRunProduct {
   id: string;
@@ -269,7 +269,7 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
         const { data, error } = await supabase
           .from('delivery_notes')
           .select(
-            'id, document_number, customer_name, production_run_id, quantity_kg, quantity_pieces, delivery_date'
+            'id, document_number, customer_name, product_name, production_run_id, quantity_kg, quantity_pieces, delivery_date'
           )
           .eq('company_id', companyId)
           .is('invoice_id', null)
@@ -291,7 +291,13 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
         if (page.length < deliveryNotePageSize) break;
       }
 
-      const runIds = [...new Set(rows.map((note) => note.production_run_id))];
+      const runIds = [
+        ...new Set(
+          rows.flatMap((note) =>
+            note.production_run_id ? [note.production_run_id] : []
+          )
+        ),
+      ];
       const runs: ProductionRunProduct[] = [];
       for (let index = 0; index < runIds.length; index += deliveryNotePageSize) {
         const { data: runsData, error: runsError } = await supabase
@@ -316,7 +322,12 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
       setDeliveryNotes(
         rows.map((note) => ({
           ...note,
-          product_name: productsByRunId.get(note.production_run_id) ?? '—',
+          product_name:
+            note.product_name ||
+            (note.production_run_id
+              ? productsByRunId.get(note.production_run_id)
+              : null) ||
+            '—',
         }))
       );
       setLoadingDeliveryNotes(false);
