@@ -9,6 +9,7 @@ import FinancialAmountInput, {
   FinancialCurrencyControls,
 } from '../../shared/components/FinancialAmountInput';
 import { useFinancialAmount } from '../../shared/components/financialAmountUtils';
+import { formatDocumentNumber } from './invoiceNumber';
 
 // تحديث الواجهة لتدعم مصفوفة من المنتجات بدلاً من منتج واحد
 export interface InvoiceItem {
@@ -77,6 +78,7 @@ interface DatabaseProduct {
 
 interface InvoiceQuote {
   id: string;
+  document_number: number;
   title: string;
   intro_text: string;
   customer_name: string;
@@ -184,7 +186,7 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
           supabase
             .from('price_quotes')
             .select(
-              'id, title, intro_text, customer_name, quote_date, created_at'
+              'id, document_number, title, intro_text, customer_name, quote_date, created_at'
             )
             .eq('company_id', companyId)
             .order('quote_date', { ascending: false })
@@ -526,6 +528,7 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
                   return (
                     <option key={quote.id} value={quote.id}>
                       {customerLabel}
+                      {formatDocumentNumber('Q', quote.document_number)} ·{' '}
                       {quote.title} · {date} · {itemCount} بند
                     </option>
                   );

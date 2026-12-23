@@ -13,6 +13,7 @@ import { useTenant } from '../shared/contexts/tenantState';
 import CustomerSelect from '../shared/components/CustomerSelect';
 import { supabase } from '../utils/supabaseClient';
 import type { InvoicePrefill } from '../pages/Invoices/AddInvoiceModal';
+import { formatDocumentNumber } from '../pages/Invoices/invoiceNumber';
 
 interface CustomerOption {
   name: string;
@@ -30,6 +31,7 @@ interface ProductionRun {
 interface DeliveryNote {
   id: string;
   company_id: string;
+  document_number: number;
   customer_name: string;
   production_run_id: string;
   batch_number: number;
@@ -303,7 +305,10 @@ const DeliveryNotesTab = ({
   const filteredNotes = notes.filter((note) => {
     const run = runById.get(note.production_run_id);
     const searchText = historyOnly ? searchTerm.trim().toLocaleLowerCase() : '';
-    return `${note.customer_name} ${run?.product_name ?? ''} ${note.driver_name} ${note.vehicle_number} ${note.delivery_date} ${note.batch_number}`
+    return `${note.customer_name} ${run?.product_name ?? ''} ${note.driver_name} ${note.vehicle_number} ${note.delivery_date} ${note.batch_number} ${formatDocumentNumber(
+      'D',
+      note.document_number
+    )} ${note.document_number}`
       .toLocaleLowerCase()
       .includes(searchText);
   });
@@ -351,7 +356,7 @@ const DeliveryNotesTab = ({
       let notesQuery = supabase
         .from('delivery_notes')
         .select(
-          'id, company_id, customer_name, production_run_id, batch_number, quantity_kg, quantity_pieces, driver_name, vehicle_number, delivery_date'
+          'id, company_id, document_number, customer_name, production_run_id, batch_number, quantity_kg, quantity_pieces, driver_name, vehicle_number, delivery_date'
         )
         .eq('company_id', companyId)
         .order('batch_number', { ascending: false });
@@ -427,7 +432,10 @@ const DeliveryNotesTab = ({
   const convertDeliveryNoteToInvoice = (note: DeliveryNote) => {
     const run = runById.get(note.production_run_id);
     if (!run || !onConvertToInvoice) return;
-    const reference = `إشعار التسليم ${note.batch_number}`;
+    const reference = `سند تسليم بضائع ${formatDocumentNumber(
+      'D',
+      note.document_number
+    )}`;
     const signer = note.signature_name || note.driver_name;
     const signatureNote = note.signature_signed_at
       ? `توقيع ${signer} · ${new Date(note.signature_signed_at).toLocaleString('ar-SY')}`
@@ -806,6 +814,7 @@ const DeliveryNotesTab = ({
                         {note.customer_name}
                       </h3>
                       <p className="mt-0.5 text-xs text-slate-500">
+                        {formatDocumentNumber('D', note.document_number)} ·
                         الدفعة {note.batch_number} · {note.delivery_date}
                       </p>
                     </div>
@@ -873,7 +882,10 @@ const DeliveryNotesTab = ({
                   {filteredNotes.map((note) => (
                     <tr key={note.id}>
                       <td className="wrap-break-word px-2 py-3 font-bold">
-                        الدفعة رقم {note.batch_number}
+                        {formatDocumentNumber('D', note.document_number)}
+                        <span className="block font-normal">
+                          الدفعة رقم {note.batch_number}
+                        </span>
                       </td>
                       <td className="wrap-break-word px-2 py-3">
                         {runById.get(note.production_run_id)?.product_name ??
@@ -931,15 +943,16 @@ const DeliveryNotesTab = ({
 
       {noteBeingPrinted && (
         <div
-          className="fixed inset-0 z-70 flex items-start justify-center overflow-y-auto bg-slate-950/50 p-3 sm:p-6"
+          className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-950/50 p-2 sm:p-4 print:hidden"
           role="dialog"
           aria-modal="true"
           aria-label="معاينة إشعار التسليم"
         >
-          <div className="w-full max-w-5xl rounded-xl bg-white p-3 shadow-xl sm:p-5">
-            <div className="no-print mb-3 flex items-center justify-between gap-3">
+          <div className="flex max-h-full w-full max-w-5xl flex-col overflow-hidden rounded-xl bg-white shadow-xl">
+            <div className="no-print sticky top-0 z-10 flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white p-3 sm:p-4 print:hidden">
               <h2 className="text-base font-semibold text-slate-800">
-                إشعار التسليم · الدفعة {noteBeingPrinted.batch_number}
+                {formatDocumentNumber('D', noteBeingPrinted.document_number)} ·
+                سند تسليم بضائع
               </h2>
               <div className="flex items-center gap-2">
                 <PrintButton>طباعة إشعار التسليم</PrintButton>
@@ -953,20 +966,24 @@ const DeliveryNotesTab = ({
                 </button>
               </div>
             </div>
-            <PrintLayout
-              title="سند تسليم بضائع"
-              englishTitle="DELIVERY NOTE"
-              companyName={company?.name ?? 'شركة الأوس'}
-              logoUrl={company?.logo_url || appSettings.logo_url}
-              address={invoiceSettings.address}
-              phone={invoiceSettings.phone}
-              documentNumber={noteBeingPrinted.batch_number}
-              documentNumberLabel="رقم السند"
-              date={noteBeingPrinted.delivery_date}
-              dateLabel="تاريخ التسليم"
-              showSignatures={false}
-              className="delivery-note-print-document"
-              footerContent={
+            <div className="min-h-0 overflow-y-auto p-3 sm:p-5">
+              <PrintLayout
+                title="سند تسليم بضائع"
+                englishTitle="DELIVERY NOTE"
+                companyName={company?.name ?? 'شركة الأوس'}
+                logoUrl={company?.logo_url || appSettings.logo_url}
+                address={invoiceSettings.address}
+                phone={invoiceSettings.phone}
+                documentNumber={formatDocumentNumber(
+                  'D',
+                  noteBeingPrinted.document_number
+                )}
+                documentNumberLabel="رقم السند"
+                date={noteBeingPrinted.delivery_date}
+                dateLabel="تاريخ التسليم"
+                showSignatures={false}
+                className="delivery-note-print-document"
+                footerContent={
                 <section className="print-only delivery-signature-grid mt-8 grid grid-cols-1 text-left text-xs">
                   <div className="min-h-28 p-3">
                     <p className="font-bold">توقيع السائق المستلم</p>
@@ -985,8 +1002,8 @@ const DeliveryNotesTab = ({
                   </div>
                   <div className="mt-16 border-t border-slate-400 pt-2" />
                 </section>
-              }
-            >
+                }
+              >
               <div className="delivery-parties mb-4 grid grid-cols-2 gap-3 border-b border-slate-300 pb-3 text-xs">
                 <section>
                   <h2 className="mb-1 font-black text-[#0044AA]">العميل</h2>
@@ -1111,7 +1128,8 @@ const DeliveryNotesTab = ({
                   </p>
                 )}
               </section>
-            </PrintLayout>
+              </PrintLayout>
+            </div>
           </div>
         </div>
       )}

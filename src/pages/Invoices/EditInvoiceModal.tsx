@@ -84,8 +84,7 @@ const EditInvoiceModal: React.FC<EditInvoiceModalProps> = ({
           />
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div>
+        <div>
             <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1">
               {t('invoices.modals.phone')}
             </label>
@@ -97,20 +96,6 @@ const EditInvoiceModal: React.FC<EditInvoiceModalProps> = ({
               }
               className="w-full p-2.5 rounded-xl border border-secondaryLighter dark:border-primary/40 bg-transparent text-secondary dark:text-surface text-sm font-mono focus:outline-none font-bold"
             />
-          </div>
-          <div>
-            <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1">
-              {t('invoices.modals.invoice_number')}
-            </label>
-            <input
-              type="text"
-              value={formData.invoiceNumber}
-              onChange={(e) =>
-                setFormData({ ...formData, invoiceNumber: e.target.value })
-              }
-              className="w-full p-2.5 rounded-xl border border-secondaryLighter dark:border-primary/40 bg-transparent text-secondary dark:text-surface text-sm font-mono focus:outline-none font-bold"
-            />
-          </div>
         </div>
 
         <div className="flex gap-3 pt-4 border-t border-gray-100 dark:border-primary/20 mt-6">

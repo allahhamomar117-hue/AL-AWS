@@ -22,21 +22,21 @@ import type { InvoicePrefill, NewInvoiceFormData } from './AddInvoiceModal';
 import { useTenant } from '../../shared/contexts/tenantState';
 import { saveProductStock } from '../Inventory/useInventory';
 import {
+  formatDocumentNumber,
   formatInvoiceNumber,
+  getInvoiceNumberPrefix,
   getNextInvoiceNumber,
-  syncInvoiceCounter,
 } from './invoiceNumber';
 
 interface InvoiceRowProps {
   id: string;
   invoiceType: 'customer' | 'products';
-  invoiceNumber?: number | null;
+  invoiceNumber?: number | string | null;
   createdAt?: string | null;
   client: string;
   date: string;
   amount: number;
   currencySymbol?: string;
-  invoicePrefix?: string;
   onView: () => void;
   onEdit?: () => void;
   onDelete?: () => void;
@@ -61,13 +61,12 @@ const sortNewestFirst = (a: InvoiceRowProps, b: InvoiceRowProps) => {
 };
 
 const InvoiceHistoryRow: React.FC<InvoiceRowProps> = ({
-  id,
+  invoiceType,
   invoiceNumber,
   client,
   date,
   amount,
   currencySymbol = '$',
-  invoicePrefix = '',
   onView,
   onEdit,
   onDelete,
@@ -90,10 +89,7 @@ const InvoiceHistoryRow: React.FC<InvoiceRowProps> = ({
       <div className="flex min-w-0 items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
           <span className="shrink-0 font-mono text-xs font-bold text-slate-500">
-            {formatInvoiceNumber(invoiceNumber, id).replace(
-              /^#/,
-              `#${invoicePrefix}`
-            )}
+            {formatInvoiceNumber(invoiceNumber, invoiceType)}
           </span>
           <span className="truncate font-bold text-slate-900">{client}</span>
         </div>
@@ -179,6 +175,7 @@ const InvoicesPage: React.FC = () => {
   const [selectedInvoiceToEdit, setSelectedInvoiceToEdit] = useState<{
     id: string;
     invoiceNumber?: number | string | null;
+    invoiceType: 'customer' | 'products';
     client: string;
     amount: number;
     date: string;
@@ -188,6 +185,7 @@ const InvoicesPage: React.FC = () => {
   const [invoiceToDelete, setInvoiceToDelete] = useState<{
     id: string;
     number?: number | string | null;
+    type: 'customer' | 'products';
   } | null>(null);
 
   const [invoiceHeader, setInvoiceHeader] = useState({
@@ -200,7 +198,6 @@ const InvoicesPage: React.FC = () => {
 
   const [recentInvoices, setRecentInvoices] = useState<InvoiceRowProps[]>([]);
   const [currencySymbol, setCurrencySymbol] = useState('$');
-  const [invoicePrefix, setInvoicePrefix] = useState('');
 
   const openInvoiceForm = (type: 'customer' | 'products') => {
     if (isDemoGuest) {
@@ -217,7 +214,10 @@ const InvoicesPage: React.FC = () => {
     (invoice) =>
       invoice.invoiceType ===
         (activeTab === 'products' ? 'products' : 'customer') &&
-      `${invoice.client} ${invoice.date} ${invoice.invoiceNumber ?? ''} ${invoice.amount}`
+      `${invoice.client} ${invoice.date} ${formatInvoiceNumber(
+        invoice.invoiceNumber,
+        invoice.invoiceType
+      )} ${invoice.invoiceNumber ?? ''} ${invoice.amount}`
         .toLocaleLowerCase()
         .includes(invoiceSearch.trim().toLocaleLowerCase())
   );
@@ -251,24 +251,29 @@ const InvoicesPage: React.FC = () => {
       );
 
       if (settingsData) {
-        setInvoicePrefix(settingsData.invoice_prefix ?? '');
         // الرقم القادم يُحسب من الفواتير نفسها لا من العداد،
         // حتى لا يظهر رقم قديم إذا كان العداد غير متزامن
-        const upcomingNumber = await getNextInvoiceNumber();
+        const upcomingNumber = await getNextInvoiceNumber(
+          companyId,
+          invoiceType
+        );
 
         setInvoiceHeader({
           title: settingsData.title,
           factoryName: settingsData.factory_name,
           address: settingsData.address,
           phone: settingsData.phone,
-          invoiceNumber: `${settingsData.invoice_prefix ?? ''}${upcomingNumber}`,
+          invoiceNumber: String(upcomingNumber),
         });
       }
 
       if (invoicesData) {
         const mappedInvoices: InvoiceRowProps[] = invoicesData.map((inv) => ({
           id: inv.id,
-          invoiceType: productInvoiceIds.has(inv.id) ? 'products' : 'customer',
+          invoiceType:
+            inv.invoice_type === 'products' || productInvoiceIds.has(inv.id)
+              ? 'products'
+              : 'customer',
           invoiceNumber: inv.invoice_number,
           createdAt: inv.created_at ?? null,
           client: inv.client_name,
@@ -283,7 +288,7 @@ const InvoicesPage: React.FC = () => {
       console.error('Error fetching invoices data:', err);
     }
     setLoading(false);
-  }, [companyId, navigate, routePrefix]);
+  }, [companyId, invoiceType, navigate, routePrefix]);
 
   useEffect(() => {
     void fetchInvoicesPageData();
@@ -359,9 +364,10 @@ const InvoicesPage: React.FC = () => {
 
   const openDeleteConfirmation = (
     id: string,
-    invoiceNumber?: number | string | null
+    invoiceNumber: number | string | null | undefined,
+    type: 'customer' | 'products'
   ) => {
-    setInvoiceToDelete({ id, number: invoiceNumber });
+    setInvoiceToDelete({ id, number: invoiceNumber, type });
     setIsDeleteModalOpen(true);
   };
 
@@ -398,13 +404,17 @@ const InvoicesPage: React.FC = () => {
       const { items, customer_id, ...mainInvoiceData } = invoiceData;
 
       // 1.b حجز الرقم التسلسلي التالي (#1003 → #1004)
-      const nextInvoiceNumber = await getNextInvoiceNumber();
+      const nextInvoiceNumber = await getNextInvoiceNumber(
+        companyId,
+        invoiceType
+      );
 
       // تجهيز بيانات الفاتورة الأساسية (بدون customer_id لأنه يسبب خطأ في جدول invoices)
       const payloadToSave = {
         company_id: companyId,
         ...mainInvoiceData,
         invoice_number: nextInvoiceNumber,
+        invoice_type: invoiceType,
         date: new Date().toISOString().split('T')[0], // تمرير التاريخ الحالي
         delivery_note_id: mainInvoiceData.delivery_note_id ?? null,
         delivery_note_reference:
@@ -440,12 +450,10 @@ const InvoicesPage: React.FC = () => {
       const createdInvoiceId = insertedInvoice.id;
 
       // تقديم العداد ليعرض الرقم القادم بترويسة الصفحة
-      const upcomingNumber = await syncInvoiceCounter(
-        Number(insertedInvoice.invoice_number) || nextInvoiceNumber
-      );
+      const upcomingNumber = await getNextInvoiceNumber(companyId, invoiceType);
       setInvoiceHeader((prev) => ({
         ...prev,
-        invoiceNumber: `${invoicePrefix}${upcomingNumber}`,
+        invoiceNumber: String(upcomingNumber),
       }));
 
       // 3. إدخال المنتجات المرفقة في جدول التفاصيل (invoice_items)
@@ -482,7 +490,10 @@ const InvoicesPage: React.FC = () => {
                 companyId,
                 item.product_id,
                 newStock,
-                `خصم فاتورة رقم ${insertedInvoice.invoice_number}`
+                `خصم فاتورة رقم ${formatDocumentNumber(
+                  getInvoiceNumberPrefix(invoiceType),
+                  insertedInvoice.invoice_number
+                )}`
               );
             }
           }
@@ -514,7 +525,10 @@ const InvoicesPage: React.FC = () => {
               customer_id: customer_id,
               type: 'purchase',
               title: t('invoices.list.sales_invoice_no', {
-                number: insertedInvoice.invoice_number,
+                number: formatDocumentNumber(
+                  getInvoiceNumberPrefix(invoiceType),
+                  insertedInvoice.invoice_number
+                ),
               }),
               amount: Math.abs(invoiceData.amount),
               usd_amount: Math.abs(invoiceData.amount),
@@ -593,7 +607,6 @@ const InvoicesPage: React.FC = () => {
           factory_name: company?.name ?? newData.factoryName,
           address: newData.address,
           phone: newData.phone,
-          invoice_counter: Number(newData.invoiceNumber),
         })
         .eq('id', 1)
         .eq('company_id', companyId);
@@ -620,8 +633,11 @@ const InvoicesPage: React.FC = () => {
               <h1 className="text-2xl font-black text-slate-900">الفواتير</h1>
               {activeTab === 'invoices' && (
                 <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-bold text-[#0044AA]">
-                  {t('invoices.list.next_invoice_no')} #{invoicePrefix}
-                  {invoiceHeader.invoiceNumber}
+                  {t('invoices.list.next_invoice_no')}{' '}
+                  {formatDocumentNumber(
+                    getInvoiceNumberPrefix(invoiceType),
+                    invoiceHeader.invoiceNumber
+                  )}
                   <button
                     type="button"
                     onClick={() => setIsEditModalOpen(true)}
@@ -748,12 +764,12 @@ const InvoicesPage: React.FC = () => {
                       date={inv.date}
                       amount={inv.amount}
                       currencySymbol={currencySymbol}
-                      invoicePrefix={invoicePrefix}
                       onView={inv.onView}
                       onEdit={() => {
                         setSelectedInvoiceToEdit({
                           id: inv.id,
                           invoiceNumber: inv.invoiceNumber,
+                          invoiceType: inv.invoiceType,
                           client: inv.client,
                           amount: inv.amount,
                           date: inv.date,
@@ -761,7 +777,11 @@ const InvoicesPage: React.FC = () => {
                         setIsEditItemModalOpen(true);
                       }}
                       onDelete={() =>
-                        openDeleteConfirmation(inv.id, inv.invoiceNumber)
+                        openDeleteConfirmation(
+                          inv.id,
+                          inv.invoiceNumber,
+                          inv.invoiceType
+                        )
                       }
                     />
                   ))
@@ -806,7 +826,7 @@ const InvoicesPage: React.FC = () => {
         }}
         onConfirm={handleConfirmDeleteInvoice}
         invoiceNumber={invoiceToDelete?.number}
-        invoiceId={invoiceToDelete?.id}
+        invoiceType={invoiceToDelete?.type ?? 'customer'}
       />
     </div>
   );

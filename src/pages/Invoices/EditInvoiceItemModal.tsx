@@ -3,7 +3,10 @@ import { LuSave } from 'react-icons/lu';
 import ResponsiveModal from '../../shared/components/ResponsiveModal';
 import { useLang } from '../../shared/hooks/useLang';
 import { supabase } from '../../utils/supabaseClient'; // استدعاء عميل سوبابيز المشترك
-import { formatInvoiceNumber } from './invoiceNumber';
+import {
+  formatInvoiceNumber,
+  type InvoiceDocumentType,
+} from './invoiceNumber';
 import { useTenant } from '../../shared/contexts/tenantState';
 import CustomerSelect from '../../shared/components/CustomerSelect';
 
@@ -13,6 +16,7 @@ interface EditInvoiceItemModalProps {
   invoiceData: {
     id: string;
     invoiceNumber?: number | string | null;
+    invoiceType: InvoiceDocumentType;
     client: string;
     amount: number;
     date: string;
@@ -104,7 +108,7 @@ const EditInvoiceItemModal: React.FC<EditInvoiceItemModalProps> = ({
       onClose={onClose}
       title={`${t('invoices.modals.edit_invoice')} ${formatInvoiceNumber(
         invoiceData.invoiceNumber,
-        invoiceData.id
+        invoiceData.invoiceType
       )}`}
       size="sm"
     >

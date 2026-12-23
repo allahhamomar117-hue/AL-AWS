@@ -31,6 +31,7 @@ import {
   useFinancialAmount,
   type FinancialCurrency,
 } from '../../shared/components/financialAmountUtils';
+import { formatDocumentNumber } from '../Invoices/invoiceNumber';
 
 // --- Types ---
 interface Transaction {
@@ -80,6 +81,7 @@ interface CustomerMoldRecord {
 
 interface CustomerDeliveryRecord {
   id: string;
+  document_number: number;
   production_run_id: string;
   batch_number: number;
   quantity_kg: number;
@@ -99,6 +101,7 @@ interface CustomerProductionRun {
 
 interface CustomerQuoteRecord {
   id: string;
+  document_number: number;
   title: string;
   quote_date: string;
 }
@@ -106,6 +109,7 @@ interface CustomerQuoteRecord {
 interface CustomerInvoiceRecord {
   id: string;
   invoice_number: number | null;
+  invoice_type: 'customer' | 'products';
   date: string;
   amount: number;
 }
@@ -259,7 +263,7 @@ const CustomerDetailsPage: React.FC = () => {
         supabase
           .from('delivery_notes')
           .select(
-            'id, production_run_id, batch_number, quantity_kg, quantity_pieces, driver_name, vehicle_number, delivery_date, signature_data_url, signature_name, signature_signed_at'
+            'id, document_number, production_run_id, batch_number, quantity_kg, quantity_pieces, driver_name, vehicle_number, delivery_date, signature_data_url, signature_name, signature_signed_at'
           )
           .eq('company_id', companyId)
           .eq('customer_name', resolvedCustomerName)
@@ -271,13 +275,13 @@ const CustomerDetailsPage: React.FC = () => {
           .eq('customer_name', resolvedCustomerName),
         supabase
           .from('price_quotes')
-          .select('id, title, quote_date')
+          .select('id, document_number, title, quote_date')
           .eq('company_id', companyId)
           .eq('customer_name', resolvedCustomerName)
           .order('quote_date', { ascending: false }),
         supabase
           .from('invoices')
-          .select('id, invoice_number, date, amount')
+          .select('id, invoice_number, invoice_type, date, amount')
           .eq('company_id', companyId)
           .eq('client_name', resolvedCustomerName)
           .order('date', { ascending: false }),
@@ -670,7 +674,10 @@ const CustomerDetailsPage: React.FC = () => {
       (entry) => entry.id === delivery.production_run_id
     );
     if (!run) return;
-    const reference = `إشعار التسليم ${delivery.batch_number}`;
+    const reference = `سند تسليم بضائع ${formatDocumentNumber(
+      'D',
+      delivery.document_number
+    )}`;
     const signer = delivery.signature_name || delivery.driver_name;
     const signedDetails = delivery.signature_signed_at
       ? `توقيع ${signer} · ${new Date(delivery.signature_signed_at).toLocaleString('ar-SY')}`
@@ -1092,7 +1099,11 @@ const CustomerDetailsPage: React.FC = () => {
                       >
                         <div className="min-w-0">
                           <p className="text-sm font-semibold text-slate-800">
-                            {run?.product_name ?? 'صنف'} · الدفعة{' '}
+                            {formatDocumentNumber(
+                              'D',
+                              delivery.document_number
+                            )}{' '}
+                            · {run?.product_name ?? 'صنف'} · الدفعة{' '}
                             {delivery.batch_number}
                           </p>
                           <p className="mt-1 text-xs text-slate-500">
@@ -1143,8 +1154,11 @@ const CustomerDetailsPage: React.FC = () => {
                       className="flex flex-wrap items-center justify-between gap-2 py-2"
                     >
                       <span className="text-sm text-slate-700">
-                        فاتورة #
-                        {invoice.invoice_number ?? invoice.id.slice(0, 8)} ·{' '}
+                        {formatDocumentNumber(
+                          invoice.invoice_type === 'products' ? 'P' : 'C',
+                          invoice.invoice_number
+                        )}{' '}
+                        ·{' '}
                         {new Date(invoice.date).toLocaleDateString(
                           isArabic ? 'ar-SY' : 'en-GB'
                         )}
@@ -1188,6 +1202,7 @@ const CustomerDetailsPage: React.FC = () => {
                       className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm"
                     >
                       <span className="min-w-0 wrap-break-word text-slate-700">
+                        {formatDocumentNumber('Q', quote.document_number)} ·{' '}
                         {quote.title} · {quote.quote_date}
                       </span>
                       <button

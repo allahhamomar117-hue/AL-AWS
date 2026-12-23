@@ -56,8 +56,6 @@ const CompanySettingsPage = () => {
   const [name, setName] = useState(company?.name ?? '');
   const [address, setAddress] = useState('');
   const [phone, setPhone] = useState('');
-  const [invoicePrefix, setInvoicePrefix] = useState('');
-  const [invoiceCounter, setInvoiceCounter] = useState('1');
   const [expenseCategories, setExpenseCategories] = useState<string[]>([]);
   const [newCategory, setNewCategory] = useState('');
   const [members, setMembers] = useState<MemberRow[]>([]);
@@ -164,12 +162,6 @@ const CompanySettingsPage = () => {
         typeof invoiceData?.address === 'string' ? invoiceData.address : ''
       );
       setPhone(typeof invoiceData?.phone === 'string' ? invoiceData.phone : '');
-      setInvoicePrefix(
-        typeof invoiceData?.invoice_prefix === 'string'
-          ? invoiceData.invoice_prefix
-          : ''
-      );
-      setInvoiceCounter(String(invoiceData?.invoice_counter ?? 1));
       setMembers((memberResult.data ?? []) as unknown as MemberRow[]);
       setMachines((machineResult.data ?? []) as unknown as MachineRow[]);
     };
@@ -206,8 +198,6 @@ const CompanySettingsPage = () => {
             factory_name: name.trim(),
             address,
             phone,
-            invoice_prefix: invoicePrefix,
-            invoice_counter: Number(invoiceCounter),
           })
           .eq('id', 1)
           .eq('company_id', companyId),
@@ -646,29 +636,6 @@ const CompanySettingsPage = () => {
                         value={phone}
                         onChange={(event) => setPhone(event.target.value)}
                         dir="ltr"
-                        className="mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-normal dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                      />
-                    </label>
-                    <label className="text-sm font-bold text-slate-700">
-                      بادئة الفاتورة
-                      <input
-                        value={invoicePrefix}
-                        onChange={(event) =>
-                          setInvoicePrefix(event.target.value)
-                        }
-                        dir="ltr"
-                        className="mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-normal dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                      />
-                    </label>
-                    <label className="text-sm font-bold text-slate-700">
-                      رقم الفاتورة التالي
-                      <input
-                        type="number"
-                        min="1"
-                        value={invoiceCounter}
-                        onChange={(event) =>
-                          setInvoiceCounter(event.target.value)
-                        }
                         className="mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-normal dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                       />
                     </label>

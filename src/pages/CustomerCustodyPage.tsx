@@ -17,6 +17,7 @@ import {
 } from '../shared/components/PageDesignSystem';
 import CustomerSelect from '../shared/components/CustomerSelect';
 import { supabase } from '../utils/supabaseClient';
+import { formatDocumentNumber } from './Invoices/invoiceNumber';
 
 type DepositMovementType = 'received' | 'consumed' | 'returned';
 type ProductionProcess =
@@ -53,6 +54,7 @@ interface ProductionRun {
 
 interface DeliveryNote {
   id: string;
+  document_number: number;
   customer_name: string;
   production_run_id: string;
   batch_number: number;
@@ -205,7 +207,7 @@ const CustomerCustodyPage = ({
         supabase
           .from('delivery_notes')
           .select(
-            'id, customer_name, production_run_id, batch_number, quantity_kg, quantity_pieces, driver_name, vehicle_number, delivery_date'
+            'id, document_number, customer_name, production_run_id, batch_number, quantity_kg, quantity_pieces, driver_name, vehicle_number, delivery_date'
           )
           .eq('company_id', companyId)
           .order('delivery_date', { ascending: false }),
@@ -995,7 +997,11 @@ const CustomerCustodyPage = ({
                                       className="flex flex-wrap justify-between gap-2 py-2"
                                     >
                                       <span className="font-bold">
-                                        الدفعة {note.batch_number} ·{' '}
+                                        {formatDocumentNumber(
+                                          'D',
+                                          note.document_number
+                                        )}{' '}
+                                        · الدفعة {note.batch_number} ·{' '}
                                         {productionRunById.get(
                                           note.production_run_id
                                         )?.product_name ?? 'صنف'}

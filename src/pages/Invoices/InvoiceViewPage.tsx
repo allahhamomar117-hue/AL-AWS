@@ -7,6 +7,10 @@ import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { supabase } from '../../utils/supabaseClient';
 import { useLang } from '../../shared/hooks/useLang';
 import { useTenant } from '../../shared/contexts/tenantState';
+import {
+  formatDocumentNumber,
+  type InvoiceDocumentType,
+} from './invoiceNumber';
 
 interface InvoiceItem {
   id: string | number;
@@ -26,6 +30,7 @@ interface InvoiceItem {
 
 interface FullInvoiceData {
   invoiceNumber: string | number;
+  invoiceType: InvoiceDocumentType;
   clientName: string;
   clientAddress: string;
   subTotal: number;
@@ -199,7 +204,6 @@ const InvoiceViewPage: React.FC = () => {
     phone: '',
   });
   const [currencySymbol, setCurrencySymbol] = useState('$');
-  const [invoicePrefix, setInvoicePrefix] = useState('');
   const [returnedQuantities, setReturnedQuantities] = useState<
     Record<string, number>
   >({});
@@ -216,7 +220,7 @@ const InvoiceViewPage: React.FC = () => {
     const fetchInvoiceDetails = async () => {
       const { data: settingsData } = await supabase
         .from('invoice_settings')
-        .select('address, phone, invoice_prefix')
+        .select('address, phone')
         .eq('id', 1)
         .eq('company_id', companyId)
         .maybeSingle();
@@ -225,7 +229,6 @@ const InvoiceViewPage: React.FC = () => {
           address: settingsData.address,
           phone: settingsData.phone,
         });
-        setInvoicePrefix(settingsData.invoice_prefix ?? '');
       }
       setCurrencySymbol('$');
       if (routerState && (routerState.isNewInvoice || routerState.itemTitle)) {
@@ -237,6 +240,7 @@ const InvoiceViewPage: React.FC = () => {
 
         setInvoiceData({
           invoiceNumber: id || t('invoices.view.generating'),
+          invoiceType: 'customer',
           clientName: routerState.clientName || t('invoices.view.new_company'),
           clientAddress:
             routerState.clientAddress || t('invoices.view.default_city'),
@@ -367,7 +371,16 @@ const InvoiceViewPage: React.FC = () => {
             }
 
             setInvoiceData({
-              invoiceNumber: data.invoice_number || data.id.slice(0, 8),
+              invoiceNumber: data.invoice_number ?? '',
+              invoiceType:
+                data.invoice_type === 'products' ||
+                (data.invoice_type !== 'customer' &&
+                  data.invoice_items?.some(
+                    (item: { product_id?: number | null }) =>
+                      item.product_id !== null && item.product_id !== undefined
+                  ))
+                  ? 'products'
+                  : 'customer',
               clientName: data.client_name || t('invoices.view.local_client'),
               clientAddress: data.client_address || t('customers.unspecified'),
               subTotal: calculatedSubTotal,
@@ -591,14 +604,21 @@ const InvoiceViewPage: React.FC = () => {
           </div>
         )}
         <PrintLayout
-          title={t('invoices.view.invoice')}
+          title={
+            invoiceData.invoiceType === 'products'
+              ? 'فاتورة منتجات'
+              : 'فاتورة عميل'
+          }
           englishTitle="INVOICE"
           companyName={normalizeEnglishNumerals(company?.name || 'شركة الأوس')}
           logoUrl={company?.logo_url}
           address={normalizeEnglishNumerals(invoiceContact.address)}
           phone={normalizeEnglishNumerals(invoiceContact.phone)}
           documentNumber={normalizeEnglishNumerals(
-            `${invoicePrefix}${invoiceData.invoiceNumber}`
+            formatDocumentNumber(
+              invoiceData.invoiceType === 'products' ? 'P' : 'C',
+              invoiceData.invoiceNumber
+            )
           )}
           documentNumberLabel="رقم الفاتورة"
           documentNumberValueClassName="print-invoice-number print:text-[26px]"

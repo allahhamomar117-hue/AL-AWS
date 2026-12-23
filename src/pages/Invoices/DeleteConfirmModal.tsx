@@ -2,14 +2,14 @@ import React from 'react';
 import { LuTrash2 } from 'react-icons/lu';
 import ResponsiveModal from '../../shared/components/ResponsiveModal';
 import { useLang } from '../../shared/hooks/useLang';
-import { formatInvoiceNumber } from './invoiceNumber';
+import { formatInvoiceNumber, type InvoiceDocumentType } from './invoiceNumber';
 
 interface DeleteConfirmModalProps {
   isOpen: boolean;
   onClose: () => void;
   onConfirm: () => void;
   invoiceNumber?: number | string | null;
-  invoiceId?: string | number | null;
+  invoiceType: InvoiceDocumentType;
 }
 
 const DeleteConfirmModal: React.FC<DeleteConfirmModalProps> = ({
@@ -17,7 +17,7 @@ const DeleteConfirmModal: React.FC<DeleteConfirmModalProps> = ({
   onClose,
   onConfirm,
   invoiceNumber,
-  invoiceId,
+  invoiceType,
 }) => {
   const { t } = useLang();
 
@@ -36,7 +36,7 @@ const DeleteConfirmModal: React.FC<DeleteConfirmModalProps> = ({
         <p className="text-sm text-secondary dark:text-secondaryLight/80 leading-relaxed">
           {t('invoices.modals.delete_prefix')}{' '}
           <span className="font-mono font-bold text-rose-600 dark:text-rose-400">
-            {formatInvoiceNumber(invoiceNumber, invoiceId)}
+            {formatInvoiceNumber(invoiceNumber, invoiceType)}
           </span>{' '}
           {t('invoices.modals.delete_suffix')}
         </p>

@@ -22,6 +22,7 @@ import {
 } from '../../shared/components/financialAmountUtils';
 import { supabase } from '../../utils/supabaseClient';
 import type { InvoicePrefill } from './AddInvoiceModal';
+import { formatDocumentNumber } from './invoiceNumber';
 
 interface QuoteMachine {
   id: string;
@@ -33,6 +34,7 @@ interface QuoteMachine {
 interface PriceQuote {
   id: string;
   company_id: string;
+  document_number: number;
   title: string;
   intro_text: string;
   customer_name: string;
@@ -163,7 +165,7 @@ const PriceQuotesTab = ({
           supabase
             .from('price_quotes')
             .select(
-              'id, company_id, title, intro_text, customer_name, quote_date, currency, exchange_rate, created_at'
+              'id, company_id, document_number, title, intro_text, customer_name, quote_date, currency, exchange_rate, created_at'
             )
             .eq('company_id', companyId)
             .order('quote_date', { ascending: false }),
@@ -210,7 +212,10 @@ const PriceQuotesTab = ({
     ? quoteItems.filter((item) => item.price_quote_id === selectedQuote.id)
     : [];
   const filteredQuotes = quotes.filter((quote) =>
-    `${quote.title} ${quote.customer_name} ${quote.quote_date}`
+    `${quote.title} ${quote.customer_name} ${quote.quote_date} ${formatDocumentNumber(
+      'Q',
+      quote.document_number
+    )} ${quote.document_number}`
       .toLocaleLowerCase()
       .includes((historyOnly ? searchTerm : '').trim().toLocaleLowerCase())
   );
@@ -334,7 +339,7 @@ const PriceQuotesTab = ({
             .eq('id', editingQuoteId)
             .eq('company_id', companyId)
             .select(
-              'id, company_id, title, intro_text, customer_name, quote_date, currency, exchange_rate, created_at'
+              'id, company_id, document_number, title, intro_text, customer_name, quote_date, currency, exchange_rate, created_at'
             )
             .single()
         : await supabase
@@ -344,7 +349,7 @@ const PriceQuotesTab = ({
               ...quotePayload,
             })
             .select(
-              'id, company_id, title, intro_text, customer_name, quote_date, currency, exchange_rate, created_at'
+              'id, company_id, document_number, title, intro_text, customer_name, quote_date, currency, exchange_rate, created_at'
             )
             .single();
       if (quoteResult.error) throw new Error(quoteResult.error.message);
@@ -493,7 +498,7 @@ const PriceQuotesTab = ({
       logoUrl={company?.logo_url || appSettings.logo_url}
       address={invoiceSettings.address}
       phone={invoiceSettings.phone}
-      documentNumber={quote.id}
+      documentNumber={formatDocumentNumber('Q', quote.document_number)}
       documentNumberLabel="رقم العرض"
       date={quote.quote_date}
       dateLabel="تاريخ العرض"
@@ -916,7 +921,10 @@ const PriceQuotesTab = ({
                 className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
               >
                 <div>
-                  <p className="font-bold text-slate-800">{quote.title}</p>
+                  <p className="font-bold text-slate-800">
+                    {formatDocumentNumber('Q', quote.document_number)} ·{' '}
+                    {quote.title}
+                  </p>
                   <p className="mt-0.5 text-xs text-slate-500">
                     {quote.customer_name} · {quote.quote_date}
                   </p>
@@ -966,15 +974,16 @@ const PriceQuotesTab = ({
 
       {selectedQuote && (
         <div
-          className="fixed inset-0 z-70 flex items-start justify-center overflow-y-auto bg-slate-950/50 p-3 sm:p-6"
+          className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-950/50 p-2 sm:p-4 print:hidden"
           role="dialog"
           aria-modal="true"
           aria-label="معاينة عرض السعر"
         >
-          <div className="w-full max-w-5xl rounded-xl bg-white p-3 shadow-xl sm:p-5">
-            <div className="no-print mb-3 flex items-center justify-between gap-3">
+          <div className="flex max-h-full w-full max-w-5xl flex-col overflow-hidden rounded-xl bg-white shadow-xl">
+            <div className="no-print sticky top-0 z-10 flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white p-3 sm:p-4 print:hidden">
               <h2 className="text-base font-semibold text-slate-800">
-                عرض السعر · {selectedQuote.title}
+                {formatDocumentNumber('Q', selectedQuote.document_number)} ·{' '}
+                {selectedQuote.title}
               </h2>
               <div className="flex items-center gap-2">
                 <PrintButton>طباعة عرض السعر</PrintButton>
@@ -988,7 +997,9 @@ const PriceQuotesTab = ({
                 </button>
               </div>
             </div>
-            {printQuote(selectedQuote, selectedItems)}
+            <div className="min-h-0 overflow-y-auto p-3 sm:p-5">
+              {printQuote(selectedQuote, selectedItems)}
+            </div>
           </div>
         </div>
       )}
