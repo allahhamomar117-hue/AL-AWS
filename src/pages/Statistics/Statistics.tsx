@@ -357,63 +357,69 @@ function Statistics() {
                 />
               </div>
               <div className="h-60 min-w-0 w-full sm:h-64">
-                <ResponsiveContainer width="100%" height="100%">
-                  <LineChart
-                    data={expenseChartData}
-                    margin={{ top: 10, right: 20, left: 20, bottom: 10 }}
-                  >
-                    <CartesianGrid
-                      vertical={false}
-                      stroke="#E2E8F0"
-                      strokeDasharray="3 4"
-                    />
-                    <XAxis
-                      dataKey="label"
-                      axisLine={false}
-                      tickLine={false}
-                      tick={{ fill: '#64748B', fontSize: 11 }}
-                      tickMargin={10}
-                      interval={expenseRange === 'daily' ? 2 : 0}
-                    />
-                    <YAxis
-                      axisLine={false}
-                      tickLine={false}
-                      tick={{ fill: '#64748B', fontSize: 11 }}
-                      tickFormatter={(value: number) =>
-                        value.toLocaleString(chartLocale)
-                      }
-                      width={76}
-                      tickMargin={12}
-                      allowDataOverflow={false}
-                    />
-                    <Tooltip
-                      cursor={{ stroke: '#CBD5E1', strokeDasharray: '3 3' }}
-                      formatter={(value) => [
-                        `${Number(value).toLocaleString()} ${currencySymbol}`,
-                        t('common.amount'),
-                      ]}
-                      contentStyle={{
-                        borderRadius: 10,
-                        borderColor: '#E2E8F0',
-                        fontSize: 12,
-                      }}
-                    />
-                    <Line
-                      type="monotone"
-                      dataKey="amount"
-                      name={t('statistics.total_expenses')}
-                      stroke="#0044AA"
-                      strokeWidth={2.5}
-                      dot={{
-                        r: 3,
-                        fill: '#FFFFFF',
-                        stroke: '#0044AA',
-                        strokeWidth: 2,
-                      }}
-                      activeDot={{ r: 5, strokeWidth: 0 }}
-                    />
-                  </LineChart>
-                </ResponsiveContainer>
+                <div dir="ltr" className="h-full w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart
+                      data={expenseChartData}
+                      margin={{ top: 12, right: 24, left: 16, bottom: 8 }}
+                    >
+                      <CartesianGrid
+                        vertical={false}
+                        stroke="#E2E8F0"
+                        strokeDasharray="3 4"
+                      />
+                      <XAxis
+                        dataKey="label"
+                        axisLine={false}
+                        tickLine={false}
+                        tick={{ fill: '#64748B', fontSize: 11 }}
+                        tickMargin={10}
+                        interval={expenseRange === 'daily' ? 2 : 0}
+                      />
+                      <YAxis
+                        axisLine={false}
+                        tickLine={false}
+                        tick={{ fill: '#64748B', fontSize: 11 }}
+                        tickFormatter={(value: number) =>
+                          new Intl.NumberFormat(chartLocale, {
+                            notation: 'compact',
+                            maximumFractionDigits: 1,
+                          }).format(value)
+                        }
+                        width={72}
+                        orientation="left"
+                        tickMargin={10}
+                        allowDataOverflow={false}
+                      />
+                      <Tooltip
+                        cursor={{ stroke: '#CBD5E1', strokeDasharray: '3 3' }}
+                        formatter={(value) => [
+                          `${Number(value).toLocaleString()} ${currencySymbol}`,
+                          t('common.amount'),
+                        ]}
+                        contentStyle={{
+                          borderRadius: 10,
+                          borderColor: '#E2E8F0',
+                          fontSize: 12,
+                        }}
+                      />
+                      <Line
+                        type="monotone"
+                        dataKey="amount"
+                        name={t('statistics.total_expenses')}
+                        stroke="#0044AA"
+                        strokeWidth={2.5}
+                        dot={{
+                          r: 3,
+                          fill: '#FFFFFF',
+                          stroke: '#0044AA',
+                          strokeWidth: 2,
+                        }}
+                        activeDot={{ r: 5, strokeWidth: 0 }}
+                      />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </div>
               </div>
             </article>
 
@@ -435,83 +441,89 @@ function Statistics() {
                 />
               </div>
               <div className="h-60 min-w-0 w-full sm:h-64">
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart
-                    data={flowChartData}
-                    margin={{ top: 10, right: 20, left: 20, bottom: 10 }}
-                  >
-                    <defs>
-                      <linearGradient
-                        id="flowAreaGradient"
-                        x1="0"
-                        y1="0"
-                        x2="0"
-                        y2="1"
-                      >
-                        <stop
-                          offset="0%"
-                          stopColor="#B7791F"
-                          stopOpacity={0.28}
-                        />
-                        <stop
-                          offset="95%"
-                          stopColor="#B7791F"
-                          stopOpacity={0.02}
-                        />
-                      </linearGradient>
-                    </defs>
-                    <CartesianGrid
-                      vertical={false}
-                      stroke="#E2E8F0"
-                      strokeDasharray="3 4"
-                    />
-                    <XAxis
-                      dataKey="label"
-                      axisLine={false}
-                      tickLine={false}
-                      tick={{ fill: '#64748B', fontSize: 11 }}
-                      tickMargin={10}
-                      interval={flowRange === 'daily' ? 2 : 0}
-                    />
-                    <YAxis
-                      axisLine={false}
-                      tickLine={false}
-                      tick={{ fill: '#64748B', fontSize: 11 }}
-                      tickFormatter={(value: number) =>
-                        value.toLocaleString(chartLocale)
-                      }
-                      width={76}
-                      tickMargin={12}
-                      allowDataOverflow={false}
-                    />
-                    <Tooltip
-                      cursor={{ stroke: '#CBD5E1', strokeDasharray: '3 3' }}
-                      formatter={(value) => [
-                        `${Number(value).toLocaleString()} ${currencySymbol}`,
-                        t('common.amount'),
-                      ]}
-                      contentStyle={{
-                        borderRadius: 10,
-                        borderColor: '#E2E8F0',
-                        fontSize: 12,
-                      }}
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="amount"
-                      name={t('statistics.flow')}
-                      stroke="#B7791F"
-                      strokeWidth={2.5}
-                      fill="url(#flowAreaGradient)"
-                      activeDot={{
-                        r: 4,
-                        fill: '#B7791F',
-                        stroke: '#FFFFFF',
-                        strokeWidth: 2,
-                      }}
-                    />
-                  </AreaChart>
-                </ResponsiveContainer>
+                <div dir="ltr" className="h-full w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart
+                      data={flowChartData}
+                      margin={{ top: 12, right: 24, left: 16, bottom: 8 }}
+                    >
+                      <defs>
+                        <linearGradient
+                          id="flowAreaGradient"
+                          x1="0"
+                          y1="0"
+                          x2="0"
+                          y2="1"
+                        >
+                          <stop
+                            offset="0%"
+                            stopColor="#B7791F"
+                            stopOpacity={0.28}
+                          />
+                          <stop
+                            offset="95%"
+                            stopColor="#B7791F"
+                            stopOpacity={0.02}
+                          />
+                        </linearGradient>
+                      </defs>
+                      <CartesianGrid
+                        vertical={false}
+                        stroke="#E2E8F0"
+                        strokeDasharray="3 4"
+                      />
+                      <XAxis
+                        dataKey="label"
+                        axisLine={false}
+                        tickLine={false}
+                        tick={{ fill: '#64748B', fontSize: 11 }}
+                        tickMargin={10}
+                        interval={flowRange === 'daily' ? 2 : 0}
+                      />
+                      <YAxis
+                        axisLine={false}
+                        tickLine={false}
+                        tick={{ fill: '#64748B', fontSize: 11 }}
+                        tickFormatter={(value: number) =>
+                          new Intl.NumberFormat(chartLocale, {
+                            notation: 'compact',
+                            maximumFractionDigits: 1,
+                          }).format(value)
+                        }
+                        width={72}
+                        orientation="left"
+                        tickMargin={10}
+                        allowDataOverflow={false}
+                      />
+                      <Tooltip
+                        cursor={{ stroke: '#CBD5E1', strokeDasharray: '3 3' }}
+                        formatter={(value) => [
+                          `${Number(value).toLocaleString()} ${currencySymbol}`,
+                          t('common.amount'),
+                        ]}
+                        contentStyle={{
+                          borderRadius: 10,
+                          borderColor: '#E2E8F0',
+                          fontSize: 12,
+                        }}
+                      />
+                      <Area
+                        type="monotone"
+                        dataKey="amount"
+                        name={t('statistics.flow')}
+                        stroke="#B7791F"
+                        strokeWidth={2.5}
+                        fill="url(#flowAreaGradient)"
+                        activeDot={{
+                          r: 4,
+                          fill: '#B7791F',
+                          stroke: '#FFFFFF',
+                          strokeWidth: 2,
+                        }}
+                      />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                </div>
               </div>
             </article>
           </section>
