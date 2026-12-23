@@ -24,14 +24,14 @@ import {
 } from 'lucide-react';
 import { isLang } from './i18n';
 import TopNavbar from './shared/TopNavbar';
+import CompanyBrand from './shared/CompanyBrand';
 import { useTenant } from './shared/contexts/tenantState';
 
 const MainLayout = () => {
   const { lang } = useParams();
   const location = useLocation();
   const { i18n, t } = useTranslation();
-  const { company, appSettings, membership, isDemoGuest } = useTenant();
-  const logoSrc = company?.logo_url || appSettings.logo_url || '/logo1.png';
+  const { membership, isDemoGuest } = useTenant();
   const navigate = useNavigate();
   const [demoNotice, setDemoNotice] = useState(false);
 
@@ -118,14 +118,11 @@ const MainLayout = () => {
             aria-label={t('nav.dashboard')}
             className="flex h-10 max-w-20 shrink-0 cursor-pointer items-center justify-center rounded-md bg-transparent p-0"
           >
-            <img
-              key={logoSrc}
-              src={logoSrc}
-              onError={(event) => {
-                event.currentTarget.src = '/logo1.png';
-              }}
-              alt={company?.name || 'AL-AWS'}
-              className="max-h-9 w-auto max-w-20 object-contain"
+            <CompanyBrand
+              imageClassName="max-h-9 w-auto max-w-20 object-contain"
+              fallbackClassName="flex max-w-20 flex-col items-center justify-center gap-0.5 text-[#45627c]"
+              fallbackLabel={isDemoGuest ? 'معمل تجريبي' : 'اسم معملك'}
+              iconSize={19}
             />
           </Link>
 
@@ -158,7 +155,7 @@ const MainLayout = () => {
         </header>
 
         {isDemoGuest && (
-          <div className="no-print sticky top-16 z-20 flex flex-col gap-2 border-b border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 sm:flex-row sm:items-center sm:justify-between lg:top-16">
+          <div className="no-print relative z-20 flex flex-col gap-2 border-b border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 sm:flex-row sm:items-center sm:justify-between">
             <p>
               أنت تتصفح النسخة التجريبية الحية (للقراءة والاستعراض فقط) — للعودة
               وتسجيل الدخول لحسابك

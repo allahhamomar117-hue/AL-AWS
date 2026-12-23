@@ -14,13 +14,13 @@ import {
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useLang } from './hooks/useLang';
 import { useTenant } from './contexts/tenantState';
+import CompanyBrand from './CompanyBrand';
 
 export default function TopNavbar() {
   const navigate = useNavigate();
   const location = useLocation();
   const { t, isArabic } = useLang();
-  const { company, appSettings, membership } = useTenant();
-  const logoSrc = company?.logo_url || appSettings.logo_url || '/logo1.png';
+  const { membership, isDemoGuest } = useTenant();
   const segments = location.pathname.split('/').filter(Boolean);
   const isDemoPath = segments[0] === 'demo';
   const currentLang = isDemoPath
@@ -66,14 +66,11 @@ export default function TopNavbar() {
         aria-label={t('nav.dashboard')}
         className="flex shrink-0 items-center gap-2"
       >
-        <img
-          key={logoSrc}
-          src={logoSrc}
-          onError={(event) => {
-            event.currentTarget.src = '/logo1.png';
-          }}
-          alt={company?.name || 'AL AWS'}
-          className="h-12 w-auto object-contain"
+        <CompanyBrand
+          imageClassName="h-12 w-auto object-contain"
+          fallbackClassName="flex shrink-0 items-center gap-2 text-sm font-semibold text-slate-600"
+          fallbackLabel={isDemoGuest ? 'معمل تجريبي' : 'اسم معملك'}
+          iconSize={22}
         />
       </Link>
 
