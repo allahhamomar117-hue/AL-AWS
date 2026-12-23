@@ -233,8 +233,7 @@ const EditPaymentModal: React.FC<Props> = ({
               font-bold
               flex items-center justify-center gap-2
               hover:opacity-90
-              transition-all duration-200
-              hover:scale-[1.02]
+              transition-transform duration-150 ease-out
               active:scale-95 cursor-pointer
             "
           >

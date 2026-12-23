@@ -93,7 +93,7 @@ export default function TopNavbar() {
                 key={path}
                 to={`${routePrefix}/${path}`}
                 aria-current={active ? 'page' : undefined}
-                className={`inline-flex shrink-0 items-center gap-2 rounded-xl border px-3.5 py-2.5 text-[15px] font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:bg-slate-100 ${
+                className={`inline-flex shrink-0 items-center gap-2 rounded-xl border px-3.5 py-2.5 text-[15px] font-semibold transition-colors duration-200 hover:bg-slate-100 ${
                   active
                     ? 'border-blue-200/70 bg-blue-50 font-bold text-blue-700'
                     : 'border-transparent text-slate-600 hover:text-slate-900'

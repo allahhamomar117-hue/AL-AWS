@@ -506,7 +506,7 @@ export const TemplateDetails: React.FC = () => {
                 : t('molds.private_mold')}
             </span>
             {usageLog.length > 0 && (
-              <span className="text-[11px] bg-primary/10 text-primary dark:text-primaryLight px-3 py-1 rounded-lg font-medium animate-fade-in print:hidden">
+              <span               className="text-[11px] bg-primary/10 text-primary dark:text-primaryLight px-3 py-1 rounded-lg font-medium print:hidden">
                 آخر استخدام: {usageLog[0].date} ({usageLog[0].duration} ساعة)
               </span>
             )}
@@ -704,7 +704,7 @@ export const TemplateDetails: React.FC = () => {
                         <div className="flex items-center gap-2">
                           {index === 0 && (
                             <span
-                              className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"
+                              className="w-2 h-2 rounded-full bg-emerald-500"
                               title={t('molds.last_use')}
                             />
                           )}

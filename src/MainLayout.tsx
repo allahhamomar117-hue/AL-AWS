@@ -185,7 +185,7 @@ const MainLayout = () => {
         <main className="relative z-10 min-w-0 flex-1 overflow-x-hidden bg-transparent pb-24 md:pb-6">
           <div
             key={location.pathname}
-            className="page-enter mx-auto w-full max-w-360 px-3 py-6 sm:px-6 print:mx-0 print:max-w-none print:px-0 print:py-0"
+            className="mx-auto w-full max-w-360 px-3 py-6 sm:px-6 print:mx-0 print:max-w-none print:px-0 print:py-0"
           >
             <Outlet />
           </div>

@@ -27,7 +27,7 @@ export const DeleteConfirmModal: React.FC<DeleteConfirmModalProps> = ({
       />
       
       {/* محتوى البوب أب */}
-      <div className="relative bg-surface dark:bg-primaryDark border border-secondaryLighter dark:border-primary/20 w-full max-w-md rounded-2xl shadow-2xl p-6 text-right animate-fadeIn">
+      <div className="relative bg-surface dark:bg-primaryDark border border-secondaryLighter dark:border-primary/20 w-full max-w-md rounded-2xl shadow-2xl p-6 text-right">
         <div className="flex items-center gap-3 mb-4 text-error">
           <div className="p-3 bg-error/10 rounded-full">
             <FiAlertTriangle size={24} />

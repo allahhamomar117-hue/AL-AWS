@@ -118,7 +118,7 @@ const AddTransactionPopup: React.FC<AddTransactionPopupProps> = ({
 
         {/* اختيار الفاتورة (يظهر فقط عند اختيار "دفعة مالية") */}
         {type === 'payment' && (
-          <div className="animate-in fade-in slide-in-from-top-2 duration-300">
+          <div>
             <label className="block text-xs font-bold text-secondary mb-1.5">
               {t('customers.transaction.link_invoice_label')}
             </label>

@@ -171,7 +171,7 @@ const AddCustomerPopup: React.FC<AddCustomerPopupProps> = ({
           <button
             type="submit"
             disabled={saving}
-            className="bg-gradient-to-r from-primary to-primaryLight text-surface px-6 py-2 rounded-xl font-bold transition-all hover:scale-105 cursor-pointer"
+            className="bg-gradient-to-r from-primary to-primaryLight text-surface px-6 py-2 rounded-xl font-bold transition-colors cursor-pointer"
           >
             {saving ? 'جارٍ الحفظ...' : t('customers.form.save')}
           </button>

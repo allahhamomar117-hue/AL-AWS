@@ -67,7 +67,7 @@ const SalaryModal: React.FC<SalaryModalProps> = ({
         onClick={onClose}
       />
 
-      <div className="relative w-full max-w-sm overflow-hidden rounded-2xl border border-secondaryLighter bg-surface shadow-2xl dark:border-secondary/20 dark:bg-primaryDark animate-in zoom-in-95 duration-200">
+      <div className="relative w-full max-w-sm overflow-hidden rounded-2xl border border-secondaryLighter bg-surface shadow-2xl dark:border-secondary/20 dark:bg-primaryDark">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-secondaryLighter/40 bg-primaryLight/5 p-4 dark:border-secondary/10">
           <div className="flex items-center gap-3">
@@ -171,7 +171,7 @@ const SalaryModal: React.FC<SalaryModalProps> = ({
               financialAmount.usdAmount === null ||
               employees.length === 0
             }
-            className="flex flex-[2] items-center cursor-pointer justify-center gap-2 rounded-xl bg-primaryLight py-3 text-sm font-bold text-primary transition-all hover:scale-[0.98] hover:bg-primaryLight/90 active:scale-95"
+            className="flex flex-[2] items-center cursor-pointer justify-center gap-2 rounded-xl bg-primaryLight py-3 text-sm font-bold text-primary transition-transform duration-150 ease-out hover:bg-primaryLight/90 active:scale-95"
             onClick={handleSubmit}
           >
             <FiCheckCircle size={17} />

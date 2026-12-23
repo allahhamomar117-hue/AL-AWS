@@ -14,7 +14,6 @@ import {
   PAGE_HISTORY_ACTION_CLASS,
   PAGE_SHELL_CLASS,
   PageActionBar,
-  PageTabs,
 } from '../shared/components/PageDesignSystem';
 import CustomerSelect from '../shared/components/CustomerSelect';
 import { supabase } from '../utils/supabaseClient';
@@ -574,22 +573,6 @@ const CustomerCustodyPage = ({
                 <span>السجل</span>
               </button>
             }
-          />
-        )}
-
-        {!custodyOnly && (
-          <PageTabs
-            items={[
-              {
-                id: 'run',
-                label: 'أمر تشغيل',
-                icon: <LuFactory aria-hidden="true" />,
-              },
-            ]}
-            activeId={activeTab === 'run' ? 'run' : null}
-            onChange={() => setActiveTab('run')}
-            label="أقسام التشغيل"
-            className="grid-cols-1"
           />
         )}
 

@@ -174,7 +174,7 @@ const EditCustomerPopup: React.FC<EditCustomerPopupProps> = ({
             disabled={saving}
             className="bg-gradient-to-r from-primary to-primaryLight text-surface cursor-pointer
                          px-6 py-2.5 rounded-xl font-bold flex items-center gap-2 transition-all duration-300
-                         hover:scale-105 hover:shadow-lg hover:animate-pulse"
+                         hover:shadow-lg"
           >
             {saving ? 'جارٍ الحفظ...' : t('inventory.edit_product_modal.save')}
           </button>

@@ -53,7 +53,7 @@ export const ActivateTemplateModal: React.FC<ActivateTemplateModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-      <div className="w-full max-w-md bg-surface dark:bg-primaryDark rounded-2xl border border-secondaryLighter dark:border-primary/20 shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+      <div className="w-full max-w-md bg-surface dark:bg-primaryDark rounded-2xl border border-secondaryLighter dark:border-primary/20 shadow-xl overflow-hidden">
         {/* رأس المودال */}
         <div className="flex items-center justify-between p-5 border-b border-secondaryLighter dark:border-primary/20 bg-secondaryLighter/30 dark:bg-primary/20">
           <h3 className="text-lg font-black text-primary dark:text-surface">

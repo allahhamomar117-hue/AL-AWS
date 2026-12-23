@@ -68,7 +68,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
             if (imgSrc !== PRODUCT_IMAGE_FALLBACK)
               setImgSrc(PRODUCT_IMAGE_FALLBACK);
           }}
-          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+          className="w-full h-full object-cover"
         />
         {status && (
           <span

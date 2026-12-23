@@ -56,7 +56,7 @@ export const PageTabs = <T extends string>({
   <nav
     role="tablist"
     aria-label={label}
-    className={`grid grid-cols-2 gap-1.5 rounded-2xl border border-slate-200/80 bg-white/90 p-1.5 shadow-sm ${className}`}
+    className={`grid grid-cols-2 gap-2.5 ${className}`}
   >
     {items.map(({ id, label: itemLabel, icon }) => (
       <button
@@ -65,10 +65,10 @@ export const PageTabs = <T extends string>({
         role="tab"
         aria-selected={activeId === id}
         onClick={() => onChange(id)}
-        className={`flex min-h-10 items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold transition sm:text-sm ${
+        className={`flex h-full min-h-[48px] items-center justify-center gap-1.5 rounded-xl border px-3 py-3 text-center text-xs transition-transform duration-150 ease-out active:scale-95 sm:text-sm ${
           activeId === id
-            ? 'bg-[#0f3d91] font-bold text-white shadow-sm'
-            : 'bg-transparent text-slate-600 hover:bg-slate-100'
+            ? 'border-[#0f3d91] bg-[#0f3d91] font-bold text-white shadow-md'
+            : 'border-slate-200/90 bg-white font-semibold text-slate-700 shadow-sm hover:border-slate-300 hover:bg-slate-50'
         }`}
       >
         {icon}

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 /**
  * هياكل تحميل موحّدة لكل الصفحات.
  *
- * المبدأ: ما منعرض نص تحميل خام. منعرض شكل الصفحة نفسها كـ"عظم" نابض،
+ * المبدأ: ما منعرض نص تحميل خام. منعرض شكل الصفحة نفسها كـ"عظم" ثابت،
  * والنص الوحيد هو تسمية مخفية لقارئ الشاشة تحترم اللغة الحالية.
  *
  * كل الهياكل بتترسم داخل منطقة المحتوى، فالشريط الجانبي بيضل ظاهر.
@@ -22,7 +22,7 @@ export const SkeletonShimmer: React.FC<{ className?: string }> = ({
 }) => (
   <div
     aria-hidden="true"
-    className={`animate-pulse rounded-xl bg-slate-200/70 dark:bg-slate-700/70 ${className}`}
+    className={`rounded-xl bg-slate-200/70 dark:bg-slate-700/70 ${className}`}
   />
 );
 

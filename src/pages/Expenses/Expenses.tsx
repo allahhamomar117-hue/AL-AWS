@@ -624,7 +624,7 @@ const Expenses: React.FC = () => {
                         <td className="p-3 text-center">
                           <div className="flex items-center justify-center gap-2">
                             <button
-                              className="w-9 h-9 flex cursor-pointer items-center justify-center rounded-full text-blue-500 hover:text-white hover:bg-blue-500 transition-all duration-200 hover:scale-110 active:scale-95"
+                              className="w-9 h-9 flex cursor-pointer items-center justify-center rounded-full text-blue-500 hover:text-white hover:bg-blue-500 transition-transform duration-150 ease-out active:scale-95"
                               title={t('common.edit')}
                               onClick={() => {
                                 setEditingPayment(payment);
@@ -634,7 +634,7 @@ const Expenses: React.FC = () => {
                               <LuPencil className="text-lg" />
                             </button>
                             <button
-                              className="w-9 h-9 flex cursor-pointer items-center justify-center rounded-full text-red-500 hover:text-white hover:bg-red-500 transition-all duration-200 hover:scale-110 active:scale-95"
+                              className="w-9 h-9 flex cursor-pointer items-center justify-center rounded-full text-red-500 hover:text-white hover:bg-red-500 transition-transform duration-150 ease-out active:scale-95"
                               title={t('common.delete')}
                               onClick={() => deletePayment(payment.id)}
                             >

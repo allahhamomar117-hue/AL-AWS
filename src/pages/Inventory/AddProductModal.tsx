@@ -126,7 +126,7 @@ const AddProductModal: React.FC<AddProductModalProps> = ({
           <button
             type="submit"
             disabled={isSaving}
-            className="flex-1 bg-gradient-to-r from-primary to-primaryLight text-surface py-3 rounded-xl font-bold text-sm cursor-pointer hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 shadow-md"
+            className="flex-1 bg-gradient-to-r from-primary to-primaryLight text-surface py-3 rounded-xl font-bold text-sm cursor-pointer active:scale-95 transition-transform duration-150 ease-out shadow-md"
           >
             {isSaving ? 'جارٍ الحفظ...' : t('common.save')}
           </button>

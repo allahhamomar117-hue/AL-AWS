@@ -384,7 +384,7 @@ const MoldsDashboard: React.FC = () => {
                   <div
                     key={item.id}
                     onClick={() => handleCardClick(item.id)}
-                    className="cursor-pointer transform active:scale-[0.98] transition-transform duration-100"
+                    className="cursor-pointer"
                   >
                     <TemplateCard
                       {...item}
@@ -423,7 +423,7 @@ const MoldsDashboard: React.FC = () => {
                   <div
                     key={item.id}
                     onClick={() => handleCardClick(item.id)}
-                    className="cursor-pointer transform active:scale-[0.98] transition-transform duration-100"
+                    className="cursor-pointer"
                   >
                     <TemplateCard
                       {...item}

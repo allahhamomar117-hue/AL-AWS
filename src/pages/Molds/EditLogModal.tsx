@@ -60,7 +60,7 @@ export const EditLogModal: React.FC<EditLogModalProps> = ({
       />
 
       {/* جسم المودال الرئيسي */}
-      <div className="bg-surface dark:bg-primaryDark w-full max-w-md rounded-2xl shadow-xl border border-secondaryLighter dark:border-primary/20 transform transition-all overflow-hidden z-10 animate-in fade-in zoom-in-95 duration-200">
+      <div className="bg-surface dark:bg-primaryDark w-full max-w-md rounded-2xl shadow-xl border border-secondaryLighter dark:border-primary/20 overflow-hidden z-10">
         {/* رأس النافذة */}
         <div className="p-5 border-b border-secondaryLighter dark:border-primary/20 flex items-center justify-between bg-secondaryLighter/10 dark:bg-primary/20">
           <h3 className="font-black text-lg text-primary dark:text-surface">

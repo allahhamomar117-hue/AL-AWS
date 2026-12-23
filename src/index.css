@@ -1774,101 +1774,6 @@ body {
 }
 
 @media screen {
-  .interactive-card {
-    transition:
-      transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
-      opacity 200ms cubic-bezier(0.22, 1, 0.36, 1),
-      box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1),
-      border-color 200ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  .interactive-card:hover {
-    transform: translateY(-4px) scale(1.01);
-    border-color: rgb(59 130 246 / 45%);
-    box-shadow: 0 10px 24px rgb(37 99 235 / 10%);
-  }
-
-  .interactive-card:active {
-    transform: translateY(-1px) scale(0.99);
-  }
-
-  .interactive-btn {
-    transition:
-      transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
-      opacity 200ms cubic-bezier(0.22, 1, 0.36, 1),
-      box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  .interactive-btn:hover:not(:disabled) {
-    transform: translateY(-2px) scale(1.02);
-    box-shadow: 0 5px 14px rgb(15 23 42 / 12%);
-  }
-
-  .interactive-btn:active:not(:disabled) {
-    transform: scale(0.96);
-  }
-
-  .interactive-icon {
-    transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  :is(button, a, .sidebar-item):hover .interactive-icon {
-    transform: scale(1.08) rotate(-4deg);
-  }
-
-  .sidebar-item {
-    transition:
-      transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
-      background-color 200ms cubic-bezier(0.22, 1, 0.36, 1),
-      color 200ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  .sidebar-item:hover {
-    transform: translateX(-4px);
-    background-color: rgb(241 245 249 / 90%);
-  }
-
-  .dark .sidebar-item:hover {
-    background-color: rgb(30 41 59 / 90%);
-  }
-
-  .page-enter {
-    animation: page-enter 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-
-  @keyframes page-enter {
-    from {
-      opacity: 0;
-      transform: translateY(10px);
-    }
-
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-
-  :is(div, section, article)[class*='rounded'][class*='border']:is(
-      [class~='bg-white'],
-      [class~='bg-surface']
-    ),
-  .ui-stat-card {
-    transition:
-      transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
-      box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1),
-      border-color 200ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  :is(div, section, article)[class*='rounded'][class*='border']:is(
-      [class~='bg-white'],
-      [class~='bg-surface']
-    ):hover,
-  .ui-stat-card:hover {
-    transform: translateY(-4px) scale(1.01);
-    border-color: rgb(59 130 246 / 45%);
-    box-shadow: 0 10px 24px rgb(37 99 235 / 10%);
-  }
-
   .interactive-card:focus-visible,
   button:focus-visible,
   a:focus-visible {
@@ -1876,22 +1781,14 @@ body {
     outline-offset: 2px;
   }
 
-  button:not(:disabled) {
-    transition:
-      transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
-      box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1),
-      background-color 200ms cubic-bezier(0.22, 1, 0.36, 1),
-      border-color 200ms cubic-bezier(0.22, 1, 0.36, 1),
-      color 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  button:not(:disabled),
+  a {
+    transition: transform 150ms ease-out;
   }
 
-  button:hover:not(:disabled):not(.sidebar-item):not(.interactive-card) {
-    transform: translateY(-2px) scale(1.02);
-    box-shadow: 0 5px 14px rgb(15 23 42 / 10%);
-  }
-
-  button:active:not(:disabled):not(.interactive-card) {
-    transform: scale(0.96);
+  button:active:not(:disabled),
+  a:active {
+    transform: scale(0.95);
   }
 
   input:not([type='checkbox']):not([type='radio']):not([type='color']),
@@ -1922,36 +1819,6 @@ body {
     background-color: rgb(239 246 255 / 75%);
     box-shadow: inset 3px 0 0 rgb(59 130 246 / 55%);
   }
-
-  [role='dialog'] {
-    animation: dialog-fade-in 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-
-  [role='dialog'] > :first-child {
-    animation: dialog-scale-in 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-
-  @keyframes dialog-fade-in {
-    from {
-      opacity: 0;
-    }
-
-    to {
-      opacity: 1;
-    }
-  }
-
-  @keyframes dialog-scale-in {
-    from {
-      opacity: 0;
-      transform: scale(0.95);
-    }
-
-    to {
-      opacity: 1;
-      transform: scale(1);
-    }
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1963,11 +1830,9 @@ body {
     transition-duration: 0.01ms !important;
   }
 
-  .interactive-card:hover,
-  .interactive-btn:hover,
   button:hover,
   button:active,
-  .sidebar-item:hover {
+  a:active {
     transform: none !important;
   }
 }

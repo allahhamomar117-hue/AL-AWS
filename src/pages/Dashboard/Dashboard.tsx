@@ -193,7 +193,7 @@ const MetricCard = ({
   <button
     type="button"
     onClick={onClick}
-    className="interactive-card group min-w-0 rounded-xl border border-secondaryLighter bg-surface p-3 text-start shadow-sm transition hover:-translate-y-0.5 hover:border-primaryLight hover:shadow-md dark:border-primary/30 dark:bg-primaryDark"
+    className="interactive-card group min-w-0 rounded-xl border border-secondaryLighter bg-surface p-3 text-start shadow-sm transition-colors hover:border-primaryLight dark:border-primary/30 dark:bg-primaryDark"
   >
     <span className="flex items-center justify-between gap-3">
       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-secondaryLighter/70 text-primary transition-colors group-hover:bg-primaryLight/20 dark:bg-primary dark:text-primaryLight">

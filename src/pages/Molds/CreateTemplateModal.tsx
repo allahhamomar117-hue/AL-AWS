@@ -178,7 +178,7 @@ export const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
 
           {/* تظهر بقية الأسئلة والحقول فقط بعد اختيار نوع القالب */}
           {templateType && (
-            <div className="space-y-4 animate-fadeIn">
+            <div className="space-y-4">
               <hr className="border-secondaryLighter dark:border-primary/20" />
               <h4 className="text-sm font-black text-primary dark:text-surface">
                 {t('molds.create.basic_info')}
