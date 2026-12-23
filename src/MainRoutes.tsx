@@ -1,7 +1,8 @@
 import { lazy, Suspense } from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import i18n, { isLang, type Lang } from './i18n';
 import MainLayout from './MainLayout';
+import PageLoader from './components/ui/PageLoader';
 
 const Dashboard = lazy(() => import('./pages/Dashboard/Dashboard'));
 const Inventory = lazy(() => import('./pages/Inventory/inventory'));
@@ -39,22 +40,12 @@ const Login = lazy(() => import('./pages/Temp/Login'));
 const resolveLang = (): Lang => (isLang(i18n.language) ? i18n.language : 'ar');
 
 const MainRoutes = () => {
+  const location = useLocation();
+  const isDemoPath =
+    location.pathname === '/demo' || location.pathname.startsWith('/demo/');
+
   return (
-    <Suspense
-      fallback={
-        <div
-          role="status"
-          aria-busy="true"
-          className="flex min-h-[40vh] items-center justify-center"
-        >
-          <span
-            aria-hidden="true"
-            className="h-9 w-9 animate-spin rounded-full border-4 border-brand/15 border-t-[#0044AA]"
-          />
-          <span className="sr-only">جارٍ تحميل الصفحة...</span>
-        </div>
-      }
-    >
+    <Suspense fallback={<PageLoader isDemo={isDemoPath} />}>
       <Routes>
         {/* التوجيه الافتراضي: نحترم آخر لغة مختارة بدل التثبيت على العربية */}
         <Route

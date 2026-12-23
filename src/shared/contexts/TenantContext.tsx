@@ -32,6 +32,7 @@ export function TenantProvider({
 
   useEffect(() => {
     if (!tenant) return;
+    if (tenant.isDemoGuest || tenant.company?.is_demo) return;
     try {
       const logoUrl = tenant.company?.logo_url || tenant.appSettings.logo_url;
       if (logoUrl) {
@@ -39,6 +40,10 @@ export function TenantProvider({
       } else {
         localStorage.removeItem('company_logo_url');
       }
+      localStorage.setItem(
+        'company_is_official',
+        String(tenant.company?.slug === 'al-aws')
+      );
     } catch {
       // Storage can be unavailable in restricted browser contexts.
     }
