@@ -23,6 +23,8 @@ interface PrintLayoutProps {
   recipientSignatureLabel?: string;
   managementSignatureLabel?: string;
   className?: string;
+  headerClassName?: string;
+  metaClassName?: string;
   footerContent?: ReactNode;
   children: ReactNode;
 }
@@ -54,6 +56,8 @@ const PrintLayout = ({
   recipientSignatureLabel = 'توقيع المستلم',
   managementSignatureLabel = 'ختم وتوقيع إدارة المعمل',
   className = '',
+  headerClassName = '',
+  metaClassName = '',
   footerContent,
   children,
 }: PrintLayoutProps) => {
@@ -72,7 +76,10 @@ const PrintLayout = ({
       >
         <img src={logoUrl || '/logo1.png'} alt="" />
       </div>
-      <header className="print-document-header relative z-10" dir="ltr">
+      <header
+        className={`print-document-header relative z-10 ${headerClassName}`}
+        dir="ltr"
+      >
         <div className="print-header-title-frame">
           <div className="print-header-title" dir="rtl">
             <h1>{title}</h1>
@@ -118,7 +125,9 @@ const PrintLayout = ({
       </header>
 
       {(documentNumber !== undefined && documentNumber !== null) || date ? (
-        <div className="print-document-meta relative z-10 mb-4 flex w-full items-center justify-between gap-2 border-y border-[#cbd5e1] bg-[#eff4fa] px-3 py-2 text-xs text-slate-600 print:text-[14px] print:font-semibold">
+        <div
+          className={`print-document-meta relative z-10 mb-4 flex w-full items-center justify-between gap-2 border-y border-[#cbd5e1] bg-[#eff4fa] px-3 py-2 text-xs text-slate-600 print:text-[14px] print:font-semibold ${metaClassName}`}
+        >
           {documentNumber !== undefined && documentNumber !== null && (
             <p className="flex min-w-0 items-center gap-2 whitespace-nowrap">
               {documentNumberLabel}:{' '}

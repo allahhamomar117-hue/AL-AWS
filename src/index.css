@@ -1546,6 +1546,46 @@ body {
   }
 }
 
+@media screen and (max-width: 639px) {
+  .print-document.delivery-note-print-document .print-document-header {
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    flex: 0 0 auto;
+    align-items: stretch;
+    margin-bottom: 0;
+  }
+
+  .print-document.delivery-note-print-document .print-header-title-frame {
+    flex: 0 0 auto;
+    width: 100%;
+  }
+
+  .print-document.delivery-note-print-document .print-header-title {
+    min-height: 64px;
+    clip-path: none;
+  }
+
+  .print-document.delivery-note-print-document .print-header-slashes {
+    display: none;
+  }
+
+  .print-document.delivery-note-print-document .print-header-company {
+    width: 100%;
+    flex: 0 0 auto;
+    justify-content: center;
+  }
+
+  .print-document.delivery-note-print-document .print-meta-divider {
+    display: none;
+  }
+
+  .print-document.delivery-note-print-document .print-document-meta p {
+    justify-content: center;
+    white-space: normal;
+  }
+}
+
 @media print {
   .print-document .print-company-divider {
     align-self: center !important;

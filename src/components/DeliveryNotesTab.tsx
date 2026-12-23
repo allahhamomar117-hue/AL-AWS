@@ -70,39 +70,6 @@ interface DeliveryNotesTabProps {
   searchTerm: string;
 }
 
-const localSignatureKey = (companyId: string, noteId: string): string =>
-  `delivery-note-signature:${companyId}:${noteId}`;
-
-const readLocalSignature = (
-  companyId: string,
-  noteId: string
-): Pick<
-  DeliveryNote,
-  'signature_data_url' | 'signature_name' | 'signature_signed_at'
-> | null => {
-  try {
-    const stored = localStorage.getItem(localSignatureKey(companyId, noteId));
-    if (!stored) return null;
-    const parsed: unknown = JSON.parse(stored);
-    if (typeof parsed !== 'object' || parsed === null) return null;
-    const signature = parsed as Record<string, unknown>;
-    if (
-      typeof signature.signature_data_url !== 'string' ||
-      typeof signature.signature_name !== 'string' ||
-      typeof signature.signature_signed_at !== 'string'
-    ) {
-      return null;
-    }
-    return {
-      signature_data_url: signature.signature_data_url,
-      signature_name: signature.signature_name,
-      signature_signed_at: signature.signature_signed_at,
-    };
-  } catch {
-    return null;
-  }
-};
-
 const SignaturePad = ({
   initialName,
   saving,
@@ -291,8 +258,13 @@ const DeliveryNotesTab = ({
   const [vehicleNumber, setVehicleNumber] = useState('');
   const [deliveryDate, setDeliveryDate] = useState(TODAY);
   const [printingNoteId, setPrintingNoteId] = useState<string | null>(null);
+  const [loadingPreviewNoteId, setLoadingPreviewNoteId] = useState<
+    string | null
+  >(null);
   const [signingNoteId, setSigningNoteId] = useState<string | null>(null);
   const [savingSignature, setSavingSignature] = useState(false);
+  const [signatureError, setSignatureError] = useState('');
+  const [signatureNotice, setSignatureNotice] = useState('');
   const [loadingCustomers, setLoadingCustomers] = useState(true);
   const [loadingCustomerData, setLoadingCustomerData] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -357,7 +329,7 @@ const DeliveryNotesTab = ({
       let notesQuery = supabase
         .from('delivery_notes')
         .select(
-          'id, company_id, document_number, customer_name, production_run_id, batch_number, quantity_kg, quantity_pieces, driver_name, vehicle_number, delivery_date'
+          'id, company_id, document_number, customer_name, production_run_id, batch_number, quantity_kg, quantity_pieces, driver_name, vehicle_number, delivery_date, signature_data_url, signature_name, signature_signed_at'
         )
         .eq('company_id', companyId)
         .order('batch_number', { ascending: false });
@@ -378,33 +350,7 @@ const DeliveryNotesTab = ({
         );
       }
       const loadedRuns = (runResult.data ?? []) as unknown as ProductionRun[];
-      const baseNotes = (noteResult.data ?? []) as unknown as DeliveryNote[];
-      let signaturesQuery = supabase
-        .from('delivery_notes')
-        .select('id, signature_data_url, signature_name, signature_signed_at')
-        .eq('company_id', companyId);
-      if (!historyOnly && customerName) {
-        signaturesQuery = signaturesQuery.eq('customer_name', customerName);
-      }
-      const { data: signatureRows } = await signaturesQuery;
-      const signatures = new Map(
-        ((signatureRows ?? []) as unknown as DeliveryNoteSignatureRow[]).map(
-          (row) => [row.id, row]
-        )
-      );
-      const loadedNotes = baseNotes.map((note) => {
-        const saved = signatures.get(note.id);
-        const local = readLocalSignature(companyId, note.id);
-        return {
-          ...note,
-          signature_data_url:
-            saved?.signature_data_url ?? local?.signature_data_url ?? null,
-          signature_name:
-            saved?.signature_name ?? local?.signature_name ?? null,
-          signature_signed_at:
-            saved?.signature_signed_at ?? local?.signature_signed_at ?? null,
-        };
-      });
+      const loadedNotes = (noteResult.data ?? []) as unknown as DeliveryNote[];
       setRuns(loadedRuns);
       setNotes(loadedNotes);
       setSelectedRunId((current) =>
@@ -426,8 +372,38 @@ const DeliveryNotesTab = ({
     };
   }, [companyId, customerName, historyOnly, refreshKey]);
 
-  const printDeliveryNote = (noteId: string) => {
-    setPrintingNoteId(noteId);
+  const printDeliveryNote = async (noteId: string) => {
+    setLoadingPreviewNoteId(noteId);
+    setError('');
+    setSignatureError('');
+    setSignatureNotice('');
+    try {
+      const { data, error: loadError } = await supabase
+        .from('delivery_notes')
+        .select(
+          'id, company_id, document_number, customer_name, production_run_id, batch_number, quantity_kg, quantity_pieces, driver_name, vehicle_number, delivery_date, signature_data_url, signature_name, signature_signed_at'
+        )
+        .eq('id', noteId)
+        .eq('company_id', companyId)
+        .maybeSingle();
+      if (loadError) throw new Error(loadError.message);
+      if (!data) throw new Error('لم يتم العثور على سند التسليم.');
+      const latestNote = data as unknown as DeliveryNote;
+      setNotes((current) =>
+        current.map((note) =>
+          note.id === latestNote.id ? latestNote : note
+        )
+      );
+      setPrintingNoteId(latestNote.id);
+    } catch (caught: unknown) {
+      setError(
+        caught instanceof Error
+          ? `تعذر تحديث بيانات سند التسليم من قاعدة البيانات: ${caught.message}`
+          : 'تعذر تحديث بيانات سند التسليم من قاعدة البيانات.'
+      );
+    } finally {
+      setLoadingPreviewNoteId(null);
+    }
   };
 
   const convertDeliveryNoteToInvoice = (note: DeliveryNote) => {
@@ -480,45 +456,40 @@ const DeliveryNotesTab = ({
       signature_signed_at: signedAt,
     };
     setSavingSignature(true);
-    setError('');
+    setSignatureError('');
+    setSignatureNotice('');
+    setNotice('');
     try {
       const { data: updatedNote, error: saveError } = await supabase
         .from('delivery_notes')
         .update(signature)
         .eq('id', note.id)
         .eq('company_id', companyId)
-        .select('id')
+        .select(
+          'id, signature_data_url, signature_name, signature_signed_at'
+        )
         .maybeSingle();
       if (saveError) throw new Error(saveError.message);
       if (!updatedNote) throw new Error('لم يتم تحديث سجل إشعار التسليم.');
-      try {
-        localStorage.removeItem(localSignatureKey(companyId, note.id));
-      } catch {
-        // The database copy remains authoritative when local storage is unavailable.
-      }
+      const savedSignature =
+        updatedNote as unknown as DeliveryNoteSignatureRow;
       setNotice('تم حفظ التوقيع في إشعار التسليم.');
-    } catch {
-      try {
-        localStorage.setItem(
-          localSignatureKey(companyId, note.id),
-          JSON.stringify(signature)
-        );
-        setNotice(
-          'تعذر الحفظ في قاعدة البيانات؛ تم حفظ التوقيع على هذا الجهاز.'
-        );
-      } catch {
-        setError('تعذر حفظ التوقيع. تحقق من اتصالك ومساحة التخزين المتاحة.');
-        setSavingSignature(false);
-        return;
-      }
+      setSignatureNotice('تم حفظ التوقيع في قاعدة البيانات.');
+      setNotes((current) =>
+        current.map((item) =>
+          item.id === note.id ? { ...item, ...savedSignature } : item
+        )
+      );
+      setSigningNoteId(null);
+    } catch (caught: unknown) {
+      setSignatureError(
+        caught instanceof Error
+          ? `تعذر حفظ التوقيع في قاعدة البيانات: ${caught.message}`
+          : 'تعذر حفظ التوقيع في قاعدة البيانات. تحقق من الاتصال والصلاحيات.'
+      );
+    } finally {
+      setSavingSignature(false);
     }
-    setNotes((current) =>
-      current.map((item) =>
-        item.id === note.id ? { ...item, ...signature } : item
-      )
-    );
-    setSigningNoteId(null);
-    setSavingSignature(false);
   };
 
   const saveDeliveryNote = async (event: FormEvent<HTMLFormElement>) => {
@@ -840,10 +811,14 @@ const DeliveryNotesTab = ({
                   <div className="flex flex-wrap gap-2">
                     <button
                       type="button"
-                      onClick={() => printDeliveryNote(note.id)}
+                      onClick={() => void printDeliveryNote(note.id)}
+                      disabled={loadingPreviewNoteId === note.id}
                       className="flex h-9 items-center gap-2 rounded-lg border border-[#0044AA]/25 bg-white px-3 text-sm font-semibold text-[#0044AA] hover:bg-blue-50"
                     >
-                      <LuEye aria-hidden="true" /> معاينة وطباعة
+                      <LuEye aria-hidden="true" />{' '}
+                      {loadingPreviewNoteId === note.id
+                        ? 'جارٍ التحديث...'
+                        : 'معاينة وطباعة'}
                     </button>
                     {onConvertToInvoice && (
                       <button
@@ -918,10 +893,14 @@ const DeliveryNotesTab = ({
                         <div className="flex flex-wrap gap-1">
                           <button
                             type="button"
-                            onClick={() => printDeliveryNote(note.id)}
+                            onClick={() => void printDeliveryNote(note.id)}
+                            disabled={loadingPreviewNoteId === note.id}
                             className="flex h-8 items-center gap-1 rounded-lg border border-[#0044AA]/25 bg-white px-2 text-xs font-semibold text-[#0044AA] hover:bg-blue-50"
                           >
-                            <LuEye aria-hidden="true" /> معاينة
+                            <LuEye aria-hidden="true" />{' '}
+                            {loadingPreviewNoteId === note.id
+                              ? 'جارٍ التحديث...'
+                              : 'معاينة'}
                           </button>
                           {onConvertToInvoice && (
                             <button
@@ -953,13 +932,13 @@ const DeliveryNotesTab = ({
           aria-label="معاينة إشعار التسليم"
         >
           <div className="my-auto flex max-h-full min-h-0 w-full max-w-5xl flex-col self-center overflow-hidden rounded-xl bg-white shadow-xl">
-            <div className="no-print z-10 flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white p-3 sm:p-4 print:hidden">
-              <h2 className="min-w-0 flex-1 truncate text-base font-semibold text-slate-800">
+            <div className="no-print z-10 flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white p-3 sm:flex-nowrap sm:gap-3 sm:p-4 print:hidden">
+              <h2 className="w-full text-sm font-semibold leading-5 text-slate-800 sm:min-w-0 sm:flex-1 sm:truncate sm:text-base">
                 {formatDocumentNumber('D', noteBeingPrinted.document_number)} ·
                 سند تسليم بضائع
               </h2>
               <div className="flex shrink-0 items-center gap-2">
-                <PrintButton>طباعة إشعار التسليم</PrintButton>
+                <PrintButton>طباعة</PrintButton>
                 <button
                   type="button"
                   onClick={() => setPrintingNoteId(null)}
@@ -985,6 +964,8 @@ const DeliveryNotesTab = ({
                 documentNumberLabel="رقم السند"
                 date={noteBeingPrinted.delivery_date}
                 dateLabel="تاريخ التسليم"
+                headerClassName="flex-col gap-3 sm:flex-row sm:items-center sm:justify-between print:flex-row"
+                metaClassName="flex-col gap-2 items-center sm:flex-row sm:justify-between print:flex-row print:items-center"
                 showSignatures={false}
                 className="delivery-note-print-document"
                 footerContent={
@@ -1083,13 +1064,33 @@ const DeliveryNotesTab = ({
                   ) : (
                     <button
                       type="button"
-                      onClick={() => setSigningNoteId(noteBeingPrinted.id)}
+                      onClick={() => {
+                        setSignatureError('');
+                        setSignatureNotice('');
+                        setSigningNoteId(noteBeingPrinted.id);
+                      }}
                       className="inline-flex h-9 items-center gap-2 rounded-lg bg-brand px-3 text-sm text-white"
                     >
                       <LuPenLine aria-hidden="true" /> توقيع الآن
                     </button>
                   )}
                 </div>
+                {signatureError && (
+                  <p
+                    role="alert"
+                    className="mt-3 rounded-lg bg-rose-50 p-3 text-sm text-rose-700"
+                  >
+                    {signatureError}
+                  </p>
+                )}
+                {signatureNotice && (
+                  <p
+                    role="status"
+                    className="mt-3 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700"
+                  >
+                    {signatureNotice}
+                  </p>
+                )}
                 {signingNoteId === noteBeingPrinted.id ? (
                   <div className="mt-3">
                     <SignaturePad
@@ -1098,7 +1099,10 @@ const DeliveryNotesTab = ({
                         noteBeingPrinted.driver_name
                       }
                       saving={savingSignature}
-                      onCancel={() => setSigningNoteId(null)}
+                      onCancel={() => {
+                        setSigningNoteId(null);
+                        setSignatureError('');
+                      }}
                       onSave={(signatureDataUrl, signerName) =>
                         saveDeliveryNoteSignature(
                           noteBeingPrinted,
