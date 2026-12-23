@@ -36,23 +36,45 @@ export const PRODUCT_IMAGE_FALLBACK =
   'data:image/svg+xml;utf8,' +
   encodeURIComponent(
     `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="160" viewBox="0 0 240 160">
-      <rect width="240" height="160" fill="#e9edf2"/>
-      <g fill="none" stroke="#9aa7b6" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
-        <path d="M120 52 L152 70 L152 106 L120 124 L88 106 L88 70 Z"/>
-        <path d="M88 70 L120 88 L152 70"/>
-        <path d="M120 88 L120 124"/>
-      </g>
+      <defs><linearGradient id="bg" x2="0" y2="1"><stop stop-color="#fef3c7"/><stop offset="1" stop-color="#fde68a"/></linearGradient><linearGradient id="box" x2="1" y2="1"><stop stop-color="#34d399"/><stop offset="1" stop-color="#059669"/></linearGradient></defs>
+      <rect width="240" height="160" rx="18" fill="url(#bg)"/>
+      <ellipse cx="120" cy="130" rx="64" ry="11" fill="#d6a839" opacity=".35"/>
+      <path d="M72 66h96l-8 54a10 10 0 0 1-10 9H90a10 10 0 0 1-10-9z" fill="url(#box)" stroke="#047857" stroke-width="4"/>
+      <path d="M68 58q0-9 10-9h84q10 0 10 9v12H68z" fill="#6ee7b7" stroke="#047857" stroke-width="4"/>
+      <path d="M94 83h52m-56 20h60" stroke="#a7f3d0" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="181" cy="37" r="10" fill="#fb7185"/>
     </svg>`
   );
 
+const productImageByKeyword: Array<[string[], string]> = [
+  [['أسافين', 'اسفين', 'إسفين'], '/product-images/wedge-boxes.svg'],
+  [['منظم', 'أدوات مطبخ', 'ادوات مطبخ', 'مطبخ'], '/product-images/kitchen-organizer.svg'],
+  [['طشت', 'حوض غسيل'], '/product-images/wash-basin.svg'],
+  [['سلة', 'غسيل'], '/product-images/laundry-basket.svg'],
+  [['كرسي'], '/product-images/plastic-chair.svg'],
+  [['حافظة', 'علبة', 'علب', 'صندوق'], '/product-images/food-container.svg'],
+];
+
+export const getProductImageFallback = (name?: string | null): string => {
+  const normalizedName = (name ?? '').trim().toLocaleLowerCase();
+  const matchingImage = productImageByKeyword.find(([keywords]) =>
+    keywords.some((keyword) => normalizedName.includes(keyword))
+  );
+
+  return matchingImage?.[1] ?? PRODUCT_IMAGE_FALLBACK;
+};
+
 /** هل الرابط صالح للاستخدام كـ src (يمنع القيم الفارغة أو المسارات المكسورة القديمة) */
-export const resolveImageSrc = (image?: string | null): string => {
+export const resolveImageSrc = (
+  image?: string | null,
+  productName?: string | null
+): string => {
   const src = (image ?? '').trim();
-  if (!src) return PRODUCT_IMAGE_FALLBACK;
+  if (!src) return getProductImageFallback(productName);
 
   // نقبل الروابط الكاملة، الـ data URIs، والمسارات المطلقة داخل الموقع فقط.
   // المنتجات القديمة أحياناً بتحمل مسارات نسبية (مثل "uploads/x.png") ما عادت موجودة.
   if (/^(https?:|data:|blob:|\/)/i.test(src)) return src;
 
-  return PRODUCT_IMAGE_FALLBACK;
+  return getProductImageFallback(productName);
 };

@@ -77,6 +77,11 @@ where not exists (
 );
 
 -- Spread demo expenses across the rolling year and the latest two weeks.
+update public.expenses
+set title = regexp_replace(title, '^DEMO_SEED:[[:space:]]*', '')
+where company_id = v_company_id
+  and title like 'DEMO_SEED:%';
+
 insert into public.expenses (
   company_id, title, amount, type, initial, date, color
 )
@@ -85,27 +90,27 @@ select
   current_date - seed.days_ago, seed.color
 from (
   values
-    ('DEMO_SEED: شراء حبيبات PP - يناير', 2840000::numeric, 'مواد خام', 'م', 330, null::text),
-    ('DEMO_SEED: كهرباء وخدمات - فبراير', 1180000::numeric, 'كهرباء', 'ك', 300, null::text),
-    ('DEMO_SEED: صيانة ماكينة الحقن - مارس', 465000::numeric, 'صيانة', 'ص', 270, null::text),
-    ('DEMO_SEED: رواتب فريق الإنتاج - أبريل', 1960000::numeric, 'رواتب', 'ر', 240, null::text),
-    ('DEMO_SEED: نقل مواد أولية - مايو', 345000::numeric, 'نقل', 'ن', 210, null::text),
-    ('DEMO_SEED: شراء HDPE - يونيو', 3260000::numeric, 'مواد خام', 'م', 180, null::text),
-    ('DEMO_SEED: فاتورة كهرباء - يوليو', 1420000::numeric, 'كهرباء', 'ك', 150, null::text),
-    ('DEMO_SEED: صيانة القوالب - أغسطس', 620000::numeric, 'صيانة', 'ص', 120, null::text),
-    ('DEMO_SEED: رواتب - سبتمبر', 2140000::numeric, 'رواتب', 'ر', 90, null::text),
-    ('DEMO_SEED: نقل وتسليمات - أكتوبر', 390000::numeric, 'نقل', 'ن', 60, null::text),
-    ('DEMO_SEED: شراء مواد خام - نوفمبر', 3580000::numeric, 'مواد خام', 'م', 30, null::text),
-    ('DEMO_SEED: كهرباء - ديسمبر', 1560000::numeric, 'كهرباء', 'ك', 17, null::text),
-    ('DEMO_SEED: صيانة دورية', 285000::numeric, 'صيانة', 'ص', 13, null::text),
-    ('DEMO_SEED: نقل شحنة بلاستيك', 175000::numeric, 'نقل', 'ن', 11, null::text),
-    ('DEMO_SEED: راتب إضافي للمناوبة', 240000::numeric, 'رواتب', 'ر', 9, null::text),
-    ('DEMO_SEED: شراء صبغة ملونة', 310000::numeric, 'مواد خام', 'م', 7, '#2563eb'),
-    ('DEMO_SEED: كهرباء الورشة', 420000::numeric, 'كهرباء', 'ك', 5, null::text),
-    ('DEMO_SEED: نقل طلبية العملاء', 125000::numeric, 'نقل', 'ن', 3, null::text),
-    ('DEMO_SEED: مستلزمات صيانة', 95000::numeric, 'صيانة', 'ص', 2, null::text),
-    ('DEMO_SEED: أجور تحميل', 85000::numeric, 'نقل', 'ن', 1, null::text),
-    ('DEMO_SEED: مستهلكات إنتاج', 135000::numeric, 'مواد خام', 'م', 0, null::text)
+    ('شراء حبيبات PP - يناير', 2840000::numeric, 'مواد خام', 'م', 330, null::text),
+    ('كهرباء وخدمات - فبراير', 1180000::numeric, 'كهرباء', 'ك', 300, null::text),
+    ('صيانة ماكينة الحقن - مارس', 465000::numeric, 'صيانة', 'ص', 270, null::text),
+    ('رواتب فريق الإنتاج - أبريل', 1960000::numeric, 'رواتب', 'ر', 240, null::text),
+    ('نقل مواد أولية - مايو', 345000::numeric, 'نقل', 'ن', 210, null::text),
+    ('شراء HDPE - يونيو', 3260000::numeric, 'مواد خام', 'م', 180, null::text),
+    ('فاتورة كهرباء - يوليو', 1420000::numeric, 'كهرباء', 'ك', 150, null::text),
+    ('صيانة القوالب - أغسطس', 620000::numeric, 'صيانة', 'ص', 120, null::text),
+    ('رواتب - سبتمبر', 2140000::numeric, 'رواتب', 'ر', 90, null::text),
+    ('نقل وتسليمات - أكتوبر', 390000::numeric, 'نقل', 'ن', 60, null::text),
+    ('شراء مواد خام - نوفمبر', 3580000::numeric, 'مواد خام', 'م', 30, null::text),
+    ('كهرباء - ديسمبر', 1560000::numeric, 'كهرباء', 'ك', 17, null::text),
+    ('صيانة دورية', 285000::numeric, 'صيانة', 'ص', 13, null::text),
+    ('نقل شحنة بلاستيك', 175000::numeric, 'نقل', 'ن', 11, null::text),
+    ('راتب إضافي للمناوبة', 240000::numeric, 'رواتب', 'ر', 9, null::text),
+    ('شراء صبغة ملونة', 310000::numeric, 'مواد خام', 'م', 7, '#2563eb'),
+    ('كهرباء الورشة', 420000::numeric, 'كهرباء', 'ك', 5, null::text),
+    ('نقل طلبية العملاء', 125000::numeric, 'نقل', 'ن', 3, null::text),
+    ('مستلزمات صيانة', 95000::numeric, 'صيانة', 'ص', 2, null::text),
+    ('أجور تحميل', 85000::numeric, 'نقل', 'ن', 1, null::text),
+    ('مستهلكات إنتاج', 135000::numeric, 'مواد خام', 'م', 0, null::text)
 ) as seed(title, amount, type, initial, days_ago, color)
 where not exists (
   select 1
@@ -148,6 +153,11 @@ where existing.company_id = v_company_id
   and nullif(btrim(existing.initials), '') is null;
 
 -- Three customer production runs for quick-pick delivery-note examples.
+update public.production_runs
+set notes = regexp_replace(notes, '^DEMO_SEED:[[:space:]]*', '')
+where company_id = v_company_id
+  and notes like 'DEMO_SEED:%';
+
 insert into public.production_runs (
   id, company_id, process_type, customer_name, material_name, input_kg,
   product_name, produced_quantity, delivered_quantity, machine_name,
@@ -158,7 +168,7 @@ select
   seed.material_name, seed.input_kg, seed.product_name,
   seed.produced_quantity, seed.delivered_quantity, seed.machine_name,
   seed.machine_hours, seed.machine_charge, seed.material_cost,
-  current_date - seed.days_ago, 'DEMO_SEED: ' || seed.product_name
+  current_date - seed.days_ago, seed.product_name
 from (
   values
     ('a1000000-0000-4000-8000-000000000001'::uuid, 'customer_material',

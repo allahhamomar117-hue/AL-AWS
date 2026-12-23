@@ -3,6 +3,7 @@ import { useLang } from '../../shared/hooks/useLang';
 import {
   DEFAULT_MAX_PRODUCT,
   PRODUCT_IMAGE_FALLBACK,
+  getProductImageFallback,
   getStockPercentage,
   isLowStock,
   resolveImageSrc,
@@ -35,11 +36,11 @@ const ProductCard: React.FC<ProductCardProps> = ({
   maxStock,
 }) => {
   const { t } = useLang();
-  const [imgSrc, setImgSrc] = useState(() => resolveImageSrc(image));
+  const [imgSrc, setImgSrc] = useState(() => resolveImageSrc(image, name));
 
   useEffect(() => {
-    setImgSrc(resolveImageSrc(image));
-  }, [image]);
+    setImgSrc(resolveImageSrc(image, name));
+  }, [image, name]);
 
   const stockPercentage = getStockPercentage(
     stock,
@@ -65,7 +66,9 @@ const ProductCard: React.FC<ProductCardProps> = ({
           decoding="async"
           onError={() => {
             // المنتجات القديمة/المزروعة قد تحمل مسارات لم تعد موجودة
-            if (imgSrc !== PRODUCT_IMAGE_FALLBACK)
+            const productFallback = getProductImageFallback(name);
+            if (imgSrc !== productFallback) setImgSrc(productFallback);
+            else if (imgSrc !== PRODUCT_IMAGE_FALLBACK)
               setImgSrc(PRODUCT_IMAGE_FALLBACK);
           }}
           className="w-full h-full object-cover"
