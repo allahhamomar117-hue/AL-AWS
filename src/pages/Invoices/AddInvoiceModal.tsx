@@ -404,6 +404,10 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
   const selectedDeliveryNotes = deliveryNotes.filter((note) =>
     selectedDeliveryNoteIds.includes(note.id)
   );
+  const selectedDeliveryNoteReferences = [...selectedDeliveryNotes]
+    .sort((first, second) => first.document_number - second.document_number)
+    .map((note) => formatDocumentNumber('D', note.document_number))
+    .join(', ');
   const selectedDeliveryWeight = selectedDeliveryNotes.reduce(
     (total, note) => total + (Number(note.quantity_kg) || 0),
     0
@@ -522,6 +526,7 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
         0
       );
       const references = notesForProduct
+        .sort((first, second) => first.document_number - second.document_number)
         .map((note) => formatDocumentNumber('D', note.document_number))
         .join(', ');
       return {
@@ -543,6 +548,18 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
     setItems([...currentItems, ...importedItems]);
     setSelectedCustomerName(customerName);
     setInvoiceType('customer');
+    const referenceLine = `مرتبط بإشعارات: ${selectedDeliveryNoteReferences}`;
+    setDeliveryNoteReference(referenceLine);
+    setNotes((current) =>
+      [
+        ...current
+          .split('\n')
+          .filter((line) => !line.startsWith('مرتبط بإشعارات:')),
+        referenceLine,
+      ]
+        .filter(Boolean)
+        .join('\n')
+    );
     setIsDeliveryNotePickerOpen(false);
     setDeliveryNoteSelectionError('');
   };
@@ -708,6 +725,20 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
       ((Number(discount) || 0) / invoiceExchangeRate).toFixed(2)
     );
     const finalTotalAmount = totalItemsAmount - finalDiscount;
+    const invoiceDeliveryNoteReference = selectedDeliveryNotes.length
+      ? `مرتبط بإشعارات: ${selectedDeliveryNoteReferences}`
+      : deliveryNoteReference;
+    const invoiceNotes =
+      selectedDeliveryNotes.length > 0
+        ? [
+            ...notes
+              .split('\n')
+              .filter((line) => !line.startsWith('مرتبط بإشعارات:')),
+            invoiceDeliveryNoteReference,
+          ]
+            .filter(Boolean)
+            .join('\n')
+        : notes;
 
     setIsSaving(true);
     try {
@@ -716,12 +747,12 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
         client_name: client.name,
         client_address: client.location || t('customers.unspecified'),
         discount: finalDiscount,
-        notes: notes,
+        notes: invoiceNotes,
         amount: finalTotalAmount,
         usd_amount: finalTotalAmount,
         vehicle_number: vehicleNumber.trim() || undefined,
         delivery_note_id: deliveryNoteId || undefined,
-        delivery_note_reference: deliveryNoteReference || undefined,
+        delivery_note_reference: invoiceDeliveryNoteReference || undefined,
         delivery_signature_data_url: deliverySignatureDataUrl || undefined,
         delivery_signer_name: deliverySignerName || undefined,
         delivery_signed_at: deliverySignedAt || undefined,

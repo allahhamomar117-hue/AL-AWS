@@ -733,16 +733,6 @@ const InvoicesPage: React.FC = () => {
           <DeliveryNotesTab
             historyOnly={showHistory}
             searchTerm={invoiceSearch}
-            onConvertToInvoice={(prefill) => {
-              if (isDemoGuest) {
-                notifyDemoBlocked();
-                return;
-              }
-              setInvoiceType('customer');
-              setInvoicePrefill(prefill);
-              setActiveTab('invoices');
-              setShowHistory(false);
-            }}
           />
         ) : showHistory ? (
           <>

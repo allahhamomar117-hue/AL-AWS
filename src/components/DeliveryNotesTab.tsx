@@ -13,7 +13,6 @@ import { SkeletonShimmer } from '../shared/components/PageSkeleton';
 import { useTenant } from '../shared/contexts/tenantState';
 import CustomerSelect from '../shared/components/CustomerSelect';
 import { supabase } from '../utils/supabaseClient';
-import type { InvoicePrefill } from '../pages/Invoices/AddInvoiceModal';
 import { formatDocumentNumber } from '../pages/Invoices/invoiceNumber';
 
 interface CustomerOption {
@@ -66,7 +65,6 @@ interface SignaturePadProps {
 }
 
 interface DeliveryNotesTabProps {
-  onConvertToInvoice?: (prefill: InvoicePrefill) => void;
   historyOnly: boolean;
   searchTerm: string;
 }
@@ -235,7 +233,6 @@ const formatNumber = (value: number, digits = 2): string =>
   );
 
 const DeliveryNotesTab = ({
-  onConvertToInvoice,
   historyOnly,
   searchTerm,
 }: DeliveryNotesTabProps) => {
@@ -405,44 +402,6 @@ const DeliveryNotesTab = ({
     } finally {
       setLoadingPreviewNoteId(null);
     }
-  };
-
-  const convertDeliveryNoteToInvoice = (note: DeliveryNote) => {
-    const run = runById.get(note.production_run_id);
-    if (!run || !onConvertToInvoice) return;
-    const reference = `سند تسليم بضائع ${formatDocumentNumber(
-      'D',
-      note.document_number
-    )}`;
-    const signer = note.signature_name || note.driver_name;
-    const signatureNote = note.signature_signed_at
-      ? `توقيع ${signer} · ${new Date(note.signature_signed_at).toLocaleString('ar-SY')}`
-      : `السائق: ${note.driver_name}`;
-    onConvertToInvoice({
-      customerName: note.customer_name,
-      vehicleNumber: note.vehicle_number,
-      deliveryNoteId: note.id,
-      deliveryNoteReference: reference,
-      deliverySignatureDataUrl: note.signature_data_url ?? undefined,
-      deliverySignerName: note.signature_name || note.driver_name,
-      deliverySignedAt: note.signature_signed_at ?? undefined,
-      notes: `${reference} · ${note.delivery_date}\n${signatureNote}`,
-      items: [
-        {
-          product_id: null,
-          item_title: run.product_name,
-          item_subtitle: `${note.quantity_pieces} قطعة · ${note.quantity_kg} كغ`,
-          item_reference: reference,
-          item_material_type: '',
-          item_material_qty: `${note.quantity_kg} كغ`,
-          item_weight: `${note.quantity_kg} كغ`,
-          item_time: '',
-          item_total_time: '',
-          item_quantity: note.quantity_kg,
-          item_price: 0,
-        },
-      ],
-    });
   };
 
   const saveDeliveryNoteSignature = async (
@@ -780,64 +739,46 @@ const DeliveryNotesTab = ({
               {filteredNotes.map((note) => (
                 <article
                   key={note.id}
-                  className="space-y-3 rounded-lg border border-slate-200 p-3"
+                  className="space-y-2 rounded-lg border border-slate-200 px-3 py-2"
                 >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <h3 className="truncate text-sm font-bold text-slate-900">
-                        {note.customer_name}
-                      </h3>
-                      <p className="mt-0.5 text-xs text-slate-500">
-                        {formatDocumentNumber('D', note.document_number)} ·
-                        الدفعة {note.batch_number} · {note.delivery_date}
-                      </p>
-                    </div>
-                    <span className="flex shrink-0 flex-col items-end gap-1 text-xs font-semibold text-slate-600">
-                      {note.invoice_id && (
-                        <span className="rounded-full bg-emerald-100 px-2 py-1 text-emerald-800">
-                          تمت الفوترة
-                        </span>
-                      )}
-                      <span>
-                        {note.signature_data_url ? 'موقّع' : 'بانتظار التوقيع'}
-                      </span>
+                  <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                    <span className="shrink-0 rounded-md bg-blue-50 px-2 py-1 text-xs font-black text-blue-800">
+                      {formatDocumentNumber('D', note.document_number)}
                     </span>
-                  </div>
-                  <p className="wrap-break-word text-sm text-slate-700">
-                    {runById.get(note.production_run_id)?.product_name ?? '—'}
-                  </p>
-                  <div className="grid grid-cols-2 gap-2 text-xs text-slate-600">
-                    <p>
-                      الكمية: {formatNumber(note.quantity_kg, 3)} كغ ·{' '}
-                      {formatNumber(note.quantity_pieces, 0)} قطعة
-                    </p>
-                    <p className="wrap-break-word">
-                      السائق والسيارة: {note.driver_name} ·{' '}
-                      {note.vehicle_number}
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      onClick={() => void printDeliveryNote(note.id)}
-                      disabled={loadingPreviewNoteId === note.id}
-                      className="flex h-9 items-center gap-2 rounded-lg border border-[#0044AA]/25 bg-white px-3 text-sm font-semibold text-[#0044AA] hover:bg-blue-50"
+                    <h3 className="min-w-0 flex-1 truncate text-sm font-bold text-slate-900">
+                      {note.customer_name}
+                    </h3>
+                    <span
+                      className={`shrink-0 rounded-full px-2 py-1 text-[10px] font-bold ${
+                        note.signature_data_url
+                          ? 'bg-emerald-50 text-emerald-700'
+                          : 'bg-amber-50 text-amber-800'
+                      }`}
                     >
-                      <LuEye aria-hidden="true" />{' '}
-                      {loadingPreviewNoteId === note.id
-                        ? 'جارٍ التحديث...'
-                        : 'معاينة وطباعة'}
-                    </button>
-                    {onConvertToInvoice && !note.invoice_id && (
-                      <button
-                        type="button"
-                        onClick={() => convertDeliveryNoteToInvoice(note)}
-                        className="h-9 rounded-lg bg-brand px-3 text-sm font-semibold text-white hover:bg-[#003388]"
-                      >
-                        تحويل إلى فاتورة
-                      </button>
+                      {note.signature_data_url ? 'موقّع' : 'بانتظار التوقيع'}
+                    </span>
+                    {note.invoice_id && (
+                      <span className="shrink-0 rounded-full bg-emerald-100 px-2 py-1 text-[10px] font-bold text-emerald-800">
+                        تمت الفوترة
+                      </span>
                     )}
                   </div>
+                  <p className="truncate text-xs text-slate-600">
+                    {note.delivery_date} · {formatNumber(note.quantity_kg, 3)} كغ
+                    {' · '}
+                    {formatNumber(note.quantity_pieces, 0)} قطعة
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => void printDeliveryNote(note.id)}
+                    disabled={loadingPreviewNoteId === note.id}
+                    className="flex h-8 w-full items-center justify-center gap-2 rounded-lg border border-[#0044AA]/25 bg-white px-3 text-xs font-semibold text-[#0044AA] hover:bg-blue-50"
+                  >
+                    <LuEye aria-hidden="true" />{' '}
+                    {loadingPreviewNoteId === note.id
+                      ? 'جارٍ التحديث...'
+                      : 'معاينة وطباعة'}
+                  </button>
                 </article>
               ))}
             </div>
@@ -915,15 +856,6 @@ const DeliveryNotesTab = ({
                               ? 'جارٍ التحديث...'
                               : 'معاينة'}
                           </button>
-                          {onConvertToInvoice && !note.invoice_id && (
-                            <button
-                              type="button"
-                              onClick={() => convertDeliveryNoteToInvoice(note)}
-                              className="h-8 rounded-lg bg-brand px-2 text-xs font-semibold text-white hover:bg-[#003388]"
-                            >
-                              تحويل إلى فاتورة
-                            </button>
-                          )}
                         </div>
                       </td>
                     </tr>
