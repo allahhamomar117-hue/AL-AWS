@@ -210,12 +210,6 @@ const MainLayout = () => {
             Icon: Package,
           },
           {
-            key: 'invoices',
-            label: t('nav.invoices'),
-            path: 'invoices',
-            Icon: ReceiptText,
-          },
-          {
             key: 'molds',
             label: t('nav.molds_trials'),
             path: 'Molds',
@@ -262,6 +256,12 @@ const MainLayout = () => {
                 },
               ]
             : []),
+          {
+            key: 'invoices',
+            label: t('nav.invoices'),
+            path: 'invoices',
+            Icon: ReceiptText,
+          },
         ]
           .filter(({ enabled }) => enabled !== false)
           .map(({ key, label, path, Icon }) => {
