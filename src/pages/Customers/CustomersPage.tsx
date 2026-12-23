@@ -89,7 +89,7 @@ const CustomerRow: React.FC<CustomerRowProps & { onNavigate: () => void }> = ({
       className={`
         ${TABLE_GRID_ROW} ${TABLE_PADDING}
         mb-2 rounded-xl border border-slate-200 bg-white
-        cursor-pointer transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900
+        interactive-card cursor-pointer hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900
         lg:mb-0 lg:rounded-none lg:border-x-0 lg:border-t-0 lg:border-b lg:border-slate-100
       `}
     >

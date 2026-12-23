@@ -85,7 +85,7 @@ const InvoiceHistoryRow: React.FC<InvoiceRowProps> = ({
           onView();
         }
       }}
-      className="space-y-2 rounded-xl border border-slate-200 bg-white p-3 text-sm hover:border-[#0044AA]/40"
+      className="interactive-card space-y-2 rounded-xl border border-slate-200 bg-white p-3 text-sm hover:border-[#0044AA]/40"
     >
       <div className="flex min-w-0 items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">

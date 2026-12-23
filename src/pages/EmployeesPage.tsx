@@ -750,41 +750,38 @@ const EmployeesPage = () => {
                         getEmployeeBalance(employee.id, transactions)
                       );
                       return (
-                        <div
+                        <button
+                          type="button"
                           key={employee.id}
-                          className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 hover:border-primary-300"
+                          onClick={() => setSelectedEmployeeId(employee.id)}
+                          aria-label={employee.full_name}
+                          className="interactive-card flex w-full min-w-0 items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-start shadow-sm hover:border-primary-300"
                         >
-                          <button
-                            type="button"
-                            onClick={() => setSelectedEmployeeId(employee.id)}
-                            className="flex w-full min-w-0 items-center justify-between gap-2 text-start"
-                          >
-                            <span className="min-w-0 truncate font-bold text-slate-800">
-                              {employee.full_name}
+                          <span className="min-w-0 truncate font-bold text-slate-800">
+                            {employee.full_name}
+                          </span>
+                          <span className="flex shrink-0 flex-wrap justify-end gap-1">
+                            <span
+                              className={`rounded-full px-1.5 py-1 text-[10px] font-bold ${employee.is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}
+                            >
+                              {employee.is_active ? 'نشط' : 'موقوف'}
                             </span>
-                            <span className="flex shrink-0 flex-wrap justify-end gap-1">
-                              <span
-                                className={`rounded-full px-1.5 py-1 text-[10px] font-bold ${employee.is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}
-                              >
-                                {employee.is_active ? 'نشط' : 'موقوف'}
-                              </span>
-                              <span
-                                className={`rounded-full px-1.5 py-1 text-[10px] font-bold ${isSalaryPaidThisMonth(employee.id) ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'}`}
-                              >
-                                {isSalaryPaidThisMonth(employee.id)
-                                  ? 'الراتب ✓'
-                                  : 'الراتب'}
-                              </span>
-                              <span
-                                className={`rounded-full px-1.5 py-1 text-[10px] font-bold ${balance > 0 ? 'bg-rose-50 text-rose-700' : 'bg-slate-100 text-slate-600'}`}
-                              >
-                                {balance > 0
-                                  ? `سلفة ${formatAmount(balance, currencySymbol)}`
-                                  : 'السلفة 0'}
-                              </span>
+                            <span
+                              className={`rounded-full px-1.5 py-1 text-[10px] font-bold ${isSalaryPaidThisMonth(employee.id) ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'}`}
+                            >
+                              {isSalaryPaidThisMonth(employee.id)
+                                ? 'الراتب ✓'
+                                : 'الراتب'}
                             </span>
-                          </button>
-                        </div>
+                            <span
+                              className={`rounded-full px-1.5 py-1 text-[10px] font-bold ${balance > 0 ? 'bg-rose-50 text-rose-700' : 'bg-slate-100 text-slate-600'}`}
+                            >
+                              {balance > 0
+                                ? `سلفة ${formatAmount(balance, currencySymbol)}`
+                                : 'السلفة 0'}
+                            </span>
+                          </span>
+                        </button>
                       );
                     })}
                   </div>

@@ -384,7 +384,7 @@ const MoldsDashboard: React.FC = () => {
                   <div
                     key={item.id}
                     onClick={() => handleCardClick(item.id)}
-                    className="cursor-pointer"
+                    className="interactive-card cursor-pointer rounded-xl"
                   >
                     <TemplateCard
                       {...item}
@@ -423,7 +423,7 @@ const MoldsDashboard: React.FC = () => {
                   <div
                     key={item.id}
                     onClick={() => handleCardClick(item.id)}
-                    className="cursor-pointer"
+                    className="interactive-card cursor-pointer rounded-xl"
                   >
                     <TemplateCard
                       {...item}

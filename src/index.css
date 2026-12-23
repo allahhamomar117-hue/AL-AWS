@@ -81,6 +81,61 @@
   }
 }
 
+button:not(:disabled),
+a[href],
+[role='button'] {
+  cursor: pointer;
+  transition: all 150ms ease-out;
+}
+
+button:not(:disabled):hover,
+a[href]:hover,
+[role='button']:hover {
+  transform: translateY(-0.125rem);
+  box-shadow:
+    0 4px 6px -1px rgb(0 0 0 / 10%),
+    0 2px 4px -2px rgb(0 0 0 / 10%);
+}
+
+button:not(:disabled):active,
+a[href]:active,
+[role='button']:active {
+  transform: scale(0.95);
+}
+
+.interactive-card {
+  cursor: pointer;
+  transition: all 200ms ease-out;
+}
+
+.interactive-card:hover {
+  transform: translateY(-0.25rem);
+  border-color: #bfdbfe;
+  box-shadow:
+    0 10px 15px -3px rgb(0 0 0 / 10%),
+    0 4px 6px -4px rgb(0 0 0 / 10%);
+}
+
+.interactive-card:active {
+  transform: scale(0.98);
+}
+
+button.interactive-card:not(:disabled) {
+  transition: all 200ms ease-out;
+}
+
+button.interactive-card:not(:disabled):hover {
+  transform: translateY(-0.25rem);
+  border-color: #bfdbfe;
+  box-shadow:
+    0 10px 15px -3px rgb(0 0 0 / 10%),
+    0 4px 6px -4px rgb(0 0 0 / 10%);
+}
+
+button.interactive-card:not(:disabled):active {
+  transform: scale(0.98);
+}
+
 @media (width >= 48rem) {
   html {
     font-size: 14px;
