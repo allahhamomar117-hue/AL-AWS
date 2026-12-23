@@ -56,12 +56,12 @@ function AppContent() {
 
   // 1. شاشة تحميل أثناء التأكد من هوية المستخدم
   if (isInitializing) {
-    return <PageLoader />;
+    return <PageLoader isDemo={isDemoGuest} />;
   }
 
   if (!session && !isDemoGuest) {
     return (
-      <Suspense fallback={<PageLoader />}>
+      <Suspense fallback={<PageLoader isDemo={isDemoGuest} />}>
         <Login />
       </Suspense>
     );

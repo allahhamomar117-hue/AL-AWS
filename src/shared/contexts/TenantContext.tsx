@@ -25,6 +25,9 @@ export function TenantProvider({
   children,
 }: TenantProviderProps) {
   const [tenant, setTenant] = useState<TenantContextValue | null>(null);
+  const [loadingCompany, setLoadingCompany] = useState<
+    Pick<Company, 'name' | 'slug' | 'logo_url' | 'is_demo'> | null
+  >(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -118,6 +121,7 @@ export function TenantProvider({
     if (isDemoGuest) {
       const loadDemoCompany = async () => {
         setTenant(null);
+        setLoadingCompany(null);
         setError(null);
         const { data, error: queryError } = await supabase
           .from('companies')
@@ -192,6 +196,7 @@ export function TenantProvider({
 
     const loadMembership = async () => {
       setTenant(null);
+      setLoadingCompany(null);
       setError(null);
 
       const { data: superAdminData } = await supabase
@@ -236,6 +241,7 @@ export function TenantProvider({
           setError('اشتراك هذه الشركة متوقف حالياً.');
           return;
         }
+        setLoadingCompany(company);
         if (superAdmin.company_id !== company.id) {
           const { error: switchError } = await supabase
             .from('company_users')
@@ -253,6 +259,10 @@ export function TenantProvider({
           .eq('id', 1)
           .eq('company_id', company.id)
           .maybeSingle();
+        setLoadingCompany({
+          ...company,
+          logo_url: company.logo_url ?? appSettings?.logo_url ?? null,
+        });
         const qrCache = readInvoiceQrSettings(company.id);
         const { data: invoiceSettings } = await supabase
           .from('invoice_settings')
@@ -321,6 +331,7 @@ export function TenantProvider({
         setError('الشركة المرتبطة بهذا الحساب غير متاحة حالياً.');
         return;
       }
+      setLoadingCompany(joinedCompany);
 
       const { data: appSettings } = await supabase
         .from('app_settings')
@@ -340,6 +351,7 @@ export function TenantProvider({
             logo_url: joinedCompany.logo_url ?? appSettings?.logo_url ?? null,
           }
         : null;
+      setLoadingCompany(companyWithLogo);
       const qrCache = readInvoiceQrSettings(joinedCompanyId);
 
       setTenant({
@@ -387,7 +399,7 @@ export function TenantProvider({
     );
   }
 
-  if (!tenant) return <PageLoader />;
+  if (!tenant) return <PageLoader company={loadingCompany} isDemo={isDemoGuest} />;
 
   return (
     <TenantContext.Provider value={tenant}>{children}</TenantContext.Provider>
