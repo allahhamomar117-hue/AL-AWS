@@ -5,6 +5,7 @@ import {
   type FormEvent,
   type PointerEvent,
 } from 'react';
+import { createPortal } from 'react-dom';
 import { LuEraser, LuEye, LuPenLine, LuX } from 'react-icons/lu';
 import PrintLayout from './print/PrintLayout';
 import PrintButton from './ui/PrintButton';
@@ -779,6 +780,7 @@ const DeliveryNotesTab = ({
         </form>
       )}
 
+      {historyOnly && (
       <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
         <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
           <h2 className="font-black text-slate-800">
@@ -940,21 +942,23 @@ const DeliveryNotesTab = ({
           </>
         )}
       </section>
+      )}
 
-      {noteBeingPrinted && (
+      {noteBeingPrinted &&
+        createPortal(
         <div
-          className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-950/50 p-2 sm:p-4 print:hidden"
+          className="fixed inset-0 z-[9999] flex flex-col overflow-hidden bg-slate-950/50 p-2 sm:p-4 print:hidden"
           role="dialog"
           aria-modal="true"
           aria-label="معاينة إشعار التسليم"
         >
-          <div className="flex max-h-full w-full max-w-5xl flex-col overflow-hidden rounded-xl bg-white shadow-xl">
-            <div className="no-print sticky top-0 z-10 flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white p-3 sm:p-4 print:hidden">
-              <h2 className="text-base font-semibold text-slate-800">
+          <div className="my-auto flex max-h-full min-h-0 w-full max-w-5xl flex-col self-center overflow-hidden rounded-xl bg-white shadow-xl">
+            <div className="no-print z-10 flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white p-3 sm:p-4 print:hidden">
+              <h2 className="min-w-0 flex-1 truncate text-base font-semibold text-slate-800">
                 {formatDocumentNumber('D', noteBeingPrinted.document_number)} ·
                 سند تسليم بضائع
               </h2>
-              <div className="flex items-center gap-2">
+              <div className="flex shrink-0 items-center gap-2">
                 <PrintButton>طباعة إشعار التسليم</PrintButton>
                 <button
                   type="button"
@@ -966,7 +970,7 @@ const DeliveryNotesTab = ({
                 </button>
               </div>
             </div>
-            <div className="min-h-0 overflow-y-auto p-3 sm:p-5">
+            <div className="min-h-0 flex-1 overflow-y-auto p-3 sm:p-5">
               <PrintLayout
                 title="سند تسليم بضائع"
                 englishTitle="DELIVERY NOTE"
@@ -1131,7 +1135,8 @@ const DeliveryNotesTab = ({
               </PrintLayout>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </section>
   );

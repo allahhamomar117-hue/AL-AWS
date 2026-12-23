@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { createPortal } from 'react-dom';
 import {
   LuCheck,
   LuEye,
@@ -894,6 +895,7 @@ const PriceQuotesTab = ({
         </section>
       )}
 
+      {historyOnly && (
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="border-b border-slate-200 px-4 py-3">
           <h2 className="font-black text-slate-900">
@@ -971,37 +973,41 @@ const PriceQuotesTab = ({
           </div>
         )}
       </section>
+      )}
 
       {selectedQuote && (
-        <div
-          className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-950/50 p-2 sm:p-4 print:hidden"
-          role="dialog"
-          aria-modal="true"
-          aria-label="معاينة عرض السعر"
-        >
-          <div className="flex max-h-full w-full max-w-5xl flex-col overflow-hidden rounded-xl bg-white shadow-xl">
-            <div className="no-print sticky top-0 z-10 flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white p-3 sm:p-4 print:hidden">
-              <h2 className="text-base font-semibold text-slate-800">
-                {formatDocumentNumber('Q', selectedQuote.document_number)} ·{' '}
-                {selectedQuote.title}
-              </h2>
-              <div className="flex items-center gap-2">
-                <PrintButton>طباعة عرض السعر</PrintButton>
-                <button
-                  type="button"
-                  onClick={() => setSelectedQuoteId(null)}
-                  aria-label="إغلاق المعاينة"
-                  className="flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50"
-                >
-                  <LuX aria-hidden="true" />
-                </button>
+        createPortal(
+          <div
+            className="fixed inset-0 z-[9999] flex flex-col overflow-hidden bg-slate-950/50 p-2 sm:p-4 print:hidden"
+            role="dialog"
+            aria-modal="true"
+            aria-label="معاينة عرض السعر"
+          >
+            <div className="my-auto flex max-h-full min-h-0 w-full max-w-5xl flex-col self-center overflow-hidden rounded-xl bg-white shadow-xl">
+              <div className="no-print z-10 flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white p-3 sm:p-4 print:hidden">
+                <h2 className="min-w-0 flex-1 truncate text-base font-semibold text-slate-800">
+                  {formatDocumentNumber('Q', selectedQuote.document_number)} ·{' '}
+                  {selectedQuote.title}
+                </h2>
+                <div className="flex shrink-0 items-center gap-2">
+                  <PrintButton>طباعة عرض السعر</PrintButton>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedQuoteId(null)}
+                    aria-label="إغلاق المعاينة"
+                    className="flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50"
+                  >
+                    <LuX aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+              <div className="min-h-0 flex-1 overflow-y-auto p-3 sm:p-5">
+                {printQuote(selectedQuote, selectedItems)}
               </div>
             </div>
-            <div className="min-h-0 overflow-y-auto p-3 sm:p-5">
-              {printQuote(selectedQuote, selectedItems)}
-            </div>
-          </div>
-        </div>
+          </div>,
+          document.body
+        )
       )}
     </div>
   );
