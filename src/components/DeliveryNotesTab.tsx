@@ -984,23 +984,23 @@ const DeliveryNotesTab = ({
                 showSignatures={false}
                 className="delivery-note-print-document"
                 footerContent={
-                <section className="print-only delivery-signature-grid mt-8 grid grid-cols-1 text-left text-xs">
-                  <div className="min-h-28 p-3">
+                <section className="print-only delivery-signature-grid mt-8 grid grid-cols-1 justify-items-end text-right text-xs">
+                  <div className="w-64 max-w-full p-3">
                     <p className="font-bold">توقيع السائق المستلم</p>
                     <p className="mt-1">
                       {noteBeingPrinted.signature_name ||
                         noteBeingPrinted.driver_name}
                     </p>
-                    {noteBeingPrinted.signature_data_url && (
-                      <img
-                        src={noteBeingPrinted.signature_data_url}
-                        alt="التوقيع الإلكتروني للمستلم"
-                        className="mx-auto mt-1 h-14 max-w-full object-contain"
-                      />
-                    )}
-                    <div className="mt-1 border-t border-slate-400 pt-1" />
+                    <div className="mt-1 flex h-16 items-end justify-center border-b border-slate-400">
+                      {noteBeingPrinted.signature_data_url && (
+                        <img
+                          src={noteBeingPrinted.signature_data_url}
+                          alt="التوقيع الإلكتروني للمستلم"
+                          className="mx-auto max-h-full max-w-full object-contain"
+                        />
+                      )}
+                    </div>
                   </div>
-                  <div className="mt-16 border-t border-slate-400 pt-2" />
                 </section>
                 }
               >
