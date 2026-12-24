@@ -139,7 +139,7 @@ const CompaniesPage = () => {
 
   const updateUser = async (
     user: ManagedUser,
-    updates: { role?: 'ADMIN' | 'STAFF'; is_active?: boolean }
+    updates: { role?: 'ADMIN' | 'STAFF' | 'OPERATOR'; is_active?: boolean }
   ) => {
     if (user.role === 'SUPER_ADMIN') return;
     const { error: updateError } = await supabase
@@ -409,13 +409,14 @@ const CompaniesPage = () => {
                                 onChange={(event) =>
                                   void updateUser(user, {
                                     role: event.target.value as
-                                      'ADMIN' | 'STAFF',
+                                      'ADMIN' | 'STAFF' | 'OPERATOR',
                                   })
                                 }
                                 className="rounded-md border border-slate-300 bg-white px-2 py-1 text-sm"
                               >
                                 <option value="ADMIN">ADMIN</option>
                                 <option value="STAFF">STAFF</option>
+                                <option value="OPERATOR">عامل المعمل</option>
                               </select>
                               <button
                                 onClick={() =>

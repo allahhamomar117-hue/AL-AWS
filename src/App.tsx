@@ -79,7 +79,11 @@ function AppContent() {
   );
 
   return isDemoGuest ? (
-    <TenantProvider key="public-demo" userId="" isDemoGuest>
+    <TenantProvider
+      key={`public-demo-${session?.user.id}`}
+      userId={session?.user.id ?? ''}
+      isDemoGuest
+    >
       {app}
     </TenantProvider>
   ) : (

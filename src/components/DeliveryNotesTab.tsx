@@ -18,6 +18,9 @@ import CustomerSelect from '../shared/components/CustomerSelect';
 import { supabase } from '../utils/supabaseClient';
 import { formatDocumentNumber } from '../pages/Invoices/invoiceNumber';
 
+const DELIVERY_COLUMNS =
+  'id, company_id, document_number, customer_name, product_name, production_run_id, batch_number, packaging_details, quantity_kg, quantity_pieces, driver_name, vehicle_number, delivery_date, signature_data_url, signature_name, signature_signed_at';
+
 interface CustomerOption {
   name: string;
 }
@@ -243,9 +246,11 @@ const DeliveryNotesTab = ({
 }: DeliveryNotesTabProps) => {
   const {
     companyId,
+    membership,
     isDemoGuest,
     notifyDemoBlocked,
   } = useTenant();
+  const operator = membership.role === 'OPERATOR';
   const [customers, setCustomers] = useState<CustomerOption[]>([]);
   const [customerName, setCustomerName] = useState('');
   const [runs, setRuns] = useState<ProductionRun[]>([]);
@@ -324,7 +329,7 @@ const DeliveryNotesTab = ({
     let active = true;
     const loadCustomers = async () => {
       const { data, error: loadError } = await supabase
-        .from('customers')
+        .from(operator ? 'operator_customers' : 'customers')
         .select('name')
         .eq('company_id', companyId)
         .order('name');
@@ -339,7 +344,7 @@ const DeliveryNotesTab = ({
     return () => {
       active = false;
     };
-  }, [companyId]);
+  }, [companyId, operator]);
 
   useEffect(() => {
     if (!historyOnly && !customerName) {
@@ -353,7 +358,7 @@ const DeliveryNotesTab = ({
       setLoadingCustomerData(true);
       setError('');
       let runsQuery = supabase
-        .from('production_runs')
+        .from(operator ? 'operator_production_runs' : 'production_runs')
         .select(
           'id, customer_name, product_name, produced_quantity, delivered_quantity, run_date'
         )
@@ -361,9 +366,9 @@ const DeliveryNotesTab = ({
         .neq('process_type', 'own_stock')
         .order('run_date', { ascending: false });
       let notesQuery = supabase
-        .from('delivery_notes')
+        .from(operator ? 'operator_delivery_notes' : 'delivery_notes')
         .select(
-          'id, company_id, document_number, customer_name, product_name, production_run_id, batch_number, packaging_details, quantity_kg, quantity_pieces, driver_name, vehicle_number, delivery_date, signature_data_url, signature_name, signature_signed_at, invoice_id'
+          operator ? DELIVERY_COLUMNS : `${DELIVERY_COLUMNS}, invoice_id`
         )
         .eq('company_id', companyId)
         .order('batch_number', { ascending: false });
@@ -395,7 +400,7 @@ const DeliveryNotesTab = ({
     return () => {
       active = false;
     };
-  }, [companyId, customerName, historyOnly, refreshKey]);
+  }, [companyId, customerName, historyOnly, refreshKey, operator]);
 
   const printDeliveryNote = async (noteId: string) => {
     setLoadingPreviewNoteId(noteId);
@@ -404,10 +409,8 @@ const DeliveryNotesTab = ({
     setSignatureNotice('');
     try {
       const { data, error: loadError } = await supabase
-        .from('delivery_notes')
-        .select(
-          'id, company_id, document_number, customer_name, product_name, production_run_id, batch_number, packaging_details, quantity_kg, quantity_pieces, driver_name, vehicle_number, delivery_date, signature_data_url, signature_name, signature_signed_at'
-        )
+        .from(operator ? 'operator_delivery_notes' : 'delivery_notes')
+        .select(DELIVERY_COLUMNS)
         .eq('id', noteId)
         .eq('company_id', companyId)
         .maybeSingle();
@@ -449,7 +452,7 @@ const DeliveryNotesTab = ({
     setNotice('');
     try {
       const { data: updatedNote, error: saveError } = await supabase
-        .from('delivery_notes')
+        .from(operator ? 'operator_delivery_notes' : 'delivery_notes')
         .update(signature)
         .eq('id', note.id)
         .eq('company_id', companyId)
@@ -741,7 +744,7 @@ const DeliveryNotesTab = ({
                     >
                       {note.signature_data_url ? 'موقّع' : 'بانتظار التوقيع'}
                     </span>
-                    {note.invoice_id && (
+                    {!operator && note.invoice_id && (
                       <span className="shrink-0 rounded-full bg-emerald-100 px-2 py-1 text-[10px] font-bold text-emerald-800">
                         تمت الفوترة
                       </span>
@@ -796,7 +799,7 @@ const DeliveryNotesTab = ({
                         <span className="block font-normal">
                           الدفعة رقم {note.batch_number}
                         </span>
-                        {note.invoice_id && (
+                        {!operator && note.invoice_id && (
                           <span className="mt-1 inline-block rounded-full bg-emerald-100 px-2 py-1 text-[10px] font-semibold text-emerald-800">
                             تمت الفوترة
                           </span>

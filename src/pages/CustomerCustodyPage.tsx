@@ -32,7 +32,6 @@ interface DepositMovement {
   movement_type: DepositMovementType;
   quantity_kg: number;
   movement_date: string;
-  notes: string | null;
 }
 
 interface ProductionRun {
@@ -49,7 +48,6 @@ interface ProductionRun {
   machine_charge: number;
   material_cost: number;
   run_date: string;
-  notes: string | null;
 }
 
 interface DeliveryNote {
@@ -109,6 +107,12 @@ const PROCESS_LABELS: Record<ProductionProcess, string> = {
   factory_material_for_client: 'دق للغير بمواد من المعمل (شراء مواد + أجرة دق)',
 };
 
+const OPERATOR_PROCESS_LABELS: Record<ProductionProcess, string> = {
+  own_stock: 'إنتاج المعمل',
+  customer_material: 'تشغيل للغير بمواد الزبون',
+  factory_material_for_client: 'تشغيل للغير بمواد المعمل',
+};
+
 const formatNumber = (value: number, digits = 2): string =>
   new Intl.NumberFormat('ar-SY', { maximumFractionDigits: digits }).format(
     Number(value) || 0
@@ -118,8 +122,10 @@ const CustomerCustodyPage = ({
   custodyOnly = false,
 }: CustomerCustodyPageProps) => {
   const queryClient = useQueryClient();
-  const { companyId, appSettings, isDemoGuest, notifyDemoBlocked } =
+  const { companyId, membership, appSettings, isDemoGuest, notifyDemoBlocked } =
     useTenant();
+  const operator = membership.role === 'OPERATOR';
+  const processLabels = operator ? OPERATOR_PROCESS_LABELS : PROCESS_LABELS;
   const currencySymbol = appSettings.currency_symbol || '$';
   const [movements, setMovements] = useState<DepositMovement[]>([]);
   const [runs, setRuns] = useState<ProductionRun[]>([]);
@@ -177,43 +183,45 @@ const CustomerCustodyPage = ({
         machineResult,
       ] = await Promise.all([
         supabase
-          .from('customer_material_deposits')
+          .from(operator ? 'operator_customer_material_deposits' : 'customer_material_deposits')
           .select(
-            'id, customer_name, material_name, movement_type, quantity_kg, movement_date, notes'
+            'id, customer_name, material_name, movement_type, quantity_kg, movement_date'
           )
           .eq('company_id', companyId)
           .order('movement_date', { ascending: false }),
         supabase
-          .from('production_runs')
+          .from(operator ? 'operator_production_runs' : 'production_runs')
           .select(
-            'id, process_type, customer_name, material_name, input_kg, product_name, produced_quantity, delivered_quantity, machine_name, machine_hours, machine_charge, material_cost, run_date, notes'
+            operator
+              ? 'id, process_type, customer_name, material_name, input_kg, product_name, produced_quantity, delivered_quantity, machine_name, machine_hours, run_date'
+              : 'id, process_type, customer_name, material_name, input_kg, product_name, produced_quantity, delivered_quantity, machine_name, machine_hours, run_date, machine_charge, material_cost'
           )
           .eq('company_id', companyId)
           .order('run_date', { ascending: false }),
         supabase
-          .from('materials')
+          .from(operator ? 'operator_materials' : 'materials')
           .select('id, name, amount, unit')
           .eq('company_id', companyId)
           .order('name'),
         supabase
-          .from('products')
+          .from(operator ? 'operator_products' : 'products')
           .select('id, name, stock')
           .eq('company_id', companyId)
           .order('name'),
         supabase
-          .from('customers')
+          .from(operator ? 'operator_customers' : 'customers')
           .select('name')
           .eq('company_id', companyId)
           .order('name'),
         supabase
-          .from('delivery_notes')
+          .from(operator ? 'operator_delivery_notes' : 'delivery_notes')
           .select(
             'id, document_number, customer_name, product_name, production_run_id, batch_number, quantity_kg, quantity_pieces, driver_name, vehicle_number, delivery_date'
           )
           .eq('company_id', companyId)
           .order('delivery_date', { ascending: false }),
         supabase
-          .from('machines')
+          .from(operator ? 'operator_machines' : 'machines')
           .select('id, name, tonnage')
           .eq('company_id', companyId)
           .order('tonnage'),
@@ -243,7 +251,7 @@ const CustomerCustodyPage = ({
     return () => {
       active = false;
     };
-  }, [companyId, refreshKey]);
+  }, [companyId, refreshKey, operator]);
 
   const balanceMap = new Map<string, DepositBalance>();
   for (const movement of movements) {
@@ -318,7 +326,7 @@ const CustomerCustodyPage = ({
   const visibleRuns = runs.filter((run) =>
     [
       run.run_date,
-      PROCESS_LABELS[run.process_type],
+      processLabels[run.process_type],
       run.customer_name ?? '',
       run.material_name,
       run.product_name,
@@ -349,17 +357,20 @@ const CustomerCustodyPage = ({
     setError('');
     setNotice('');
     try {
-      const { error: insertError } = await supabase
-        .from('customer_material_deposits')
-        .insert({
-          company_id: companyId,
-          customer_name: depositCustomer.trim(),
-          material_name: depositMaterial.trim(),
-          movement_type: 'received',
-          quantity_kg: quantity,
-          movement_date: depositDate,
-          notes: depositNotes.trim() || null,
-        });
+      const deposit = {
+        company_id: companyId,
+        customer_name: depositCustomer.trim(),
+        material_name: depositMaterial.trim(),
+        quantity_kg: quantity,
+        movement_date: depositDate,
+        notes: depositNotes.trim() || null,
+      };
+      const { error: insertError } = operator
+        ? await supabase.rpc('operator_receive_deposit', deposit)
+        : await supabase.from('customer_material_deposits').insert({
+            ...deposit,
+            movement_type: 'received',
+          });
       if (insertError) throw new Error(insertError.message);
       setDepositCustomer('');
       setDepositMaterial('');
@@ -1257,8 +1268,12 @@ const CustomerCustodyPage = ({
                       <th className="px-3 py-3">القطعة</th>
                       <th className="px-3 py-3">منتج / تسليم</th>
                       <th className="px-3 py-3">الماكينة</th>
-                      <th className="px-3 py-3">أجرة الماكينة</th>
-                      <th className="px-3 py-3">تكلفة المواد</th>
+                      {!operator && (
+                        <>
+                          <th className="px-3 py-3">أجرة الماكينة</th>
+                          <th className="px-3 py-3">تكلفة المواد</th>
+                        </>
+                      )}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -1267,7 +1282,7 @@ const CustomerCustodyPage = ({
                         <td className="px-3 py-3">
                           <p>{run.run_date}</p>
                           <p className="mt-1 max-w-56 text-xs text-slate-500">
-                            {PROCESS_LABELS[run.process_type]}
+                            {processLabels[run.process_type]}
                           </p>
                         </td>
                         <td className="px-3 py-3">
@@ -1287,12 +1302,16 @@ const CustomerCustodyPage = ({
                           <br />
                           {formatNumber(run.machine_hours, 2)} ساعة
                         </td>
-                        <td className="px-3 py-3">
-                          {formatNumber(run.machine_charge)} {currencySymbol}
-                        </td>
-                        <td className="px-3 py-3">
-                          {formatNumber(run.material_cost)} {currencySymbol}
-                        </td>
+                        {!operator && (
+                          <>
+                            <td className="px-3 py-3">
+                              {formatNumber(run.machine_charge)} {currencySymbol}
+                            </td>
+                            <td className="px-3 py-3">
+                              {formatNumber(run.material_cost)} {currencySymbol}
+                            </td>
+                          </>
+                        )}
                       </tr>
                     ))}
                   </tbody>

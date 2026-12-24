@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react';
 
-export type CompanyRole = 'SUPER_ADMIN' | 'ADMIN' | 'STAFF' | 'DEMO_VIEWER';
+export type CompanyRole = 'SUPER_ADMIN' | 'ADMIN' | 'STAFF' | 'OPERATOR' | 'DEMO_VIEWER';
 
 export interface Company {
   id: string;

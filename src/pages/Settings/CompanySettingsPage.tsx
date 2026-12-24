@@ -23,7 +23,7 @@ interface MemberRow {
   id: string;
   user_id: string;
   company_id: string;
-  role: 'ADMIN' | 'STAFF';
+  role: 'ADMIN' | 'STAFF' | 'OPERATOR';
   full_name: string;
   email: string;
   is_active: boolean;
@@ -385,7 +385,7 @@ const CompanySettingsPage = () => {
 
   const updateMember = async (
     member: MemberRow,
-    patch: { role?: 'ADMIN' | 'STAFF'; is_active?: boolean }
+    patch: { role?: 'ADMIN' | 'STAFF' | 'OPERATOR'; is_active?: boolean }
   ) => {
     if (membership.role !== 'ADMIN' && membership.role !== 'SUPER_ADMIN')
       return;
@@ -1073,13 +1073,14 @@ const CompanySettingsPage = () => {
                             value={member.role}
                             onChange={(event) =>
                               void updateMember(member, {
-                                role: event.target.value as 'ADMIN' | 'STAFF',
+                                role: event.target.value as 'ADMIN' | 'STAFF' | 'OPERATOR',
                               })
                             }
                             className="h-10 rounded-xl border border-slate-300 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                           >
                             <option value="ADMIN">ADMIN</option>
                             <option value="STAFF">STAFF</option>
+                            <option value="OPERATOR">عامل المعمل</option>
                           </select>
                           <label className="flex items-center gap-2 text-sm">
                             <input

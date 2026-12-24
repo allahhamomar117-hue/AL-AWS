@@ -116,6 +116,15 @@ export function TenantProvider({
 
     if (isDemoGuest) {
       const loadDemoCompany = async () => {
+        if (userId) {
+          const { data: role, error } = await supabase.rpc('get_my_role');
+          if (!active) return;
+          if (error) throw new Error(error.message);
+          if (role === 'OPERATOR') {
+            window.location.replace('/ar/operations');
+            return;
+          }
+        }
         setTenant(null);
         setLoadingCompany(null);
         setError(null);
@@ -342,6 +351,25 @@ export function TenantProvider({
         : joined.companies;
       if (!joinedCompany || !joinedCompany.is_active) {
         setError('الشركة المرتبطة بهذا الحساب غير متاحة حالياً.');
+        return;
+      }
+      if (joined.role === 'OPERATOR') {
+        setTenant({
+          membership: joined,
+          company: joinedCompany,
+          companyId: joinedCompanyId,
+          isDemoGuest: false,
+          appSettings: {
+            logo_url: null,
+            currency_symbol: '',
+            qr_code_data: null,
+            qr_code_enabled: false,
+          },
+          invoiceSettings: { address: null, phone: null },
+          notifyDemoBlocked: () => {},
+          updateCompany: () => {},
+          refreshTenant: async () => {},
+        });
         return;
       }
       if (joinedCompany.logo_url) setLoadingCompany(joinedCompany);

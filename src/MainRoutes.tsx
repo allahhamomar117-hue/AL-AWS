@@ -35,6 +35,7 @@ const CompanySettingsPage = lazy(
 );
 const CustomerCustodyPage = lazy(() => import('./pages/CustomerCustodyPage'));
 const Login = lazy(() => import('./pages/Temp/Login'));
+const OperatorRoutes = lazy(() => import('./OperatorRoutes'));
 
 /**
  * اللغة المستخدمة عند فتح الجذر "/":
@@ -43,9 +44,17 @@ const Login = lazy(() => import('./pages/Temp/Login'));
 const resolveLang = (): Lang => (isLang(i18n.language) ? i18n.language : 'ar');
 
 const MainRoutes = () => {
-  const home = savedWorkspace() === 'cnc' ? '/cnc' : '';
-  const { company, appSettings } = useTenant();
+  const { company, appSettings, membership } = useTenant();
   const location = useLocation();
+  if (membership.role === 'OPERATOR') {
+    const lang = location.pathname.split('/')[1];
+    return (
+      <Suspense fallback={<PageLoader company={company} />}>
+        <OperatorRoutes lang={isLang(lang) ? lang : resolveLang()} />
+      </Suspense>
+    );
+  }
+  const home = savedWorkspace() === 'cnc' ? '/cnc' : '';
   const isDemoPath =
     location.pathname === '/demo' || location.pathname.startsWith('/demo/');
 
