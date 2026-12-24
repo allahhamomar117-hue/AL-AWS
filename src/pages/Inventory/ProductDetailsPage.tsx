@@ -1,3 +1,4 @@
+import { machineDisplayName } from '../../utils/machineName';
 import React, { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -143,7 +144,7 @@ const ProductDetailsPage: React.FC = () => {
           type: 'إنتاج',
           quantity: Number(run.produced_quantity),
           date: run.run_date,
-          details: [run.machine_name, run.notes].filter(Boolean).join(' · '),
+          details: [machineDisplayName(run.machine_name), run.notes].filter(Boolean).join(' · '),
         })
       );
       const salesActivities: ProductActivity[] = invoiceItems.map((item) => {

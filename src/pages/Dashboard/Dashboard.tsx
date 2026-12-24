@@ -1,3 +1,4 @@
+import { machineDisplayName } from '../../utils/machineName';
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
@@ -490,7 +491,7 @@ const DashboardContent = () => {
           id: `mold-trial-${trial.id}`,
           kind: 'mold_trial' as const,
           title: t('dashboard.activity_mold_trial'),
-          description: `${trial.mold_name} · ${trial.machine_name} · ${formatMoney(trial.amount, trial.currency, lang)}`,
+          description: `${trial.mold_name} · ${machineDisplayName(trial.machine_name)} · ${formatMoney(trial.amount, trial.currency, lang)}`,
           date: trial.created_at || trial.trial_date,
           sortDate: trial.created_at || trial.trial_date,
         })),

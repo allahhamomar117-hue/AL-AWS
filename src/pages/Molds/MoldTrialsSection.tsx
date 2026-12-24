@@ -1,3 +1,4 @@
+import { machineDisplayName } from '../../utils/machineName';
 import { useEffect, useState, type FormEvent } from 'react';
 import { LuCheck, LuTrash2 } from 'react-icons/lu';
 import { SkeletonShimmer } from '../../shared/components/PageSkeleton';
@@ -8,7 +9,6 @@ import { supabase } from '../../utils/supabaseClient';
 interface TrialMachine {
   id: string;
   name: string;
-  tonnage: number;
   default_hourly_rate: number;
 }
 
@@ -34,7 +34,7 @@ const TRIAL_COLUMNS =
 const TODAY = new Date().toISOString().slice(0, 10);
 
 const MoldTrialsSection = () => {
-  const { companyId, isDemoGuest, notifyDemoBlocked, membership } = useTenant();
+  const { appSettings, companyId, isDemoGuest, notifyDemoBlocked, membership } = useTenant();
   const canDeleteTrials =
     membership.role === 'ADMIN' || membership.role === 'SUPER_ADMIN';
   const [trials, setTrials] = useState<MoldTrial[]>([]);
@@ -65,9 +65,9 @@ const MoldTrialsSection = () => {
           .order('trial_date', { ascending: false }),
         supabase
           .from('machines')
-          .select('id, name, tonnage, default_hourly_rate')
+          .select('id, name, default_hourly_rate')
           .eq('company_id', companyId)
-          .order('tonnage'),
+          .order('name'),
         supabase
           .from('customers')
           .select('name')
@@ -131,14 +131,13 @@ const MoldTrialsSection = () => {
     setSaving(true);
     setError('');
     setNotice('');
-    const machineName = `${selectedMachine.name} ${selectedMachine.tonnage} طن`;
     const { data, error: insertError } = await supabase
       .from('mold_trials')
       .insert({
         company_id: companyId,
         customer_name: customerName.trim(),
         mold_name: moldName.trim(),
-        machine_name: machineName,
+        machine_name: selectedMachine.name,
         amount: parsedAmount,
         currency,
         payment_status: paymentStatus,
@@ -314,7 +313,7 @@ const MoldTrialsSection = () => {
                 </option>
                 {machines.map((machine) => (
                   <option key={machine.id} value={machine.id}>
-                    {machine.name} {machine.tonnage} طن
+                    {machine.name} · {machine.default_hourly_rate} {appSettings.currency_symbol || '$'}/ساعة
                   </option>
                 ))}
               </select>
@@ -433,7 +432,7 @@ const MoldTrialsSection = () => {
                     )}
                   </td>
                   <td className="px-3 py-3 text-slate-700 dark:text-secondaryLight">
-                    {trial.machine_name}
+                    {machineDisplayName(trial.machine_name)}
                   </td>
                   <td className="whitespace-nowrap px-3 py-3 font-bold text-slate-800 dark:text-surface">
                     {new Intl.NumberFormat('ar-SY', {

@@ -364,7 +364,7 @@ body {
   }
 }
 
-@media screen {
+:where(.print-layout:not(.print-preview *, #print-root *)) {
   .print-document-header {
     display: flex;
     align-items: stretch;
@@ -512,43 +512,31 @@ body {
     height: 100%;
   }
 
-  .print-document :is(p, span, li, td, th, label, small, strong, div) {
+  & :is(p, span, li, td, th, label, small, strong, div) {
     font-size: 13px;
     line-height: 1.45;
   }
 
-  .print-document .print-company-copy strong {
+  & .print-company-copy strong {
     font-size: 18px;
     line-height: 1.1;
     white-space: nowrap;
   }
 
-  .print-document .print-company-copy span {
+  & .print-company-copy span {
     font-size: 10.5px;
     line-height: 1.2;
     white-space: nowrap;
   }
 
-  .print-document .print-document-number {
+  & .print-document-number {
     font-size: 22px !important;
     font-weight: 800 !important;
   }
 
-  .print-document .print-document-date {
+  & .print-document-date {
     font-size: 18px !important;
     font-weight: 700 !important;
-  }
-
-  .print-document.invoice-print-document .print-document-number {
-    font-size: 24px !important;
-    font-weight: 800 !important;
-    line-height: 1 !important;
-  }
-
-  .print-document.invoice-print-document .print-document-date {
-    font-size: 19px !important;
-    font-weight: 700 !important;
-    line-height: 1 !important;
   }
 
   .print-header-title p {
@@ -628,6 +616,54 @@ body {
   .print-only {
     display: block !important;
     background: #ffffff !important;
+  }
+}
+
+/* A5 documents use the same rules in the preview and the print portal. */
+.print-preview {
+  display: flex;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.print-preview:not(.print-measure) + .print-preview {
+  margin-top: 1rem;
+}
+
+.print-measure {
+  position: absolute;
+  visibility: hidden;
+  width: 0;
+  height: 0;
+}
+
+#print-root > :is(.invoice-print-document, .quote-print-document) + .print-document {
+  break-before: page;
+}
+
+.print-preview > .print-document {
+  flex: none;
+  align-self: flex-start;
+  transform-origin: top center;
+}
+
+:where(#print-root, .print-preview) {
+  .print-document:is(.invoice-print-document, .quote-print-document) {
+    width: 148mm !important;
+    color-scheme: light;
+    font-family: 'Rubik', 'Tajawal', sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
+    --spacing: 4px;
+
+    .print-document-meta {
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .print-signatures {
+      margin-bottom: 1.5rem;
+    }
   }
 
   .print-document {
@@ -810,10 +846,6 @@ body {
 
   .print-document.quote-print-document .quote-items-table table {
     font-size: 9.5pt !important;
-  }
-
-  .print-document.invoice-print-document .invoice-mobile-items {
-    display: none !important;
   }
 
   .print-document.invoice-print-document .invoice-items-table {
@@ -1292,7 +1324,7 @@ body {
   }
 }
 
-@media screen {
+:where(.print-layout:not(.print-preview *, #print-root *)) {
   .print-header-title {
     clip-path: polygon(0 0, 100% 0, calc(100% - 35px) 100%, 0 100%);
   }
@@ -1305,7 +1337,7 @@ body {
   }
 }
 
-@media print {
+:where(#print-root, .print-preview) {
   .print-header-title {
     clip-path: polygon(0 0, 100% 0, calc(100% - 35px) 100%, 0 100%) !important;
   }
@@ -1318,11 +1350,7 @@ body {
   }
 }
 
-@media print {
-  @page {
-    margin: 0 !important;
-  }
-
+:where(#print-root, .print-preview) {
   .print-document {
     padding: 4mm !important;
     background: #ffffff !important;
@@ -1570,7 +1598,7 @@ body {
   }
 }
 
-@media print {
+:where(#print-root, .print-preview) {
   .print-document.invoice-print-document .print-document-number {
     font-size: 24px !important;
     font-weight: 800 !important;
@@ -1601,7 +1629,7 @@ body {
   }
 }
 
-@media print {
+:where(#print-root, .print-preview) {
   .print-document .print-company-divider {
     align-self: center !important;
     width: 1px !important;
@@ -1857,14 +1885,14 @@ body {
   font-size: 13px !important;
 }
 
-@media print {
-  html body .print-document.invoice-print-document .print-invoice-number {
+:where(#print-root, .print-preview) {
+  .print-document.invoice-print-document .print-invoice-number {
     font-size: 20pt !important;
     font-weight: 800 !important;
     line-height: 1 !important;
   }
 
-  html body .print-document.invoice-print-document .print-invoice-date {
+  .print-document.invoice-print-document .print-invoice-date {
     font-size: 14pt !important;
     font-weight: 700 !important;
     line-height: 1 !important;
@@ -1908,7 +1936,7 @@ body {
     outline: none;
   }
 
-  tbody tr,
+  tbody tr:not(.print-document *),
   .row-hover {
     transition:
       background-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -1932,13 +1960,13 @@ body {
     background-color: #22354c;
   }
 
-  tbody tr:hover,
+  tbody tr:hover:not(.print-document *),
   .row-hover:hover {
     background-color: rgb(239 246 255 / 75%);
     box-shadow: inset 3px 0 0 rgb(59 130 246 / 55%);
   }
 
-  [dir="rtl"] :is(tbody tr:hover, .row-hover:hover) {
+  [dir="rtl"] :is(tbody tr:hover, .row-hover:hover):not(.print-document *) {
     box-shadow: inset -3px 0 0 rgb(59 130 246 / 55%);
   }
 }
@@ -1980,18 +2008,18 @@ body {
   border-inline-end: 1px solid #cbd5e1;
 }
 
-@media screen {
-  .print-document .print-company-copy :is(strong, span) {
+:where(.print-layout:not(.print-preview *, #print-root *)) {
+  & .print-company-copy :is(strong, span) {
     white-space: normal;
     overflow-wrap: anywhere;
   }
 
-  .print-document:not(.delivery-note-print-document) .print-document-meta,
+  &:not(.delivery-note-print-document) .print-document-meta,
   .print-footer-copy {
     flex-wrap: wrap;
   }
 
-  .print-document:not(.delivery-note-print-document) .print-document-meta p {
+  &:not(.delivery-note-print-document) .print-document-meta p {
     flex-wrap: wrap;
     white-space: normal;
     overflow-wrap: anywhere;
@@ -1999,7 +2027,7 @@ body {
 }
 
 @media screen and (width < 40rem) {
-  .print-document:not(.delivery-note-print-document) {
+  .print-document:not(.delivery-note-print-document, .print-preview *) {
     .print-document-header {
       height: auto;
       max-height: none;
@@ -2032,72 +2060,72 @@ body {
   }
 }
 
-@media print {
-  #print-root .invoice-items-table :is(td, th) {
+:is(#print-root, .print-preview) {
+  .invoice-items-table :is(td, th) {
     padding-block: .85mm !important;
     line-height: 1.3 !important;
   }
 
-  #print-root .invoice-items-table:has(tbody tr:nth-child(5)) :is(td, th, td > *) {
+  .invoice-items-table[data-compact="true"] :is(td, th, td > *) {
     font-size: 10pt !important;
     line-height: 1.25 !important;
   }
 
-  #print-root .invoice-items-table:has(th:nth-child(7)) :is(td, th, td > *) {
+  .invoice-items-table:has(th:nth-child(7)) :is(td, th, td > *) {
     font-size: 8.5pt !important;
     padding-inline: .5mm !important;
   }
 
-  #print-root .invoice-print-document .invoice-totals {
+  .invoice-print-document .invoice-totals {
     margin-block: 2mm !important;
     padding-top: 2mm !important;
   }
 
-  #print-root .invoice-print-document .invoice-parties section {
+  .invoice-print-document .invoice-parties section {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
     gap: 1mm 3mm;
   }
 
-  #print-root .invoice-print-document .invoice-parties section p:last-child {
+  .invoice-print-document .invoice-parties section p:last-child {
     flex-basis: 100%;
     margin: 0;
   }
 
-  #print-root .invoice-print-document .print-document-footer {
+  .invoice-print-document .print-document-footer {
     padding-top: 1mm;
   }
 
-  #print-root .invoice-print-document .print-signatures {
+  .invoice-print-document .print-signatures {
     margin-bottom: 2mm !important;
   }
 
-  #print-root .print-signatures + .print-footer-copy {
+  .print-signatures + .print-footer-copy {
     margin-top: 1mm !important;
   }
 
-  #print-root .print-document {
+  .print-document {
     overflow: visible !important;
     overflow-wrap: anywhere;
     break-inside: auto !important;
   }
 
-  #print-root :is(.print-document-header, .print-document-meta, .invoice-totals, .print-document-footer) {
+  :is(.print-document-header, .print-document-meta, .invoice-totals, .print-document-footer) {
     break-inside: avoid;
   }
 
-  #print-root :is(.print-document-header, .print-document-meta, thead) {
+  :is(.print-document-header, .print-document-meta, thead) {
     break-after: avoid;
   }
 
-  #print-root .print-document:not(.delivery-note-print-document) .print-document-header {
+  .print-document:not(.delivery-note-print-document) .print-document-header {
     height: auto !important;
     max-height: none !important;
     flex-basis: auto !important;
   }
 
-  #print-root .print-document:not(.delivery-note-print-document) .print-document-meta p {
+  .print-document:not(.delivery-note-print-document) .print-document-meta p {
     flex-wrap: wrap;
     white-space: normal;
   }

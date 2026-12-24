@@ -622,7 +622,7 @@ const InvoiceViewPage: React.FC = () => {
             )
           )}
           documentNumberLabel="رقم الفاتورة"
-          documentNumberValueClassName="print-invoice-number print:text-[26px]"
+          documentNumberValueClassName="print-invoice-number"
           documentNumberValueStyle={{
             fontSize: '20pt',
             fontWeight: 800,
@@ -630,245 +630,204 @@ const InvoiceViewPage: React.FC = () => {
           }}
           date={formatInvoiceDate(invoiceData.date)}
           dateLabel="تاريخ الإصدار"
-          dateValueClassName="print-invoice-date print:text-[20px]"
+          dateValueClassName="print-invoice-date"
           dateValueStyle={{ fontSize: '14pt', fontWeight: 700, lineHeight: 1 }}
           className="invoice-print-document"
         >
-          <div className="invoice-parties mb-4 grid grid-cols-1 gap-3 border-b border-slate-300 pb-3 text-xs print:text-[13px]">
-            <section className="min-w-0">
-              <h2 className="mb-1 text-[20px] font-bold text-[#0044AA]">
-                فاتورة إلى
-              </h2>
-              <p className="invoice-client-name text-[20px] font-bold text-[#0B1F3A]">
-                {normalizeEnglishNumerals(invoiceData.clientName)}
-              </p>
-              <p className="mt-1 text-[15px] leading-5 text-slate-600">
-                {normalizeEnglishNumerals(invoiceData.clientAddress || '—')}
-              </p>
-            </section>
-          </div>
+          {({ start, end, last }) => (
+            <>
+              <div className="invoice-parties mb-4 grid grid-cols-1 gap-3 border-b border-slate-300 pb-3 text-xs">
+                <section className="min-w-0">
+                  <h2 className="mb-1 text-[20px] font-bold text-[#0044AA]">
+                    فاتورة إلى
+                  </h2>
+                  <p className="invoice-client-name text-[20px] font-bold text-[#0B1F3A]">
+                    {normalizeEnglishNumerals(invoiceData.clientName)}
+                  </p>
+                  <p className="mt-1 text-[15px] leading-5 text-slate-600">
+                    {normalizeEnglishNumerals(invoiceData.clientAddress || '—')}
+                  </p>
+                </section>
+              </div>
 
-          <div className="invoice-mobile-items mb-5 space-y-3 lg:hidden">
-            {invoiceData.items.map((item) => (
-              <article
-                key={item.id}
-                className="space-y-2 rounded-lg border border-gray-200 bg-white p-3"
+              <div
+                className="invoice-items-table mb-5 rounded-lg border border-gray-100"
+                data-compact={invoiceData.items.length >= 5}
               >
-                {visibleColumns.map((col) => {
-                  if (col.id === 'title') {
-                    return (
-                      <div key={col.id} className="min-w-0">
-                        <h3 className="wrap-break-word text-[15px] font-bold text-gray-900">
-                          {normalizeEnglishNumerals(item.title)}
-                        </h3>
-                        {item.subTitle?.trim() && (
-                          <p className="mt-1 wrap-break-word text-[14px] text-gray-500">
-                            {normalizeEnglishNumerals(item.subTitle)}
-                          </p>
-                        )}
-                      </div>
-                    );
-                  }
-                  let value: unknown = item[col.id as keyof InvoiceItem];
-                  if (col.id === 'price' || col.id === 'total') {
-                    value = `${currencySymbol} ${Number(value).toFixed(2)}`;
-                  } else if (col.id === 'quantity') {
-                    value = item.quantity.toLocaleString('en-US');
-                  }
-                  return (
-                    <div
-                      key={col.id}
-                      className="flex min-w-0 items-start justify-between gap-3 border-t border-gray-100 pt-2 text-[15px]"
-                    >
-                      <span className="shrink-0 font-semibold text-gray-500">
-                        {col.label}
-                      </span>
-                      <span className="min-w-0 wrap-break-word text-left text-[15px] font-medium text-gray-800">
-                        {value === undefined ||
-                        value === null ||
-                        String(value).trim() === ''
-                          ? '—'
-                          : normalizeEnglishNumerals(String(value))}
-                      </span>
-                    </div>
-                  );
-                })}
-              </article>
-            ))}
-          </div>
-          <div className="invoice-items-table mb-5 hidden overflow-x-auto rounded-lg border border-gray-100 print:overflow-visible lg:block">
-            <table className="print-zebra w-full table-fixed border-collapse text-[17px] text-right print:min-w-0">
-              <thead>
-                <tr className="bg-[#0F2C59] text-[17px] font-bold text-white print:font-bold">
-                  {visibleColumns.map((col, index) => (
-                    <th
-                      key={col.id}
-                      className={`px-1.5 py-3 align-middle ${col.id === 'title' ? 'w-[34%]' : ''} ${col.align} ${index === 0 ? 'rounded-r-lg' : ''} ${index === visibleColumns.length - 1 ? 'rounded-l-lg' : ''}`}
-                    >
-                      {col.label}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100 font-medium text-gray-700">
-                {invoiceData.items.map((item) => (
-                  <tr
-                    key={item.id}
-                    className="hover:bg-gray-50/50 transition-colors"
-                  >
-                    {visibleColumns.map((col) => {
-                      if (col.id === 'title') {
-                        return (
-                          <td
-                            key={col.id}
-                            className="w-[34%] px-1.5 py-3 align-middle text-right"
-                          >
-                            <div className="font-bold text-gray-900 text-[17px]">
-                              {normalizeEnglishNumerals(item.title)}
-                            </div>
-                            {item.subTitle?.trim() && (
-                              <div className="invoice-item-subtitle mt-0.5 wrap-anywhere text-[15px] text-gray-500">
-                                {normalizeEnglishNumerals(item.subTitle)}
-                              </div>
-                            )}
-                          </td>
-                        );
-                      }
-                      if (col.id === 'price' || col.id === 'total') {
-                        return (
-                          <td
-                            key={col.id}
-                            className={`px-1.5 py-3 align-middle font-mono text-[17px] ${col.align} ${col.id === 'total' ? 'font-bold text-primary-700' : ''}`}
-                          >
-                            {currencySymbol}{' '}
-                            {Number(item[col.id as keyof InvoiceItem]).toFixed(
-                              2
-                            )}
-                          </td>
-                        );
-                      }
-                      if (col.id === 'quantity') {
-                        return (
-                          <td
-                            key={col.id}
-                            className="px-1.5 py-3 align-middle text-center font-bold text-gray-900 text-[17px]"
-                          >
-                            {item.quantity.toLocaleString('en-US')}
-                          </td>
-                        );
-                      }
-                      return (
-                        <td
+                <table className="print-zebra w-full table-fixed border-collapse text-[17px] text-right min-w-0">
+                  <thead>
+                    <tr className="bg-[#0F2C59] text-[17px] font-bold text-white">
+                      {visibleColumns.map((col, index) => (
+                        <th
                           key={col.id}
-                          className={`px-1.5 py-3 align-middle text-[17px] ${col.align} text-gray-600`}
+                          className={`px-1.5 py-3 align-middle ${col.id === 'title' ? 'w-[34%]' : ''} ${col.align} ${index === 0 ? 'rounded-r-lg' : ''} ${index === visibleColumns.length - 1 ? 'rounded-l-lg' : ''}`}
                         >
-                          {(() => {
-                            const value = item[col.id as keyof InvoiceItem];
-                            return value === undefined ||
-                              value === null ||
-                              String(value).trim() === '' ? (
-                              <span className="text-gray-400">—</span>
-                            ) : (
-                              normalizeEnglishNumerals(String(value))
+                          {col.label}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-100 font-medium text-gray-700">
+                    {invoiceData.items.slice(start, end).map((item) => (
+                      <tr key={item.id} data-print-row>
+                        {visibleColumns.map((col) => {
+                          if (col.id === 'title') {
+                            return (
+                              <td
+                                key={col.id}
+                                className="w-[34%] px-1.5 py-3 align-middle text-right"
+                              >
+                                <div className="font-bold text-gray-900 text-[17px]">
+                                  {normalizeEnglishNumerals(item.title)}
+                                </div>
+                                {item.subTitle?.trim() && (
+                                  <div className="invoice-item-subtitle mt-0.5 wrap-anywhere text-[15px] text-gray-500">
+                                    {normalizeEnglishNumerals(item.subTitle)}
+                                  </div>
+                                )}
+                              </td>
                             );
-                          })()}
-                        </td>
-                      );
-                    })}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                          }
+                          if (col.id === 'price' || col.id === 'total') {
+                            return (
+                              <td
+                                key={col.id}
+                                className={`px-1.5 py-3 align-middle font-mono text-[17px] ${col.align} ${col.id === 'total' ? 'font-bold text-primary-700' : ''}`}
+                              >
+                                {currencySymbol}{' '}
+                                {Number(
+                                  item[col.id as keyof InvoiceItem]
+                                ).toFixed(2)}
+                              </td>
+                            );
+                          }
+                          if (col.id === 'quantity') {
+                            return (
+                              <td
+                                key={col.id}
+                                className="px-1.5 py-3 align-middle text-center font-bold text-gray-900 text-[17px]"
+                              >
+                                {item.quantity.toLocaleString('en-US')}
+                              </td>
+                            );
+                          }
+                          return (
+                            <td
+                              key={col.id}
+                              className={`px-1.5 py-3 align-middle text-[17px] ${col.align} text-gray-600`}
+                            >
+                              {(() => {
+                                const value = item[col.id as keyof InvoiceItem];
+                                return value === undefined ||
+                                  value === null ||
+                                  String(value).trim() === '' ? (
+                                  <span className="text-gray-400">—</span>
+                                ) : (
+                                  normalizeEnglishNumerals(String(value))
+                                );
+                              })()}
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
 
-          <div className="invoice-totals mt-4 border-t border-slate-300 pt-4 mb-6">
-            <div
-              className="invoice-totals-row grid w-full grid-cols-1 gap-3 sm:grid-cols-2"
-              dir="ltr"
-            >
-              <div
-                className="invoice-total-boxes flex min-w-0 flex-col items-start gap-2"
-                dir="rtl"
-              >
-                <div className="print-summary w-full max-w-[300px] sm:w-64 flex justify-between items-center bg-gray-50 p-2 rounded-md text-xs">
-                  <span className="invoice-subtotal-label text-[18px] font-semibold text-gray-500">
-                    {t('invoices.view.subtotal')}
-                  </span>
-                  <span className="invoice-subtotal-value font-semibold font-mono text-[18px] text-gray-900">
-                    {currencySymbol} {invoiceData.subTotal.toFixed(2)}
-                  </span>
-                </div>
-                {invoiceData.discount > 0 && (
-                  <div className="print-summary w-full max-w-[300px] sm:w-64 flex justify-between items-center bg-gray-50 p-2 rounded-md text-xs">
-                    <span className="text-gray-500 font-medium print:text-[15px]">
-                      {t('invoices.view.discount')}
-                    </span>
-                    <span className="font-bold font-mono text-gray-900 print:text-[15px]">
-                      {currencySymbol} {invoiceData.discount.toFixed(2)}
-                    </span>
-                  </div>
-                )}
-                <div className="print-summary w-full max-w-[300px] sm:w-64 flex justify-between items-center rounded-lg border border-[#0044AA] bg-[#EFF6FF] p-3 text-[#0044AA]">
-                  <div className="flex items-center gap-1.5">
-                    <LuWallet className="w-4 h-4 opacity-80" />
-                    <span className="text-[16px] font-bold">
-                      {t('invoices.view.grand_total')}
-                    </span>
-                  </div>
-                  <span className="invoice-grand-total-value text-[28px] font-extrabold font-mono">
-                    {currencySymbol} {invoiceData.finalTotal.toFixed(2)}
-                  </span>
-                </div>
-                {invoiceData.paidAmount > 0 && (
-                  <>
-                    <div className="print-summary w-full max-w-[300px] sm:w-64 flex justify-between items-center rounded-md border border-gray-200 bg-white p-2 text-xs">
-                      <span className="font-medium text-gray-600">
-                        المبلغ المدفوع
-                      </span>
-                      <span className="font-bold font-mono text-gray-900">
-                        {currencySymbol} {invoiceData.paidAmount.toFixed(2)}
-                      </span>
+              {last && (
+                <div className="invoice-totals mt-4 border-t border-slate-300 pt-4 mb-6">
+                  <div
+                    className="invoice-totals-row grid w-full grid-cols-2 gap-3"
+                    dir="ltr"
+                  >
+                    <div
+                      className="invoice-total-boxes flex min-w-0 flex-col items-start gap-2"
+                      dir="rtl"
+                    >
+                      <div className="print-summary w-full max-w-[300px] flex justify-between items-center bg-gray-50 p-2 rounded-md text-xs">
+                        <span className="invoice-subtotal-label text-[18px] font-semibold text-gray-500">
+                          {t('invoices.view.subtotal')}
+                        </span>
+                        <span className="invoice-subtotal-value font-semibold font-mono text-[18px] text-gray-900">
+                          {currencySymbol} {invoiceData.subTotal.toFixed(2)}
+                        </span>
+                      </div>
+                      {invoiceData.discount > 0 && (
+                        <div className="print-summary w-full max-w-[300px] flex justify-between items-center bg-gray-50 p-2 rounded-md text-xs">
+                          <span className="text-gray-500 font-medium text-[15px]">
+                            {t('invoices.view.discount')}
+                          </span>
+                          <span className="font-bold font-mono text-gray-900 text-[15px]">
+                            {currencySymbol} {invoiceData.discount.toFixed(2)}
+                          </span>
+                        </div>
+                      )}
+                      <div className="print-summary w-full max-w-[300px] flex justify-between items-center rounded-lg border border-[#0044AA] bg-[#EFF6FF] p-3 text-[#0044AA]">
+                        <div className="flex items-center gap-1.5">
+                          <LuWallet className="w-4 h-4 opacity-80" />
+                          <span className="text-[16px] font-bold">
+                            {t('invoices.view.grand_total')}
+                          </span>
+                        </div>
+                        <span className="invoice-grand-total-value text-[28px] font-extrabold font-mono">
+                          {currencySymbol} {invoiceData.finalTotal.toFixed(2)}
+                        </span>
+                      </div>
+                      {invoiceData.paidAmount > 0 && (
+                        <>
+                          <div className="print-summary w-full max-w-[300px] flex justify-between items-center rounded-md border border-gray-200 bg-white p-2 text-xs">
+                            <span className="font-medium text-gray-600">
+                              المبلغ المدفوع
+                            </span>
+                            <span className="font-bold font-mono text-gray-900">
+                              {currencySymbol}{' '}
+                              {invoiceData.paidAmount.toFixed(2)}
+                            </span>
+                          </div>
+                          <div className="print-summary w-full max-w-[300px] flex justify-between items-center rounded-md border border-[#0044AA]/25 bg-[#F8FAFC] p-2 text-xs">
+                            <span className="font-bold text-[#0B1F3A]">
+                              الرصيد المتبقي
+                            </span>
+                            <span className="font-black font-mono text-[#0044AA]">
+                              {currencySymbol}{' '}
+                              {Math.max(
+                                0,
+                                invoiceData.finalTotal - invoiceData.paidAmount
+                              ).toFixed(2)}
+                            </span>
+                          </div>
+                        </>
+                      )}
                     </div>
-                    <div className="print-summary w-full max-w-[300px] sm:w-64 flex justify-between items-center rounded-md border border-[#0044AA]/25 bg-[#F8FAFC] p-2 text-xs">
-                      <span className="font-bold text-[#0B1F3A]">
-                        الرصيد المتبقي
+                    <div
+                      className="invoice-amount-words min-w-0 text-right"
+                      dir="rtl"
+                    >
+                      <span className="print-amount-words-label block text-xs text-slate-500">
+                        المبلغ كتابةً
                       </span>
-                      <span className="font-black font-mono text-[#0044AA]">
-                        {currencySymbol}{' '}
-                        {Math.max(
-                          0,
-                          invoiceData.finalTotal - invoiceData.paidAmount
-                        ).toFixed(2)}
-                      </span>
+                      <strong
+                        className="print-amount-words mt-1 block font-bold text-[#0B1F3A]"
+                        style={{
+                          fontSize: '14.5pt',
+                          fontWeight: 700,
+                          lineHeight: 1.35,
+                        }}
+                      >
+                        {normalizeEnglishNumerals(
+                          formatAmountInArabicWords(
+                            invoiceData.finalTotal,
+                            currencySymbol
+                          )
+                        )}
+                      </strong>
                     </div>
-                  </>
-                )}
-              </div>
-              <div
-                className="invoice-amount-words min-w-0 text-right"
-                dir="rtl"
-              >
-                <span className="print-amount-words-label block text-xs text-slate-500">
-                  المبلغ كتابةً
-                </span>
-                <strong
-                  className="print-amount-words mt-1 block font-bold text-[#0B1F3A]"
-                  style={{
-                    fontSize: '14.5pt',
-                    fontWeight: 700,
-                    lineHeight: 1.35,
-                  }}
-                >
-                  {normalizeEnglishNumerals(
-                    formatAmountInArabicWords(
-                      invoiceData.finalTotal,
-                      currencySymbol
-                    )
-                  )}
-                </strong>
-              </div>
-            </div>
-          </div>
+                  </div>
+                </div>
+              )}
+            </>
+          )}
         </PrintLayout>
       </div>
 

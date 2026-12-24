@@ -1,3 +1,4 @@
+import { machineDisplayName } from '../../utils/machineName';
 import { useEffect, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -28,7 +29,6 @@ import { formatDocumentNumber } from './invoiceNumber';
 interface QuoteMachine {
   id: string;
   name: string;
-  tonnage: number;
   default_hourly_rate: number;
 }
 
@@ -91,9 +91,6 @@ const formatNumber = (value: number): string =>
   Number.isFinite(value)
     ? new Intl.NumberFormat('ar-SY', { maximumFractionDigits: 3 }).format(value)
     : '—';
-
-const getMachineLabel = (machine: QuoteMachine): string =>
-  `${machine.name} ${formatNumber(Number(machine.tonnage))} طن`;
 
 const getCalculations = (item: {
   production_hours: number | string;
@@ -176,9 +173,9 @@ const PriceQuotesTab = ({
             .eq('company_id', companyId),
           supabase
             .from('machines')
-            .select('id, name, tonnage, default_hourly_rate')
+            .select('id, name, default_hourly_rate')
             .eq('company_id', companyId)
-            .order('tonnage'),
+            .order('name'),
           supabase
             .from('customers')
             .select('name')
@@ -206,6 +203,9 @@ const PriceQuotesTab = ({
     };
   }, [companyId]);
 
+  const machineOption = (machine: QuoteMachine) =>
+    `${machine.name} · ${formatNumber(machine.default_hourly_rate)} ${currencySymbol}/ساعة`;
+
   const selectedQuote = quotes.find((quote) => quote.id === selectedQuoteId);
   const selectedItems = selectedQuote
     ? quoteItems.filter((item) => item.price_quote_id === selectedQuote.id)
@@ -227,7 +227,7 @@ const PriceQuotesTab = ({
         return {
           product_id: null,
           item_title: item.item_name,
-          item_subtitle: item.machine_name,
+          item_subtitle: machineDisplayName(item.machine_name),
           item_reference: '',
           item_material_type: '',
           item_material_qty: `${item.total_kg} كغ`,
@@ -440,7 +440,7 @@ const PriceQuotesTab = ({
             draftId: crypto.randomUUID(),
             sourceId: item.id,
             item_name: item.item_name,
-            machine_name: item.machine_name,
+            machine_name: machineDisplayName(item.machine_name),
             production_hours: String(item.production_hours),
             total_kg: String(item.total_kg),
             machine_rent: String(item.machine_rent),
@@ -498,111 +498,117 @@ const PriceQuotesTab = ({
       date={quote.quote_date}
       dateLabel="تاريخ العرض"
       recipientSignatureLabel="توقيع العميل"
-      className="quote-print-document mx-auto w-full max-w-[148mm] shadow-xl"
+      className="quote-print-document"
     >
-      <div className="quote-parties mb-4 grid grid-cols-2 gap-3 border-b border-slate-300 pb-3">
-        <div>
-          <p className="text-xs font-bold text-[#0044AA]">موضوع العرض</p>
-          <h2 className="mt-1 text-base font-black text-[#0B1F3A]">
-            {quote.title}
-          </h2>
-        </div>
-        <div className="border-s border-slate-300 pe-3">
-          <p className="text-xs font-bold text-[#0044AA]">مقدم إلى</p>
-          <p className="mt-1 text-base font-black text-[#0B1F3A]">
-            {quote.customer_name}
+      {({ start, end }) => (
+        <>
+          <div className="quote-parties mb-4 grid grid-cols-2 gap-3 border-b border-slate-300 pb-3">
+            <div>
+              <p className="text-xs font-bold text-[#0044AA]">موضوع العرض</p>
+              <h2 className="mt-1 text-base font-black text-[#0B1F3A]">
+                {quote.title}
+              </h2>
+            </div>
+            <div className="border-s border-slate-300 pe-3">
+              <p className="text-xs font-bold text-[#0044AA]">مقدم إلى</p>
+              <p className="mt-1 text-base font-black text-[#0B1F3A]">
+                {quote.customer_name}
+              </p>
+            </div>
+          </div>
+          <p className="mb-4 whitespace-pre-wrap text-xs leading-6 text-slate-700">
+            {quote.intro_text}
           </p>
-        </div>
-      </div>
-      <p className="mb-4 whitespace-pre-wrap text-xs leading-6 text-slate-700">
-        {quote.intro_text}
-      </p>
 
-      <div className="quote-items-table">
-        {items.map((item) => {
-          const values = getCalculations(item);
-          const quoteCurrency = quote.currency ?? currencySymbol;
-          const hours = Number(item.production_hours);
-          const totalKg = Number(item.total_kg);
-          const rent = Number(item.machine_rent);
-          return (
-            <section
-              key={item.id}
-              className="quote-item break-inside-avoid mb-4"
-            >
-              <h3 className="bg-[#0F2C59] px-3 py-2 text-sm font-black text-white">
-                {item.item_name}
-              </h3>
-              <div className="overflow-x-auto print:overflow-visible">
-                <table className="w-full border-collapse text-right text-[10px]">
-                  <thead>
-                    <tr className="bg-[#eaf1f8] text-[#0B2B4B]">
-                      <th className="p-2">البيان</th>
-                      <th className="p-2">أساس الاحتساب</th>
-                      <th className="p-2">القيمة</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr>
-                      <td className="border-b border-slate-200 p-2">
-                        كمية الإنتاج
-                      </td>
-                      <td className="border-b border-slate-200 p-2">
-                        خلال {formatNumber(hours)} ساعة
-                      </td>
-                      <td className="border-b border-slate-200 p-2 font-bold">
-                        {formatNumber(totalKg)} كغ
-                      </td>
-                    </tr>
-                    <tr>
-                      <td className="border-b border-slate-200 p-2">
-                        إنتاج الساعة
-                      </td>
-                      <td className="border-b border-slate-200 p-2">
-                        {formatNumber(totalKg)} ÷ {formatNumber(hours)}
-                      </td>
-                      <td className="border-b border-slate-200 p-2 font-bold">
-                        {formatNumber(values.kgPerHour)} كغ / ساعة
-                      </td>
-                    </tr>
-                    <tr>
-                      <td className="border-b border-slate-200 p-2">
-                        إيجار الماكينة
-                      </td>
-                      <td className="border-b border-slate-200 p-2">
-                        {item.machine_name} لمدة {formatNumber(hours)} ساعة
-                      </td>
-                      <td className="border-b border-slate-200 p-2 font-bold">
-                        {formatNumber(rent)} {quoteCurrency}
-                      </td>
-                    </tr>
-                    <tr>
-                      <td className="p-2">أجرة الساعة</td>
-                      <td className="p-2">
-                        {formatNumber(rent)} ÷ {formatNumber(hours)}
-                      </td>
-                      <td className="p-2 font-bold">
-                        {formatNumber(values.hourlyRate)} {quoteCurrency}
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-              <div className="mt-2 flex items-center justify-between bg-[#0754b8] px-3 py-2 text-white">
-                <strong className="text-xs">أجرة تصنيع الكيلوغرام</strong>
-                <strong className="quote-item-total text-base">
-                  {formatNumber(values.costPerKg)} {quoteCurrency} / كغ
-                </strong>
-              </div>
-              {item.note && (
-                <p className="mt-2 border-r-2 border-slate-400 px-2 py-1 text-[10px] leading-5 text-slate-700">
-                  <span className="font-bold">ملاحظة:</span> {item.note}
-                </p>
-              )}
-            </section>
-          );
-        })}
-      </div>
+          <div className="quote-items-table">
+            {items.slice(start, end).map((item) => {
+              const values = getCalculations(item);
+              const quoteCurrency = quote.currency ?? currencySymbol;
+              const hours = Number(item.production_hours);
+              const totalKg = Number(item.total_kg);
+              const rent = Number(item.machine_rent);
+              return (
+                <section
+                  key={item.id}
+                  data-print-row
+                  className="quote-item break-inside-avoid mb-4"
+                >
+                  <h3 className="bg-[#0F2C59] px-3 py-2 text-sm font-black text-white">
+                    {item.item_name}
+                  </h3>
+                  <div>
+                    <table className="w-full border-collapse text-right text-[10px]">
+                      <thead>
+                        <tr className="bg-[#eaf1f8] text-[#0B2B4B]">
+                          <th className="p-2">البيان</th>
+                          <th className="p-2">أساس الاحتساب</th>
+                          <th className="p-2">القيمة</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td className="border-b border-slate-200 p-2">
+                            كمية الإنتاج
+                          </td>
+                          <td className="border-b border-slate-200 p-2">
+                            خلال {formatNumber(hours)} ساعة
+                          </td>
+                          <td className="border-b border-slate-200 p-2 font-bold">
+                            {formatNumber(totalKg)} كغ
+                          </td>
+                        </tr>
+                        <tr>
+                          <td className="border-b border-slate-200 p-2">
+                            إنتاج الساعة
+                          </td>
+                          <td className="border-b border-slate-200 p-2">
+                            {formatNumber(totalKg)} ÷ {formatNumber(hours)}
+                          </td>
+                          <td className="border-b border-slate-200 p-2 font-bold">
+                            {formatNumber(values.kgPerHour)} كغ / ساعة
+                          </td>
+                        </tr>
+                        <tr>
+                          <td className="border-b border-slate-200 p-2">
+                            إيجار الماكينة
+                          </td>
+                          <td className="border-b border-slate-200 p-2">
+                            {machineDisplayName(item.machine_name)} لمدة{' '}
+                            {formatNumber(hours)} ساعة
+                          </td>
+                          <td className="border-b border-slate-200 p-2 font-bold">
+                            {formatNumber(rent)} {quoteCurrency}
+                          </td>
+                        </tr>
+                        <tr>
+                          <td className="p-2">أجرة الساعة</td>
+                          <td className="p-2">
+                            {formatNumber(rent)} ÷ {formatNumber(hours)}
+                          </td>
+                          <td className="p-2 font-bold">
+                            {formatNumber(values.hourlyRate)} {quoteCurrency}
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                  <div className="mt-2 flex items-center justify-between bg-[#0754b8] px-3 py-2 text-white">
+                    <strong className="text-xs">أجرة تصنيع الكيلوغرام</strong>
+                    <strong className="quote-item-total text-base">
+                      {formatNumber(values.costPerKg)} {quoteCurrency} / كغ
+                    </strong>
+                  </div>
+                  {item.note && (
+                    <p className="mt-2 border-r-2 border-slate-400 px-2 py-1 text-[10px] leading-5 text-slate-700">
+                      <span className="font-bold">ملاحظة:</span> {item.note}
+                    </p>
+                  )}
+                </section>
+              );
+            })}
+          </div>
+        </>
+      )}
     </PrintLayout>
   );
 
@@ -689,7 +695,7 @@ const PriceQuotesTab = ({
 
             <datalist id="quote-machines">
               {machines.map((machine) => (
-                <option key={machine.id} value={getMachineLabel(machine)} />
+                <option key={machine.id} value={machineOption(machine)} />
               ))}
             </datalist>
             <div className="space-y-3">
@@ -755,11 +761,15 @@ const PriceQuotesTab = ({
                           value={item.machine_name}
                           onChange={(event) => {
                             const machineName = event.target.value;
-                            const machine = machines.find(
-                              (entry) => getMachineLabel(entry) === machineName
-                            );
+                            const machine =
+                              machines.find(
+                                (entry) => machineOption(entry) === machineName
+                              ) ??
+                              machines.find(
+                                (entry) => entry.name === machineName
+                              );
                             updateDraftItem(item.draftId, {
-                              machine_name: machineName,
+                              machine_name: machine?.name ?? machineName,
                               ...(machine
                                 ? {
                                     machine_rent: String(
@@ -890,86 +900,86 @@ const PriceQuotesTab = ({
       )}
 
       {historyOnly && (
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <div className="border-b border-slate-200 px-4 py-3">
-          <h2 className="font-black text-slate-900">
-            {historyOnly ? 'سجل عروض الأسعار' : 'عروض الأسعار السابقة'}
-          </h2>
-        </div>
-        {loading ? (
-          <div role="status" aria-busy="true" className="space-y-4 p-5">
-            {Array.from({ length: 4 }, (_, index) => (
-              <div key={index} className="space-y-2">
-                <SkeletonShimmer className="h-4 w-1/3" />
-                <SkeletonShimmer className="h-3 w-1/2" />
-              </div>
-            ))}
+        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <div className="border-b border-slate-200 px-4 py-3">
+            <h2 className="font-black text-slate-900">
+              {historyOnly ? 'سجل عروض الأسعار' : 'عروض الأسعار السابقة'}
+            </h2>
           </div>
-        ) : filteredQuotes.length === 0 ? (
-          <p className="p-5 text-sm text-slate-500">
-            لا توجد عروض أسعار محفوظة بعد.
-          </p>
-        ) : (
-          <div className="divide-y divide-slate-100">
-            {filteredQuotes.map((quote) => (
-              <div
-                key={quote.id}
-                className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
-              >
-                <div>
-                  <p className="font-bold text-slate-800">
-                    {formatDocumentNumber('Q', quote.document_number)} ·{' '}
-                    {quote.title}
-                  </p>
-                  <p className="mt-0.5 text-xs text-slate-500">
-                    {quote.customer_name} · {quote.quote_date}
-                  </p>
+          {loading ? (
+            <div role="status" aria-busy="true" className="space-y-4 p-5">
+              {Array.from({ length: 4 }, (_, index) => (
+                <div key={index} className="space-y-2">
+                  <SkeletonShimmer className="h-4 w-1/3" />
+                  <SkeletonShimmer className="h-3 w-1/2" />
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedQuoteId(quote.id)}
-                    className="flex h-9 items-center gap-2 rounded-lg border border-[#0044AA]/25 bg-white px-3 text-sm font-semibold text-[#0044AA] hover:bg-blue-50"
-                  >
-                    <LuEye aria-hidden="true" /> معاينة العرض
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => convertQuoteToInvoice(quote)}
-                    disabled={isDemoGuest}
-                    className="flex h-9 items-center gap-2 rounded-lg bg-brand px-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#003388] disabled:opacity-50"
-                  >
-                    <LuCheck /> تحويل إلى فاتورة معتمدة
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => startEditQuote(quote)}
-                    disabled={isDemoGuest || saving}
-                    aria-label={`تعديل عرض السعر ${quote.title}`}
-                    title="تعديل عرض السعر"
-                    className="flex h-9 items-center gap-2 rounded-lg border border-slate-200 px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
-                  >
-                    <LuPencil aria-hidden="true" /> تعديل
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void deleteQuote(quote)}
-                    disabled={isDemoGuest || saving}
-                    aria-label={`حذف عرض السعر ${quote.title}`}
-                    title="حذف عرض السعر"
-                    className="flex h-9 items-center gap-2 rounded-lg border border-rose-200 px-3 text-sm font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50"
-                  >
-                    <LuTrash2 aria-hidden="true" /> حذف
-                  </button>
+              ))}
+            </div>
+          ) : filteredQuotes.length === 0 ? (
+            <p className="p-5 text-sm text-slate-500">
+              لا توجد عروض أسعار محفوظة بعد.
+            </p>
+          ) : (
+            <div className="divide-y divide-slate-100">
+              {filteredQuotes.map((quote) => (
+                <div
+                  key={quote.id}
+                  className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
+                >
+                  <div>
+                    <p className="font-bold text-slate-800">
+                      {formatDocumentNumber('Q', quote.document_number)} ·{' '}
+                      {quote.title}
+                    </p>
+                    <p className="mt-0.5 text-xs text-slate-500">
+                      {quote.customer_name} · {quote.quote_date}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedQuoteId(quote.id)}
+                      className="flex h-9 items-center gap-2 rounded-lg border border-[#0044AA]/25 bg-white px-3 text-sm font-semibold text-[#0044AA] hover:bg-blue-50"
+                    >
+                      <LuEye aria-hidden="true" /> معاينة العرض
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => convertQuoteToInvoice(quote)}
+                      disabled={isDemoGuest}
+                      className="flex h-9 items-center gap-2 rounded-lg bg-brand px-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#003388] disabled:opacity-50"
+                    >
+                      <LuCheck /> تحويل إلى فاتورة معتمدة
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => startEditQuote(quote)}
+                      disabled={isDemoGuest || saving}
+                      aria-label={`تعديل عرض السعر ${quote.title}`}
+                      title="تعديل عرض السعر"
+                      className="flex h-9 items-center gap-2 rounded-lg border border-slate-200 px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                    >
+                      <LuPencil aria-hidden="true" /> تعديل
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void deleteQuote(quote)}
+                      disabled={isDemoGuest || saving}
+                      aria-label={`حذف عرض السعر ${quote.title}`}
+                      title="حذف عرض السعر"
+                      className="flex h-9 items-center gap-2 rounded-lg border border-rose-200 px-3 text-sm font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50"
+                    >
+                      <LuTrash2 aria-hidden="true" /> حذف
+                    </button>
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
+              ))}
+            </div>
+          )}
+        </section>
       )}
 
-      {selectedQuote && (
+      {selectedQuote &&
         createPortal(
           <div
             className="fixed inset-0 z-[9999] flex flex-col overflow-hidden bg-slate-950/50 p-2 sm:p-4 print:hidden"
@@ -1001,8 +1011,7 @@ const PriceQuotesTab = ({
             </div>
           </div>,
           document.body
-        )
-      )}
+        )}
     </div>
   );
 };

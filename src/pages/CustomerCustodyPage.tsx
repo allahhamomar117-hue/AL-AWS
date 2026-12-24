@@ -1,3 +1,4 @@
+import { machineDisplayName } from '../utils/machineName';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -84,7 +85,7 @@ interface CustomerOption {
 interface MachineOption {
   id: string;
   name: string;
-  tonnage: number;
+  default_hourly_rate?: number;
 }
 
 interface DepositBalance {
@@ -233,9 +234,9 @@ const CustomerCustodyPage = ({
           .order('delivery_date', { ascending: false }),
         supabase
           .from(operator ? 'operator_machines' : 'machines')
-          .select('id, name, tonnage')
+          .select(operator ? 'id, name' : 'id, name, default_hourly_rate')
           .eq('company_id', companyId)
-          .order('tonnage'),
+          .order('name'),
       ]);
       if (!active) return;
       const loadError =
@@ -341,7 +342,7 @@ const CustomerCustodyPage = ({
       run.customer_name ?? '',
       run.material_name,
       run.product_name,
-      run.machine_name,
+      machineDisplayName(run.machine_name),
     ]
       .join(' ')
       .toLocaleLowerCase()
@@ -530,7 +531,7 @@ const CustomerCustodyPage = ({
         p_product_name: productName.trim(),
         p_produced_quantity: produced,
         p_delivered_quantity: 0,
-        p_machine_name: `${selectedMachine.name} ${selectedMachine.tonnage} طن`,
+        p_machine_name: selectedMachine.name,
         p_machine_hours: 0,
         p_machine_charge: 0,
         p_material_cost: 0,
@@ -1203,7 +1204,8 @@ const CustomerCustodyPage = ({
                     <option value="">اختر ماكينة</option>
                     {machines.map((machine) => (
                       <option key={machine.id} value={machine.id}>
-                        {machine.name} · {machine.tonnage} طن
+                        {machine.name}
+                        {!operator && ` · ${formatNumber(machine.default_hourly_rate ?? 0)} ${currencySymbol}/ساعة`}
                       </option>
                     ))}
                   </select>
@@ -1309,7 +1311,7 @@ const CustomerCustodyPage = ({
                           {run.produced_quantity} / {run.delivered_quantity}
                         </td>
                         <td className="px-3 py-3">
-                          {run.machine_name}
+                          {machineDisplayName(run.machine_name)}
                           <br />
                           {formatNumber(run.machine_hours, 2)} ساعة
                         </td>

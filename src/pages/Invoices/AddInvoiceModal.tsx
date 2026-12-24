@@ -1,3 +1,4 @@
+import { machineDisplayName } from '../../utils/machineName';
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useLang } from '../../shared/hooks/useLang';
@@ -674,7 +675,7 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
       const productionHours = Number(item.production_hours) || 0;
       const machineRent = Number(item.machine_rent) || 0;
       const subtitle = [
-        item.machine_name,
+        machineDisplayName(item.machine_name),
         item.note ? `ملاحظة: ${item.note}` : '',
       ]
         .filter(Boolean)
