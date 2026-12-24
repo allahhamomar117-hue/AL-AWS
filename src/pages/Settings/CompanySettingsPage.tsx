@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { FaSignOutAlt } from 'react-icons/fa';
+import CreateCompanyUser, { type MemberRow } from './CreateCompanyUser';
 import { LuLanguages, LuMoon, LuSun } from 'react-icons/lu';
 import { useLang } from '../../shared/hooks/useLang';
 import { useAuthUser } from '../../shared/hooks/useAuthUser';
@@ -18,16 +19,6 @@ import {
   readInvoiceQrSettings,
   writeInvoiceQrSettings,
 } from '../../utils/invoiceQrSettings';
-
-interface MemberRow {
-  id: string;
-  user_id: string;
-  company_id: string;
-  role: 'ADMIN' | 'STAFF' | 'OPERATOR';
-  full_name: string;
-  email: string;
-  is_active: boolean;
-}
 
 interface MachineRow {
   id: string;
@@ -1041,67 +1032,79 @@ const CompanySettingsPage = () => {
                   )}
                 </section>
               )}
-
-              {activeTab === 'account' && (
-                <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800">
-                  <h2 className="mb-3 text-lg font-bold text-slate-800">
-                    موظفو الشركة
-                  </h2>
-                  <div className="divide-y divide-slate-100">
-                    {members.map((member) => (
-                      <div
-                        key={member.id}
-                        className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between"
-                      >
-                        <div>
-                          <p className="font-bold text-slate-800">
-                            {accountLabel(member.full_name, brand.demo)}
-                          </p>
-                          <p
-                            dir="ltr"
-                            className="text-start text-xs text-slate-500"
-                          >
-                            {accountLabel(member.email, brand.demo)}
-                          </p>
-                        </div>
-                        <div className="flex items-center gap-3">
-                          <select
-                            aria-label={
-                              'صلاحية ' +
-                              accountLabel(member.full_name, brand.demo)
-                            }
-                            value={member.role}
-                            onChange={(event) =>
-                              void updateMember(member, {
-                                role: event.target.value as 'ADMIN' | 'STAFF' | 'OPERATOR',
-                              })
-                            }
-                            className="h-10 rounded-xl border border-slate-300 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                          >
-                            <option value="ADMIN">ADMIN</option>
-                            <option value="STAFF">STAFF</option>
-                            <option value="OPERATOR">عامل المعمل</option>
-                          </select>
-                          <label className="flex items-center gap-2 text-sm">
-                            <input
-                              type="checkbox"
-                              checked={member.is_active}
-                              onChange={(event) =>
-                                void updateMember(member, {
-                                  is_active: event.target.checked,
-                                })
-                              }
-                            />
-                            نشط
-                          </label>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </section>
-              )}
             </form>
           )}
+          {activeTab === 'account' &&
+            (brand.demo || (canManage && settingsReady)) && (
+              <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+                <h2 className="mb-3 text-lg font-bold text-slate-800 dark:text-slate-100">
+                  موظفو الشركة
+                </h2>
+                {brand.demo && (
+                  <p className="text-sm dark:text-slate-200">
+                    إنشاء حسابات حقيقية غير متاح في وضع التجربة.
+                  </p>
+                )}
+                {membership.role === 'ADMIN' && !brand.demo && (
+                  <CreateCompanyUser
+                    key={companyId}
+                    companyId={companyId}
+                    onCreated={(member) => setMembers((current) => [...current, member])}
+                  />
+                )}
+                <div className="divide-y divide-slate-100 dark:divide-slate-700">
+                  {members.map((member) => (
+                    <div
+                      key={member.id}
+                      className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between"
+                    >
+                      <div className="min-w-0 break-words">
+                        <p className="font-bold text-slate-800 dark:text-slate-100">
+                          {accountLabel(member.full_name, brand.demo)}
+                        </p>
+                        <p
+                          dir="ltr"
+                          className="text-start text-xs text-slate-500 dark:text-slate-300"
+                        >
+                          {accountLabel(member.email, brand.demo)}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <select
+                          aria-label={
+                            'صلاحية ' +
+                            accountLabel(member.full_name, brand.demo)
+                          }
+                          value={member.role}
+                          onChange={(event) =>
+                            void updateMember(member, {
+                              role: event.target.value as 'ADMIN' | 'STAFF' | 'OPERATOR',
+                            })
+                          }
+                          className="h-10 rounded-xl border border-slate-300 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                        >
+                          <option value="ADMIN">ADMIN</option>
+                          <option value="STAFF">STAFF</option>
+                          <option value="OPERATOR">عامل المعمل</option>
+                        </select>
+                        <label className="flex items-center gap-2 text-sm">
+                          <input
+                            type="checkbox"
+                            checked={member.is_active}
+                            onChange={(event) =>
+                              void updateMember(member, {
+                                is_active: event.target.checked,
+                              })
+                            }
+                          />
+                          نشط
+                        </label>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
         </div>
         {activeTab === 'account' && (
           <section className="mt-5 rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800">
