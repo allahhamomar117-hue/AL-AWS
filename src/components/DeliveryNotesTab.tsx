@@ -1,3 +1,5 @@
+import { PackagingEditor, PackagingRows } from './DeliveryPackaging';
+import { newItem, totals, type Packaging } from './packagingTotals';
 import {
   useEffect,
   useRef,
@@ -36,6 +38,7 @@ interface DeliveryNote {
   product_name: string;
   production_run_id: string | null;
   batch_number: number;
+  packaging_details: Packaging | null;
   quantity_kg: number;
   quantity_pieces: number;
   invoice_id?: string | null;
@@ -250,10 +253,10 @@ const DeliveryNotesTab = ({
   const [runs, setRuns] = useState<ProductionRun[]>([]);
   const [notes, setNotes] = useState<DeliveryNote[]>([]);
   const [selectedRunId, setSelectedRunId] = useState('');
-  const [productName, setProductName] = useState('');
+  const [packaging, setPackaging] = useState<Packaging>({ items: [newItem()], note: '' });
+  const productName = packaging.items.map(item => item.name.trim()).join('، ');
+  const { kg, pieces } = totals(packaging.items);
   const [batchNumber, setBatchNumber] = useState('1');
-  const [quantityKg, setQuantityKg] = useState('');
-  const [quantityPieces, setQuantityPieces] = useState('');
   const [driverName, setDriverName] = useState('');
   const [vehicleNumber, setVehicleNumber] = useState('');
   const [deliveryDate, setDeliveryDate] = useState(TODAY);
@@ -331,7 +334,7 @@ const DeliveryNotesTab = ({
       let notesQuery = supabase
         .from('delivery_notes')
         .select(
-          'id, company_id, document_number, customer_name, product_name, production_run_id, batch_number, quantity_kg, quantity_pieces, driver_name, vehicle_number, delivery_date, signature_data_url, signature_name, signature_signed_at, invoice_id'
+          'id, company_id, document_number, customer_name, product_name, production_run_id, batch_number, packaging_details, quantity_kg, quantity_pieces, driver_name, vehicle_number, delivery_date, signature_data_url, signature_name, signature_signed_at, invoice_id'
         )
         .eq('company_id', companyId)
         .order('batch_number', { ascending: false });
@@ -374,7 +377,7 @@ const DeliveryNotesTab = ({
       const { data, error: loadError } = await supabase
         .from('delivery_notes')
         .select(
-          'id, company_id, document_number, customer_name, product_name, production_run_id, batch_number, quantity_kg, quantity_pieces, driver_name, vehicle_number, delivery_date, signature_data_url, signature_name, signature_signed_at'
+          'id, company_id, document_number, customer_name, product_name, production_run_id, batch_number, packaging_details, quantity_kg, quantity_pieces, driver_name, vehicle_number, delivery_date, signature_data_url, signature_name, signature_signed_at'
         )
         .eq('id', noteId)
         .eq('company_id', companyId)
@@ -453,8 +456,6 @@ const DeliveryNotesTab = ({
       notifyDemoBlocked();
       return;
     }
-    const kg = Number(quantityKg);
-    const pieces = Number(quantityPieces);
     const batch = Number(batchNumber);
     if (
       !customerName.trim() ||
@@ -465,7 +466,7 @@ const DeliveryNotesTab = ({
       !Number.isFinite(kg) ||
       kg <= 0 ||
       !Number.isInteger(pieces) ||
-      pieces <= 0 ||
+      pieces < 0 || pieces > 2147483647 || kg >= 100000000000 ||
       !driverName.trim() ||
       !vehicleNumber.trim()
     ) {
@@ -478,13 +479,14 @@ const DeliveryNotesTab = ({
     setNotice('');
     try {
       const { error: saveError } = await supabase.rpc(
-        'create_delivery_note_and_sync',
+        'create_packaged_delivery_note',
         {
           p_company_id: companyId,
           p_customer_name: customerName,
           p_product_name: productName.trim(),
           p_production_run_id: selectedRun?.id ?? null,
           p_batch_number: batch,
+          p_packaging_details: packaging,
           p_quantity_kg: kg,
           p_quantity_pieces: pieces,
           p_driver_name: driverName.trim(),
@@ -493,10 +495,8 @@ const DeliveryNotesTab = ({
         }
       );
       if (saveError) throw new Error(saveError.message);
-      setProductName('');
+      setPackaging({ items: [newItem()], note: '' });
       setSelectedRunId('');
-      setQuantityKg('');
-      setQuantityPieces('');
       setDriverName('');
       setVehicleNumber('');
       setDeliveryDate(TODAY);
@@ -565,7 +565,7 @@ const DeliveryNotesTab = ({
                 onChange={(nextCustomer) => {
                   setCustomerName(nextCustomer);
                   setSelectedRunId('');
-                  setProductName('');
+                  setPackaging({ items: [newItem()], note: '' });
                   if (!nextCustomer) {
                     setRuns([]);
                     setNotes([]);
@@ -596,9 +596,12 @@ const DeliveryNotesTab = ({
                   const runId = event.target.value;
                   setSelectedRunId(runId);
                   const run = runs.find((item) => item.id === runId);
-                  if (run) setProductName(run.product_name);
+                  if (run) setPackaging({
+                    ...packaging,
+                    items: [{ ...packaging.items[0], name: run.product_name }],
+                  });
                 }}
-                disabled={loadingCustomerData || runs.length === 0}
+                disabled={packaging.items.length > 1 || loadingCustomerData || runs.length === 0}
                 className="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal"
               >
                 <option value="">بدون ربط بتشغيل</option>
@@ -615,40 +618,7 @@ const DeliveryNotesTab = ({
                   ))}
               </select>
             </label>
-            <label className="text-xs font-bold text-slate-600">
-              اسم الصنف
-              <input
-                required
-                value={productName}
-                onChange={(event) => setProductName(event.target.value)}
-                placeholder="اكتب اسم الصنف"
-                className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal"
-              />
-            </label>
-            <label className="text-xs font-bold text-slate-600">
-              الكمية بالكغ
-              <input
-                required
-                type="number"
-                min="0.001"
-                step="0.001"
-                value={quantityKg}
-                onChange={(event) => setQuantityKg(event.target.value)}
-                className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal"
-              />
-            </label>
-            <label className="text-xs font-bold text-slate-600">
-              العدد بالقطعة
-              <input
-                required
-                type="number"
-                min="1"
-                step="1"
-                value={quantityPieces}
-                onChange={(event) => setQuantityPieces(event.target.value)}
-                className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal"
-              />
-            </label>
+            <PackagingEditor value={packaging} change={setPackaging} linked={!!selectedRunId} />
             <label className="text-xs font-bold text-slate-600">
               اسم السائق
               <input
@@ -685,8 +655,7 @@ const DeliveryNotesTab = ({
                 saving ||
                 !customerName.trim() ||
                 !productName.trim() ||
-                !quantityKg ||
-                !quantityPieces
+                kg <= 0
               }
               className="h-10 rounded-lg bg-primary-700 px-5 text-sm font-bold text-white hover:bg-primary-800 disabled:opacity-50"
             >
@@ -751,7 +720,7 @@ const DeliveryNotesTab = ({
                   <p className="truncate text-xs text-slate-600">
                     {note.delivery_date} · {formatNumber(note.quantity_kg, 3)} كغ
                     {' · '}
-                    {formatNumber(note.quantity_pieces, 0)} قطعة
+                    {note.quantity_pieces ? formatNumber(note.quantity_pieces, 0) + ' قطعة' : '—'}
                   </p>
                   <button
                     type="button"
@@ -812,7 +781,7 @@ const DeliveryNotesTab = ({
                       </td>
                       <td className="wrap-break-word px-2 py-3">
                         {formatNumber(note.quantity_kg, 3)} كغ ·{' '}
-                        {formatNumber(note.quantity_pieces, 0)} قطعة
+                        {note.quantity_pieces ? formatNumber(note.quantity_pieces, 0) + ' قطعة' : '—'}
                       </td>
                       <td className="wrap-break-word px-2 py-3">
                         {note.driver_name} · {note.vehicle_number}
@@ -952,13 +921,15 @@ const DeliveryNotesTab = ({
                   <tr>
                     <th className="p-2">#</th>
                     <th className="p-2">الصنف</th>
-                    <th className="p-2">الصباغ</th>
+                    <th className="p-2">{noteBeingPrinted.packaging_details ? 'تفاصيل الأكياس' : 'الصباغ'}</th>
                     <th className="p-2">العدد (قطعة)</th>
                     <th className="p-2">الوزن (كغ)</th>
                   </tr>
                 </thead>
                 <tbody>
-                  <tr>
+                  {noteBeingPrinted.packaging_details ? (
+                    <PackagingRows details={noteBeingPrinted.packaging_details} />
+                  ) : <tr>
                     <td className="border-b border-slate-200 p-2">1</td>
                     <td className="border-b border-slate-200 p-2 font-bold">
                       {(noteBeingPrinted.product_name ||
@@ -970,18 +941,18 @@ const DeliveryNotesTab = ({
                     </td>
                     <td className="border-b border-slate-200 p-2">غير محدد</td>
                     <td className="border-b border-slate-200 p-2 font-bold">
-                      {formatNumber(noteBeingPrinted.quantity_pieces, 0)}
+                      {noteBeingPrinted.quantity_pieces ? formatNumber(noteBeingPrinted.quantity_pieces, 0) : '—'}
                     </td>
                     <td className="border-b border-slate-200 p-2 font-bold">
                       {formatNumber(noteBeingPrinted.quantity_kg, 3)}
                     </td>
-                  </tr>
+                  </tr>}
                   <tr className="font-black text-[#0B2B4B]">
                     <td colSpan={3} className="p-2 text-left">
                       الإجمالي
                     </td>
                     <td className="p-2">
-                      {formatNumber(noteBeingPrinted.quantity_pieces, 0)}
+                      {noteBeingPrinted.quantity_pieces ? formatNumber(noteBeingPrinted.quantity_pieces, 0) : '—'}
                     </td>
                     <td className="p-2">
                       {formatNumber(noteBeingPrinted.quantity_kg, 3)}
