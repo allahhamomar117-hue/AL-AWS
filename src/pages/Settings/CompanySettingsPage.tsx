@@ -545,7 +545,7 @@ const CompanySettingsPage = () => {
         <nav
           role="tablist"
           aria-label="أقسام الإعدادات"
-          className="sticky top-16 z-30 mb-4 grid grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-sm dark:border-slate-700 dark:bg-slate-800 sm:grid-cols-4 lg:top-0"
+          className="mb-4 grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-4"
         >
           {(
             [
@@ -566,7 +566,11 @@ const CompanySettingsPage = () => {
                 aria-selected={activeTab === tab}
                 disabled={disabled}
                 onClick={() => setActiveTab(tab)}
-                className={`min-h-11 rounded-lg px-2 py-2 text-sm font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${activeTab === tab ? 'bg-brand text-white' : 'text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700'}`}
+                className={`flex min-h-[48px] min-w-0 items-center justify-center rounded-2xl border px-3 py-3 text-center text-xs leading-relaxed transition-transform duration-150 ease-out enabled:active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 sm:text-sm ${
+                  activeTab === tab
+                    ? 'border-brand bg-brand font-bold text-white shadow-md'
+                    : 'border-slate-200/90 bg-white font-semibold text-slate-700 shadow-sm hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
+                }`}
               >
                 {label}
               </button>
