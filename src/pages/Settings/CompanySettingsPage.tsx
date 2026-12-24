@@ -29,12 +29,7 @@ interface MachineRow {
   default_hourly_rate: number;
 }
 
-type SettingsTab = 'appearance' | 'machines' | 'categories' | 'account';
-
-const readStringList = (value: unknown, fallback: string[]): string[] =>
-  Array.isArray(value) && value.every((item) => typeof item === 'string')
-    ? value
-    : fallback;
+type SettingsTab = 'appearance' | 'machines' | 'account';
 
 const CompanySettingsPage = () => {
   const {
@@ -55,8 +50,6 @@ const CompanySettingsPage = () => {
   const [settingsReady, setSettingsReady] = useState(false);
   const [address, setAddress] = useState('');
   const [phone, setPhone] = useState('');
-  const [expenseCategories, setExpenseCategories] = useState<string[]>([]);
-  const [newCategory, setNewCategory] = useState('');
   const [members, setMembers] = useState<MemberRow[]>([]);
   const [machines, setMachines] = useState<MachineRow[]>([]);
   const [newMachineName, setNewMachineName] = useState('ماكينة');
@@ -132,15 +125,6 @@ const CompanySettingsPage = () => {
       }
       const appData = appResult.data as Record<string, unknown> | null;
       const invoiceData = invoiceResult.data as Record<string, unknown> | null;
-      setExpenseCategories(
-        readStringList(appData?.expense_categories, [
-          'كهرباء وصيانة',
-          'رواتب وأجور',
-          'مواد أولية',
-          'نقل وشحن',
-          'مصاريف عامة',
-        ])
-      );
       const qrCache = readInvoiceQrSettings(companyId);
       const loadedQrData =
         typeof appData?.qr_code_data === 'string'
@@ -190,7 +174,6 @@ const CompanySettingsPage = () => {
           .from('app_settings')
           .update({
             logo_url: logoUrl,
-            expense_categories: expenseCategories,
             qr_code_data: qrCodeData,
             qr_code_enabled: qrEnabled,
           })
@@ -398,17 +381,6 @@ const CompanySettingsPage = () => {
     return true;
   };
 
-  const appendEntry = (
-    value: string,
-    setValue: (next: string) => void,
-    list: string[],
-    setList: (next: string[]) => void
-  ) => {
-    const cleaned = value.trim();
-    if (cleaned && !list.includes(cleaned)) setList([...list, cleaned]);
-    setValue('');
-  };
-
   const addMachine = async () => {
     if (!canManage || isDemoGuest) return;
     const tonnage = Number(newMachineTonnage);
@@ -545,19 +517,18 @@ const CompanySettingsPage = () => {
         <nav
           role="tablist"
           aria-label="أقسام الإعدادات"
-          className="mb-4 grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-4"
+          className="mb-4 grid min-w-0 grid-cols-3 gap-1.5 sm:gap-3"
         >
           {(
             [
               ['appearance', 'المظهر وهوية الشركة'],
               ['machines', 'ماكينات المعمل'],
-              ['categories', 'التصنيفات'],
               ['account', 'الحساب والصلاحيات'],
             ] as const
           ).map(([tab, label]) => {
             const disabled =
               (!canManage || isDemoGuest) &&
-              (tab === 'machines' || tab === 'categories');
+              tab === 'machines';
             return (
               <button
                 key={tab}
@@ -566,7 +537,7 @@ const CompanySettingsPage = () => {
                 aria-selected={activeTab === tab}
                 disabled={disabled}
                 onClick={() => setActiveTab(tab)}
-                className={`flex min-h-[48px] min-w-0 items-center justify-center rounded-2xl border px-3 py-3 text-center text-xs leading-relaxed transition-transform duration-150 ease-out enabled:active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 sm:text-sm ${
+                className={`flex min-h-[48px] min-w-0 items-center justify-center rounded-2xl border px-1 py-3 text-center text-xs leading-relaxed transition-transform duration-150 ease-out enabled:active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 sm:px-3 sm:text-sm ${
                   activeTab === tab
                     ? 'border-brand bg-brand font-bold text-white shadow-md'
                     : 'border-slate-200/90 bg-white font-semibold text-slate-700 shadow-sm hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
@@ -804,71 +775,6 @@ const CompanySettingsPage = () => {
                     </button>
                   </div>
                 </section>
-              )}
-
-              {activeTab === 'categories' && (
-                <div className="grid gap-4 md:grid-cols-2">
-                  <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800">
-                    <h2 className="mb-4 text-lg font-bold text-slate-800">
-                      تصنيفات المصاريف
-                    </h2>
-                    <div className="flex items-center gap-3">
-                      <input
-                        value={newCategory}
-                        onChange={(event) => setNewCategory(event.target.value)}
-                        aria-label="تصنيف مصروف جديد"
-                        className="h-10 min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                      />
-                      <button
-                        type="button"
-                        onClick={() =>
-                          appendEntry(
-                            newCategory,
-                            setNewCategory,
-                            expenseCategories,
-                            setExpenseCategories
-                          )
-                        }
-                        className="h-10 shrink-0 rounded-xl bg-primary-600 px-4 text-sm font-medium text-white hover:bg-primary-700"
-                      >
-                        إضافة
-                      </button>
-                    </div>
-                    <div className="mt-4 flex flex-wrap gap-2">
-                      {expenseCategories.map((item) => (
-                        <span
-                          key={item}
-                          className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 py-1.5 pe-2 ps-3 text-sm text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                        >
-                          {item}
-                          <button
-                            type="button"
-                            aria-label={`حذف ${item}`}
-                            onClick={() =>
-                              setExpenseCategories(
-                                expenseCategories.filter(
-                                  (entry) => entry !== item
-                                )
-                              )
-                            }
-                            className="flex h-6 w-6 items-center justify-center rounded-full text-rose-500 hover:bg-rose-50 hover:text-rose-700"
-                          >
-                            ×
-                          </button>
-                        </span>
-                      ))}
-                    </div>
-                    <div className="mt-6 flex justify-end">
-                      <button
-                        type="submit"
-                        disabled={busy}
-                        className="h-10 rounded-xl bg-primary-600 px-5 text-sm font-bold text-white hover:bg-primary-700 disabled:opacity-50"
-                      >
-                        {busy ? 'جارٍ الحفظ...' : 'حفظ الإعدادات'}
-                      </button>
-                    </div>
-                  </section>
-                </div>
               )}
 
               {activeTab === 'machines' && (
@@ -1152,21 +1058,21 @@ const CompanySettingsPage = () => {
                 </p>
               </div>
             </div>
+            {!isDemoGuest && (
+              <div className="mt-4 flex justify-end border-t border-slate-200 pt-4 dark:border-slate-700">
+                <button
+                  type="button"
+                  onClick={() => setIsLogoutModalOpen(true)}
+                  className="flex h-10 items-center justify-center gap-2 rounded-lg bg-rose-600 px-4 text-sm font-bold text-white hover:bg-rose-700"
+                >
+                  <FaSignOutAlt aria-hidden="true" />
+                  تسجيل الخروج
+                </button>
+              </div>
+            )}
           </section>
         )}
       </div>
-      {!isDemoGuest && (
-        <div className="mx-auto mt-8 flex max-w-5xl justify-end border-t border-slate-200 pt-5">
-          <button
-            type="button"
-            onClick={() => setIsLogoutModalOpen(true)}
-            className="flex h-10 items-center justify-center gap-2 rounded-lg bg-rose-600 px-4 text-sm font-bold text-white hover:bg-rose-700"
-          >
-            <FaSignOutAlt aria-hidden="true" />
-            تسجيل الخروج
-          </button>
-        </div>
-      )}
       <LogoutConfirmModal
         isOpen={isLogoutModalOpen}
         onClose={() => setIsLogoutModalOpen(false)}

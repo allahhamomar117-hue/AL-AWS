@@ -154,7 +154,7 @@ const MainLayout = () => {
             {currentPageTitle}
           </h1>
 
-          <div className="flex shrink-0 items-center gap-1" dir="ltr">
+          <div className="flex shrink-0 items-center gap-1">
             {membership.role === 'SUPER_ADMIN' && (
               <button
                 type="button"
