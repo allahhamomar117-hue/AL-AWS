@@ -1,3 +1,4 @@
+import { AR_LOCALE, displayLocale, normalizeEnglishNumerals, formatNumber } from '../../utils/format';
 import React, { useState, useEffect, useCallback } from 'react';
 import PageSkeleton, { LoadError } from '../../shared/components/PageSkeleton';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -127,10 +128,7 @@ interface CustomerReturnRecord {
 type CustomerAssetTab = 'materials' | 'molds' | 'documents' | 'ledger';
 
 const normalizeInvoiceReference = (value: string): string =>
-  value
-    .replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)))
-    .replace(/[۰-۹]/g, (digit) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)))
-    .trim()
+  normalizeEnglishNumerals(value).trim()
     .toLocaleLowerCase();
 
 const CustomerDetailsPage: React.FC = () => {
@@ -696,7 +694,7 @@ const CustomerDetailsPage: React.FC = () => {
     )}`;
     const signer = delivery.signature_name || delivery.driver_name;
     const signedDetails = delivery.signature_signed_at
-      ? `توقيع ${signer} · ${new Date(delivery.signature_signed_at).toLocaleString('ar-SY')}`
+      ? `توقيع ${signer} · ${new Date(delivery.signature_signed_at).toLocaleString(AR_LOCALE)}`
       : `السائق: ${delivery.driver_name}`;
     navigate(`${routePrefix}/invoices`, {
       state: {
@@ -811,10 +809,7 @@ const CustomerDetailsPage: React.FC = () => {
               dir="ltr"
               className={`wrap-break-word text-base font-semibold tabular-nums text-start sm:text-xl ${Math.abs(totalBalance) < 0.01 ? 'text-secondary dark:text-secondaryLight' : totalBalance < 0 ? 'text-secondary dark:text-secondaryLight' : 'text-success'}`}
             >
-              {(Math.abs(totalBalance) < 0.01
-                ? 0
-                : totalBalance
-              ).toLocaleString()}{' '}
+              {formatNumber(Math.abs(totalBalance) < 0.01 ? 0 : totalBalance)}{' '}
               {currencySymbol}
             </h2>
           </div>
@@ -838,7 +833,7 @@ const CustomerDetailsPage: React.FC = () => {
             <h2 className="wrap-break-word text-xs font-semibold text-primary dark:text-surface sm:text-sm">
               {lastTransactionDate
                 ? new Date(lastTransactionDate).toLocaleDateString(
-                    isArabic ? 'ar-SY' : 'en-GB'
+                    displayLocale(isArabic)
                   )
                 : t('common.none')}
             </h2>
@@ -1028,13 +1023,13 @@ const CustomerDetailsPage: React.FC = () => {
                         {balance.name}
                       </h3>
                       <span className="text-sm font-bold tabular-nums text-[#0044AA]">
-                        المتبقي {remaining.toLocaleString()} كغ
+                        المتبقي {formatNumber(remaining)} كغ
                       </span>
                     </div>
                     <p className="mt-1 text-xs text-slate-500">
-                      وارد {balance.received.toLocaleString()} كغ · مستهلك{' '}
-                      {balance.consumed.toLocaleString()} كغ · معاد{' '}
-                      {balance.returned.toLocaleString()} كغ
+                      وارد {formatNumber(balance.received)} كغ · مستهلك{' '}
+                      {formatNumber(balance.consumed)} كغ · معاد{' '}
+                      {formatNumber(balance.returned)} كغ
                     </p>
                   </article>
                 );
@@ -1172,7 +1167,7 @@ const CustomerDetailsPage: React.FC = () => {
                         )}{' '}
                         ·{' '}
                         {new Date(invoice.date).toLocaleDateString(
-                          isArabic ? 'ar-SY' : 'en-GB'
+                          displayLocale(isArabic)
                         )}
                       </span>
                       <button
@@ -1182,7 +1177,7 @@ const CustomerDetailsPage: React.FC = () => {
                         }
                         className="h-9 rounded-lg border border-[#0044AA]/30 px-3 text-xs font-semibold text-[#0044AA]"
                       >
-                        عرض وطباعة · {Number(invoice.amount).toLocaleString()}{' '}
+                        عرض وطباعة · {formatNumber(Number(invoice.amount))}{' '}
                         {currencySymbol}
                       </button>
                     </li>
@@ -1264,7 +1259,7 @@ const CustomerDetailsPage: React.FC = () => {
                         <span className="flex items-center gap-1 text-[10px] text-amber-600 bg-amber-500/10 px-2 py-0.5 rounded-md">
                           <LuClock size={12} />{' '}
                           {t('customers.details.partially_paid', {
-                            amount: remainingAmount.toLocaleString(),
+                            amount: formatNumber(remainingAmount),
                           })}
                         </span>
                       );
@@ -1290,7 +1285,7 @@ const CustomerDetailsPage: React.FC = () => {
                             className={`block text-base font-semibold ${isCredit ? 'text-secondary dark:text-secondaryLight' : 'text-success'}`}
                           >
                             {isCredit ? '−' : '+'}
-                            {Math.abs(tx.amount).toLocaleString()}{' '}
+                            {formatNumber(Math.abs(tx.amount))}{' '}
                             {currencySymbol}
                           </span>
                           <div className="mt-1 flex">
@@ -1310,7 +1305,7 @@ const CustomerDetailsPage: React.FC = () => {
                             </h4>
                             <span className="text-[11px] text-secondary block mt-0.5">
                               {new Date(tx.date).toLocaleDateString(
-                                isArabic ? 'ar-SY' : 'en-GB'
+                                displayLocale(isArabic)
                               )}
                             </span>
                           </div>
@@ -1367,7 +1362,7 @@ const CustomerDetailsPage: React.FC = () => {
                       <span>{itemReturn.note || 'مرتجع فاتورة'}</span>
                       <span className="font-semibold tabular-nums">
                         {itemReturn.quantity} قطعة ·{' '}
-                        {Number(itemReturn.amount).toLocaleString()}{' '}
+                        {formatNumber(Number(itemReturn.amount))}{' '}
                         {currencySymbol}
                       </span>
                     </li>
@@ -1405,7 +1400,7 @@ const CustomerDetailsPage: React.FC = () => {
       <PrintLayout
         title="كشف حساب عميل"
         englishTitle="STATEMENT"
-        date={new Date().toLocaleDateString(isArabic ? 'ar-SY' : 'en-GB')}
+        date={new Date().toLocaleDateString(displayLocale(isArabic))}
         dateLabel="تاريخ الكشف"
         notes={customerInfo.notes}
         showSignatures={false}
@@ -1429,7 +1424,7 @@ const CustomerDetailsPage: React.FC = () => {
           </p>
           <p>
             <strong>الرصيد النهائي المستحق:</strong>{' '}
-            {totalBalance.toLocaleString()} {currencySymbol}
+            {formatNumber(totalBalance)} {currencySymbol}
           </p>
         </div>
         <div className="overflow-x-auto print:overflow-visible">
@@ -1459,7 +1454,7 @@ const CustomerDetailsPage: React.FC = () => {
                 <tr key={transaction.id}>
                   <td className="border border-slate-200 p-2 whitespace-nowrap">
                     {new Date(transaction.date).toLocaleDateString(
-                      isArabic ? 'ar-SY' : 'en-GB'
+                      displayLocale(isArabic)
                     )}
                   </td>
                   <td className="border border-slate-200 p-2">
@@ -1471,15 +1466,15 @@ const CustomerDetailsPage: React.FC = () => {
                       : 'فاتورة / مشتريات'}
                   </td>
                   <td className="border border-slate-200 p-2 font-mono">
-                    {Math.abs(transaction.amount).toLocaleString()}{' '}
+                    {formatNumber(Math.abs(transaction.amount))}{' '}
                     {currencySymbol}
                   </td>
                   <td className="border border-slate-200 p-2 font-mono">
-                    {(transaction.paid_amount || 0).toLocaleString()}{' '}
+                    {formatNumber(transaction.paid_amount || 0)}{' '}
                     {currencySymbol}
                   </td>
                   <td className="border border-slate-200 p-2 font-mono font-bold">
-                    {transaction.runningBalance.toLocaleString()}{' '}
+                    {formatNumber(transaction.runningBalance)}{' '}
                     {currencySymbol}
                   </td>
                 </tr>
@@ -1490,7 +1485,7 @@ const CustomerDetailsPage: React.FC = () => {
         <div className="statement-final-balance mt-4 flex justify-between bg-[#0754b8] p-3 text-sm font-black text-white">
           <span>الرصيد النهائي المستحق</span>
           <span>
-            {totalBalance.toLocaleString()} {currencySymbol}
+            {formatNumber(totalBalance)} {currencySymbol}
           </span>
         </div>
       </PrintLayout>

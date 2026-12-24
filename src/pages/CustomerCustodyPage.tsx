@@ -1,3 +1,4 @@
+import { normalizeEnglishNumerals, formatNumber } from '../utils/format';
 import { machineDisplayName } from '../utils/machineName';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -85,7 +86,6 @@ interface CustomerOption {
 interface MachineOption {
   id: string;
   name: string;
-  default_hourly_rate?: number;
 }
 
 interface DepositBalance {
@@ -113,11 +113,6 @@ const OPERATOR_PROCESS_LABELS: Record<ProductionProcess, string> = {
   customer_material: 'تشغيل للغير بمواد الزبون',
   factory_material_for_client: 'تشغيل للغير بمواد المعمل',
 };
-
-const formatNumber = (value: number, digits = 2): string =>
-  new Intl.NumberFormat('ar-SY', { maximumFractionDigits: digits }).format(
-    Number(value) || 0
-  );
 
 const CustomerCustodyPage = ({
   custodyOnly = false,
@@ -234,7 +229,7 @@ const CustomerCustodyPage = ({
           .order('delivery_date', { ascending: false }),
         supabase
           .from(operator ? 'operator_machines' : 'machines')
-          .select(operator ? 'id, name' : 'id, name, default_hourly_rate')
+          .select('id, name')
           .eq('company_id', companyId)
           .order('name'),
       ]);
@@ -1204,8 +1199,7 @@ const CustomerCustodyPage = ({
                     <option value="">اختر ماكينة</option>
                     {machines.map((machine) => (
                       <option key={machine.id} value={machine.id}>
-                        {machine.name}
-                        {!operator && ` · ${formatNumber(machine.default_hourly_rate ?? 0)} ${currencySymbol}/ساعة`}
+                        {normalizeEnglishNumerals(machine.name)}
                       </option>
                     ))}
                   </select>
@@ -1318,10 +1312,10 @@ const CustomerCustodyPage = ({
                         {showFinance && (
                           <>
                             <td className="px-3 py-3">
-                              {formatNumber(run.machine_charge)} {currencySymbol}
+                              {formatNumber(run.machine_charge, 2)} {currencySymbol}
                             </td>
                             <td className="px-3 py-3">
-                              {formatNumber(run.material_cost)} {currencySymbol}
+                              {formatNumber(run.material_cost, 2)} {currencySymbol}
                             </td>
                           </>
                         )}

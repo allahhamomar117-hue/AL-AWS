@@ -1,3 +1,4 @@
+import { displayLocale, formatNumber } from '../../utils/format';
 import React, { useState, useEffect, useCallback } from 'react';
 import PageSkeleton from '../../shared/components/PageSkeleton';
 import {
@@ -118,7 +119,7 @@ const CustomerRow: React.FC<CustomerRowProps & { onNavigate: () => void }> = ({
           className={`truncate text-start text-xs font-bold sm:text-sm ${isZero ? 'text-slate-600 dark:text-slate-300' : isNegative ? 'text-rose-600' : 'text-emerald-600'}`}
         >
           <span dir="ltr">
-            {normalizedBalance.toLocaleString('en-US')} {currencySymbol}
+            {formatNumber(normalizedBalance)} {currencySymbol}
           </span>
         </div>
       </Field>
@@ -127,7 +128,7 @@ const CustomerRow: React.FC<CustomerRowProps & { onNavigate: () => void }> = ({
         <div className="hidden text-start text-sm text-secondary dark:text-secondaryLight lg:block">
           {lastPayment && Number.isFinite(Date.parse(lastPayment))
             ? new Date(lastPayment).toLocaleDateString(
-                lang === 'ar' ? 'ar-SY' : 'en-GB'
+                displayLocale(lang === 'ar')
               )
             : '—'}
         </div>
@@ -293,7 +294,7 @@ const CustomersPage: React.FC = () => {
               className="mt-1 text-lg font-black text-emerald-600 text-start"
               dir="ltr"
             >
-              {totalReceivables.toLocaleString('en-US')} {currencySymbol}
+              {formatNumber(totalReceivables)} {currencySymbol}
             </h2>
           </div>
           <div className="ui-stat-card">

@@ -1,3 +1,4 @@
+import { normalizeEnglishNumerals, formatNumber } from '../../utils/format';
 import React, { useState, useEffect } from 'react';
 import PageSkeleton, { LoadError } from '../../shared/components/PageSkeleton';
 import PrintLayout from '../../components/print/PrintLayout';
@@ -175,11 +176,6 @@ const formatAmountInArabicWords = (amount: number, currencySymbol: string) => {
       : '';
   return `${integerToArabicWords(wholeAmount)} ${currencyName}${minorText} فقط لا غير`;
 };
-
-const normalizeEnglishNumerals = (value: string | null | undefined) =>
-  (value ?? '—')
-    .replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)))
-    .replace(/[۰-۹]/g, (digit) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)));
 
 const formatInvoiceDate = (value: string) => {
   const date = new Date(value);
@@ -707,7 +703,7 @@ const InvoiceViewPage: React.FC = () => {
                                 key={col.id}
                                 className="px-1.5 py-3 align-middle text-center font-bold text-gray-900 text-[17px]"
                               >
-                                {item.quantity.toLocaleString('en-US')}
+                                {formatNumber(item.quantity)}
                               </td>
                             );
                           }

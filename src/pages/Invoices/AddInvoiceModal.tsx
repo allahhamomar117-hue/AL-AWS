@@ -1,3 +1,4 @@
+import { AR_LOCALE, formatNumber } from '../../utils/format';
 import { machineDisplayName } from '../../utils/machineName';
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
@@ -937,9 +938,7 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
                     const itemCount = invoiceQuoteItems.filter(
                       (item) => item.price_quote_id === quote.id
                     ).length;
-                    const date = new Date(quote.quote_date).toLocaleDateString(
-                      'ar'
-                    );
+                    const date = new Date(quote.quote_date).toLocaleDateString(AR_LOCALE);
                     const customerLabel = selectedCustomerName
                       ? ''
                       : `${quote.customer_name} · `;
@@ -1459,10 +1458,10 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
                         <span className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-500">
                           <span>{note.delivery_date}</span>
                           <span>
-                            {Number(note.quantity_kg).toLocaleString()} كغ
+                            {formatNumber(Number(note.quantity_kg))} كغ
                           </span>
                           <span>
-                            {Number(note.quantity_pieces).toLocaleString()} قطعة
+                            {formatNumber(Number(note.quantity_pieces))} قطعة
                           </span>
                         </span>
                       </span>
@@ -1482,13 +1481,13 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
                   <p className="rounded-lg bg-white p-2 text-slate-600">
                     إجمالي الوزن
                     <strong className="mt-1 block text-slate-900">
-                      {selectedDeliveryWeight.toLocaleString()} كغ
+                      {formatNumber(selectedDeliveryWeight)} كغ
                     </strong>
                   </p>
                   <p className="rounded-lg bg-white p-2 text-slate-600">
                     إجمالي القطع
                     <strong className="mt-1 block text-slate-900">
-                      {selectedDeliveryPieces.toLocaleString()} قطعة
+                      {formatNumber(selectedDeliveryPieces)} قطعة
                     </strong>
                   </p>
                 </div>

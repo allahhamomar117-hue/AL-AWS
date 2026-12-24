@@ -1,3 +1,4 @@
+import { normalizeEnglishNumerals, formatNumber } from '../../utils/format';
 import { machineDisplayName } from '../../utils/machineName';
 import { useEffect, useState, type FormEvent } from 'react';
 import { LuCheck, LuTrash2 } from 'react-icons/lu';
@@ -9,7 +10,6 @@ import { supabase } from '../../utils/supabaseClient';
 interface TrialMachine {
   id: string;
   name: string;
-  default_hourly_rate: number;
 }
 
 interface TrialCustomer {
@@ -34,7 +34,7 @@ const TRIAL_COLUMNS =
 const TODAY = new Date().toISOString().slice(0, 10);
 
 const MoldTrialsSection = () => {
-  const { appSettings, companyId, isDemoGuest, notifyDemoBlocked, membership } = useTenant();
+  const { companyId, isDemoGuest, notifyDemoBlocked, membership } = useTenant();
   const canDeleteTrials =
     membership.role === 'ADMIN' || membership.role === 'SUPER_ADMIN';
   const [trials, setTrials] = useState<MoldTrial[]>([]);
@@ -65,7 +65,7 @@ const MoldTrialsSection = () => {
           .order('trial_date', { ascending: false }),
         supabase
           .from('machines')
-          .select('id, name, default_hourly_rate')
+          .select('id, name')
           .eq('company_id', companyId)
           .order('name'),
         supabase
@@ -246,16 +246,12 @@ const MoldTrialsSection = () => {
             إجمالي المقبوضات من تجريب القوالب
           </p>
           <p className="mt-1 text-lg font-black text-emerald-700 dark:text-emerald-300">
-            {new Intl.NumberFormat('ar-SY', {
-              maximumFractionDigits: 2,
-            }).format(totalReceipts)}{' '}
+            {formatNumber(totalReceipts, 2)}{' '}
             $
           </p>
           {paidLocalReceipts > 0 && (
             <p className="mt-1 text-sm font-bold text-emerald-700 dark:text-emerald-300">
-              {new Intl.NumberFormat('ar-SY', {
-                maximumFractionDigits: 2,
-              }).format(paidLocalReceipts)}{' '}
+              {formatNumber(paidLocalReceipts, 2)}{' '}
               ل.س
             </p>
           )}
@@ -295,14 +291,7 @@ const MoldTrialsSection = () => {
               <select
                 required
                 value={machineId}
-                onChange={(event) => {
-                  const nextMachineId = event.target.value;
-                  setMachineId(nextMachineId);
-                  const machine = machines.find(
-                    (entry) => entry.id === nextMachineId
-                  );
-                  if (machine) setAmount(String(machine.default_hourly_rate));
-                }}
+                onChange={(event) => setMachineId(event.target.value)}
                 disabled={machines.length === 0}
                 className="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal disabled:bg-slate-100"
               >
@@ -313,7 +302,7 @@ const MoldTrialsSection = () => {
                 </option>
                 {machines.map((machine) => (
                   <option key={machine.id} value={machine.id}>
-                    {machine.name} · {machine.default_hourly_rate} {appSettings.currency_symbol || '$'}/ساعة
+                    {normalizeEnglishNumerals(machine.name)}
                   </option>
                 ))}
               </select>
@@ -435,9 +424,7 @@ const MoldTrialsSection = () => {
                     {machineDisplayName(trial.machine_name)}
                   </td>
                   <td className="whitespace-nowrap px-3 py-3 font-bold text-slate-800 dark:text-surface">
-                    {new Intl.NumberFormat('ar-SY', {
-                      maximumFractionDigits: 2,
-                    }).format(Number(trial.amount))}{' '}
+                    {formatNumber(Number(trial.amount), 2)}{' '}
                     {trial.currency}
                   </td>
                   <td className="px-3 py-3">

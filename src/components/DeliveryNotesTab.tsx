@@ -1,3 +1,4 @@
+import { AR_LOCALE, formatNumber } from '../utils/format';
 import { PackagingEditor, PackagingRows } from './DeliveryPackaging';
 import { newItem, totals, type Packaging } from './packagingTotals';
 import {
@@ -234,11 +235,6 @@ const SignaturePad = ({
 };
 
 const TODAY = new Date().toISOString().slice(0, 10);
-
-const formatNumber = (value: number, digits = 2): string =>
-  new Intl.NumberFormat('ar-SY-u-nu-latn', { maximumFractionDigits: digits }).format(
-    Number(value) || 0
-  );
 
 const DeliveryNotesTab = ({
   historyOnly,
@@ -1070,7 +1066,7 @@ const DeliveryNotesTab = ({
                         {noteBeingPrinted.signature_signed_at
                           ? new Date(
                               noteBeingPrinted.signature_signed_at
-                            ).toLocaleString('ar-SY')
+                            ).toLocaleString(AR_LOCALE)
                           : '—'}
                       </p>
                     </div>

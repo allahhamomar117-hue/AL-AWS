@@ -1,3 +1,4 @@
+import { AR_LOCALE } from '../../utils/format';
 import { useEffect, useState, type FormEvent } from 'react';
 import { BrandImage } from '../../shared/CompanyBrand';
 import {
@@ -292,7 +293,7 @@ const CompaniesPage = () => {
                   <p className="mt-1 text-xs text-slate-500">
                     أُنشئ في{' '}
                     {Number.isFinite(Date.parse(company.created_at))
-                      ? new Intl.DateTimeFormat('ar', {
+                      ? new Intl.DateTimeFormat(AR_LOCALE, {
                           dateStyle: 'medium',
                         }).format(new Date(company.created_at))
                       : '—'}

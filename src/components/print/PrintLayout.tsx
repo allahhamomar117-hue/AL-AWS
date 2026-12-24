@@ -1,3 +1,4 @@
+import { AR_LOCALE, normalizeEnglishNumerals } from '../../utils/format';
 import {
   useLayoutEffect,
   useRef,
@@ -32,11 +33,6 @@ interface PrintLayoutProps {
   footerContent?: ReactNode;
   children: ReactNode | ((page: PageRange) => ReactNode);
 }
-
-const normalizeEnglishNumerals = (value: string) =>
-  value
-    .replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)))
-    .replace(/[۰-۹]/g, (digit) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)));
 
 // Scale the finished sheet without letting the viewport reflow its text.
 const PaperPreview = ({ children }: { children: ReactNode }) => {
@@ -196,7 +192,7 @@ const PrintLayout = ({
     <article
       key={page.start}
       dir="rtl"
-      lang="ar"
+      lang={AR_LOCALE}
       className={`print-layout print-document relative isolate w-full max-w-full box-border overflow-hidden bg-white p-4 text-[#0B1F3A] sm:p-6 print:min-h-[210mm] print:flex print:flex-col print:p-4 ${className}`}
     >
       <div

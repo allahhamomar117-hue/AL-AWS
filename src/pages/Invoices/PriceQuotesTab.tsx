@@ -1,3 +1,4 @@
+import { normalizeEnglishNumerals, formatNumber } from '../../utils/format';
 import { machineDisplayName } from '../../utils/machineName';
 import { useEffect, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
@@ -86,11 +87,6 @@ const createDraftItem = (): QuoteItemDraft => ({
   machine_rent: '',
   note: '',
 });
-
-const formatNumber = (value: number): string =>
-  Number.isFinite(value)
-    ? new Intl.NumberFormat('ar-SY', { maximumFractionDigits: 3 }).format(value)
-    : '—';
 
 const getCalculations = (item: {
   production_hours: number | string;
@@ -204,7 +200,7 @@ const PriceQuotesTab = ({
   }, [companyId]);
 
   const machineOption = (machine: QuoteMachine) =>
-    `${machine.name} · ${formatNumber(machine.default_hourly_rate)} ${currencySymbol}/ساعة`;
+    `${normalizeEnglishNumerals(machine.name)} · ${formatNumber(machine.default_hourly_rate)} ${currencySymbol}/ساعة`;
 
   const selectedQuote = quotes.find((quote) => quote.id === selectedQuoteId);
   const selectedItems = selectedQuote
@@ -721,7 +717,7 @@ const PriceQuotesTab = ({
                   >
                     <div className="mb-3 flex items-center justify-between">
                       <h4 className="text-sm font-black text-slate-800">
-                        البند {new Intl.NumberFormat('ar').format(index + 1)}
+                        البند {index + 1}
                       </h4>
                       <button
                         type="button"

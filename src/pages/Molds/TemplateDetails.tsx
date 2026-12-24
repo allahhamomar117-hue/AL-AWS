@@ -1,3 +1,4 @@
+import { displayLocale } from '../../utils/format';
 import React, { useState, useEffect } from 'react';
 import PageSkeleton, { LoadError } from '../../shared/components/PageSkeleton';
 import { useLang } from '../../shared/hooks/useLang';
@@ -108,7 +109,7 @@ const PrintSpecCard: React.FC<PrintSpecCardProps> = ({
 
 export const TemplateDetails: React.FC = () => {
   const { companyId } = useTenant();
-  const { t, routePrefix } = useLang();
+  const { t, isArabic, routePrefix } = useLang();
   const { id } = useParams();
   const navigate = useNavigate();
 
@@ -783,7 +784,7 @@ export const TemplateDetails: React.FC = () => {
       <PrintLayout
         title="ورقة تعيير الماكينة"
         englishTitle="MACHINE SETUP"
-        date={new Date().toLocaleDateString()}
+        date={new Date().toLocaleDateString(displayLocale(isArabic))}
         dateLabel="تاريخ الطباعة"
         notes={templateHeader.notes}
         showSignatures={false}

@@ -1,3 +1,4 @@
+import { formatNumber } from '../../utils/format';
 import { useEffect, useState, type FormEvent } from 'react';
 import { LuPlus, LuTrash2 } from 'react-icons/lu';
 import PrintLayout from '../../components/print/PrintLayout';
@@ -66,7 +67,7 @@ const createDraftItem = (): WorkItemDraft => ({
 });
 
 const formatAmount = (value: number): string =>
-  new Intl.NumberFormat('ar-SY', { maximumFractionDigits: 2 }).format(value);
+  formatNumber(value, 2);
 
 const workTypeLabel = (workType: WorkType): string =>
   WORK_TYPES.find((option) => option.value === workType)?.label ?? workType;

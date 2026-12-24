@@ -1,3 +1,4 @@
+import { displayLocale } from './utils/format';
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 
@@ -32,7 +33,7 @@ const detectInitialLang = (): Lang => {
 /** ضبط اتجاه الصفحة ولغتها على عنصر <html> — أساس دعم RTL. */
 export const applyDirection = (lang: Lang) => {
   const dir = lang === 'ar' ? 'rtl' : 'ltr';
-  document.documentElement.lang = lang;
+  document.documentElement.lang = displayLocale(lang === 'ar');
   document.documentElement.dir = dir;
   try {
     localStorage.setItem('lang', lang);

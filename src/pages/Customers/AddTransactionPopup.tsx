@@ -1,3 +1,4 @@
+import { formatNumber } from '../../utils/format';
 import React, { useState } from 'react';
 import { LuCirclePlus, LuFileText } from 'react-icons/lu';
 import ResponsiveModal from '../../shared/components/ResponsiveModal';
@@ -137,7 +138,7 @@ const AddTransactionPopup: React.FC<AddTransactionPopupProps> = ({
                     <option key={inv.id} value={inv.id}>
                       {inv.title}{' '}
                       {t('customers.transaction.remaining', {
-                        amount: remaining.toLocaleString(),
+                        amount: formatNumber(remaining),
                       })}
                     </option>
                   );

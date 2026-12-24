@@ -1,3 +1,4 @@
+import { formatNumber } from '../../utils/format';
 import React, { useState, useEffect, useMemo } from 'react';
 import PageSkeleton, { LoadError } from '../../shared/components/PageSkeleton';
 import {
@@ -518,7 +519,7 @@ const Expenses: React.FC = () => {
                 {t('expenses.total')}
               </p>
               <p className="mt-1 text-xl font-black text-slate-900">
-                {currencySymbol} {totalPayments.toLocaleString()}
+                {currencySymbol} {formatNumber(totalPayments)}
               </p>
             </article>
             <article className={PAGE_CARD_CLASS}>
@@ -619,7 +620,7 @@ const Expenses: React.FC = () => {
                         </td>
                         <td className="p-3 text-center font-bold text-primary dark:text-surface">
                           {currencySymbol}{' '}
-                          {parseAmount(payment.amount).toLocaleString()}
+                          {formatNumber(parseAmount(payment.amount))}
                         </td>
                         <td className="p-3 text-center text-secondary">
                           {payment.type}
@@ -677,7 +678,7 @@ const Expenses: React.FC = () => {
                         </div>
                         <p className="shrink-0 font-black text-slate-900">
                           {currencySymbol}{' '}
-                          {parseAmount(payment.amount).toLocaleString()}
+                          {formatNumber(parseAmount(payment.amount))}
                         </p>
                       </div>
                       <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3 text-sm text-slate-500">

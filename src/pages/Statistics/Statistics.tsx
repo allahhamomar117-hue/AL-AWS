@@ -1,3 +1,4 @@
+import { displayLocale, formatNumber } from '../../utils/format';
 import { useState, useEffect } from 'react';
 import {
   Activity,
@@ -237,7 +238,7 @@ function Statistics() {
           const latestFive = rawExpenses.slice(0, 5).map((p) => ({
             title: p.title,
             category: p.type,
-            amount: Number(p.amount ?? 0).toLocaleString('en-US'),
+            amount: formatNumber(Number(p.amount ?? 0)),
             date: p.date,
           }));
           setRecentPayments(latestFive);
@@ -265,7 +266,7 @@ function Statistics() {
   const topCategory = [...categoryTotals.entries()].sort(
     (first, second) => second[1].amount - first[1].amount
   )[0];
-  const chartLocale = isArabic ? 'ar' : 'en';
+  const chartLocale = displayLocale(isArabic);
   const expenseChartData = buildChartData(payments, expenseRange, chartLocale);
   const flowChartData = buildChartData(payments, flowRange, chartLocale);
   const statsCards = [
@@ -337,7 +338,7 @@ function Statistics() {
                 </div>
                 <p className="wrap-break-word text-base font-bold text-slate-900 sm:text-lg">
                   <bdi dir="ltr">
-                    {amount.toLocaleString('en-US')} {currencySymbol}
+                    {formatNumber(amount)} {currencySymbol}
                   </bdi>
                 </p>
                 <p className="mt-1 wrap-anywhere text-xs text-slate-600">
@@ -405,7 +406,7 @@ function Statistics() {
                       <Tooltip
                         cursor={{ stroke: '#CBD5E1', strokeDasharray: '3 3' }}
                         formatter={(value) => [
-                          `${Number(value).toLocaleString()} ${currencySymbol}`,
+                          `${formatNumber(Number(value))} ${currencySymbol}`,
                           t('common.amount'),
                         ]}
                         contentStyle={{
@@ -511,7 +512,7 @@ function Statistics() {
                       <Tooltip
                         cursor={{ stroke: '#CBD5E1', strokeDasharray: '3 3' }}
                         formatter={(value) => [
-                          `${Number(value).toLocaleString()} ${currencySymbol}`,
+                          `${formatNumber(Number(value))} ${currencySymbol}`,
                           t('common.amount'),
                         ]}
                         contentStyle={{
@@ -587,7 +588,7 @@ function Statistics() {
       </div>
       <PrintLayout
         title="تقرير المصروفات والإحصائيات"
-        date={new Date().toLocaleDateString()}
+        date={new Date().toLocaleDateString(displayLocale(isArabic))}
         className="print-only"
       >
         <div className="mb-5 grid grid-cols-2 gap-3">
@@ -600,7 +601,7 @@ function Statistics() {
             <div key={label} className="rounded-md border border-slate-200 p-3">
               <p className="text-xs text-slate-500">{label}</p>
               <p className="mt-1 font-black">
-                {Number(amount).toLocaleString()} {currencySymbol}
+                {formatNumber(Number(amount))} {currencySymbol}
               </p>
               <p className="mt-1 text-xs text-slate-500">
                 {Number(count)} حركة
@@ -631,7 +632,7 @@ function Statistics() {
                     {payment.title}
                   </td>
                   <td className="border border-slate-200 p-2 text-left font-mono">
-                    {Number(payment.amount).toLocaleString()} {currencySymbol}
+                    {formatNumber(Number(payment.amount))} {currencySymbol}
                   </td>
                 </tr>
               ))}

@@ -1,3 +1,4 @@
+import { AR_LOCALE, formatNumber } from '../utils/format';
 import { useEffect, useState, type FormEvent } from 'react';
 import { FaEdit, FaPlus, FaTrashAlt, FaUserTie } from 'react-icons/fa';
 import PrintLayout from '../components/print/PrintLayout';
@@ -76,14 +77,14 @@ const TRANSACTION_COLUMNS =
   'id, company_id, employee_id, type, amount, transaction_date, note, created_at';
 
 const formatAmount = (amount: number, currencySymbol: string): string =>
-  `${new Intl.NumberFormat('ar-SY', { maximumFractionDigits: 2 }).format(amount)} ${currencySymbol}`;
+  `${formatNumber(amount, 2)} ${currencySymbol}`;
 
 const formatDate = (date: string): string => {
   if (!date) return 'غير مسجل';
   const parsedDate = new Date(`${date}T00:00:00`);
   return Number.isNaN(parsedDate.getTime())
     ? date
-    : new Intl.DateTimeFormat('ar', { dateStyle: 'medium' }).format(parsedDate);
+    : new Intl.DateTimeFormat(AR_LOCALE, { dateStyle: 'medium' }).format(parsedDate);
 };
 
 const getEmployeeBalance = (

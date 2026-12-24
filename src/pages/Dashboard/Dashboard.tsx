@@ -1,3 +1,4 @@
+import { displayLocale } from '../../utils/format';
 import { machineDisplayName } from '../../utils/machineName';
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -592,7 +593,7 @@ const DashboardContent = () => {
       ? new Date(value)
       : new Date(`${value}T00:00:00`);
     if (Number.isNaN(parsedDate.getTime())) return value;
-    return new Intl.DateTimeFormat(lang === 'ar' ? 'ar' : 'en', {
+    return new Intl.DateTimeFormat(displayLocale(lang === 'ar'), {
       year: 'numeric',
       month: 'short',
       day: 'numeric',
@@ -778,7 +779,7 @@ const DashboardContent = () => {
 };
 
 function formatNumber(value: number, locale: string): string {
-  return new Intl.NumberFormat(locale === 'ar' ? 'ar' : 'en', {
+  return new Intl.NumberFormat(displayLocale(locale === 'ar'), {
     maximumFractionDigits: 2,
   }).format(value);
 }

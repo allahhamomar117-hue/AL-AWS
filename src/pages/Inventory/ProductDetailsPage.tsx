@@ -1,3 +1,4 @@
+import { displayLocale, formatNumber } from '../../utils/format';
 import { machineDisplayName } from '../../utils/machineName';
 import React, { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -274,9 +275,7 @@ const ProductDetailsPage: React.FC = () => {
                 {t('inventory.stock_label')}
               </p>
               <p className="mt-1 text-2xl font-semibold tabular-nums text-slate-900">
-                {Number(product.stock).toLocaleString(
-                  lang === 'ar' ? 'ar-SY' : 'en-US'
-                )}
+                {formatNumber(Number(product.stock))}
                 <span className="ms-2 text-base font-bold text-slate-500">
                   {t('inventory.pieces')}
                 </span>
@@ -353,7 +352,7 @@ const ProductDetailsPage: React.FC = () => {
                       <td className="whitespace-nowrap px-4 py-3 text-slate-600">
                         {activity.date
                           ? new Date(activity.date).toLocaleDateString(
-                              lang === 'ar' ? 'ar-SY' : 'en-GB'
+                              displayLocale(lang === 'ar')
                             )
                           : '—'}
                       </td>
@@ -364,9 +363,7 @@ const ProductDetailsPage: React.FC = () => {
                         className={`whitespace-nowrap px-4 py-3 font-bold tabular-nums ${activity.type === 'مبيعات' || activity.quantity < 0 ? 'text-rose-600' : 'text-emerald-700'}`}
                       >
                         {activity.quantity > 0 ? '+' : ''}
-                        {activity.quantity.toLocaleString(
-                          lang === 'ar' ? 'ar-SY' : 'en-US'
-                        )}{' '}
+                        {formatNumber(activity.quantity)}{' '}
                         {t('inventory.pieces')}
                       </td>
                       <td className="px-4 py-3 text-slate-600">

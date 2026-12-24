@@ -1,3 +1,4 @@
+import { normalizeEnglishNumerals } from '../../utils/format';
 import { supabase } from '../../utils/supabaseClient';
 
 export type InvoiceDocumentType = 'customer' | 'products';
@@ -29,7 +30,7 @@ export const formatDocumentNumber = (
   prefix: 'C' | 'P' | 'Q' | 'D',
   value?: number | string | null
 ): string => {
-  const documentNumber = String(value ?? '').trim();
+  const documentNumber = normalizeEnglishNumerals(String(value ?? '')).trim();
   if (!documentNumber) return `${prefix}-—`;
 
   const existingPrefix = documentNumber.match(/^([CPQD])-(.+)$/i);

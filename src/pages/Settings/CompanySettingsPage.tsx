@@ -1,3 +1,4 @@
+import { normalizeEnglishNumerals } from '../../utils/format';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { FaSignOutAlt } from 'react-icons/fa';
 import MemberPermissions from './MemberPermissions';
@@ -866,7 +867,7 @@ const CompanySettingsPage = () => {
                             <div className="flex flex-wrap items-center justify-between gap-3">
                               <div className="text-sm">
                                 <span className="font-bold text-slate-800">
-                                  {machine.name}
+                                  {normalizeEnglishNumerals(machine.name)}
                                 </span>
                                 <span className="ms-2 text-xs text-slate-500">
                                   أجرة الساعة: {machine.default_hourly_rate}{' '}

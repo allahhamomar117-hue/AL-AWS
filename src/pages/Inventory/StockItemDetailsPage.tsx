@@ -1,3 +1,4 @@
+import { displayLocale, formatNumber } from '../../utils/format';
 import { useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
@@ -42,7 +43,7 @@ const StockItemDetailsPage = () => {
   const location = useLocation();
   const queryClient = useQueryClient();
   const { companyId } = useTenant();
-  const { t, routePrefix } = useLang();
+  const { t, isArabic, routePrefix } = useLang();
   const tableName = location.pathname.toLowerCase().includes('/inventory/dyes/')
     ? 'dyes'
     : 'materials';
@@ -248,7 +249,7 @@ const StockItemDetailsPage = () => {
                 {t('inventory.stock_label')}
               </p>
               <p className="text-2xl font-semibold tabular-nums text-slate-900">
-                {Number(item.amount).toLocaleString()} {item.unit}
+                {formatNumber(Number(item.amount))} {item.unit}
               </p>
             </div>
           </div>
@@ -344,7 +345,7 @@ const StockItemDetailsPage = () => {
                         {adjustment.purchase_cost !== null && (
                           <p className="text-sm text-slate-600">
                             التكلفة:{' '}
-                            {Number(adjustment.purchase_cost).toLocaleString()}
+                            {formatNumber(Number(adjustment.purchase_cost))}
                           </p>
                         )}
                       </div>
@@ -354,7 +355,7 @@ const StockItemDetailsPage = () => {
                           className={`font-bold tabular-nums ${adjustment.quantity < 0 ? 'text-rose-700' : 'text-emerald-700'}`}
                         >
                           {adjustment.quantity > 0 ? '+' : ''}
-                          {Number(adjustment.quantity).toLocaleString()}{' '}
+                          {formatNumber(Number(adjustment.quantity))}{' '}
                           {item.unit}
                         </span>
                         <time
@@ -365,7 +366,7 @@ const StockItemDetailsPage = () => {
                         >
                           {new Date(
                             adjustment.transaction_date || adjustment.created_at
-                          ).toLocaleDateString()}
+                          ).toLocaleDateString(displayLocale(isArabic))}
                         </time>
                       </div>
                     </li>
