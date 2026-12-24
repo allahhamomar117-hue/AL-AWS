@@ -2,6 +2,7 @@ import { PackagingEditor, PackagingRows } from './DeliveryPackaging';
 import { newItem, totals, type Packaging } from './packagingTotals';
 import {
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type FormEvent,
@@ -276,7 +277,38 @@ const DeliveryNotesTab = ({
   const [notice, setNotice] = useState('');
 
   const selectedRun = runs.find((run) => run.id === selectedRunId);
+  const previewRef = useRef<HTMLDivElement>(null);
+  const [tableZoom, setTableZoom] = useState(1);
   const noteBeingPrinted = notes.find((note) => note.id === printingNoteId);
+
+  useLayoutEffect(() => {
+    const preview = previewRef.current;
+    const slot = preview?.querySelector<HTMLElement>('.delivery-table-space');
+    const table = slot?.querySelector('table');
+    if (!preview || !slot || !table) return;
+
+    // Measure the unscaled rows once per layout change for both copies of PrintLayout.
+    const fit = () => {
+      const zoom = table.style.zoom;
+      table.style.zoom = '1';
+      const available = slot.getBoundingClientRect().height;
+      let scale = 1;
+      // Rounding borders and line heights at fractional zoom can add several pixels.
+      for (let attempt = 0; attempt < 4; attempt++) {
+        const height = table.getBoundingClientRect().height;
+        if (height <= available) break;
+        scale *= (available / height) * 0.96;
+        table.style.zoom = String(scale);
+      }
+      table.style.zoom = zoom;
+      if (available > 0) setTableZoom(scale);
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(slot);
+    observer.observe(table);
+    return () => observer.disconnect();
+  }, [noteBeingPrinted]);
   const runById = new Map(runs.map((run) => [run.id, run]));
   const filteredNotes = notes.filter((note) => {
     const run = note.production_run_id
@@ -851,7 +883,8 @@ const DeliveryNotesTab = ({
                 </button>
               </div>
             </div>
-            <div className="min-h-0 flex-1 overflow-y-auto p-3 sm:p-5">
+            <div className="min-h-0 flex-1 overflow-y-auto bg-slate-100 p-3 sm:p-5">
+              <div ref={previewRef} className="delivery-preview">
               <PrintLayout
                 title="سند تسليم بضائع"
                 englishTitle="DELIVERY NOTE"
@@ -866,12 +899,10 @@ const DeliveryNotesTab = ({
                 documentNumberLabel="رقم السند"
                 date={noteBeingPrinted.delivery_date}
                 dateLabel="تاريخ التسليم"
-                headerClassName="flex-col gap-3 sm:flex-row sm:items-center sm:justify-between print:flex-row"
-                metaClassName="flex-col gap-2 items-center sm:flex-row sm:justify-between print:flex-row print:items-center"
                 showSignatures={false}
                 className="delivery-note-print-document"
                 footerContent={
-                <section className="print-only delivery-signature-grid mt-8 grid grid-cols-1 justify-items-end text-right text-xs">
+                <section className="delivery-signature-grid grid grid-cols-1 justify-items-end text-right text-xs">
                   <div className="w-64 max-w-full p-3">
                     <p className="font-bold">توقيع السائق المستلم</p>
                     <p className="mt-1">
@@ -916,7 +947,8 @@ const DeliveryNotesTab = ({
                   </p>
                 </section>
               </div>
-              <table className="delivery-items-table w-full border-collapse text-right text-xs">
+              <div className="delivery-table-space">
+              <table style={{ zoom: tableZoom }} className="delivery-items-table w-full border-collapse text-right text-xs">
                 <thead>
                   <tr>
                     <th className="p-2">#</th>
@@ -960,7 +992,10 @@ const DeliveryNotesTab = ({
                   </tr>
                 </tbody>
               </table>
-              <section className="no-print mt-5 rounded-xl border border-slate-200 p-3">
+              </div>
+              </PrintLayout>
+              </div>
+              <section className="no-print mx-auto max-w-[210mm] bg-white mt-5 rounded-xl border border-slate-200 p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="text-sm font-semibold text-slate-800">
                     توقيع المستلم / السائق
@@ -1044,7 +1079,6 @@ const DeliveryNotesTab = ({
                   </p>
                 )}
               </section>
-              </PrintLayout>
             </div>
           </div>
         </div>,

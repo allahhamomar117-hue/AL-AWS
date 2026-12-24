@@ -92,10 +92,10 @@ export function PackagingRows({ details }: { details: Packaging }) {
       const total = totals([item]);
       return <tr key={i} className="break-inside-avoid border-b border-slate-200">
         <td className="p-2">{i + 1}</td>
-        <td colSpan={2} className="p-2 text-right">
-          <strong>{item.name}</strong>
+        <td className="p-2 text-right"><strong>{item.name}</strong></td>
+        <td className="p-2 text-right">
           {item.groups.map((g, j) => (
-            <div key={j} className="mt-1 text-xs leading-5">
+            <div key={j} className="text-xs">
               {j > 0 && (g.description || 'كيس إضافي') + ' · '}
               {item.bags ? <>
                 {g.count} كيس × {g.kg} كغ = {totals([{ ...item, groups: [g] }]).kg} كغ
