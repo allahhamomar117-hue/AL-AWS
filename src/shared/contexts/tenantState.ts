@@ -1,3 +1,4 @@
+import type { Permissions } from '../../../supabase/functions/_shared/permissions';
 import { createContext, useContext } from 'react';
 
 export type CompanyRole = 'SUPER_ADMIN' | 'ADMIN' | 'STAFF' | 'OPERATOR' | 'DEMO_VIEWER';
@@ -13,6 +14,7 @@ export interface Company {
 }
 
 export interface CompanyMembership {
+  permissions?: Partial<Permissions>;
   user_id: string;
   company_id: string | null;
   role: CompanyRole;

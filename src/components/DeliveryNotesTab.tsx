@@ -251,6 +251,7 @@ const DeliveryNotesTab = ({
     notifyDemoBlocked,
   } = useTenant();
   const operator = membership.role === 'OPERATOR';
+  const customAccess = operator && membership.permissions !== undefined;
   const [customers, setCustomers] = useState<CustomerOption[]>([]);
   const [customerName, setCustomerName] = useState('');
   const [runs, setRuns] = useState<ProductionRun[]>([]);
@@ -358,7 +359,11 @@ const DeliveryNotesTab = ({
       setLoadingCustomerData(true);
       setError('');
       let runsQuery = supabase
-        .from(operator ? 'operator_production_runs' : 'production_runs')
+        .from(
+          customAccess
+            ? 'operator_customer_runs'
+            : operator ? 'operator_production_runs' : 'production_runs'
+        )
         .select(
           'id, customer_name, product_name, produced_quantity, delivered_quantity, run_date'
         )
@@ -400,7 +405,7 @@ const DeliveryNotesTab = ({
     return () => {
       active = false;
     };
-  }, [companyId, customerName, historyOnly, refreshKey, operator]);
+  }, [companyId, customerName, historyOnly, refreshKey, operator, customAccess]);
 
   const printDeliveryNote = async (noteId: string) => {
     setLoadingPreviewNoteId(noteId);

@@ -2,7 +2,14 @@ import { useState, type FormEvent } from 'react';
 import { FunctionsHttpError } from '@supabase/supabase-js';
 import { supabase } from '../../utils/supabaseClient';
 
+import {
+  defaultPermissions,
+  type Permissions,
+} from '../../../supabase/functions/_shared/permissions';
+import { PermissionFields } from './MemberPermissions';
+
 export interface MemberRow {
+  permissions?: Partial<Permissions>;
   id: string;
   user_id: string;
   company_id: string;
@@ -23,6 +30,8 @@ const primary =
   'min-h-11 rounded-xl bg-brand px-4 py-2 text-sm font-bold text-white disabled:opacity-60';
 
 export default function CreateCompanyUser({ companyId, onCreated }: Props) {
+  const [operator, setOperator] = useState(true);
+  const [permissions, setPermissions] = useState(defaultPermissions);
   const [open, setOpen] = useState(false);
   const [visible, setVisible] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -59,6 +68,7 @@ export default function CreateCompanyUser({ companyId, onCreated }: Props) {
           email,
           password,
           role,
+          permissions: role === 'OPERATOR' ? permissions : undefined,
           full_name: form.get('full_name'),
           company_id: companyId,
         },
@@ -77,7 +87,11 @@ export default function CreateCompanyUser({ companyId, onCreated }: Props) {
       }
       onCreated(data.member);
       setOpen(false);
-      setSuccess('تم إنشاء الحساب وإضافته إلى موظفي الشركة.');
+      setSuccess(
+        role === 'OPERATOR' && !data.member.permissions
+          ? 'تم إنشاء الحساب بالصلاحيات الافتراضية. حدّث دالة إنشاء الحسابات ثم راجع صلاحيات العامل.'
+          : 'تم إنشاء الحساب وإضافته إلى موظفي الشركة.'
+      );
     } catch {
       setError(
         'تعذر الاتصال بالخادم. تحقق من اتصالك ومن قائمة الموظفين قبل إعادة المحاولة.'
@@ -97,6 +111,8 @@ export default function CreateCompanyUser({ companyId, onCreated }: Props) {
             setError('');
             setSuccess('');
             setVisible(false);
+            setOperator(true);
+            setPermissions(defaultPermissions);
             setOpen(true);
           }}
         >
@@ -161,7 +177,12 @@ export default function CreateCompanyUser({ companyId, onCreated }: Props) {
         </div>
         <label>
           الصلاحية
-          <select className={field} name="role" defaultValue="OPERATOR">
+          <select
+            className={field}
+            name="role"
+            defaultValue="OPERATOR"
+            onChange={(event) => setOperator(event.target.value === 'OPERATOR')}
+          >
             <option value="OPERATOR">عامل معمل</option>
             <option value="ADMIN">مدير</option>
           </select>
@@ -175,6 +196,9 @@ export default function CreateCompanyUser({ companyId, onCreated }: Props) {
             autoComplete="off"
           />
         </label>
+        {operator && (
+          <PermissionFields value={permissions} onChange={setPermissions} />
+        )}
         {error && (
           <p
             role="alert"

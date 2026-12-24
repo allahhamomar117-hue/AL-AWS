@@ -1,3 +1,4 @@
+import { useTenant } from '../shared/contexts/tenantState';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { ClipboardList, Cog, Factory, PauseCircle, Wrench } from 'lucide-react';
 import { useLang } from '../shared/hooks/useLang';
@@ -39,6 +40,7 @@ function PreviewTable({
 }
 
 export default function CncPage() {
+  const { membership } = useTenant();
   const { tab = 'dashboard' } = useParams();
   const { isArabic, routePrefix } = useLang();
   const tr = (ar: string, en: string) => (isArabic ? ar : en);
@@ -222,16 +224,18 @@ export default function CncPage() {
             }
             rows={repairs}
           />
-          <Link
-            className="inline-flex items-center gap-2 rounded-xl bg-[#0044AA] px-4 py-3 text-sm font-bold text-white"
-            to={routePrefix + '/cnc/maintenance/orders'}
-          >
-            <ClipboardList size={18} aria-hidden />
-            {tr(
-              'فتح أوامر الصيانة والفواتير المسجلة',
-              'Open maintenance orders & invoices'
-            )}
-          </Link>
+          {membership.role !== 'OPERATOR' && (
+            <Link
+              className="inline-flex items-center gap-2 rounded-xl bg-[#0044AA] px-4 py-3 text-sm font-bold text-white"
+              to={routePrefix + '/cnc/maintenance/orders'}
+            >
+              <ClipboardList size={18} aria-hidden />
+              {tr(
+                'فتح أوامر الصيانة والفواتير المسجلة',
+                'Open maintenance orders & invoices'
+              )}
+            </Link>
+          )}
         </>
       )}
       {tab === 'machines' && (

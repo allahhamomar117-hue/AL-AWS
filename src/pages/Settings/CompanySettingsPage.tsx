@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { FaSignOutAlt } from 'react-icons/fa';
+import MemberPermissions from './MemberPermissions';
 import CreateCompanyUser, { type MemberRow } from './CreateCompanyUser';
 import { LuLanguages, LuMoon, LuSun } from 'react-icons/lu';
 import { useLang } from '../../shared/hooks/useLang';
@@ -103,9 +104,7 @@ const CompanySettingsPage = () => {
             .maybeSingle(),
           supabase
             .from('company_users')
-            .select(
-              'id, user_id, company_id, role, full_name, email, is_active'
-            )
+            .select('*')
             .eq('company_id', companyId)
             .neq('role', 'SUPER_ADMIN')
             .order('created_at'),
@@ -376,22 +375,27 @@ const CompanySettingsPage = () => {
 
   const updateMember = async (
     member: MemberRow,
-    patch: { role?: 'ADMIN' | 'STAFF' | 'OPERATOR'; is_active?: boolean }
+    patch: Partial<Pick<MemberRow, 'role' | 'is_active' | 'permissions'>>
   ) => {
-    if (membership.role !== 'ADMIN' && membership.role !== 'SUPER_ADMIN')
-      return;
-    const { error: updateError } = await supabase
+    if (!canManage || (brand.demo && patch.permissions)) return false;
+    setNotice('');
+    setError('');
+    const query = supabase
       .from('company_users')
       .update(patch)
       .eq('id', member.id)
       .eq('company_id', companyId);
-    if (updateError) setError(updateError.message);
-    else
-      setMembers((current) =>
-        current.map((item) =>
-          item.id === member.id ? { ...item, ...patch } : item
-        )
-      );
+    if (patch.permissions) query.eq('role', 'OPERATOR');
+    const { data, error: updateError } = await query.select('*').single();
+    if (updateError) {
+      setError(updateError.message);
+      return false;
+    }
+    setMembers((current) =>
+      current.map((item) => item.id === member.id ? (data as MemberRow) : item)
+    );
+    if (patch.permissions) setNotice('تم حفظ صلاحيات العامل.');
+    return true;
   };
 
   const appendEntry = (
@@ -1068,6 +1072,12 @@ const CompanySettingsPage = () => {
                         >
                           {accountLabel(member.email, brand.demo)}
                         </p>
+                        <MemberPermissions
+                          key={member.role}
+                          member={member}
+                          canEdit={canManage && !brand.demo}
+                          save={(permissions) => updateMember(member, { permissions })}
+                        />
                       </div>
                       <div className="flex items-center gap-3">
                         <select

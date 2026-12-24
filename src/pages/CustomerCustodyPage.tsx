@@ -125,6 +125,9 @@ const CustomerCustodyPage = ({
   const { companyId, membership, appSettings, isDemoGuest, notifyDemoBlocked } =
     useTenant();
   const operator = membership.role === 'OPERATOR';
+  const customAccess = operator && membership.permissions !== undefined;
+  const showFinance =
+    !operator || membership.permissions?.can_view_finance === true;
   const processLabels = operator ? OPERATOR_PROCESS_LABELS : PROCESS_LABELS;
   const currencySymbol = appSettings.currency_symbol || '$';
   const [movements, setMovements] = useState<DepositMovement[]>([]);
@@ -190,9 +193,13 @@ const CustomerCustodyPage = ({
           .eq('company_id', companyId)
           .order('movement_date', { ascending: false }),
         supabase
-          .from(operator ? 'operator_production_runs' : 'production_runs')
+          .from(
+            customAccess && custodyOnly
+              ? 'operator_customer_runs'
+              : operator ? 'operator_production_runs' : 'production_runs'
+          )
           .select(
-            operator
+            !showFinance || (operator && custodyOnly)
               ? 'id, process_type, customer_name, material_name, input_kg, product_name, produced_quantity, delivered_quantity, machine_name, machine_hours, run_date'
               : 'id, process_type, customer_name, material_name, input_kg, product_name, produced_quantity, delivered_quantity, machine_name, machine_hours, run_date, machine_charge, material_cost'
           )
@@ -214,7 +221,11 @@ const CustomerCustodyPage = ({
           .eq('company_id', companyId)
           .order('name'),
         supabase
-          .from(operator ? 'operator_delivery_notes' : 'delivery_notes')
+          .from(
+            customAccess
+              ? 'operator_custody_deliveries'
+              : operator ? 'operator_delivery_notes' : 'delivery_notes'
+          )
           .select(
             'id, document_number, customer_name, product_name, production_run_id, batch_number, quantity_kg, quantity_pieces, driver_name, vehicle_number, delivery_date'
           )
@@ -251,7 +262,7 @@ const CustomerCustodyPage = ({
     return () => {
       active = false;
     };
-  }, [companyId, refreshKey, operator]);
+  }, [companyId, refreshKey, operator, showFinance, custodyOnly, customAccess]);
 
   const balanceMap = new Map<string, DepositBalance>();
   for (const movement of movements) {
@@ -1268,7 +1279,7 @@ const CustomerCustodyPage = ({
                       <th className="px-3 py-3">القطعة</th>
                       <th className="px-3 py-3">منتج / تسليم</th>
                       <th className="px-3 py-3">الماكينة</th>
-                      {!operator && (
+                      {showFinance && (
                         <>
                           <th className="px-3 py-3">أجرة الماكينة</th>
                           <th className="px-3 py-3">تكلفة المواد</th>
@@ -1302,7 +1313,7 @@ const CustomerCustodyPage = ({
                           <br />
                           {formatNumber(run.machine_hours, 2)} ساعة
                         </td>
-                        {!operator && (
+                        {showFinance && (
                           <>
                             <td className="px-3 py-3">
                               {formatNumber(run.machine_charge)} {currencySymbol}

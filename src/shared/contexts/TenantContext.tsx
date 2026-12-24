@@ -318,7 +318,7 @@ export function TenantProvider({
       const { data, error: queryError } = await supabase
         .from('company_users')
         .select(
-          'user_id, company_id, role, full_name, email, is_active, companies (id, name, slug, logo_url, is_active, is_demo, created_at)'
+          '*, companies (id, name, slug, logo_url, is_active, is_demo, created_at)'
         )
         .eq('user_id', userId)
         .eq('is_active', true)
@@ -432,6 +432,52 @@ export function TenantProvider({
       active = false;
     };
   }, [userId, isDemoGuest, refreshTenantForCompany, updateCompany]);
+
+  // Database checks take effect immediately. Refresh open operator tabs as well.
+  const operator =
+    tenant?.membership.role === 'OPERATOR' ? tenant.membership : null;
+  useEffect(() => {
+    if (!operator?.company_id || isDemoGuest) return;
+    const companyId = operator.company_id;
+    let active = true;
+    let pending = false;
+    const refresh = async () => {
+      if (pending || document.hidden) return;
+      pending = true;
+      const { data, error } = await supabase
+        .from('company_users')
+        .select('*')
+        .eq('company_id', companyId)
+        .eq('user_id', operator.user_id)
+        .maybeSingle();
+      pending = false;
+      if (!active || error) return;
+      if (!data?.is_active || data.role !== 'OPERATOR') {
+        window.location.reload();
+        return;
+      }
+      if (
+        JSON.stringify(data.permissions) !==
+        JSON.stringify(operator.permissions)
+      ) {
+        setTenant((current) =>
+          current?.membership === operator
+            ? {
+                ...current,
+                membership: { ...operator, permissions: data.permissions },
+              }
+            : current
+        );
+      }
+    };
+    const timer = window.setInterval(refresh, 60000);
+    window.addEventListener('focus', refresh);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      window.removeEventListener('focus', refresh);
+    };
+  }, [operator, isDemoGuest]);
 
   if (error) {
     return (

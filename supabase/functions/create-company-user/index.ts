@@ -1,5 +1,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.107.0';
 
+import { validPermissions } from '../_shared/permissions.ts';
+
 const headers = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers':
@@ -63,9 +65,12 @@ Deno.serve(async (request) => {
       email: rawEmail,
       password,
       role,
+      permissions,
       full_name,
       company_id,
     } = body as Record<string, unknown>;
+    if (permissions !== undefined && !validPermissions(permissions))
+      return fail(400, 'قائمة الصلاحيات غير صالحة.');
     if (company_id !== undefined && company_id !== companyId)
       return fail(403, 'الشركة لا تطابق الجلسة الحالية.');
     const email =
@@ -117,10 +122,15 @@ Deno.serve(async (request) => {
         company_id: companyId,
         email,
         role,
+        ...(role === 'OPERATOR' && permissions !== undefined
+          ? { permissions }
+          : {}),
         full_name: full_name?.trim() || email.split('@')[0],
         is_active: true,
       })
-      .select('id, user_id, company_id, role, full_name, email, is_active')
+      .select(
+        'id, user_id, company_id, role, full_name, email, is_active, permissions'
+      )
       .single();
     if (insertError || !member) {
       const { error: cleanupError } = await supabaseAdmin.auth.admin.deleteUser(
