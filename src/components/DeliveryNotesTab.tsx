@@ -886,8 +886,9 @@ const DeliveryNotesTab = ({
               </div>
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto bg-slate-100 p-3 sm:p-5">
-              <div ref={previewRef} className="delivery-preview">
+              <div ref={previewRef}>
               <PrintLayout
+                salesDocument
                 title="سند تسليم بضائع"
                 englishTitle="DELIVERY NOTE"
                 documentNumber={formatDocumentNumber(
@@ -977,7 +978,7 @@ const DeliveryNotesTab = ({
                       {formatNumber(noteBeingPrinted.quantity_kg, 3)}
                     </td>
                   </tr>}
-                  <tr className="font-black text-[#0B2B4B]">
+                  <tr className="delivery-total font-black text-[#0B2B4B]">
                     <td colSpan={3} className="p-2 text-left">
                       الإجمالي
                     </td>

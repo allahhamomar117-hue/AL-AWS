@@ -3,7 +3,6 @@ import {
   useLayoutEffect,
   useRef,
   useState,
-  type CSSProperties,
   type ReactNode,
 } from 'react';
 import { BrandImage } from '../../shared/CompanyBrand';
@@ -15,18 +14,15 @@ interface PrintLayoutProps {
   englishTitle?: string;
   documentNumber?: string | number | null;
   documentNumberLabel?: string;
-  documentNumberValueClassName?: string;
-  documentNumberValueStyle?: CSSProperties;
   date?: string | null;
   dateLabel?: string;
-  dateValueClassName?: string;
-  dateValueStyle?: CSSProperties;
   notes?: string | null;
   qrCodeData?: string | null;
   showQr?: boolean;
   showSignatures?: boolean;
   recipientSignatureLabel?: string;
   managementSignatureLabel?: string;
+  salesDocument?: boolean;
   className?: string;
   headerClassName?: string;
   metaClassName?: string;
@@ -158,18 +154,15 @@ const PrintLayout = ({
   englishTitle,
   documentNumber,
   documentNumberLabel = 'رقم المستند',
-  documentNumberValueClassName = '',
-  documentNumberValueStyle,
   date,
   dateLabel = 'التاريخ',
-  dateValueClassName = '',
-  dateValueStyle,
   notes,
   qrCodeData,
   showQr = false,
   showSignatures = true,
   recipientSignatureLabel = 'توقيع المستلم',
   managementSignatureLabel = 'ختم وتوقيع إدارة المعمل',
+  salesDocument = false,
   className = '',
   headerClassName = '',
   metaClassName = '',
@@ -188,18 +181,22 @@ const PrintLayout = ({
       ? null
       : document.getElementById('print-root');
 
+  const logoFallback = salesDocument && brand.official ? (
+    <span className="sales-wordmark" dir="ltr">AL-AWS</span>
+  ) : null;
+
   const renderPage = (page: PageRange) => (
     <article
       key={page.start}
       dir="rtl"
       lang={AR_LOCALE}
-      className={`print-layout print-document relative isolate w-full max-w-full box-border overflow-hidden bg-white p-4 text-[#0B1F3A] sm:p-6 print:min-h-[210mm] print:flex print:flex-col print:p-4 ${className}`}
+      className={`print-layout print-document ${salesDocument ? 'sales-document' : ''} relative isolate w-full max-w-full box-border overflow-hidden bg-white p-4 text-[#0B1F3A] sm:p-6 print:min-h-[210mm] print:flex print:flex-col print:p-4 ${className}`}
     >
       <div
         className="print-watermark absolute inset-0 flex items-center justify-center pointer-events-none z-0 overflow-hidden"
         aria-hidden="true"
       >
-        <BrandImage brand={brand} decorative />
+        <BrandImage brand={brand} fallback={logoFallback} decorative />
       </div>
       <header
         className={`print-document-header relative z-10 ${headerClassName}`}
@@ -226,6 +223,7 @@ const PrintLayout = ({
         <div className="print-header-company" dir="rtl">
           <BrandImage
             brand={brand}
+            fallback={logoFallback}
             className="print-brand-image shrink-0 object-contain"
             decorative
           />
@@ -248,8 +246,7 @@ const PrintLayout = ({
               {documentNumberLabel}:{' '}
               <strong
                 dir="ltr"
-                className={`print-document-number ${documentNumberValueClassName} font-mono text-[22px] font-extrabold text-[#0B1F3A]`}
-                style={documentNumberValueStyle}
+                className="print-document-number font-mono text-[22px] font-extrabold text-[#0B1F3A]"
               >
                 {normalizeEnglishNumerals(String(documentNumber))}
               </strong>
@@ -267,8 +264,7 @@ const PrintLayout = ({
                 {dateLabel}:{' '}
                 <strong
                   dir="ltr"
-                  className={`print-document-date ${dateValueClassName} font-mono text-[18px] font-bold text-[#0B1F3A]`}
-                  style={dateValueStyle}
+                  className="print-document-date font-mono text-[18px] font-bold text-[#0B1F3A]"
                 >
                   {normalizeEnglishNumerals(date)}
                 </strong>
@@ -363,7 +359,7 @@ const PrintLayout = ({
   const documentContent = renderPage(fullDocument);
   return (
     <>
-      {documentContent}
+      {salesDocument ? <PaperPreview>{documentContent}</PaperPreview> : documentContent}
       {printRoot && createPortal(documentContent, printRoot)}
     </>
   );

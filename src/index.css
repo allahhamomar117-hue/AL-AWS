@@ -648,7 +648,7 @@ body {
 }
 
 :where(#print-root, .print-preview) {
-  .print-document:is(.invoice-print-document, .quote-print-document) {
+  .print-document.sales-document {
     width: 148mm !important;
     color-scheme: light;
     font-family: 'Rubik', 'Tajawal', sans-serif;
@@ -848,49 +848,9 @@ body {
     font-size: 9.5pt !important;
   }
 
-  .print-document.invoice-print-document .invoice-items-table {
-    display: block !important;
-    border: 0 !important;
-    margin-bottom: 3mm !important;
-  }
-
-  .print-document.invoice-print-document .invoice-items-table table {
-    display: table !important;
-    font-size: 9.5pt !important;
-  }
-
   .print-document.invoice-print-document .invoice-parties,
   .print-document.delivery-note-print-document .delivery-parties {
     font-size: 9.5pt !important;
-  }
-
-  .print-document.invoice-print-document .invoice-parties {
-    margin-bottom: 2mm !important;
-    padding-bottom: 2mm !important;
-  }
-
-  .print-document.invoice-print-document .invoice-totals {
-    margin-bottom: 3mm !important;
-  }
-
-  .print-document.invoice-print-document .invoice-totals-row {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
-    gap: 3mm !important;
-  }
-
-  .print-document.invoice-print-document .invoice-total-boxes {
-    align-items: flex-start !important;
-  }
-
-  .print-document.invoice-print-document .invoice-total-boxes > .print-summary {
-    box-sizing: border-box !important;
-    width: 100% !important;
-    max-width: 100% !important;
-  }
-
-  .print-document.invoice-print-document .invoice-amount-words {
-    min-width: 0 !important;
-    overflow-wrap: anywhere;
   }
 
   .print-document.delivery-note-print-document .delivery-items-table {
@@ -1457,176 +1417,11 @@ body {
     font-size: 14pt !important;
   }
 
-  .print-document.invoice-print-document .print-document-meta,
-  .print-document.invoice-print-document .print-document-meta p,
-  .print-document.invoice-print-document .print-document-meta strong {
-    font-size: 10.5pt !important;
-    font-weight: 600 !important;
-  }
-
-  .print-document.invoice-print-document .invoice-parties {
-    font-size: 9.75pt !important;
-  }
-
-  .print-document.invoice-print-document .invoice-parties h2 {
-    font-size: 10.5pt !important;
-  }
-
-  .print-document.invoice-print-document .invoice-parties p:first-of-type {
-    font-size: 12pt !important;
-  }
-
-  .print-document.invoice-print-document .invoice-parties p:last-of-type {
-    font-size: 9.75pt !important;
-  }
-
-  .print-document.invoice-print-document .invoice-items-table table {
-    font-size: 9.75pt !important;
-  }
-
-  .print-document.invoice-print-document .invoice-items-table th {
-    padding-top: 2.5mm !important;
-    padding-bottom: 2.5mm !important;
-    font-size: 10.5pt !important;
-    font-weight: 700 !important;
-  }
-
-  .print-document.invoice-print-document .invoice-items-table td,
-  .print-document.invoice-print-document .invoice-items-table td > *,
-  .print-document.invoice-print-document .invoice-items-table td > div {
-    font-size: 9.75pt !important;
-  }
-
-  .print-document.invoice-print-document
-    .invoice-items-table
-    td
-    > div:first-child {
-    font-size: 11.25pt !important;
-    font-weight: 700 !important;
-  }
-
-  .print-document.invoice-print-document .invoice-totals {
-    gap: 2mm !important;
-  }
-
-  .print-document.invoice-print-document .print-summary {
-    width: 78mm !important;
-    min-height: 12mm;
-    padding: 3mm !important;
-  }
-
-  .print-document.invoice-print-document .print-summary > span,
-  .print-document.invoice-print-document .print-summary > div > span {
-    font-size: 11.25pt !important;
-  }
-
-  .print-document.invoice-print-document .invoice-grand-total-value {
-    font-size: 16.5pt !important;
-    font-weight: 700 !important;
-  }
-
   .print-document .print-footer-contact {
     font-size: 11.25pt !important;
     font-weight: 700 !important;
   }
 
-  .print-document.invoice-print-document .print-signatures {
-    font-size: 11.25pt !important;
-    font-weight: 700 !important;
-  }
-
-  .print-document.invoice-print-document .print-document-number {
-    font-size: 22px !important;
-    font-weight: 700 !important;
-  }
-
-  .print-document.invoice-print-document .print-document-date {
-    font-size: 15px !important;
-  }
-
-  .print-document.invoice-print-document .invoice-client-name {
-    font-size: 18px !important;
-    font-weight: 700 !important;
-  }
-
-  .print-document.invoice-print-document .invoice-parties p:last-of-type {
-    font-size: 15px !important;
-  }
-
-  .print-document.invoice-print-document .invoice-items-table th {
-    font-size: 15px !important;
-  }
-
-  .print-document.invoice-print-document .invoice-items-table td,
-  .print-document.invoice-print-document .invoice-items-table td > * {
-    font-size: 15px !important;
-  }
-
-  .print-document.invoice-print-document
-    .invoice-items-table
-    td
-    > div:nth-child(n + 2) {
-    font-size: 14px !important;
-  }
-
-  .print-document.invoice-print-document .invoice-subtotal-label,
-  .print-document.invoice-print-document .invoice-subtotal-value {
-    font-size: 16px !important;
-  }
-
-  .print-document.invoice-print-document .invoice-grand-total-value {
-    font-size: 24px !important;
-    font-weight: 700 !important;
-  }
-
-  .print-document.invoice-print-document .print-signatures,
-  .print-document.invoice-print-document .print-signatures > div,
-  .print-document.invoice-print-document .print-signatures > div > div {
-    font-size: 16px !important;
-    font-weight: 700 !important;
-  }
-
-  .print-document.invoice-print-document .print-footer-thanks,
-  .print-document.invoice-print-document .print-footer-contact,
-  .print-document.invoice-print-document .print-footer-contact strong {
-    font-size: 16px !important;
-    font-weight: 700 !important;
-  }
-
-  .print-document.invoice-print-document .print-footer-contact strong {
-    font-size: 18px !important;
-  }
-}
-
-:where(#print-root, .print-preview) {
-  .print-document.invoice-print-document .print-document-number {
-    font-size: 24px !important;
-    font-weight: 800 !important;
-    line-height: 1 !important;
-  }
-
-  .print-document.invoice-print-document .print-document-date {
-    font-size: 19px !important;
-    font-weight: 700 !important;
-    line-height: 1 !important;
-  }
-
-  .print-document.invoice-print-document .invoice-items-table tbody td {
-    padding-top: 12px !important;
-    padding-bottom: 12px !important;
-    vertical-align: middle !important;
-  }
-
-  .print-document.invoice-print-document .invoice-item-subtitle {
-    white-space: normal !important;
-    overflow-wrap: anywhere !important;
-  }
-
-  .print-document.invoice-print-document .invoice-amount-words > strong {
-    font-size: 16px !important;
-    font-weight: 700 !important;
-    line-height: 1.375 !important;
-  }
 }
 
 :where(#print-root, .print-preview) {
@@ -1668,72 +1463,6 @@ body {
 
   .print-document .print-footer-contact strong {
     font-size: 18px !important;
-    font-weight: 700 !important;
-  }
-
-  .print-document.invoice-print-document .print-document-meta {
-    flex-wrap: nowrap !important;
-  }
-
-  .print-document.invoice-print-document .print-document-meta p {
-    font-size: 15px !important;
-  }
-
-  .print-document.invoice-print-document .print-document-number {
-    font-size: 26px !important;
-    font-weight: 800 !important;
-  }
-
-  .print-document.invoice-print-document .print-document-date {
-    font-size: 16px !important;
-    font-weight: 600 !important;
-  }
-
-  .print-document.invoice-print-document .invoice-parties h2,
-  .print-document.invoice-print-document .invoice-client-name {
-    font-size: 20px !important;
-    font-weight: 700 !important;
-  }
-
-  .print-document.invoice-print-document .invoice-parties p:last-of-type {
-    font-size: 15px !important;
-  }
-
-  .print-document.invoice-print-document .invoice-items-table th {
-    padding-top: 12px !important;
-    padding-bottom: 12px !important;
-    font-size: 17px !important;
-    font-weight: 700 !important;
-  }
-
-  .print-document.invoice-print-document .invoice-items-table td,
-  .print-document.invoice-print-document .invoice-items-table td > *,
-  .print-document.invoice-print-document .invoice-items-table td > div {
-    font-size: 17px !important;
-  }
-
-  .print-document.invoice-print-document
-    .invoice-items-table
-    td
-    > div:nth-child(n + 2) {
-    font-size: 15px !important;
-  }
-
-  .print-document.invoice-print-document .invoice-subtotal-label,
-  .print-document.invoice-print-document .invoice-subtotal-value {
-    font-size: 18px !important;
-    font-weight: 600 !important;
-  }
-
-  .print-document.invoice-print-document .invoice-grand-total-value {
-    font-size: 28px !important;
-    font-weight: 800 !important;
-  }
-
-  .print-document.invoice-print-document .print-signatures,
-  .print-document.invoice-print-document .print-signatures > div,
-  .print-document.invoice-print-document .print-signatures > div > div {
-    font-size: 16px !important;
     font-weight: 700 !important;
   }
 
@@ -1823,49 +1552,6 @@ body {
     overflow-wrap: anywhere;
   }
 
-  .print-document.invoice-print-document .invoice-items-table,
-  .print-document.invoice-print-document .invoice-items-table table {
-    width: 100% !important;
-    max-width: 100% !important;
-  }
-
-  .print-document.invoice-print-document .invoice-items-table table {
-    table-layout: fixed !important;
-  }
-
-  .print-document.invoice-print-document .invoice-items-table th,
-  .print-document.invoice-print-document .invoice-items-table td {
-    padding-left: 1.5mm !important;
-    padding-right: 1.5mm !important;
-    overflow-wrap: anywhere;
-  }
-
-  .print-document.invoice-print-document .invoice-items-table th {
-    font-size: 15px !important;
-  }
-
-  .print-document.invoice-print-document .invoice-items-table td,
-  .print-document.invoice-print-document .invoice-items-table td > *,
-  .print-document.invoice-print-document .invoice-items-table td > div {
-    font-size: 15px !important;
-  }
-
-  .print-document.invoice-print-document
-    .invoice-items-table
-    td
-    > div:nth-child(n + 2) {
-    font-size: 14px !important;
-  }
-
-  .print-document.invoice-print-document .print-summary {
-    width: 100% !important;
-    max-width: 78mm !important;
-  }
-
-  .print-document.invoice-print-document .invoice-grand-total-value {
-    font-size: 24px !important;
-  }
-
   .print-document .print-footer-copy {
     width: 100% !important;
     align-items: center !important;
@@ -1881,36 +1567,6 @@ body {
   }
 }
 
-.print-document.invoice-print-document .print-amount-words-label {
-  font-size: 13px !important;
-}
-
-:where(#print-root, .print-preview) {
-  .print-document.invoice-print-document .print-invoice-number {
-    font-size: 20pt !important;
-    font-weight: 800 !important;
-    line-height: 1 !important;
-  }
-
-  .print-document.invoice-print-document .print-invoice-date {
-    font-size: 14pt !important;
-    font-weight: 700 !important;
-    line-height: 1 !important;
-  }
-
-  .print-document.invoice-print-document .print-amount-words-label {
-    font-size: 13px !important;
-  }
-
-  .print-document.invoice-print-document
-    .invoice-amount-words
-    > strong.print-amount-words {
-    font-size: 14.5pt !important;
-    font-weight: 700 !important;
-    line-height: 1.35 !important;
-  }
-}
-
 @media screen {
   .interactive-card:focus-visible,
   button:focus-visible,
@@ -1918,7 +1574,6 @@ body {
     outline: 2px solid rgb(59 130 246 / 60%);
     outline-offset: 2px;
   }
-
 
   input:not([type='checkbox']):not([type='radio']):not([type='color']),
   select,
@@ -2061,20 +1716,6 @@ body {
 }
 
 :is(#print-root, .print-preview) {
-  .invoice-items-table :is(td, th) {
-    padding-block: .85mm !important;
-    line-height: 1.3 !important;
-  }
-
-  .invoice-items-table[data-compact="true"] :is(td, th, td > *) {
-    font-size: 10pt !important;
-    line-height: 1.25 !important;
-  }
-
-  .invoice-items-table:has(th:nth-child(7)) :is(td, th, td > *) {
-    font-size: 8.5pt !important;
-    padding-inline: .5mm !important;
-  }
 
   .invoice-print-document .invoice-totals {
     margin-block: 2mm !important;
@@ -2147,15 +1788,6 @@ body {
   }
 }
 
-.delivery-preview {
-  container-type: inline-size;
-}
-
-.delivery-preview .delivery-note-print-document {
-  zoom: min(1, tan(atan2(100cqw, 210mm)));
-  box-shadow: 0 2px 10px #0b1f3a20;
-}
-
 .print-document.delivery-note-print-document {
   display: flex !important;
   flex-direction: column;
@@ -2171,45 +1803,12 @@ body {
   overflow-wrap: anywhere;
 }
 
-.delivery-note-print-document .print-document-header {
-  margin-bottom: 3mm !important;
-  border-top-width: 5px;
-}
-
-.delivery-note-print-document .print-header-title-frame {
-  flex: 0 0 31%;
-}
-
-.delivery-note-print-document .print-header-title h1 {
-  font-size: 15pt !important;
-}
-
-.delivery-note-print-document .print-header-slashes {
-  width: 50px !important;
-  flex-basis: 50px !important;
-}
-
-.delivery-note-print-document .print-header-company {
-  margin-left: 60mm;
-  padding: 1mm !important;
-}
-
-.delivery-note-print-document .print-header-company img {
-  max-width: 29mm;
-}
-
-.delivery-note-print-document .print-company-divider {
-  width: 1px;
-  height: 3rem;
-  align-self: center;
-}
-
 .delivery-note-print-document .print-document-meta {
   position: absolute;
-  left: 70mm;
-  top: 8mm;
-  width: 57mm !important;
-  height: 16mm;
+  left: 55mm;
+  top: 5mm;
+  width: 64mm !important;
+  height: 19mm;
   flex-direction: column;
   justify-content: center;
   gap: 1mm;
@@ -2224,10 +1823,6 @@ body {
 
 .delivery-note-print-document .print-meta-divider {
   display: none;
-}
-
-.print-document.delivery-note-print-document .print-document-meta strong {
-  font-size: 11pt !important;
 }
 
 .delivery-note-print-document .print-content {
@@ -2300,34 +1895,239 @@ body {
   height: 100%;
 }
 
-.print-document.delivery-note-print-document .print-footer-copy {
-  margin-top: 2mm !important;
-  padding: 2mm 1mm !important;
-  align-items: center;
-}
-
-.print-document.delivery-note-print-document .print-footer-thanks {
-  font-size: 20px !important;
-  font-weight: 700;
-}
-
-.print-document.delivery-note-print-document .print-footer-contact {
-  flex-direction: row;
-  gap: 2mm;
-  font-size: 16px !important;
-  font-weight: 700;
-}
-
-.print-document.delivery-note-print-document .print-footer-contact strong {
-  font-size: 18px !important;
-}
-
-.delivery-note-print-document .print-footer-copy :is(strong, span),
 .delivery-note-print-document .delivery-parties h2 {
   line-height: 1.4 !important;
 }
 
-.delivery-note-print-document .print-footer-contact span,
 .delivery-note-print-document .print-document-meta p {
   font-size: 9.5pt !important;
+}
+
+/* Fixed A5 sales sheets share typography and spacing across both render targets. */
+.print-document.sales-document {
+  --ink: #102f52;
+  --accent: #1459a6;
+  --rule: #d2e0ed;
+  --tint: #edf5fd;
+  font-variant-numeric: tabular-nums;
+  print-color-adjust: exact;
+
+  .sales-wordmark {
+    font-weight: 800;
+    color: #087e83;
+    font-size: 18px !important;
+  }
+
+  .print-watermark .sales-wordmark {
+    font-size: 96px !important;
+  }
+
+  .print-watermark :is(img, .sales-wordmark) {
+    opacity: .035;
+  }
+
+  .print-document-header {
+    min-height: 21mm !important;
+    align-items: center;
+    border-top: 2px solid var(--accent);
+  }
+
+  .print-header-slashes,
+  .print-footer-stripes {
+    display: none !important;
+  }
+
+  .print-header-title-frame {
+    flex: 0 0 46mm;
+  }
+
+  .print-header-title {
+    clip-path: none !important;
+    background: var(--tint) !important;
+    color: var(--ink) !important;
+    border-left: 3px solid var(--accent);
+    border-radius: 2mm;
+    padding: 2mm;
+    height: auto;
+  }
+
+  .print-header-title h1 {
+    font-size: 19px !important;
+  }
+
+  .print-header-title p {
+    color: var(--accent) !important;
+    font-size: 10px !important;
+    letter-spacing: .16em;
+  }
+
+  .print-company-copy span {
+    font-size: 12px !important;
+  }
+
+  .print-document-meta {
+    color: #435d76;
+    border: 1px solid var(--rule);
+    border-radius: 2mm;
+    background: #f6f9fc !important;
+    padding-inline: 3mm !important;
+    margin-bottom: 3mm;
+    font-weight: 600;
+    flex-wrap: nowrap !important;
+  }
+
+  .print-document-meta strong {
+    color: var(--ink);
+    font-family: Arial, sans-serif;
+    font-size: 20px !important;
+    font-weight: 700;
+    line-height: 1.15 !important;
+  }
+
+  .print-document-meta .print-document-number {
+    font-size: 24px !important;
+    color: var(--accent);
+  }
+
+  &.delivery-note-print-document .print-header-company {
+    margin-left: 72mm;
+  }
+
+  :is(th, td) {
+    padding: 1.65mm 1.5mm !important;
+    border-bottom: 1px solid var(--rule);
+    vertical-align: middle;
+  }
+
+  th {
+    background: var(--ink) !important;
+  }
+
+  tbody tr:nth-child(even) {
+    background-color: #eff5fbba !important;
+  }
+
+  .delivery-total td {
+    border-top: 2px solid var(--accent);
+    background: var(--tint);
+    font-weight: 800;
+    color: var(--ink);
+  }
+
+  .invoice-parties {
+    margin-bottom: 2mm;
+    padding-bottom: 2mm;
+  }
+
+  .invoice-parties :is(h2, p:last-child) {
+    font-size: 14px !important;
+  }
+
+  .invoice-client-name {
+    font-size: 17px !important;
+  }
+
+  .invoice-items-table {
+    margin-bottom: 3mm;
+    border: 0;
+  }
+
+  .invoice-items-table :is(td, th, td > div) {
+    font-size: 14px !important;
+  }
+
+  .invoice-items-table[data-compact="true"] :is(td, th) {
+    padding-block: 1.25mm !important;
+  }
+
+  .invoice-items-table:has(th:nth-child(6)) {
+    :is(td, th, td > div) {
+      font-size: 11px !important;
+      padding-inline: .5mm !important;
+    }
+
+    :is(td, th):first-child {
+      width: 22%;
+    }
+
+    th:nth-last-child(-n+2) {
+      width: 17%;
+    }
+  }
+
+  bdi {
+    font-family: Arial, sans-serif;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .invoice-totals-row {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .print-summary {
+    gap: 2mm;
+    padding: 1.5mm 2mm;
+    max-width: none;
+  }
+
+  .print-summary bdi {
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  .invoice-final,
+  .quote-final {
+    border: 1px solid #aac9e9;
+    background: var(--tint);
+    color: var(--ink);
+    padding: 2mm;
+    border-radius: 2mm;
+  }
+
+  .invoice-final bdi,
+  .quote-item-total {
+    color: var(--accent);
+    font-size: 19px !important;
+    font-weight: 800;
+  }
+
+  .invoice-amount-words {
+    border: 1px solid var(--rule);
+    border-radius: 2mm;
+    padding: 3mm;
+    color: var(--accent);
+  }
+
+  .print-amount-words-label {
+    color: inherit;
+    font-weight: 700;
+  }
+
+  .print-amount-words {
+    font-size: 14px !important;
+    line-height: 1.6 !important;
+  }
+
+  .quote-item h3 {
+    border-radius: 2mm 2mm 0 0;
+    background-color: var(--ink);
+  }
+
+  .quote-item th {
+    background: #dfebf7 !important;
+    color: var(--ink) !important;
+  }
+
+  .print-footer-copy {
+    border-top: 1px solid var(--rule) !important;
+    padding: 2mm 0 0 !important;
+    margin-top: 2mm !important;
+  }
+
+  .print-footer-thanks,
+  .print-footer-contact strong {
+    font-size: 16px !important;
+    color: var(--ink) !important;
+  }
 }

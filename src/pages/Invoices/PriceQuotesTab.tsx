@@ -487,6 +487,7 @@ const PriceQuotesTab = ({
 
   const printQuote = (quote: PriceQuote, items: PriceQuoteItem[]) => (
     <PrintLayout
+      salesDocument
       title="عرض سعر"
       englishTitle="QUOTATION"
       documentNumber={formatDocumentNumber('Q', quote.document_number)}
@@ -505,7 +506,7 @@ const PriceQuotesTab = ({
                 {quote.title}
               </h2>
             </div>
-            <div className="border-s border-slate-300 pe-3">
+            <div className="border-s border-slate-300 ps-3">
               <p className="text-xs font-bold text-[#0044AA]">مقدم إلى</p>
               <p className="mt-1 text-base font-black text-[#0B1F3A]">
                 {quote.customer_name}
@@ -573,7 +574,7 @@ const PriceQuotesTab = ({
                             {formatNumber(hours)} ساعة
                           </td>
                           <td className="border-b border-slate-200 p-2 font-bold">
-                            {formatNumber(rent)} {quoteCurrency}
+                            <bdi dir="ltr">{formatNumber(rent)} {quoteCurrency}</bdi>
                           </td>
                         </tr>
                         <tr>
@@ -582,16 +583,16 @@ const PriceQuotesTab = ({
                             {formatNumber(rent)} ÷ {formatNumber(hours)}
                           </td>
                           <td className="p-2 font-bold">
-                            {formatNumber(values.hourlyRate)} {quoteCurrency}
+                            <bdi dir="ltr">{formatNumber(values.hourlyRate)} {quoteCurrency}</bdi>
                           </td>
                         </tr>
                       </tbody>
                     </table>
                   </div>
-                  <div className="mt-2 flex items-center justify-between bg-[#0754b8] px-3 py-2 text-white">
+                  <div className="quote-final mt-2 flex items-center justify-between bg-[#0754b8] px-3 py-2 text-white">
                     <strong className="text-xs">أجرة تصنيع الكيلوغرام</strong>
                     <strong className="quote-item-total text-base">
-                      {formatNumber(values.costPerKg)} {quoteCurrency} / كغ
+                      <bdi dir="ltr">{formatNumber(values.costPerKg)} {quoteCurrency}</bdi> / كغ
                     </strong>
                   </div>
                   {item.note && (

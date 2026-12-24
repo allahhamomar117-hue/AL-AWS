@@ -177,13 +177,19 @@ const formatAmountInArabicWords = (amount: number, currencySymbol: string) => {
   return `${integerToArabicWords(wholeAmount)} ${currencyName}${minorText} فقط لا غير`;
 };
 
+const printMoney = (value: number, currency: string) => {
+  // Keep the invoice's existing rounding before grouping the integer digits.
+  const amount = value.toFixed(2).replace(/\B(?=(\d{3})+\.)/g, ',');
+  return <bdi dir="ltr">{amount} {currency}</bdi>;
+};
+
 const formatInvoiceDate = (value: string) => {
   const date = new Date(value);
   if (!Number.isFinite(date.getTime())) return '—';
   const month = String(date.getUTCMonth() + 1).padStart(2, '0');
   const day = String(date.getUTCDate()).padStart(2, '0');
 
-  return `${date.getUTCFullYear()}/${month}/${day}`;
+  return `${date.getUTCFullYear()}-${month}-${day}`;
 };
 
 const InvoiceViewPage: React.FC = () => {
@@ -605,6 +611,7 @@ const InvoiceViewPage: React.FC = () => {
           </div>
         )}
         <PrintLayout
+          salesDocument
           title={
             invoiceData.invoiceType === 'products'
               ? 'فاتورة منتجات'
@@ -618,16 +625,8 @@ const InvoiceViewPage: React.FC = () => {
             )
           )}
           documentNumberLabel="رقم الفاتورة"
-          documentNumberValueClassName="print-invoice-number"
-          documentNumberValueStyle={{
-            fontSize: '20pt',
-            fontWeight: 800,
-            lineHeight: 1,
-          }}
           date={formatInvoiceDate(invoiceData.date)}
           dateLabel="تاريخ الإصدار"
-          dateValueClassName="print-invoice-date"
-          dateValueStyle={{ fontSize: '14pt', fontWeight: 700, lineHeight: 1 }}
           className="invoice-print-document"
         >
           {({ start, end, last }) => (
@@ -690,10 +689,7 @@ const InvoiceViewPage: React.FC = () => {
                                 key={col.id}
                                 className={`px-1.5 py-3 align-middle font-mono text-[17px] ${col.align} ${col.id === 'total' ? 'font-bold text-primary-700' : ''}`}
                               >
-                                {currencySymbol}{' '}
-                                {Number(
-                                  item[col.id as keyof InvoiceItem]
-                                ).toFixed(2)}
+                                {printMoney(Number(item[col.id]), currencySymbol)}
                               </td>
                             );
                           }
@@ -746,7 +742,7 @@ const InvoiceViewPage: React.FC = () => {
                           {t('invoices.view.subtotal')}
                         </span>
                         <span className="invoice-subtotal-value font-semibold font-mono text-[18px] text-gray-900">
-                          {currencySymbol} {invoiceData.subTotal.toFixed(2)}
+                          {printMoney(invoiceData.subTotal, currencySymbol)}
                         </span>
                       </div>
                       {invoiceData.discount > 0 && (
@@ -755,11 +751,11 @@ const InvoiceViewPage: React.FC = () => {
                             {t('invoices.view.discount')}
                           </span>
                           <span className="font-bold font-mono text-gray-900 text-[15px]">
-                            {currencySymbol} {invoiceData.discount.toFixed(2)}
+                            {printMoney(invoiceData.discount, currencySymbol)}
                           </span>
                         </div>
                       )}
-                      <div className="print-summary w-full max-w-[300px] flex justify-between items-center rounded-lg border border-[#0044AA] bg-[#EFF6FF] p-3 text-[#0044AA]">
+                      <div className="print-summary invoice-final w-full max-w-[300px] flex justify-between items-center rounded-lg border border-[#0044AA] bg-[#EFF6FF] p-3 text-[#0044AA]">
                         <div className="flex items-center gap-1.5">
                           <LuWallet className="w-4 h-4 opacity-80" />
                           <span className="text-[16px] font-bold">
@@ -767,7 +763,7 @@ const InvoiceViewPage: React.FC = () => {
                           </span>
                         </div>
                         <span className="invoice-grand-total-value text-[28px] font-extrabold font-mono">
-                          {currencySymbol} {invoiceData.finalTotal.toFixed(2)}
+                          {printMoney(invoiceData.finalTotal, currencySymbol)}
                         </span>
                       </div>
                       {invoiceData.paidAmount > 0 && (
@@ -777,8 +773,7 @@ const InvoiceViewPage: React.FC = () => {
                               المبلغ المدفوع
                             </span>
                             <span className="font-bold font-mono text-gray-900">
-                              {currencySymbol}{' '}
-                              {invoiceData.paidAmount.toFixed(2)}
+                              {printMoney(invoiceData.paidAmount, currencySymbol)}
                             </span>
                           </div>
                           <div className="print-summary w-full max-w-[300px] flex justify-between items-center rounded-md border border-[#0044AA]/25 bg-[#F8FAFC] p-2 text-xs">
@@ -786,11 +781,13 @@ const InvoiceViewPage: React.FC = () => {
                               الرصيد المتبقي
                             </span>
                             <span className="font-black font-mono text-[#0044AA]">
-                              {currencySymbol}{' '}
-                              {Math.max(
-                                0,
-                                invoiceData.finalTotal - invoiceData.paidAmount
-                              ).toFixed(2)}
+                              {printMoney(
+                                Math.max(
+                                  0,
+                                  invoiceData.finalTotal - invoiceData.paidAmount
+                                ),
+                                currencySymbol
+                              )}
                             </span>
                           </div>
                         </>
@@ -805,11 +802,6 @@ const InvoiceViewPage: React.FC = () => {
                       </span>
                       <strong
                         className="print-amount-words mt-1 block font-bold text-[#0B1F3A]"
-                        style={{
-                          fontSize: '14.5pt',
-                          fontWeight: 700,
-                          lineHeight: 1.35,
-                        }}
                       >
                         {normalizeEnglishNumerals(
                           formatAmountInArabicWords(
