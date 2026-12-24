@@ -27,6 +27,8 @@ import PageSkeleton from './shared/components/PageSkeleton';
 import TopNavbar from './shared/TopNavbar';
 import CompanyBrand from './shared/CompanyBrand';
 import { useTenant } from './shared/contexts/tenantState';
+import WorkspaceSwitcher from './shared/WorkspaceSwitcher';
+import { cncTabs, rememberWorkspace, savedWorkspace } from './shared/workspace';
 
 const MainLayout = () => {
   const { lang } = useParams();
@@ -44,7 +46,24 @@ const MainLayout = () => {
       ? `/demo/${isLang(lang) ? lang : 'ar'}`
       : `/${isLang(lang) ? lang : 'ar'}`;
   const isEnglish = i18n.language === 'en';
+  const sharedPage = ['settings', 'companies', 'admin', 'company-settings'].includes(
+    currentRoute
+  );
+  const isCnc =
+    currentRoute === 'cnc' || (sharedPage && savedWorkspace() === 'cnc');
+  const workspace = isCnc ? 'cnc' : 'plastic';
+  const activePath =
+    currentRoute === 'cnc'
+      ? routeParts.slice(routeOffset, routeOffset + 2).join('/').toLowerCase()
+      : currentRoute;
+  const tabs = cncTabs(isEnglish);
+
+  useEffect(() => {
+    rememberWorkspace(workspace);
+  }, [workspace]);
+
   const routeTitles: Record<string, string> = {
+    cnc: tabs.find(({ path }) => path === activePath)?.label ?? tabs[0].label,
     molds: t('nav.molds'),
     'mold-work-orders': t('nav.mold_work_orders'),
     operations: isEnglish ? 'Operations' : 'التشغيل',
@@ -113,14 +132,14 @@ const MainLayout = () => {
         window.dispatchEvent(new Event('demo-action-blocked'));
       }}
     >
-      <div className="no-print hidden md:flex print:hidden">
-        <TopNavbar />
+      <div className="no-print sticky top-0 z-40 hidden md:flex print:hidden">
+        <TopNavbar workspace={workspace} activePath={activePath} />
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col bg-transparent">
         <header className="no-print sticky top-0 z-30 flex min-h-14 items-center justify-between border-b border-slate-200/80 bg-white/95 px-3 text-slate-900 backdrop-blur-md md:hidden">
           <Link
-            to={routePrefix}
+            to={isCnc ? routePrefix + '/cnc' : routePrefix}
             aria-label={t('nav.dashboard')}
             className="flex h-10 max-w-20 shrink-0 cursor-pointer items-center justify-center rounded-md bg-transparent p-0"
           >
@@ -131,7 +150,7 @@ const MainLayout = () => {
             />
           </Link>
 
-          <h1 className="min-w-0 flex-1 wrap-anywhere px-2 text-center text-sm font-bold text-slate-800">
+          <h1 className="min-w-0 flex-1 truncate px-2 text-center text-sm font-bold text-slate-800">
             {currentPageTitle}
           </h1>
 
@@ -147,6 +166,7 @@ const MainLayout = () => {
                 <Factory aria-hidden="true" size={17} />
               </button>
             )}
+            <WorkspaceSwitcher workspace={workspace} />
             <button
               type="button"
               onClick={() => navigate(`${routePrefix}/settings`)}
@@ -197,7 +217,7 @@ const MainLayout = () => {
         aria-label={isEnglish ? 'Primary navigation' : 'التنقل الرئيسي'}
         className="no-print no-scrollbar fixed bottom-0 inset-x-0 z-40 flex items-center gap-1 overflow-x-auto border-t border-slate-200 bg-white/95 px-2 py-1.5 pb-[calc(env(safe-area-inset-bottom)+0.375rem)] shadow-lg backdrop-blur-md md:hidden"
       >
-        {[
+        {(isCnc ? tabs : [
           {
             key: 'operations',
             label: isEnglish ? 'Operations' : 'التشغيل',
@@ -263,11 +283,11 @@ const MainLayout = () => {
             path: 'invoices',
             Icon: ReceiptText,
           },
-        ]
-          .filter(({ enabled }) => enabled !== false)
+        ])
+          .filter((item) => !('enabled' in item) || item.enabled !== false)
           .map(({ key, label, path, Icon }) => {
             const active =
-              currentRoute.toLowerCase() === path.toLowerCase() ||
+              activePath === path.toLowerCase() ||
               (path === 'operations' && currentRoute === 'customer-custody') ||
               (path === 'admin' && currentRoute === 'companies');
             return (

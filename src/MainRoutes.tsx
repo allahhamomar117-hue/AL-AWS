@@ -4,7 +4,9 @@ import i18n, { isLang, type Lang } from './i18n';
 import MainLayout from './MainLayout';
 import { useTenant } from './shared/contexts/tenantState';
 import PageLoader from './components/ui/PageLoader';
+import { savedWorkspace } from './shared/workspace';
 
+const CncPage = lazy(() => import('./pages/CncPage'));
 const Dashboard = lazy(() => import('./pages/Dashboard/Dashboard'));
 const Inventory = lazy(() => import('./pages/Inventory/inventory'));
 const InventoryProductDetailsPage = lazy(
@@ -41,6 +43,7 @@ const Login = lazy(() => import('./pages/Temp/Login'));
 const resolveLang = (): Lang => (isLang(i18n.language) ? i18n.language : 'ar');
 
 const MainRoutes = () => {
+  const home = savedWorkspace() === 'cnc' ? '/cnc' : '';
   const { company, appSettings } = useTenant();
   const location = useLocation();
   const isDemoPath =
@@ -64,7 +67,7 @@ const MainRoutes = () => {
         {/* التوجيه الافتراضي: نحترم آخر لغة مختارة بدل التثبيت على العربية */}
         <Route
           path="/"
-          element={<Navigate to={`/${resolveLang()}`} replace />}
+          element={<Navigate to={`/${resolveLang()}${home}`} replace />}
         />
 
         {/* 2. المسار الجديد المستقل لصفحة تسجيل الدخول (خارج MainLayout) */}
@@ -74,10 +77,15 @@ const MainRoutes = () => {
         />
         <Route
           path="/demo"
-          element={<Navigate to={`/demo/${resolveLang()}`} replace />}
+          element={<Navigate to={`/demo/${resolveLang()}${home}`} replace />}
         />
         <Route path="/demo/:lang" element={<MainLayout />}>
           <Route index element={<Dashboard />} />
+          <Route path="cnc/:tab?" element={<CncPage />} />
+          <Route
+            path="cnc/maintenance/orders"
+            element={<MoldWorkOrdersPage maintenanceOnly />}
+          />
           <Route path="Molds" element={<MoldsDashboard />} />
           <Route path="Molds/:id" element={<TemplateDetails />} />
           <Route path="mold-work-orders" element={<MoldWorkOrdersPage />} />
@@ -112,6 +120,11 @@ const MainRoutes = () => {
         {/* باقي صفحات النظام المحمية بداخل Layout الداشبورد (لم تتأثر أبداً) */}
         <Route path="/:lang" element={<MainLayout />}>
           <Route index element={<Dashboard />} />
+          <Route path="cnc/:tab?" element={<CncPage />} />
+          <Route
+            path="cnc/maintenance/orders"
+            element={<MoldWorkOrdersPage maintenanceOnly />}
+          />
           <Route path="Molds" element={<MoldsDashboard />} />
           <Route path="Molds/:id" element={<TemplateDetails />} />
           <Route path="mold-work-orders" element={<MoldWorkOrdersPage />} />

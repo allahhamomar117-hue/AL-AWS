@@ -71,17 +71,19 @@ const formatAmount = (value: number): string =>
 const workTypeLabel = (workType: WorkType): string =>
   WORK_TYPES.find((option) => option.value === workType)?.label ?? workType;
 
-const MoldWorkOrdersTab = () => {
-  const {
-    companyId,
-    appSettings,
-    isDemoGuest,
-    notifyDemoBlocked,
-  } = useTenant();
+const MoldWorkOrdersTab = ({
+  maintenanceOnly = false,
+}: {
+  maintenanceOnly?: boolean;
+}) => {
+  const { companyId, appSettings, isDemoGuest, notifyDemoBlocked } =
+    useTenant();
   const currencySymbol = appSettings.currency_symbol || '$';
   const [orders, setOrders] = useState<MoldWorkOrder[]>([]);
   const [customers, setCustomers] = useState<CustomerOption[]>([]);
-  const [workType, setWorkType] = useState<WorkType>('manufacturing');
+  const [workType, setWorkType] = useState<WorkType>(
+    maintenanceOnly ? 'maintenance' : 'manufacturing'
+  );
   const [customerName, setCustomerName] = useState('');
   const [moldName, setMoldName] = useState('');
   const [invoiceDate, setInvoiceDate] = useState(TODAY);
@@ -98,11 +100,13 @@ const MoldWorkOrdersTab = () => {
     let active = true;
     const loadData = async () => {
       setLoading(true);
+      const orderQuery = supabase
+        .from('mold_work_orders')
+        .select(ORDER_COLUMNS)
+        .eq('company_id', companyId);
+      if (maintenanceOnly) orderQuery.eq('work_type', 'maintenance');
       const [orderResult, customerResult] = await Promise.all([
-        supabase
-          .from('mold_work_orders')
-          .select(ORDER_COLUMNS)
-          .eq('company_id', companyId)
+        orderQuery
           .order('invoice_date', { ascending: false })
           .order('created_at', { ascending: false }),
         supabase
@@ -124,7 +128,7 @@ const MoldWorkOrdersTab = () => {
     return () => {
       active = false;
     };
-  }, [companyId]);
+  }, [companyId, maintenanceOnly]);
 
   const selectedOrder = orders.find((order) => order.id === selectedOrderId);
   const invoiceItems = draftItems.map((item) => {
@@ -239,7 +243,9 @@ const MoldWorkOrdersTab = () => {
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h2 className="text-lg font-black text-slate-900">
-                تسجيل عمل تصنيع أو صيانة
+                {maintenanceOnly
+                  ? 'تسجيل صيانة قالب'
+                  : 'تسجيل عمل تصنيع أو صيانة'}
               </h2>
               <p className="mt-1 text-xs text-slate-500">
                 أدخل الساعات وأجرة الساعة لإصدار فاتورة مفصلة.
@@ -254,6 +260,7 @@ const MoldWorkOrdersTab = () => {
             <label className="text-xs font-bold text-slate-600">
               نوع العمل
               <select
+                disabled={maintenanceOnly}
                 value={workType}
                 onChange={(event) =>
                   setWorkType(event.target.value as WorkType)
@@ -529,7 +536,9 @@ const MoldWorkOrdersTab = () => {
       <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
         <div className="flex items-center justify-between border-b border-slate-100 px-3 py-3 sm:px-4">
           <h2 className="text-sm font-black text-slate-900">
-            سجل أوامر التصنيع والصيانة
+            {maintenanceOnly
+              ? 'سجل أوامر الصيانة'
+              : 'سجل أوامر التصنيع والصيانة'}
           </h2>
           <span className="text-xs text-slate-500">{orders.length} فاتورة</span>
         </div>
