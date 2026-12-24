@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import PageSkeleton from '../../shared/components/PageSkeleton';
+import PageSkeleton, { LoadError } from '../../shared/components/PageSkeleton';
 import { useLang } from '../../shared/hooks/useLang';
-import { useLocation, useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '../../utils/supabaseClient';
 import { useTenant } from '../../shared/contexts/tenantState';
 import PrintLayout from '../../components/print/PrintLayout';
@@ -52,7 +52,7 @@ const SpecCard: React.FC<SpecCardProps> = ({
   progressValue = 0,
 }) => (
   <div className="bg-surface dark:bg-primaryDark p-3 rounded-xl border border-secondaryLighter dark:border-primary/20 shadow-sm flex justify-between items-center transition-all duration-200 hover:shadow-md">
-    <div className={`border-r-4 ${borderColor} pr-3 w-full`}>
+    <div className={`border-s-4 ${borderColor} ps-3 w-full`}>
       <p className="text-[11px] text-secondary dark:text-secondaryLight font-medium mb-1">
         {title}
       </p>
@@ -107,13 +107,13 @@ const PrintSpecCard: React.FC<PrintSpecCardProps> = ({
 );
 
 export const TemplateDetails: React.FC = () => {
-  const { companyId, company, appSettings, invoiceSettings } = useTenant();
-  const { t } = useLang();
-  const { id, lang } = useParams();
-  const location = useLocation();
+  const { companyId } = useTenant();
+  const { t, routePrefix } = useLang();
+  const { id } = useParams();
   const navigate = useNavigate();
 
   // 1. الحالات الأساسية (تعتمد كلياً على الـ API)
+  const [loadError, setLoadError] = useState(false);
   const [loading, setLoading] = useState<boolean>(true);
   const [mutationError, setMutationError] = useState('');
   const [mutationNotice, setMutationNotice] = useState('');
@@ -168,6 +168,7 @@ export const TemplateDetails: React.FC = () => {
 
   // 2. جلب البيانات الصافية من الـ API عند تحميل الصفحة
   useEffect(() => {
+    let active = true;
     const loadTemplateData = async () => {
       if (!id) return;
       setLoading(true);
@@ -177,7 +178,9 @@ export const TemplateDetails: React.FC = () => {
           .from('molds')
           .select('*')
           .eq('id', id)
+          .eq('company_id', companyId)
           .single();
+        if (!active) return;
 
         if (moldError) throw moldError;
 
@@ -216,20 +219,27 @@ export const TemplateDetails: React.FC = () => {
         const { data: logsData, error: logsError } = await supabase
           .from('molds_activation_logs')
           .select('*')
+          .eq('company_id', companyId)
           .eq('mold_id', id)
           .order('date', { ascending: false });
 
-        if (logsError) console.error('خطأ أثناء جلب سجلات التفعيل:', logsError);
+        if (!active) return;
+        if (logsError) throw logsError;
         if (logsData) setUsageLog(logsData);
       } catch (err) {
+        if (!active) return;
+        setLoadError(true);
         console.error('خطأ غير متوقع أثناء جلب البيانات:', err);
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     };
 
-    loadTemplateData();
-  }, [id, t]);
+    void loadTemplateData();
+    return () => {
+      active = false;
+    };
+  }, [companyId, id, t]);
 
   const handleSaveNewActivationLog = async (newLogItem: {
     id: string;
@@ -325,12 +335,7 @@ export const TemplateDetails: React.FC = () => {
         .eq('id', id)
         .eq('company_id', companyId);
       if (error) throw new Error(error.message);
-      navigate(
-        location.pathname.startsWith('/demo/')
-          ? `/demo/${lang || 'ar'}/Molds`
-          : `/${lang || 'ar'}/Molds`,
-        { replace: true }
-      );
+      navigate(`${routePrefix}/Molds`, { replace: true });
     } catch (caught) {
       setMutationError(
         caught instanceof Error ? caught.message : 'تعذر حذف القالب.'
@@ -392,6 +397,7 @@ export const TemplateDetails: React.FC = () => {
     }
   };
 
+  if (loadError) return <LoadError />;
   if (loading) {
     return <PageSkeleton variant="detail" />;
   }
@@ -403,7 +409,7 @@ export const TemplateDetails: React.FC = () => {
           عذراً، هذا القالب غير موجود في النظام أو تم حذفه.
         </p>
         <button
-          onClick={() => navigate(`/${lang || 'ar'}/Molds`)}
+          onClick={() => navigate(`${routePrefix}/Molds`)}
           className="mt-4 text-primary dark:text-primaryLight underline font-bold"
         >
           العودة لإدارة القوالب
@@ -421,7 +427,7 @@ export const TemplateDetails: React.FC = () => {
       .find((line) => line.startsWith('متحركة'))
       ?.replace(/^متحركة\s*/, '') ??
     (airTimeLines.length > 1 || !airTimeLines[0]?.startsWith('ثابتة')
-      ? airTimeLines[0] ?? '—'
+      ? (airTimeLines[0] ?? '—')
       : '—');
   const fixedAirTime =
     airTimeLines
@@ -443,7 +449,7 @@ export const TemplateDetails: React.FC = () => {
         {/* شريط التنقل العلوي */}
         <div className="no-print mb-4 flex w-full flex-col justify-between gap-3 md:flex-row md:items-center">
           <button
-            onClick={() => navigate(`/${lang || 'ar'}/Molds`)}
+            onClick={() => navigate(`${routePrefix}/Molds`)}
             className="flex items-center gap-2 text-primary dark:text-primaryLight cursor-pointer hover:opacity-80 transition-opacity font-bold text-sm"
           >
             <FiArrowRight size={18} />
@@ -506,7 +512,7 @@ export const TemplateDetails: React.FC = () => {
                 : t('molds.private_mold')}
             </span>
             {usageLog.length > 0 && (
-              <span               className="text-[11px] bg-primary/10 text-primary dark:text-primaryLight px-3 py-1 rounded-lg font-medium print:hidden">
+              <span className="text-[11px] bg-primary/10 text-primary dark:text-primaryLight px-3 py-1 rounded-lg font-medium print:hidden">
                 آخر استخدام: {usageLog[0].date} ({usageLog[0].duration} ساعة)
               </span>
             )}
@@ -572,7 +578,7 @@ export const TemplateDetails: React.FC = () => {
           />
 
           <div className="bg-surface dark:bg-primaryDark p-3 rounded-xl border border-secondaryLighter dark:border-primary/20 shadow-sm flex justify-between items-center">
-            <div className="border-r-4 border-amber-500 dark:border-amber-400 pr-3 w-full">
+            <div className="border-s-4 border-amber-500 dark:border-amber-400 ps-3 w-full">
               <p className="text-[11px] text-secondary dark:text-secondaryLight font-medium mb-1">
                 نوع المواد المستخدمة
               </p>
@@ -599,7 +605,7 @@ export const TemplateDetails: React.FC = () => {
           />
 
           <div className="bg-surface dark:bg-primaryDark p-5 rounded-xl border border-secondaryLighter dark:border-primary/20 shadow-sm col-span-1 sm:col-span-2 flex justify-between items-center transition-all hover:shadow-md">
-            <div className="border-r-4 border-success pr-3 w-full">
+            <div className="border-s-4 border-success ps-3 w-full">
               <p className="text-[11px] text-secondary dark:text-secondaryLight font-medium mb-1">
                 كمية المواد
               </p>
@@ -624,7 +630,7 @@ export const TemplateDetails: React.FC = () => {
           />
 
           <div className="bg-surface dark:bg-primaryDark p-5 rounded-xl border border-secondaryLighter dark:border-primary/20 shadow-sm flex justify-between items-center transition-all hover:shadow-md">
-            <div className="border-r-4 border-success pr-3">
+            <div className="border-s-4 border-success ps-3">
               <p className="text-[11px] text-secondary dark:text-secondaryLight font-medium mb-1">
                 زمن الهواء
               </p>
@@ -641,8 +647,8 @@ export const TemplateDetails: React.FC = () => {
             </div>
           </div>
 
-          <div className="bg-surface dark:bg-primaryDark p-5 rounded-xl border border-secondaryLighter dark:border-primary/20 shadow-sm col-span-1 sm:col-span-2 grid grid-cols-2 divide-x rtl:divide-x-reverse divide-secondaryLighter dark:divide-primary/30 transition-all hover:shadow-md">
-            <div className="pr-3">
+          <div className="bg-surface dark:bg-primaryDark p-5 rounded-xl border border-secondaryLighter dark:border-primary/20 shadow-sm col-span-2 grid grid-cols-2 divide-x rtl:divide-x-reverse divide-secondaryLighter dark:divide-primary/30 transition-all hover:shadow-md">
+            <div className="ps-3">
               <p className="text-[11px] text-secondary dark:text-secondaryLight font-medium mb-1">
                 طول الدفاش
               </p>
@@ -653,7 +659,7 @@ export const TemplateDetails: React.FC = () => {
                 {currentSpecs.ejectorStroke}
               </p>
             </div>
-            <div className="pr-4">
+            <div className="ps-4">
               <p className="text-[11px] text-secondary dark:text-secondaryLight font-medium mb-1">
                 تقدم العربة
               </p>
@@ -777,10 +783,6 @@ export const TemplateDetails: React.FC = () => {
       <PrintLayout
         title="ورقة تعيير الماكينة"
         englishTitle="MACHINE SETUP"
-        companyName={company?.name || 'شركة الأوس'}
-        logoUrl={company?.logo_url || appSettings.logo_url}
-        address={invoiceSettings.address}
-        phone={invoiceSettings.phone}
         date={new Date().toLocaleDateString()}
         dateLabel="تاريخ الطباعة"
         notes={templateHeader.notes}
@@ -834,21 +836,18 @@ export const TemplateDetails: React.FC = () => {
           className="mold-spec-cards grid grid-cols-2 gap-2 print:gap-1.5 print:p-0"
           dir="rtl"
         >
-          <PrintSpecCard
-            title="ضغط قفل القالب"
-            accentColor="mold-accent-navy"
-          >
+          <PrintSpecCard title="ضغط قفل القالب" accentColor="mold-accent-navy">
             <div className="flex items-center justify-between gap-2">
               <strong>{currentSpecs.clampForce}</strong>
-              <span className="mold-spec-icon text-slate-700" aria-hidden="true">
+              <span
+                className="mold-spec-icon text-slate-700"
+                aria-hidden="true"
+              >
                 <Activity />
               </span>
             </div>
           </PrintSpecCard>
-          <PrintSpecCard
-            title="الحرارة"
-            accentColor="mold-accent-red"
-          >
+          <PrintSpecCard title="الحرارة" accentColor="mold-accent-red">
             <div className="mold-temperature-value">
               <strong>{currentSpecs.temperature}</strong>
               <small>°C</small>
@@ -867,16 +866,10 @@ export const TemplateDetails: React.FC = () => {
           >
             <strong>{currentSpecs.materialType}</strong>
           </PrintSpecCard>
-          <PrintSpecCard
-            title="سماكة القالب"
-            accentColor="mold-accent-blue"
-          >
+          <PrintSpecCard title="سماكة القالب" accentColor="mold-accent-blue">
             <strong>{currentSpecs.moldThickness}</strong> <small>mm</small>
           </PrintSpecCard>
-          <PrintSpecCard
-            title="ضغط الحقن"
-            accentColor="mold-accent-slate"
-          >
+          <PrintSpecCard title="ضغط الحقن" accentColor="mold-accent-slate">
             <strong>{currentSpecs.injectionPressure}</strong> <small>Bar</small>
           </PrintSpecCard>
           <PrintSpecCard
@@ -891,19 +884,13 @@ export const TemplateDetails: React.FC = () => {
               <strong>{currentSpecs.materialAmount}</strong>
             </div>
           </PrintSpecCard>
-          <PrintSpecCard
-            title="زمن التبريد"
-            accentColor="mold-accent-green"
-          >
+          <PrintSpecCard title="زمن التبريد" accentColor="mold-accent-green">
             <div className="flex items-center gap-2">
               <strong>{currentSpecs.coolingTime}</strong> <small>SEC</small>
               <Snowflake className="text-blue-500" aria-hidden="true" />
             </div>
           </PrintSpecCard>
-          <PrintSpecCard
-            title="زمن الهواء"
-            accentColor="mold-accent-green"
-          >
+          <PrintSpecCard title="زمن الهواء" accentColor="mold-accent-green">
             <div className="mold-air-time-lines">
               <p>
                 <span>متحركة {movingAirTime}</span> <small>SEC</small>
@@ -926,8 +913,7 @@ export const TemplateDetails: React.FC = () => {
               </div>
               <div>
                 <span>تقدّم العربة</span>
-                <strong>{currentSpecs.carriageStroke}</strong>{' '}
-                <small>mm</small>
+                <strong>{currentSpecs.carriageStroke}</strong> <small>mm</small>
               </div>
             </div>
           </PrintSpecCard>

@@ -101,7 +101,7 @@ const getEmployeeBalance = (
   }, 0);
 
 const EmployeesPage = () => {
-  const { companyId, isDemoGuest, appSettings, company, invoiceSettings } =
+  const { companyId, isDemoGuest, appSettings } =
     useTenant();
   const currencySymbol = appSettings.currency_symbol || '$';
   const transactionFinancialAmount = useFinancialAmount();
@@ -1252,10 +1252,6 @@ const EmployeesPage = () => {
           title={
             receiptTransaction.type === 'salary' ? 'إيصال راتب' : 'إيصال سلفة'
           }
-          companyName={company?.name || 'AL AWS'}
-          logoUrl={company?.logo_url || appSettings.logo_url}
-          address={invoiceSettings.address}
-          phone={invoiceSettings.phone}
           documentNumber={receiptTransaction.id.slice(0, 8)}
           date={formatDate(receiptTransaction.transaction_date)}
           notes={receiptTransaction.note}

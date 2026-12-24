@@ -4,7 +4,12 @@ import { LuLanguages, LuMoon, LuSun } from 'react-icons/lu';
 import { useLang } from '../../shared/hooks/useLang';
 import { useAuthUser } from '../../shared/hooks/useAuthUser';
 import LogoutConfirmModal from '../../shared/components/LogoutConfirmModal';
-import { useTenant } from '../../shared/contexts/tenantState';
+import { BrandImage } from '../../shared/CompanyBrand';
+import {
+  accountLabel,
+  getBrand,
+  useTenant,
+} from '../../shared/contexts/tenantState';
 import { useDarkMode } from '../../shared/hooks/useDarkMode';
 import { SkeletonShimmer } from '../../shared/components/PageSkeleton';
 import { supabase } from '../../utils/supabaseClient';
@@ -53,7 +58,9 @@ const CompanySettingsPage = () => {
   const { email: userEmail, isLoading: isLoadingUser } = useAuthUser();
   const canManage =
     membership.role === 'ADMIN' || membership.role === 'SUPER_ADMIN';
+  const brand = getBrand(company, appSettings.logo_url, isDemoGuest);
   const [name, setName] = useState(company?.name ?? '');
+  const [settingsReady, setSettingsReady] = useState(false);
   const [address, setAddress] = useState('');
   const [phone, setPhone] = useState('');
   const [expenseCategories, setExpenseCategories] = useState<string[]>([]);
@@ -83,11 +90,11 @@ const CompanySettingsPage = () => {
   const [darkMode, toggleDarkMode] = useDarkMode();
   const logoInputRef = useRef<HTMLInputElement>(null);
   const qrInputRef = useRef<HTMLInputElement>(null);
-  const logoSrc = company?.logo_url || appSettings.logo_url || '/logo1.png';
   const currency = appSettings.currency_symbol || '$';
 
   useEffect(() => {
     if (!canManage || isDemoGuest) return;
+    let active = true;
     const loadSettings = async () => {
       const [appResult, invoiceResult, memberResult, machineResult] =
         await Promise.all([
@@ -117,6 +124,7 @@ const CompanySettingsPage = () => {
             .eq('company_id', companyId)
             .order('tonnage'),
         ]);
+      if (!active) return;
       if (
         appResult.error ||
         invoiceResult.error ||
@@ -163,9 +171,15 @@ const CompanySettingsPage = () => {
       );
       setPhone(typeof invoiceData?.phone === 'string' ? invoiceData.phone : '');
       setMembers((memberResult.data ?? []) as unknown as MemberRow[]);
+      setSettingsReady(true);
       setMachines((machineResult.data ?? []) as unknown as MachineRow[]);
     };
-    void loadSettings();
+    void loadSettings().catch(() => {
+      if (active) setError('تعذر تحميل الإعدادات.');
+    });
+    return () => {
+      active = false;
+    };
   }, [canManage, companyId, isDemoGuest]);
 
   const saveSettings = async (event: FormEvent<HTMLFormElement>) => {
@@ -534,6 +548,7 @@ const CompanySettingsPage = () => {
         )}
 
         <nav
+          role="tablist"
           aria-label="أقسام الإعدادات"
           className="sticky top-16 z-30 mb-4 grid grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-sm dark:border-slate-700 dark:bg-slate-800 sm:grid-cols-4 lg:top-0"
         >
@@ -605,9 +620,14 @@ const CompanySettingsPage = () => {
             </section>
           )}
 
-          {canManage && !isDemoGuest && (
+          {canManage && !isDemoGuest && !settingsReady && !error && (
+            <div role="status" aria-label={t('common.loading')}>
+              <SkeletonShimmer className="h-48 w-full" />
+            </div>
+          )}
+          {canManage && !isDemoGuest && settingsReady && (
             <form onSubmit={saveSettings} className="grid gap-4">
-              {activeTab === 'appearance' && (
+              {activeTab === 'appearance' && !brand.demo && (
                 <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800">
                   <h2 className="mb-5 text-lg font-bold text-slate-800">
                     هوية الشركة والفواتير
@@ -644,12 +664,13 @@ const CompanySettingsPage = () => {
                         شعار الشركة
                       </p>
                       <div className="flex flex-wrap items-center gap-4">
-                        <img
-                          src={logoSrc}
-                          onError={(event) => {
-                            event.currentTarget.src = '/logo1.png';
-                          }}
-                          alt={name || 'شعار الشركة'}
+                        <BrandImage
+                          brand={brand}
+                          fallback={
+                            <span className="text-sm text-slate-600">
+                              لا يوجد شعار
+                            </span>
+                          }
                           className="h-20 w-36 rounded-xl border border-slate-200 bg-white object-contain p-2 dark:border-slate-700"
                         />
                         <input
@@ -686,7 +707,7 @@ const CompanySettingsPage = () => {
                 </section>
               )}
 
-              {activeTab === 'appearance' && (
+              {activeTab === 'appearance' && !brand.demo && (
                 <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800">
                   <h2 className="mb-4 text-lg font-bold text-slate-800">
                     رمز الاستجابة السريعة (QR Code) للفواتير
@@ -1034,17 +1055,21 @@ const CompanySettingsPage = () => {
                       >
                         <div>
                           <p className="font-bold text-slate-800">
-                            {member.full_name}
+                            {accountLabel(member.full_name, brand.demo)}
                           </p>
                           <p
                             dir="ltr"
                             className="text-start text-xs text-slate-500"
                           >
-                            {member.email}
+                            {accountLabel(member.email, brand.demo)}
                           </p>
                         </div>
                         <div className="flex items-center gap-3">
                           <select
+                            aria-label={
+                              'صلاحية ' +
+                              accountLabel(member.full_name, brand.demo)
+                            }
                             value={member.role}
                             onChange={(event) =>
                               void updateMember(member, {
@@ -1101,6 +1126,8 @@ const CompanySettingsPage = () => {
                     >
                       <SkeletonShimmer className="h-4 w-40" />
                     </span>
+                  ) : brand.demo ? (
+                    'حساب تجريبي'
                   ) : (
                     userEmail || t('settings.no_email')
                   )}

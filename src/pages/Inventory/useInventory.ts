@@ -162,10 +162,15 @@ const recordInitialMaterialStock = async (
 
 // --- Queries ---
 export const useGetMaterials = () => {
+  const { companyId } = useTenant();
   return useQuery<MaterialItem[]>({
-    queryKey: ['materials'],
-    queryFn: async () => {
-      const { data, error } = await supabase.from('materials').select('*');
+    queryKey: ['materials', companyId],
+    queryFn: async ({ signal }) => {
+      const { data, error } = await supabase
+        .from('materials')
+        .select('*')
+        .eq('company_id', companyId)
+        .abortSignal(signal);
       if (error) throw new Error(error.message);
       return data || [];
     },
@@ -173,10 +178,15 @@ export const useGetMaterials = () => {
 };
 
 export const useGetDyes = () => {
+  const { companyId } = useTenant();
   return useQuery<DyeItem[]>({
-    queryKey: ['dyes'],
-    queryFn: async () => {
-      const { data, error } = await supabase.from('dyes').select('*');
+    queryKey: ['dyes', companyId],
+    queryFn: async ({ signal }) => {
+      const { data, error } = await supabase
+        .from('dyes')
+        .select('*')
+        .eq('company_id', companyId)
+        .abortSignal(signal);
       if (error) throw new Error(error.message);
       return data || [];
     },
@@ -184,10 +194,15 @@ export const useGetDyes = () => {
 };
 
 export const useGetProducts = () => {
+  const { companyId } = useTenant();
   return useQuery<ProductItem[]>({
-    queryKey: ['products'],
-    queryFn: async () => {
-      const { data, error } = await supabase.from('products').select('*');
+    queryKey: ['products', companyId],
+    queryFn: async ({ signal }) => {
+      const { data, error } = await supabase
+        .from('products')
+        .select('*')
+        .eq('company_id', companyId)
+        .abortSignal(signal);
       if (error) throw new Error(error.message);
       return data || [];
     },
@@ -330,6 +345,7 @@ export function usePatchInventory(queryKeyToInvalidate: string) {
         .from(tableName)
         .update(updateData)
         .eq('id', id)
+        .eq('company_id', companyId)
         .select();
 
       if (error) throw new Error(error.message);
@@ -337,12 +353,17 @@ export function usePatchInventory(queryKeyToInvalidate: string) {
     },
 
     onMutate: async ({ id, newAmount }) => {
-      await queryClient.cancelQueries({ queryKey: [queryKeyToInvalidate] });
-      const previousData = queryClient.getQueryData([queryKeyToInvalidate]);
+      await queryClient.cancelQueries({
+        queryKey: [queryKeyToInvalidate, companyId],
+      });
+      const previousData = queryClient.getQueryData([
+        queryKeyToInvalidate,
+        companyId,
+      ]);
 
       // تحديث تفاؤلي ذكي يدعم الـ stock والـ amount بالـ Cache
       queryClient.setQueryData(
-        [queryKeyToInvalidate],
+        [queryKeyToInvalidate, companyId],
         (old: ProductItem[] | DyeItem[] | MaterialItem[] = []) =>
           old.map((item) => {
             if (item.id === id) {
@@ -358,12 +379,17 @@ export function usePatchInventory(queryKeyToInvalidate: string) {
     },
 
     onError: (err, _variables, context) => {
-      queryClient.setQueryData([queryKeyToInvalidate], context?.previousData);
+      queryClient.setQueryData(
+        [queryKeyToInvalidate, companyId],
+        context?.previousData
+      );
       console.error('PATCH ERROR', err);
     },
 
     onSettled: () => {
-      queryClient.refetchQueries({ queryKey: [queryKeyToInvalidate] });
+      queryClient.refetchQueries({
+        queryKey: [queryKeyToInvalidate, companyId],
+      });
     },
   });
 }

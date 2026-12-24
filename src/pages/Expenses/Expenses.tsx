@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import PageSkeleton from '../../shared/components/PageSkeleton';
+import PageSkeleton, { LoadError } from '../../shared/components/PageSkeleton';
 import {
   PAGE_CARD_CLASS,
   PAGE_CONTENT_CLASS,
@@ -124,6 +124,7 @@ const Expenses: React.FC = () => {
   const [payments, setPayments] = useState<PaymentRow[]>([]);
   const [editingPayment, setEditingPayment] = useState<PaymentRow | null>(null);
   const [isEditOpen, setIsEditOpen] = useState(false);
+  const [loadError, setLoadError] = useState(false);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -136,13 +137,16 @@ const Expenses: React.FC = () => {
   };
 
   // --- 1. جلب المصروفات الحية عند تحميل الصفحة ---
-  const fetchExpenses = async () => {
+  const fetchExpenses = async (targetCompany: string, signal: AbortSignal) => {
     setLoading(true);
     try {
       const { data, error } = await supabase
         .from('expenses')
         .select('*')
-        .order('date', { ascending: false });
+        .eq('company_id', targetCompany)
+        .order('date', { ascending: false })
+        .abortSignal(signal);
+      if (signal.aborted) return;
 
       if (error) throw error;
 
@@ -161,15 +165,18 @@ const Expenses: React.FC = () => {
         setPayments(formatted);
       }
     } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : 'Unknown error';
-      console.error('Error fetching expenses:', message);
+      if (signal.aborted) return;
+      setLoadError(true);
+      console.error('Error fetching expenses:', error);
     } finally {
-      setLoading(false);
+      if (!signal.aborted) setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchExpenses();
+    const request = new AbortController();
+    void fetchExpenses(companyId, request.signal);
+    return () => request.abort();
   }, [companyId]);
 
   // --- 2. إضافة دفعة ومزامنتها مع السيرفر ---
@@ -436,6 +443,7 @@ const Expenses: React.FC = () => {
       return matchesSection && matchesQuery;
     });
   }, [activeSection, lang, payments, searchQuery]);
+  if (loadError) return <LoadError />;
   if (loading) {
     return <PageSkeleton variant="page" />;
   }

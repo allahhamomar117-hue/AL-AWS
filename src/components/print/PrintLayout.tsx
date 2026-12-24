@@ -1,13 +1,11 @@
 import type { CSSProperties, ReactNode } from 'react';
+import { BrandImage } from '../../shared/CompanyBrand';
+import { getBrand, useTenant } from '../../shared/contexts/tenantState';
 import { createPortal } from 'react-dom';
 
 interface PrintLayoutProps {
   title: string;
   englishTitle?: string;
-  companyName: string;
-  logoUrl?: string | null;
-  address?: string | null;
-  phone?: string | null;
   documentNumber?: string | number | null;
   documentNumberLabel?: string;
   documentNumberValueClassName?: string;
@@ -37,10 +35,6 @@ const normalizeEnglishNumerals = (value: string) =>
 const PrintLayout = ({
   title,
   englishTitle,
-  companyName,
-  logoUrl,
-  address,
-  phone,
   documentNumber,
   documentNumberLabel = 'رقم المستند',
   documentNumberValueClassName = '',
@@ -61,6 +55,13 @@ const PrintLayout = ({
   footerContent,
   children,
 }: PrintLayoutProps) => {
+  const { company, isDemoGuest, appSettings, invoiceSettings } = useTenant();
+  const brand = getBrand(company, appSettings.logo_url, isDemoGuest);
+  const address =
+    !brand.demo &&
+    (invoiceSettings.address || (brand.official && 'القدم - قبل جسر سبينة'));
+  const phone =
+    !brand.demo && (invoiceSettings.phone || (brand.official && '0944418415'));
   const printRoot =
     typeof document === 'undefined'
       ? null
@@ -68,13 +69,15 @@ const PrintLayout = ({
 
   const documentContent = (
     <article
+      dir="rtl"
+      lang="ar"
       className={`print-layout print-document relative isolate w-full max-w-full box-border overflow-hidden bg-white p-4 text-[#0B1F3A] sm:p-6 print:min-h-[210mm] print:flex print:flex-col print:p-4 ${className}`}
     >
       <div
         className="print-watermark absolute inset-0 flex items-center justify-center pointer-events-none z-0 overflow-hidden"
         aria-hidden="true"
       >
-        <img src={logoUrl || '/logo1.png'} alt="" />
+        <BrandImage brand={brand} decorative />
       </div>
       <header
         className={`print-document-header relative z-10 ${headerClassName}`}
@@ -99,27 +102,17 @@ const PrintLayout = ({
           <polygon points="57,0 64,0 29,120 22,120" fill="#60A5FA" />
         </svg>
         <div className="print-header-company" dir="rtl">
-          <div className="overflow-visible shrink-0 flex items-center px-2">
-            <img
-              src={logoUrl || '/logo1.png'}
-              alt="ALAWS"
-              className="h-14 w-auto max-w-full object-contain block"
-            />
-          </div>
-          <span className="print-company-divider" aria-hidden="true" />
+          <BrandImage
+            brand={brand}
+            className="print-brand-image shrink-0 object-contain"
+            decorative
+          />
           <div className="print-company-copy">
             <strong className="whitespace-nowrap text-[18px] font-bold leading-tight">
-              {normalizeEnglishNumerals(companyName || 'شركة الأوس')}
+              {normalizeEnglishNumerals(brand.name)}
             </strong>
-            <span className="whitespace-nowrap text-[10.5px] leading-snug">
-              {normalizeEnglishNumerals(address || 'القدم - قبل جسر سبينة')}
-            </span>
-            <span
-              className="whitespace-nowrap text-[11px] leading-snug"
-              dir="ltr"
-            >
-              {normalizeEnglishNumerals(phone || '0944418415')}
-            </span>
+            {address && <span>{normalizeEnglishNumerals(address)}</span>}
+            {phone && <span dir="ltr">{normalizeEnglishNumerals(phone)}</span>}
           </div>
         </div>
       </header>
@@ -132,6 +125,7 @@ const PrintLayout = ({
             <p className="flex min-w-0 items-center gap-2 whitespace-nowrap">
               {documentNumberLabel}:{' '}
               <strong
+                dir="ltr"
                 className={`print-document-number ${documentNumberValueClassName} font-mono text-[22px] font-extrabold text-[#0B1F3A]`}
                 style={documentNumberValueStyle}
               >
@@ -150,6 +144,7 @@ const PrintLayout = ({
               <p className="flex min-w-0 items-center gap-2 whitespace-nowrap">
                 {dateLabel}:{' '}
                 <strong
+                  dir="ltr"
                   className={`print-document-date ${dateValueClassName} font-mono text-[18px] font-bold text-[#0B1F3A]`}
                   style={dateValueStyle}
                 >
@@ -212,17 +207,17 @@ const PrintLayout = ({
           dir="rtl"
         >
           <strong className="print-footer-thanks">
-            شكراً لثقتكم بشركة الأوس
+            {brand.official ? 'شكراً لثقتكم بشركة الأوس' : 'شكراً لثقتكم بنا'}
           </strong>
-          <div
-            className="print-footer-contact flex items-center gap-2"
-            dir="rtl"
-          >
-            <span>للاستفسار والتواصل</span>
-            <strong dir="ltr">
-              {normalizeEnglishNumerals(phone || '0944418415')}
-            </strong>
-          </div>
+          {phone && (
+            <div
+              className="print-footer-contact flex items-center gap-2"
+              dir="rtl"
+            >
+              <span>للاستفسار والتواصل</span>
+              <strong dir="ltr">{normalizeEnglishNumerals(phone)}</strong>
+            </div>
+          )}
         </div>
         <div className="print-footer-stripes" aria-hidden="true">
           <svg

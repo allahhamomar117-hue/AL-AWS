@@ -1,5 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { BrandImage } from '../../shared/CompanyBrand';
 import {
+  accountLabel,
+  getBrand,
   useTenant,
   type Company,
   type CompanyRole,
@@ -21,7 +24,7 @@ interface ManagedUser {
 }
 
 const CompaniesPage = () => {
-  const { membership, companyId } = useTenant();
+  const { membership, companyId, company: currentCompany } = useTenant();
   const [companies, setCompanies] = useState<ManagedCompany[]>([]);
   const [users, setUsers] = useState<ManagedUser[]>([]);
   const [name, setName] = useState('');
@@ -33,9 +36,10 @@ const CompaniesPage = () => {
     null
   );
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
 
-  const loadCompanies = async () => {
+  const loadCompanies = async (signal?: AbortSignal) => {
     const [companyResult, userResult] = await Promise.all([
       supabase
         .from('companies')
@@ -46,6 +50,8 @@ const CompaniesPage = () => {
         .select('id, user_id, company_id, role, full_name, email, is_active')
         .order('created_at', { ascending: true }),
     ]);
+    if (signal?.aborted) return;
+    setLoading(false);
     if (companyResult.error || userResult.error) {
       setError(
         companyResult.error?.message ??
@@ -66,7 +72,14 @@ const CompaniesPage = () => {
   };
 
   useEffect(() => {
-    if (membership.role === 'SUPER_ADMIN') void loadCompanies();
+    if (membership.role !== 'SUPER_ADMIN') return;
+    const request = new AbortController();
+    void loadCompanies(request.signal).catch(() => {
+      if (request.signal.aborted) return;
+      setLoading(false);
+      setError('تعذر تحميل بيانات المعامل.');
+    });
+    return () => request.abort();
   }, [membership.role]);
 
   const uploadLogo = async (file: File): Promise<string> => {
@@ -243,23 +256,30 @@ const CompaniesPage = () => {
         </form>
 
         <div className="divide-y divide-slate-200">
+          {loading && (
+            <p role="status" className="p-4 text-center">
+              جارٍ تحميل المعامل…
+            </p>
+          )}
+          {!loading && !error && !companies.length && (
+            <p className="p-4 text-center">لا توجد معامل مسجلة.</p>
+          )}
           {companies.map((company) => (
             <article
               key={company.id}
               className="grid gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm lg:grid-cols-[minmax(0,1fr)_minmax(360px,1.1fr)]"
             >
               <div className="flex min-w-0 items-center gap-3">
-                <img
-                  src={company.logo_url || '/logo1.png'}
-                  onError={(event) => {
-                    event.currentTarget.src = '/logo1.png';
-                  }}
-                  alt=""
+                <BrandImage
+                  brand={getBrand(company, null, currentCompany?.is_demo)}
+                  decorative
                   className="h-11 w-11 rounded-md border border-slate-200 object-contain"
                 />
                 <div className="min-w-0">
                   <h2 className="truncate font-bold text-slate-900">
-                    {company.name}
+                    {currentCompany?.is_demo && company.slug === 'al-aws'
+                      ? 'المعمل الرئيسي'
+                      : accountLabel(company.name, currentCompany?.is_demo)}
                   </h2>
                   {company.id === companyId && (
                     <span className="mt-1 inline-flex rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-800">
@@ -267,13 +287,15 @@ const CompaniesPage = () => {
                     </span>
                   )}
                   <p dir="ltr" className="text-start text-xs text-slate-500">
-                    {company.slug}
+                    {accountLabel(company.slug, currentCompany?.is_demo)}
                   </p>
                   <p className="mt-1 text-xs text-slate-500">
                     أُنشئ في{' '}
-                    {new Intl.DateTimeFormat('ar', {
-                      dateStyle: 'medium',
-                    }).format(new Date(company.created_at))}
+                    {Number.isFinite(Date.parse(company.created_at))
+                      ? new Intl.DateTimeFormat('ar', {
+                          dateStyle: 'medium',
+                        }).format(new Date(company.created_at))
+                      : '—'}
                     {' · '}
                     {company.user_count} مستخدم
                   </p>
@@ -362,13 +384,16 @@ const CompaniesPage = () => {
                       >
                         <div>
                           <p className="font-bold text-slate-800">
-                            {user.full_name}
+                            {accountLabel(
+                              user.full_name,
+                              currentCompany?.is_demo
+                            )}
                           </p>
                           <p
                             dir="ltr"
                             className="text-start text-xs text-slate-500"
                           >
-                            {user.email}
+                            {accountLabel(user.email, currentCompany?.is_demo)}
                           </p>
                         </div>
                         <div className="flex items-center gap-2">
@@ -379,13 +404,12 @@ const CompaniesPage = () => {
                           ) : (
                             <>
                               <select
-                                aria-label={`صلاحية ${user.full_name}`}
+                                aria-label={`صلاحية ${accountLabel(user.full_name, currentCompany?.is_demo)}`}
                                 value={user.role}
                                 onChange={(event) =>
                                   void updateUser(user, {
                                     role: event.target.value as
-                                      | 'ADMIN'
-                                      | 'STAFF',
+                                      'ADMIN' | 'STAFF',
                                   })
                                 }
                                 className="rounded-md border border-slate-300 bg-white px-2 py-1 text-sm"

@@ -15,11 +15,16 @@ export const isLang = (value: string | null | undefined): value is Lang =>
  * ثم من آخر اختيار محفوظ، وإلا العربية.
  */
 const detectInitialLang = (): Lang => {
-  const fromPath = window.location.pathname.split('/').filter(Boolean)[0];
+  const parts = window.location.pathname.split('/').filter(Boolean);
+  const fromPath = parts[0] === 'demo' ? parts[1] : parts[0];
   if (isLang(fromPath)) return fromPath;
 
-  const stored = localStorage.getItem('lang');
-  if (isLang(stored)) return stored;
+  try {
+    const stored = localStorage.getItem('lang');
+    if (isLang(stored)) return stored;
+  } catch {
+    return 'ar';
+  }
 
   return 'ar';
 };
@@ -29,7 +34,11 @@ export const applyDirection = (lang: Lang) => {
   const dir = lang === 'ar' ? 'rtl' : 'ltr';
   document.documentElement.lang = lang;
   document.documentElement.dir = dir;
-  localStorage.setItem('lang', lang);
+  try {
+    localStorage.setItem('lang', lang);
+  } catch {
+    // The current document still uses the selected language.
+  }
 };
 
 const initialLang = detectInitialLang();

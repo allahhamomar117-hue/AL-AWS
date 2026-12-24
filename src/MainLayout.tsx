@@ -7,7 +7,7 @@ import {
   useParams,
 } from 'react-router-dom';
 import type { MouseEvent } from 'react';
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ClipboardList,
@@ -23,6 +23,7 @@ import {
   Wrench,
 } from 'lucide-react';
 import { isLang } from './i18n';
+import PageSkeleton from './shared/components/PageSkeleton';
 import TopNavbar from './shared/TopNavbar';
 import CompanyBrand from './shared/CompanyBrand';
 import { useTenant } from './shared/contexts/tenantState';
@@ -69,12 +70,17 @@ const MainLayout = () => {
 
   useEffect(() => {
     if (!isDemoGuest) return;
+    let timer: number | undefined;
     const showNotice = () => {
       setDemoNotice(true);
-      window.setTimeout(() => setDemoNotice(false), 3500);
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setDemoNotice(false), 3500);
     };
     window.addEventListener('demo-action-blocked', showNotice);
-    return () => window.removeEventListener('demo-action-blocked', showNotice);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('demo-action-blocked', showNotice);
+    };
   }, [isDemoGuest]);
 
   const blockDemoWrite = (event: MouseEvent<HTMLElement>) => {
@@ -112,21 +118,20 @@ const MainLayout = () => {
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col bg-transparent">
-        <header className="no-print sticky top-0 z-30 flex h-14 items-center justify-between border-b border-slate-200/80 bg-white/95 px-3 text-slate-900 backdrop-blur-md md:hidden">
+        <header className="no-print sticky top-0 z-30 flex min-h-14 items-center justify-between border-b border-slate-200/80 bg-white/95 px-3 text-slate-900 backdrop-blur-md md:hidden">
           <Link
             to={routePrefix}
             aria-label={t('nav.dashboard')}
             className="flex h-10 max-w-20 shrink-0 cursor-pointer items-center justify-center rounded-md bg-transparent p-0"
           >
             <CompanyBrand
-              imageClassName="max-h-9 w-auto max-w-20 object-contain"
-              fallbackClassName="flex max-w-20 flex-col items-center justify-center gap-0.5 text-[#45627c]"
-              fallbackLabel={isDemoGuest ? 'معمل تجريبي' : 'اسم معملك'}
+              imageClassName="max-h-9 w-auto max-w-20 object-contain rounded-md dark:bg-white"
+              fallbackClassName="flex max-w-20 flex-col items-center justify-center gap-0.5 text-center text-[11px] font-bold leading-tight text-slate-600"
               iconSize={19}
             />
           </Link>
 
-          <h1 className="min-w-0 flex-1 truncate px-2 text-center text-sm font-bold text-slate-800">
+          <h1 className="min-w-0 flex-1 wrap-anywhere px-2 text-center text-sm font-bold text-slate-800">
             {currentPageTitle}
           </h1>
 
@@ -155,17 +160,14 @@ const MainLayout = () => {
         </header>
 
         {isDemoGuest && (
-          <div className="no-print relative z-20 flex flex-col gap-2 border-b border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 sm:flex-row sm:items-center sm:justify-between">
-            <p>
-              أنت تتصفح النسخة التجريبية الحية (للقراءة والاستعراض فقط) — للعودة
-              وتسجيل الدخول لحسابك
-            </p>
+          <div className="no-print relative z-20 flex items-center justify-between gap-3 border-b border-amber-200 bg-amber-50 px-4 py-1.5 text-xs font-medium text-amber-950 sm:text-sm">
+            <p>{isEnglish ? 'Read-only demo' : 'نسخة تجريبية للقراءة فقط'}</p>
             <button
               type="button"
               onClick={() => navigate(`/${isLang(lang) ? lang : 'ar'}/login`)}
               className="shrink-0 font-bold text-amber-800 underline underline-offset-2"
             >
-              اضغط هنا
+              {isEnglish ? 'Sign in' : 'تسجيل الدخول'}
             </button>
           </div>
         )}
@@ -182,9 +184,11 @@ const MainLayout = () => {
         <main className="relative z-10 min-w-0 flex-1 overflow-x-hidden bg-transparent pb-24 md:pb-6">
           <div
             key={location.pathname}
-            className="mx-auto w-full max-w-360 px-3 py-6 sm:px-6 print:mx-0 print:max-w-none print:px-0 print:py-0"
+            className="mx-auto w-full max-w-360 px-3 py-4 sm:px-6 sm:py-6 print:mx-0 print:max-w-none print:px-0 print:py-0"
           >
-            <Outlet />
+            <Suspense fallback={<PageSkeleton variant="cards" />}>
+              <Outlet />
+            </Suspense>
           </div>
         </main>
       </div>
@@ -272,7 +276,7 @@ const MainLayout = () => {
                 type="button"
                 onClick={() => navigate(`${routePrefix}/${path}`)}
                 aria-current={active ? 'page' : undefined}
-                className={`flex min-h-14 min-w-17.5 shrink-0 flex-col items-center justify-center gap-1 rounded-none px-2 py-2 text-[11px] ${active ? 'text-[#0044AA]' : 'text-slate-500'}`}
+                className={`flex min-h-14 min-w-17.5 shrink-0 flex-col items-center justify-center gap-1 rounded-none px-2 py-2 text-[11px] ${active ? 'bg-blue-50 text-blue-800' : 'text-slate-600'}`}
               >
                 <Icon
                   aria-hidden="true"

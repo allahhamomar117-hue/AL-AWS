@@ -40,6 +40,35 @@ export interface TenantContextValue {
 
 export const TenantContext = createContext<TenantContextValue | null>(null);
 
+export type BrandCompany = Pick<
+  Company,
+  'slug' | 'name' | 'logo_url' | 'is_demo'
+>;
+
+export function getBrand(
+  company?: BrandCompany | null,
+  settingsLogo?: string | null,
+  guest = false
+) {
+  const demo = guest || company?.is_demo === true;
+  const official = !demo && company?.slug === 'al-aws';
+  const fallbackLogo = official ? '/logo1.png' : null;
+  return {
+    demo,
+    official,
+    name: demo
+      ? 'معمل تجريبي'
+      : company?.name || (official ? 'شركة الأوس' : ''),
+    logo: demo ? null : company?.logo_url || settingsLogo || fallbackLogo,
+    fallbackLogo,
+  };
+}
+
+// Mask legacy branding in company and account labels without changing stored values.
+export function accountLabel(value: string, demo = false) {
+  return demo && /al[\s_-]*aws|ال[أا]وس/i.test(value) ? '—' : value;
+}
+
 export function useTenant(): TenantContextValue {
   const tenant = useContext(TenantContext);
   if (!tenant) {

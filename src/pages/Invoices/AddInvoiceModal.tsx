@@ -128,7 +128,8 @@ type InvoiceType = 'products' | 'customer';
 
 const deliveryNotePageSize = 500;
 
-const normalizeCustomerName = (name: string) => name.trim().toLowerCase();
+const normalizeCustomerName = (name: string | null | undefined) =>
+  (name ?? '').trim().toLowerCase();
 
 const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
   isOpen,
@@ -142,6 +143,7 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
   const financialAmount = useFinancialAmount();
   const currencySymbol = financialAmount.currency;
   const [dbCustomers, setDbCustomers] = useState<DatabaseCustomer[]>([]);
+  const [lookupError, setLookupError] = useState('');
   const [loadingCustomers, setLoadingCustomers] = useState<boolean>(false);
 
   const [dbProducts, setDbProducts] = useState<DatabaseProduct[]>([]);
@@ -197,9 +199,11 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
   const [items, setItems] = useState<InvoiceItem[]>([getEmptyItem()]);
 
   useEffect(() => {
+    let active = true;
     const fetchData = async () => {
       if (!isOpen) return;
 
+      setLookupError('');
       setLoadingCustomers(true);
       setLoadingProducts(true);
       setLoadingQuotes(true);
@@ -211,18 +215,17 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
           .eq('company_id', companyId)
           .order('name', { ascending: true });
 
-        if (!customersError && customersData) {
-          setDbCustomers(customersData);
-        }
+        if (!active) return;
+        setDbCustomers(customersData ?? []);
 
         const { data: productsData, error: productsError } = await supabase
           .from('products')
           .select('id, name, stock')
+          .eq('company_id', companyId)
           .order('name', { ascending: true });
 
-        if (!productsError && productsData) {
-          setDbProducts(productsData);
-        }
+        if (!active) return;
+        setDbProducts(productsData ?? []);
 
         const [quotesResult, quoteItemsResult] = await Promise.all([
           supabase
@@ -240,6 +243,17 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
             )
             .eq('company_id', companyId),
         ]);
+        if (!active) return;
+        if (
+          customersError ||
+          productsError ||
+          quotesResult.error ||
+          quoteItemsResult.error
+        ) {
+          setLookupError(
+            'تعذر تحميل بعض بيانات العملاء أو المنتجات أو عروض الأسعار. أعد المحاولة قبل المتابعة.'
+          );
+        }
         setInvoiceQuotes(
           (quotesResult.data ?? []) as unknown as InvoiceQuote[]
         );
@@ -247,6 +261,8 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
           (quoteItemsResult.data ?? []) as unknown as InvoiceQuoteItem[]
         );
       } catch (err) {
+        if (!active) return;
+        setLookupError('تعذر تحميل بيانات الفاتورة.');
         console.error('Unexpected error:', err);
       }
 
@@ -255,7 +271,10 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
       setLoadingQuotes(false);
     };
 
-    fetchData();
+    void fetchData();
+    return () => {
+      active = false;
+    };
   }, [isOpen, companyId]);
 
   useEffect(() => {
@@ -279,9 +298,7 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
 
         if (!active) return;
         if (error) {
-          setDeliveryNotesError(
-            `تعذر تحميل إشعارات التسليم: ${error.message}`
-          );
+          setDeliveryNotesError(`تعذر تحميل إشعارات التسليم: ${error.message}`);
           setLoadingDeliveryNotes(false);
           return;
         }
@@ -299,7 +316,11 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
         ),
       ];
       const runs: ProductionRunProduct[] = [];
-      for (let index = 0; index < runIds.length; index += deliveryNotePageSize) {
+      for (
+        let index = 0;
+        index < runIds.length;
+        index += deliveryNotePageSize
+      ) {
         const { data: runsData, error: runsError } = await supabase
           .from('production_runs')
           .select('id, product_name')
@@ -346,7 +367,7 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
     if (!isOpen || !initialData || loadingCustomers) return;
     const matchedCustomer = dbCustomers.find(
       (customer) =>
-        customer.name.trim().toLocaleLowerCase() ===
+        (customer.name ?? '').trim().toLocaleLowerCase() ===
         initialData.customerName.trim().toLocaleLowerCase()
     );
     setSelectedCustomerName(matchedCustomer?.name ?? '');
@@ -408,7 +429,7 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
   const filteredInvoiceQuotes = invoiceQuotes.filter(
     (quote) =>
       !selectedCustomerName ||
-      quote.customer_name.trim().toLocaleLowerCase() ===
+      (quote.customer_name ?? '').trim().toLocaleLowerCase() ===
         selectedCustomerName.trim().toLocaleLowerCase()
   );
 
@@ -618,8 +639,8 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
 
     const matchedCustomer = dbCustomers.find(
       (customer) =>
-        customer.name.trim().toLocaleLowerCase() ===
-        quote.customer_name.trim().toLocaleLowerCase()
+        (customer.name ?? '').trim().toLocaleLowerCase() ===
+        (quote.customer_name ?? '').trim().toLocaleLowerCase()
     );
     const quoteItems = invoiceQuoteItems.filter(
       (item) => item.price_quote_id === quote.id
@@ -849,6 +870,14 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
             </div>
           </div>
 
+          {lookupError && (
+            <p
+              role="alert"
+              className="mb-4 rounded-xl bg-rose-50 p-3 text-sm text-rose-800"
+            >
+              {lookupError}
+            </p>
+          )}
           <form onSubmit={handleSubmit} className="space-y-6">
             <div className="space-y-3">
               <div className="flex flex-col gap-1.5 text-right">
@@ -916,8 +945,10 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
                     return (
                       <option key={quote.id} value={quote.id}>
                         {customerLabel}
-                        {formatDocumentNumber('Q', quote.document_number)} ·{' '}
-                        {quote.title} · {date} · {itemCount} بند
+                        {formatDocumentNumber(
+                          'Q',
+                          quote.document_number
+                        )} · {quote.title} · {date} · {itemCount} بند
                       </option>
                     );
                   })}
@@ -1426,7 +1457,9 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
                         </span>
                         <span className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-500">
                           <span>{note.delivery_date}</span>
-                          <span>{Number(note.quantity_kg).toLocaleString()} كغ</span>
+                          <span>
+                            {Number(note.quantity_kg).toLocaleString()} كغ
+                          </span>
                           <span>
                             {Number(note.quantity_pieces).toLocaleString()} قطعة
                           </span>

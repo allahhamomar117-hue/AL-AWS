@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import {
   LuArrowLeft,
   LuArrowDownToLine,
@@ -11,6 +11,7 @@ import {
 import { useTenant } from '../../shared/contexts/tenantState';
 import { useLang } from '../../shared/hooks/useLang';
 import PageSkeleton, {
+  LoadError,
   SkeletonShimmer,
 } from '../../shared/components/PageSkeleton';
 import DeleteProductModal from './DeleteProductModal';
@@ -60,11 +61,14 @@ interface ProductActivity {
 const ProductDetailsPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const location = useLocation();
   const queryClient = useQueryClient();
   const { companyId } = useTenant();
-  const { t, lang } = useLang();
-  const { data: products = [], isLoading: loadingProducts } = useGetProducts();
+  const { t, lang, routePrefix } = useLang();
+  const {
+    data: products = [],
+    isError: productsError,
+    isLoading: loadingProducts,
+  } = useGetProducts();
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [movementDirection, setMovementDirection] = useState<
@@ -72,10 +76,7 @@ const ProductDetailsPage: React.FC = () => {
   >(null);
   const updateProductMutation = usePatchInventory('products');
   const product = products.find((item) => String(item.id) === id);
-  const isDemoPath = location.pathname.startsWith('/demo/');
-  const inventoryPath = isDemoPath
-    ? `/demo/${lang}/inventory`
-    : `/${lang}/inventory`;
+  const inventoryPath = routePrefix + '/inventory';
 
   const {
     data: activities = [],
@@ -214,6 +215,7 @@ const ProductDetailsPage: React.FC = () => {
     }
   };
 
+  if (productsError) return <LoadError />;
   if (loadingProducts) return <PageSkeleton variant="cards" />;
 
   if (!product) {

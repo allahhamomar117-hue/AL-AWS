@@ -71,13 +71,18 @@ const AddProductModal: React.FC<AddProductModalProps> = ({
       <form onSubmit={handleSubmit} className="space-y-5">
         {/* حقل اسم المنتج */}
         <div className="flex flex-col gap-1.5">
-          <label className="text-sm font-bold text-primary dark:text-surface">
+          <label
+            htmlFor="new-product-name"
+            className="text-sm font-bold text-slate-700 dark:text-slate-100"
+          >
             {t('inventory.add_product_modal.name_label')}
           </label>
           <input
+            id="new-product-name"
+            required
             type="text"
             placeholder={t('inventory.add_product_modal.name_placeholder')}
-            className="w-full p-3 bg-secondaryLighter/40 dark:bg-primary border border-secondaryLighter rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary text-primary dark:text-surface"
+            className="ui-input"
             value={name}
             onChange={(e) => setName(e.target.value)}
           />
@@ -85,13 +90,18 @@ const AddProductModal: React.FC<AddProductModalProps> = ({
 
         {/* حقل كمية المخزون (تحول إلى رقم) */}
         <div className="flex flex-col gap-1.5">
-          <label className="text-sm font-bold text-primary dark:text-surface">
+          <label
+            htmlFor="new-product-stock"
+            className="text-sm font-bold text-slate-700 dark:text-slate-100"
+          >
             {t('inventory.add_product_modal.stock_label')}
           </label>
           <input
+            id="new-product-stock"
+            required
             type="number"
             placeholder={t('inventory.add_product_modal.stock_placeholder')}
-            className="w-full p-3 bg-secondaryLighter/40 dark:bg-primary border border-secondaryLighter rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary text-primary dark:text-surface"
+            className="ui-input"
             value={stock}
             onChange={(e) => setStock(e.target.value)}
           />
@@ -99,10 +109,15 @@ const AddProductModal: React.FC<AddProductModalProps> = ({
 
         {/* حقل اختيار الصورة (رفع ملف) */}
         <div className="flex flex-col gap-1.5">
-          <label className="text-sm font-bold text-primary dark:text-surface">
+          <label
+            htmlFor="new-product-image"
+            className="text-sm font-bold text-slate-700 dark:text-slate-100"
+          >
             {t('inventory.add_product_modal.image_label')}
           </label>
           <input
+            id="new-product-image"
+            required
             type="file"
             accept="image/*"
             className="w-full p-2 bg-secondaryLighter/40 dark:bg-primary border border-secondaryLighter rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary text-primary dark:text-surface file:me-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-bold file:bg-primary file:text-white hover:file:bg-primary/80 cursor-pointer file:cursor-pointer transition-all"
@@ -116,7 +131,10 @@ const AddProductModal: React.FC<AddProductModalProps> = ({
 
         {/* رسائل التنبيه والخطأ */}
         {error && (
-          <div className="text-xs font-bold text-error bg-error/10 p-3 rounded-xl border border-error/20">
+          <div
+            role="alert"
+            className="text-xs font-bold text-error bg-error/10 p-3 rounded-xl border border-error/20"
+          >
             ⚠️ {error}
           </div>
         )}
@@ -126,7 +144,7 @@ const AddProductModal: React.FC<AddProductModalProps> = ({
           <button
             type="submit"
             disabled={isSaving}
-            className="flex-1 bg-gradient-to-r from-primary to-primaryLight text-surface py-3 rounded-xl font-bold text-sm cursor-pointer active:scale-95 transition-transform duration-150 ease-out shadow-md"
+            className="ui-button ui-button-primary flex-1"
           >
             {isSaving ? 'جارٍ الحفظ...' : t('common.save')}
           </button>
@@ -134,7 +152,7 @@ const AddProductModal: React.FC<AddProductModalProps> = ({
             type="button"
             onClick={onClose}
             disabled={isSaving}
-            className="flex-1 bg-secondaryLighter dark:bg-primary border border-secondaryLighter text-secondary dark:text-secondaryLight py-3 rounded-xl font-bold text-sm cursor-pointer hover:bg-secondaryLighter/80 dark:hover:bg-primary/80 transition-all"
+            className="ui-button ui-button-secondary flex-1"
           >
             {t('common.cancel')}
           </button>

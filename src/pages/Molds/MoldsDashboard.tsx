@@ -9,7 +9,7 @@ import {
   PageTabs,
 } from '../../shared/components/PageDesignSystem';
 import { useLang } from '../../shared/hooks/useLang';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { TemplateCard } from './TemplateCard';
 import { CreateTemplateModal } from './CreateTemplateModal';
 import { supabase } from '../../utils/supabaseClient';
@@ -37,9 +37,8 @@ interface CleanTemplateProps extends Omit<
 
 const MoldsDashboard: React.FC = () => {
   const { companyId } = useTenant();
-  const { t } = useLang();
+  const { t, routePrefix } = useLang();
   const navigate = useNavigate();
-  const { lang } = useParams<{ lang: string }>();
 
   const [publicTemplates, setPublicTemplates] = useState<CleanTemplateProps[]>(
     []
@@ -65,12 +64,13 @@ const MoldsDashboard: React.FC = () => {
   useEffect(() => {
     let active = true;
     const loadCustomers = async () => {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('customers')
         .select('name')
         .eq('company_id', companyId)
         .order('name');
       if (active) {
+        if (error) setErrorMessage('تعذر تحميل أسماء العملاء.');
         setCustomerNames(
           (data ?? []).map((customer) => customer.name).filter(Boolean)
         );
@@ -87,7 +87,8 @@ const MoldsDashboard: React.FC = () => {
       .from('molds')
       .select('*')
       .eq('company_id', companyId);
-    if (error || !data) {
+    if (error) throw error;
+    if (!data) {
       return { publicTemplates: [], privateTemplates: [] };
     }
 
@@ -166,7 +167,9 @@ const MoldsDashboard: React.FC = () => {
         setLoading(false);
       })
       .catch(() => {
-        if (active) setLoading(false);
+        if (!active) return;
+        setErrorMessage('تعذر تحميل القوالب. أعد المحاولة.');
+        setLoading(false);
       });
     return () => {
       active = false;
@@ -174,7 +177,7 @@ const MoldsDashboard: React.FC = () => {
   }, [fetchMolds]);
 
   const handleCardClick = (id: string) => {
-    navigate(`/${lang || 'ar'}/molds/${id}`);
+    navigate(`${routePrefix}/molds/${id}`);
   };
 
   const handleCreateTemplate = async (newTemplate: {

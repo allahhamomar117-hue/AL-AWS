@@ -3,12 +3,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { isLang, type Lang } from '../../i18n';
 
-/**
- * مصدر واحد للغة والاتجاه وتبديل اللغة.
- *
- * ملاحظة: التبديل يستبدل أول مقطع بالمسار فقط (وليس أي "/ar" بأي مكان)،
- * لأن المعرفات بالروابط ممكن تحتوي نفس الأحرف.
- */
+/** Preserve the demo prefix and identifiers when changing language. */
 export const useLang = () => {
   const { lang: langParam } = useParams();
   const location = useLocation();
@@ -21,6 +16,8 @@ export const useLang = () => {
       ? (i18n.language as Lang)
       : 'ar';
 
+  const isDemoPath = /^\/demo(?:\/|$)/.test(location.pathname);
+  const routePrefix = (isDemoPath ? '/demo/' : '/') + lang;
   const isArabic = lang === 'ar';
   const dir = isArabic ? 'rtl' : 'ltr';
 
@@ -29,16 +26,23 @@ export const useLang = () => {
       if (next === lang) return;
 
       const segments = location.pathname.split('/').filter(Boolean);
-      if (isLang(segments[0])) {
-        segments[0] = next;
-      } else {
-        segments.unshift(next);
-      }
+      const index = isDemoPath ? 1 : 0;
+      segments.splice(index, isLang(segments[index]) ? 1 : 0, next);
 
       i18n.changeLanguage(next);
-      navigate(`/${segments.join('/')}${location.search}`, { replace: true });
+      navigate(`/${segments.join('/')}${location.search}${location.hash}`, {
+        replace: true,
+      });
     },
-    [lang, location.pathname, location.search, i18n, navigate]
+    [
+      lang,
+      isDemoPath,
+      location.pathname,
+      location.search,
+      location.hash,
+      i18n,
+      navigate,
+    ]
   );
 
   const toggleLang = useCallback(
@@ -46,5 +50,5 @@ export const useLang = () => {
     [changeLang, isArabic]
   );
 
-  return { lang, isArabic, dir, changeLang, toggleLang, t };
+  return { routePrefix, lang, isArabic, dir, changeLang, toggleLang, t };
 };

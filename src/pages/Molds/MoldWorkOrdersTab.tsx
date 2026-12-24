@@ -74,9 +74,7 @@ const workTypeLabel = (workType: WorkType): string =>
 const MoldWorkOrdersTab = () => {
   const {
     companyId,
-    company,
     appSettings,
-    invoiceSettings,
     isDemoGuest,
     notifyDemoBlocked,
   } = useTenant();
@@ -456,10 +454,6 @@ const MoldWorkOrdersTab = () => {
           </div>
           <PrintLayout
             title="فاتورة تصنيع وصيانة قوالب"
-            companyName={company?.name || 'AL AWS'}
-            logoUrl={company?.logo_url || appSettings.logo_url}
-            address={invoiceSettings.address}
-            phone={invoiceSettings.phone}
             documentNumber={selectedOrder.id}
             date={selectedOrder.invoice_date}
             className="mx-auto w-full max-w-[210mm] border border-slate-200 shadow-sm sm:p-10"

@@ -216,14 +216,18 @@ const MetricCard = ({
 
 const DashboardContent = () => {
   const navigate = useNavigate();
-  const { t, lang } = useLang();
+  const { t, lang, routePrefix } = useLang();
   const { companyId, appSettings } = useTenant();
   const [metrics, setMetrics] = useState(initialMetrics);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [showAllActivities, setShowAllActivities] = useState(false);
 
-  const { data: activities = [], isLoading: loadingActivities } = useQuery({
+  const {
+    data: activities = [],
+    isLoading: loadingActivities,
+    isError: activityError,
+  } = useQuery({
     queryKey: [
       'dashboardActivity',
       companyId,
@@ -316,6 +320,20 @@ const DashboardContent = () => {
           .order('created_at', { ascending: false })
           .limit(8),
       ]);
+
+      const activityFailure = [
+        invoiceResult,
+        customerTransactionResult,
+        deliveryResult,
+        runResult,
+        custodyResult,
+        stockResult,
+        materialStockResult,
+        expenseResult,
+        employeeResult,
+        trialResult,
+      ].find((result) => result.error);
+      if (activityFailure) throw activityFailure.error;
 
       const invoices = (invoiceResult.data ?? []) as unknown as InvoiceRow[];
       const customerTransactions = (customerTransactionResult.data ??
@@ -557,13 +575,18 @@ const DashboardContent = () => {
       setLoading(false);
     };
 
-    void loadDashboard();
+    void loadDashboard().catch(() => {
+      if (!active) return;
+      setLoadError(true);
+      setLoading(false);
+    });
     return () => {
       active = false;
     };
   }, [appSettings.currency_symbol, companyId, lang, t]);
 
   const formatDate = (value: string) => {
+    if (!value) return '—';
     const parsedDate = value.includes('T')
       ? new Date(value)
       : new Date(`${value}T00:00:00`);
@@ -676,7 +699,7 @@ const DashboardContent = () => {
                 loading={loading}
                 detail={card.detail}
                 icon={card.icon}
-                onClick={() => navigate(`/${lang}/${card.path}`)}
+                onClick={() => navigate(`${routePrefix}/${card.path}`)}
               />
             ))}
           </section>
@@ -703,7 +726,7 @@ const DashboardContent = () => {
               </button>
             )}
           </div>
-          {loadError ? (
+          {loadError || activityError ? (
             <p className="p-5 text-sm text-secondary dark:text-secondaryLight">
               {t('dashboard.load_error')}
             </p>

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import PageSkeleton from '../../shared/components/PageSkeleton';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import PageSkeleton, { LoadError } from '../../shared/components/PageSkeleton';
+import { useNavigate, useParams } from 'react-router-dom';
 import {
   LuArrowRight,
   LuCirclePlus,
@@ -134,15 +134,14 @@ const normalizeInvoiceReference = (value: string): string =>
     .toLocaleLowerCase();
 
 const CustomerDetailsPage: React.FC = () => {
-  const { companyId, appSettings, company, invoiceSettings } = useTenant();
+  const { companyId, appSettings } = useTenant();
   const currencySymbol = appSettings.currency_symbol || '$';
   const defaultCurrency: FinancialCurrency =
     currencySymbol === 'ل.س' ? 'ل.س' : '$';
   const financialAmount = useFinancialAmount(defaultCurrency);
-  const { id: customerId, lang } = useParams<{ id: string; lang: string }>();
-  const location = useLocation();
+  const { id: customerId } = useParams();
   const navigate = useNavigate();
-  const { t, isArabic } = useLang();
+  const { t, isArabic, routePrefix } = useLang();
 
   const [customerInfo, setCustomerInfo] = useState<CustomerEditData>({
     name: '...',
@@ -172,6 +171,7 @@ const CustomerDetailsPage: React.FC = () => {
   >([]);
   const [assetsLoading, setAssetsLoading] = useState(true);
   const [assetTab, setAssetTab] = useState<CustomerAssetTab>('materials');
+  const [loadError, setLoadError] = useState(false);
   const [loading, setLoading] = useState<boolean>(true);
   const [mutationError, setMutationError] = useState('');
 
@@ -191,139 +191,160 @@ const CustomerDetailsPage: React.FC = () => {
     useState<Transaction | null>(null);
 
   // جلب بيانات العميل والعمليات الخاصة به
-  const fetchCustomerDetails = useCallback(async () => {
-    if (!customerId) return;
-    setLoading(true);
-    setAssetsLoading(true);
-    try {
-      // 1. جلب معلومات العميل
-      const { data: customerData, error: customerError } = await supabase
-        .from('customers')
-        .select('*')
-        .eq('id', customerId)
-        .single();
+  const fetchCustomerDetails = useCallback(
+    async (signal?: AbortSignal) => {
+      if (!customerId) return;
+      setLoading(true);
+      setAssetsLoading(true);
+      try {
+        // 1. جلب معلومات العميل
+        const { data: customerData, error: customerError } = await supabase
+          .from('customers')
+          .select('*')
+          .eq('id', customerId)
+          .eq('company_id', companyId)
+          .single();
+        if (signal?.aborted) return;
+        if (customerError || !customerData) throw customerError;
 
-      if (!customerError && customerData) {
         const customerRecord = customerData as CustomerRecord;
         setCustomerInfo({
           name: customerRecord.name,
           initials:
             customerRecord.initials ||
-            customerRecord.name.substring(0, 2).toUpperCase(),
+            (customerRecord.name ?? '').substring(0, 2).toUpperCase(),
           location: customerRecord.location || '',
           phone: customerRecord.phone || '',
           notes: customerRecord.notes || '',
         });
-      }
-      const resolvedCustomerName = customerData
-        ? (customerData as CustomerRecord).name
-        : customerInfo.name;
+        const resolvedCustomerName = customerRecord.name;
 
-      // 2. جلب سجل العمليات
-      const { data: txData, error: txError } = await supabase
-        .from('customer_transactions')
-        .select('*')
-        .eq('customer_id', customerId)
-        .order('date', { ascending: false });
+        // 2. جلب سجل العمليات
+        const { data: txData, error: txError } = await supabase
+          .from('customer_transactions')
+          .select('*')
+          .eq('company_id', companyId)
+          .eq('customer_id', customerId)
+          .order('date', { ascending: false });
 
-      if (!txError && txData) {
-        const mappedTx: Transaction[] = txData.map(
-          (t: CustomerTransactionRecord) => ({
-            id: t.id,
-            type: t.type as 'payment' | 'purchase',
-            title: t.title,
-            date: t.date,
-            amount: Number(t.amount),
-            status: t.status as 'completed' | 'pending',
-            linked_invoice_id: t.linked_invoice_id,
-            paid_amount: Number(t.paid_amount || 0),
-          })
+        if (signal?.aborted) return;
+        if (txError) throw txError;
+        if (txData) {
+          const mappedTx: Transaction[] = txData.map(
+            (t: CustomerTransactionRecord) => ({
+              id: t.id,
+              type: t.type as 'payment' | 'purchase',
+              title: t.title,
+              date: t.date,
+              amount: Number(t.amount),
+              status: t.status as 'completed' | 'pending',
+              linked_invoice_id: t.linked_invoice_id,
+              paid_amount: Number(t.paid_amount || 0),
+            })
+          );
+          setTransactions(mappedTx);
+        }
+
+        const [
+          materialsResult,
+          moldsResult,
+          deliveriesResult,
+          runsResult,
+          quotesResult,
+          invoicesResult,
+        ] = await Promise.all([
+          supabase
+            .from('customer_material_deposits')
+            .select('id, material_name, movement_type, quantity_kg')
+            .eq('company_id', companyId)
+            .eq('customer_name', resolvedCustomerName),
+          supabase
+            .from('molds')
+            .select('id, title, status, code')
+            .eq('company_id', companyId)
+            .eq('customer_name', resolvedCustomerName)
+            .order('title'),
+          supabase
+            .from('delivery_notes')
+            .select(
+              'id, document_number, product_name, production_run_id, batch_number, quantity_kg, quantity_pieces, driver_name, vehicle_number, delivery_date, signature_data_url, signature_name, signature_signed_at'
+            )
+            .eq('company_id', companyId)
+            .eq('customer_name', resolvedCustomerName)
+            .order('delivery_date', { ascending: false }),
+          supabase
+            .from('production_runs')
+            .select('id, product_name')
+            .eq('company_id', companyId)
+            .eq('customer_name', resolvedCustomerName),
+          supabase
+            .from('price_quotes')
+            .select('id, document_number, title, quote_date')
+            .eq('company_id', companyId)
+            .eq('customer_name', resolvedCustomerName)
+            .order('quote_date', { ascending: false }),
+          supabase
+            .from('invoices')
+            .select('id, invoice_number, invoice_type, date, amount')
+            .eq('company_id', companyId)
+            .eq('client_name', resolvedCustomerName)
+            .order('date', { ascending: false }),
+        ]);
+        if (signal?.aborted) return;
+        const failure = [
+          materialsResult,
+          moldsResult,
+          deliveriesResult,
+          runsResult,
+          quotesResult,
+          invoicesResult,
+        ].find((result) => result.error);
+        if (failure) throw failure.error;
+        const invoices = (invoicesResult.data ??
+          []) as unknown as CustomerInvoiceRecord[];
+        setMaterialMovements(
+          (materialsResult.data ?? []) as unknown as CustomerMaterialMovement[]
         );
-        setTransactions(mappedTx);
-      }
-
-      const [
-        materialsResult,
-        moldsResult,
-        deliveriesResult,
-        runsResult,
-        quotesResult,
-        invoicesResult,
-      ] = await Promise.all([
-        supabase
-          .from('customer_material_deposits')
-          .select('id, material_name, movement_type, quantity_kg')
-          .eq('company_id', companyId)
-          .eq('customer_name', resolvedCustomerName),
-        supabase
-          .from('molds')
-          .select('id, title, status, code')
-          .eq('company_id', companyId)
-          .eq('customer_name', resolvedCustomerName)
-          .order('title'),
-        supabase
-          .from('delivery_notes')
-          .select(
-            'id, document_number, product_name, production_run_id, batch_number, quantity_kg, quantity_pieces, driver_name, vehicle_number, delivery_date, signature_data_url, signature_name, signature_signed_at'
-          )
-          .eq('company_id', companyId)
-          .eq('customer_name', resolvedCustomerName)
-          .order('delivery_date', { ascending: false }),
-        supabase
-          .from('production_runs')
-          .select('id, product_name')
-          .eq('company_id', companyId)
-          .eq('customer_name', resolvedCustomerName),
-        supabase
-          .from('price_quotes')
-          .select('id, document_number, title, quote_date')
-          .eq('company_id', companyId)
-          .eq('customer_name', resolvedCustomerName)
-          .order('quote_date', { ascending: false }),
-        supabase
-          .from('invoices')
-          .select('id, invoice_number, invoice_type, date, amount')
-          .eq('company_id', companyId)
-          .eq('client_name', resolvedCustomerName)
-          .order('date', { ascending: false }),
-      ]);
-      const invoices = (invoicesResult.data ??
-        []) as unknown as CustomerInvoiceRecord[];
-      setMaterialMovements(
-        (materialsResult.data ?? []) as unknown as CustomerMaterialMovement[]
-      );
-      setCustomerMolds((moldsResult.data ?? []) as CustomerMoldRecord[]);
-      setCustomerDeliveries(
-        (deliveriesResult.data ?? []) as unknown as CustomerDeliveryRecord[]
-      );
-      setCustomerRuns(
-        (runsResult.data ?? []) as unknown as CustomerProductionRun[]
-      );
-      setCustomerQuotes((quotesResult.data ?? []) as CustomerQuoteRecord[]);
-      setCustomerInvoices(invoices);
-      const invoiceIds = invoices.map((invoice) => invoice.id);
-      if (invoiceIds.length > 0) {
-        const { data: returnData } = await supabase
-          .from('invoice_item_returns')
-          .select('id, invoice_id, quantity, amount, note, created_at')
-          .eq('company_id', companyId)
-          .in('invoice_id', invoiceIds)
-          .order('created_at', { ascending: false });
-        setCustomerReturns(
-          (returnData ?? []) as unknown as CustomerReturnRecord[]
+        setCustomerMolds((moldsResult.data ?? []) as CustomerMoldRecord[]);
+        setCustomerDeliveries(
+          (deliveriesResult.data ?? []) as unknown as CustomerDeliveryRecord[]
         );
-      } else {
-        setCustomerReturns([]);
+        setCustomerRuns(
+          (runsResult.data ?? []) as unknown as CustomerProductionRun[]
+        );
+        setCustomerQuotes((quotesResult.data ?? []) as CustomerQuoteRecord[]);
+        setCustomerInvoices(invoices);
+        const invoiceIds = invoices.map((invoice) => invoice.id);
+        if (invoiceIds.length > 0) {
+          const { data: returnData, error: returnError } = await supabase
+            .from('invoice_item_returns')
+            .select('id, invoice_id, quantity, amount, note, created_at')
+            .eq('company_id', companyId)
+            .in('invoice_id', invoiceIds)
+            .order('created_at', { ascending: false });
+          if (signal?.aborted) return;
+          if (returnError) throw returnError;
+          setCustomerReturns(
+            (returnData ?? []) as unknown as CustomerReturnRecord[]
+          );
+        } else {
+          setCustomerReturns([]);
+        }
+      } catch (err) {
+        if (signal?.aborted) return;
+        setLoadError(true);
+        console.error('Error fetching customer details:', err);
       }
-    } catch (err) {
-      console.error('Error fetching customer details:', err);
-    }
-    setLoading(false);
-    setAssetsLoading(false);
-  }, [companyId, customerId, customerInfo.name]);
+      setLoading(false);
+      setAssetsLoading(false);
+    },
+    [companyId, customerId]
+  );
 
   useEffect(() => {
-    void fetchCustomerDetails();
+    const request = new AbortController();
+    void fetchCustomerDetails(request.signal);
+    return () => request.abort();
   }, [fetchCustomerDetails]);
 
   const findLinkedInvoiceTransaction = (
@@ -441,9 +462,7 @@ const CustomerDetailsPage: React.FC = () => {
         .eq('id', customerId)
         .eq('company_id', companyId);
       if (error) throw new Error(error.message);
-      const customersPath = location.pathname.startsWith('/demo/')
-        ? `/demo/${lang || 'ar'}/customers`
-        : `/${lang || 'ar'}/customers`;
+      const customersPath = routePrefix + '/customers';
       navigate(customersPath, { replace: true });
     } catch (err) {
       setMutationError(err instanceof Error ? err.message : 'تعذر حذف العميل.');
@@ -667,9 +686,6 @@ const CustomerDetailsPage: React.FC = () => {
     if (!balance) balances.push(current);
     return balances;
   }, []);
-  const invoicePathPrefix = location.pathname.startsWith('/demo/')
-    ? `/demo/${lang || 'ar'}`
-    : `/${lang || 'ar'}`;
   const openDeliveryInvoice = (delivery: CustomerDeliveryRecord) => {
     const run = delivery.production_run_id
       ? customerRuns.find((entry) => entry.id === delivery.production_run_id)
@@ -682,7 +698,7 @@ const CustomerDetailsPage: React.FC = () => {
     const signedDetails = delivery.signature_signed_at
       ? `توقيع ${signer} · ${new Date(delivery.signature_signed_at).toLocaleString('ar-SY')}`
       : `السائق: ${delivery.driver_name}`;
-    navigate(`${invoicePathPrefix}/invoices`, {
+    navigate(`${routePrefix}/invoices`, {
       state: {
         openInvoiceModal: true,
         invoicePrefill: {
@@ -714,11 +730,12 @@ const CustomerDetailsPage: React.FC = () => {
     });
   };
   const openInvoiceTab = (tab: 'quotes' | 'deliveries') => {
-    navigate(`${invoicePathPrefix}/invoices`, {
+    navigate(`${routePrefix}/invoices`, {
       state: { activeInvoiceTab: tab },
     });
   };
 
+  if (loadError) return <LoadError />;
   if (loading) {
     return <PageSkeleton variant="detail" />;
   }
@@ -731,13 +748,7 @@ const CustomerDetailsPage: React.FC = () => {
           <div className="flex flex-col-reverse sm:flex-row sm:justify-between sm:items-center gap-4 border-b border-secondaryLighter dark:border-primary pb-4">
             <div className="flex flex-wrap items-center gap-2">
               <button
-                onClick={() =>
-                  navigate(
-                    location.pathname.startsWith('/demo/')
-                      ? `/demo/${lang || 'ar'}/customers`
-                      : `/${lang || 'ar'}/customers`
-                  )
-                }
+                onClick={() => navigate(routePrefix + '/customers')}
                 className="flex h-10 items-center gap-2 rounded-xl border border-slate-300 px-4 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50"
               >
                 <LuArrowRight
@@ -1103,8 +1114,11 @@ const CustomerDetailsPage: React.FC = () => {
                               'D',
                               delivery.document_number
                             )}{' '}
-                            · {delivery.product_name || run?.product_name || 'صنف'} · الدفعة{' '}
-                            {delivery.batch_number}
+                            ·{' '}
+                            {delivery.product_name ||
+                              run?.product_name ||
+                              'صنف'}{' '}
+                            · الدفعة {delivery.batch_number}
                           </p>
                           <p className="mt-1 text-xs text-slate-500">
                             {delivery.quantity_kg} كغ ·{' '}
@@ -1164,9 +1178,7 @@ const CustomerDetailsPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() =>
-                          navigate(
-                            `${invoicePathPrefix}/invoices/${invoice.id}`
-                          )
+                          navigate(`${routePrefix}/invoices/${invoice.id}`)
                         }
                         className="h-9 rounded-lg border border-[#0044AA]/30 px-3 text-xs font-semibold text-[#0044AA]"
                       >
@@ -1393,10 +1405,6 @@ const CustomerDetailsPage: React.FC = () => {
       <PrintLayout
         title="كشف حساب عميل"
         englishTitle="STATEMENT"
-        companyName={company?.name || 'شركة الأوس'}
-        logoUrl={company?.logo_url || appSettings.logo_url}
-        address={invoiceSettings.address}
-        phone={invoiceSettings.phone}
         date={new Date().toLocaleDateString(isArabic ? 'ar-SY' : 'en-GB')}
         dateLabel="تاريخ الكشف"
         notes={customerInfo.notes}
@@ -1471,7 +1479,8 @@ const CustomerDetailsPage: React.FC = () => {
                     {currencySymbol}
                   </td>
                   <td className="border border-slate-200 p-2 font-mono font-bold">
-                    {transaction.runningBalance.toLocaleString()} {currencySymbol}
+                    {transaction.runningBalance.toLocaleString()}{' '}
+                    {currencySymbol}
                   </td>
                 </tr>
               ))}

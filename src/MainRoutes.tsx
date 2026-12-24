@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import i18n, { isLang, type Lang } from './i18n';
 import MainLayout from './MainLayout';
+import { useTenant } from './shared/contexts/tenantState';
 import PageLoader from './components/ui/PageLoader';
 
 const Dashboard = lazy(() => import('./pages/Dashboard/Dashboard'));
@@ -40,12 +41,25 @@ const Login = lazy(() => import('./pages/Temp/Login'));
 const resolveLang = (): Lang => (isLang(i18n.language) ? i18n.language : 'ar');
 
 const MainRoutes = () => {
+  const { company, appSettings } = useTenant();
   const location = useLocation();
   const isDemoPath =
     location.pathname === '/demo' || location.pathname.startsWith('/demo/');
 
   return (
-    <Suspense fallback={<PageLoader isDemo={isDemoPath} />}>
+    <Suspense
+      fallback={
+        <PageLoader
+          isDemo={isDemoPath}
+          company={
+            company && {
+              ...company,
+              logo_url: company.logo_url || appSettings.logo_url,
+            }
+          }
+        />
+      }
+    >
       <Routes>
         {/* التوجيه الافتراضي: نحترم آخر لغة مختارة بدل التثبيت على العربية */}
         <Route
@@ -54,7 +68,10 @@ const MainRoutes = () => {
         />
 
         {/* 2. المسار الجديد المستقل لصفحة تسجيل الدخول (خارج MainLayout) */}
-        <Route path="/:lang/login" element={<Login />} />
+        <Route
+          path="/:lang/login"
+          element={company?.is_demo ? <Navigate to="/" replace /> : <Login />}
+        />
         <Route
           path="/demo"
           element={<Navigate to={`/demo/${resolveLang()}`} replace />}

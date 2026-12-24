@@ -27,5 +27,9 @@ export const writeInvoiceQrSettings = (
   companyId: string,
   settings: InvoiceQrSettings
 ): void => {
-  localStorage.setItem(getStorageKey(companyId), JSON.stringify(settings));
+  try {
+    localStorage.setItem(getStorageKey(companyId), JSON.stringify(settings));
+  } catch {
+    // A disabled or full cache must not invalidate saved server settings.
+  }
 };

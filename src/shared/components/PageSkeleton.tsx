@@ -10,6 +10,30 @@ import { useTranslation } from 'react-i18next';
  * كل الهياكل بتترسم داخل منطقة المحتوى، فالشريط الجانبي بيضل ظاهر.
  */
 
+export function LoadError() {
+  const { i18n } = useTranslation();
+  const ar = i18n.language === 'ar';
+  return (
+    <section
+      role="alert"
+      className="ui-stat-card flex flex-wrap items-center justify-between gap-3"
+    >
+      <p className="text-sm font-semibold text-rose-800 dark:text-rose-200">
+        {ar
+          ? 'تعذر تحميل البيانات. تحقق من الاتصال وأعد المحاولة.'
+          : 'Unable to load data. Check your connection and try again.'}
+      </p>
+      <button
+        type="button"
+        className="ui-button ui-button-secondary"
+        onClick={() => window.location.reload()}
+      >
+        {ar ? 'إعادة المحاولة' : 'Try again'}
+      </button>
+    </section>
+  );
+}
+
 type Variant =
   | 'page' // ترويسة + كروت + جدول (الافتراضي — يناسب معظم الصفحات)
   | 'cards' // شبكة كروت فقط (المستودع، القوالب)
@@ -81,7 +105,7 @@ const TableBlock: React.FC<{ rows?: number }> = ({ rows = 6 }) => (
           <Box className="w-10 h-10 rounded-lg shrink-0" />
           <div className="flex-1 min-w-0 space-y-2">
             <Box className="h-4 w-1/2 max-w-55" />
-              <Box className="h-3 w-1/3 max-w-40" />
+            <Box className="h-3 w-1/3 max-w-40" />
           </div>
           <Box className="hidden sm:block h-4 w-20 shrink-0" />
           <Box className="h-8 w-8 rounded-lg shrink-0" />
@@ -153,7 +177,9 @@ const PageSkeleton: React.FC<{ variant?: Variant; rows?: number }> = ({
 
           {variant === 'cards' && <CardGrid />}
 
-          {(variant === 'page' || variant === 'table' || variant === 'detail') && (
+          {(variant === 'page' ||
+            variant === 'table' ||
+            variant === 'detail') && (
             <TableBlock rows={rows ?? (variant === 'detail' ? 4 : 6)} />
           )}
         </>

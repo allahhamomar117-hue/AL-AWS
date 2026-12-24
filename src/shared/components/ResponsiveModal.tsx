@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { LuX } from 'react-icons/lu';
 import { useTranslation } from 'react-i18next';
 
@@ -37,34 +37,38 @@ const ResponsiveModal: React.FC<ResponsiveModalProps> = ({
 }) => {
   const { t } = useTranslation();
 
+  const dialogRef = useRef<HTMLDialogElement>(null);
+
   useEffect(() => {
-    if (!isOpen) return;
-
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-
-    document.addEventListener('keydown', onKeyDown);
+    const dialog = dialogRef.current;
+    if (!isOpen || !dialog) return;
+    const previousOverflow = document.body.style.overflow;
+    const previousFocus = document.activeElement;
+    dialog.showModal();
     document.body.style.overflow = 'hidden';
 
     return () => {
-      document.removeEventListener('keydown', onKeyDown);
-      document.body.style.overflow = '';
+      dialog.close();
+      document.body.style.overflow = previousOverflow;
+      if (previousFocus instanceof HTMLElement)
+        previousFocus.focus({ preventScroll: true });
     };
-  }, [isOpen, onClose]);
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
   return (
-    <div
-      onClick={onClose}
-      role="dialog"
-      aria-modal="true"
-      className="
-        fixed inset-0 z-50 bg-black/50 backdrop-blur-sm
-        flex items-end sm:items-center justify-center
-        p-0 sm:p-4
-      "
+    <dialog
+      ref={dialogRef}
+      aria-label={title}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+      className="fixed inset-0 m-0 h-dvh w-full max-h-none max-w-none items-end justify-center bg-transparent p-0 open:flex backdrop:bg-slate-950/50 backdrop:backdrop-blur-sm sm:items-center sm:p-4"
     >
       <div
         onClick={(e) => e.stopPropagation()}
@@ -73,16 +77,17 @@ const ResponsiveModal: React.FC<ResponsiveModalProps> = ({
           w-full ${sizeClasses[size]}
           rounded-t-2xl sm:rounded-2xl
           shadow-xl flex flex-col
-          max-h-[92vh] sm:max-h-[85vh]
+          max-h-[92dvh] sm:max-h-[85dvh]
           font-cairo
         `}
       >
         {title && (
           <div className="flex items-center justify-between gap-3 p-4 sm:p-5 border-b border-secondaryLighter dark:border-primary shrink-0">
-            <h3 className="font-bold text-base sm:text-lg text-primary dark:text-surface truncate">
+            <h3 className="font-bold text-base sm:text-lg text-primary dark:text-surface wrap-anywhere">
               {title}
             </h3>
             <button
+              type="button"
               onClick={onClose}
               aria-label={t('common.close')}
               className="p-1.5 rounded-lg text-secondary hover:bg-secondaryLighter/40 transition cursor-pointer shrink-0"
@@ -93,7 +98,9 @@ const ResponsiveModal: React.FC<ResponsiveModalProps> = ({
         )}
 
         {/* المحتوى — هو الوحيد اللي بيمرّر */}
-        <div className="overflow-y-auto p-4 sm:p-5 flex-1">{children}</div>
+        <div className="min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5 flex-1">
+          {children}
+        </div>
 
         {footer && (
           <div className="p-4 sm:p-5 border-t border-secondaryLighter dark:border-primary shrink-0">
@@ -101,7 +108,7 @@ const ResponsiveModal: React.FC<ResponsiveModalProps> = ({
           </div>
         )}
       </div>
-    </div>
+    </dialog>
   );
 };
 

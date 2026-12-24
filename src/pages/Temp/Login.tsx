@@ -57,6 +57,7 @@ const Login: React.FC = () => {
     setLoading(true);
     setError(null);
 
+    let connectionFailed = false;
     // نجرّب الحقيقية أولاً ثم التجريبية، والمشروع الذي تنجح عليه البيانات
     // هو البيئة التي يُثبّت عليها التطبيق.
     for (const env of availableEnvs) {
@@ -79,14 +80,22 @@ const Login: React.FC = () => {
         if (isInvalidCredentialsError(signInError)) continue;
 
         // خطأ آخر (بريد غير مؤكد، تجاوز حد المحاولات...) نعرضه كما هو
+        connectionFailed = true;
         console.error(`Sign-in error on "${env}":`, signInError.message);
       } catch (err) {
         // تعذّر الوصول للمشروع (شبكة / مشروع متوقف) → نجرّب التالي
+        connectionFailed = true;
         console.error(`Could not reach the "${env}" project:`, err);
       }
     }
 
-    setError(t('auth.invalid_credentials'));
+    setError(
+      connectionFailed
+        ? isArabic
+          ? 'تعذر إكمال تسجيل الدخول. تحقق من الاتصال وأعد المحاولة.'
+          : 'Unable to sign in. Check your connection and try again.'
+        : t('auth.invalid_credentials')
+    );
     setLoading(false);
   };
 
@@ -151,10 +160,15 @@ const Login: React.FC = () => {
 
           <form onSubmit={handleLogin} className="space-y-5">
             <div>
-              <label className="mb-1.5 block text-sm font-bold text-slate-700">
+              <label
+                htmlFor="login-email"
+                className="mb-1.5 block text-sm font-bold text-slate-700"
+              >
                 {t('auth.email')}
               </label>
               <input
+                id="login-email"
+                autoComplete="username"
                 type="email"
                 required
                 dir="ltr"
@@ -166,10 +180,15 @@ const Login: React.FC = () => {
             </div>
 
             <div>
-              <label className="mb-1.5 block text-sm font-bold text-slate-700">
+              <label
+                htmlFor="login-password"
+                className="mb-1.5 block text-sm font-bold text-slate-700"
+              >
                 {t('auth.password')}
               </label>
               <input
+                id="login-password"
+                autoComplete="current-password"
                 type="password"
                 required
                 dir="ltr"

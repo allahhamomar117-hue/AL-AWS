@@ -7,7 +7,7 @@ import {
   PAGE_SHELL_CLASS,
   PageActionBar,
 } from '../../shared/components/PageDesignSystem';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { LuSearch, LuCreditCard } from 'react-icons/lu';
 import { supabase } from '../../utils/supabaseClient';
 import { useLang } from '../../shared/hooks/useLang';
@@ -108,7 +108,7 @@ const CustomerRow: React.FC<CustomerRowProps & { onNavigate: () => void }> = ({
       </div>
 
       <Field label={t('customers.col_phone')}>
-        <div className="truncate text-start text-xs text-secondary dark:text-secondaryLight sm:text-sm">
+        <div className="wrap-anywhere text-start text-xs text-secondary dark:text-secondaryLight sm:text-sm">
           <span dir="ltr">{phone || '—'}</span>
         </div>
       </Field>
@@ -118,14 +118,14 @@ const CustomerRow: React.FC<CustomerRowProps & { onNavigate: () => void }> = ({
           className={`truncate text-start text-xs font-bold sm:text-sm ${isZero ? 'text-slate-600 dark:text-slate-300' : isNegative ? 'text-rose-600' : 'text-emerald-600'}`}
         >
           <span dir="ltr">
-            {normalizedBalance.toLocaleString()} {currencySymbol}
+            {normalizedBalance.toLocaleString('en-US')} {currencySymbol}
           </span>
         </div>
       </Field>
 
       <Field label={t('customers.col_last_payment')} hideOnMobile>
         <div className="hidden text-start text-sm text-secondary dark:text-secondaryLight lg:block">
-          {lastPayment
+          {lastPayment && Number.isFinite(Date.parse(lastPayment))
             ? new Date(lastPayment).toLocaleDateString(
                 lang === 'ar' ? 'ar-SY' : 'en-GB'
               )
@@ -160,10 +160,9 @@ const CustomersPage: React.FC = () => {
   const [mutationError, setMutationError] = useState('');
 
   const navigate = useNavigate();
-  const { lang } = useParams<{ lang: string }>();
-  const { t } = useLang();
+  const { t, routePrefix } = useLang();
 
-  const fetchCustomers = useCallback(async () => {
+  const fetchCustomers = useCallback(async (signal?: AbortSignal) => {
     setLoading(true);
     try {
       const { data, error } = await supabase
@@ -172,13 +171,14 @@ const CustomersPage: React.FC = () => {
         .eq('company_id', companyId)
         .order('name', { ascending: true });
 
+      if (signal?.aborted) return;
       if (error) {
         setMutationError(error.message);
       } else if (data) {
         const mapped: CustomerRowProps[] = data.map((c: CustomerRecord) => ({
           id: c.id,
-          name: c.name,
-          initials: c.initials || c.name.substring(0, 2).toUpperCase(),
+          name: c.name ?? '—',
+          initials: c.initials || (c.name ?? '').substring(0, 2).toUpperCase(),
           location: c.location || '',
           balance: Number(c.balance || 0),
           lastPayment: c.last_payment || '',
@@ -188,13 +188,17 @@ const CustomersPage: React.FC = () => {
         setCustomers(mapped);
       }
     } catch (err) {
+      if (signal?.aborted) return;
+      setMutationError('تعذر تحميل قائمة العملاء.');
       console.error('Error fetching customers:', err);
     }
     setLoading(false);
   }, [companyId]);
 
   useEffect(() => {
-    void fetchCustomers();
+    const request = new AbortController();
+    void fetchCustomers(request.signal);
+    return () => request.abort();
   }, [fetchCustomers]);
 
   const handleSaveCustomer = async (
@@ -289,7 +293,7 @@ const CustomersPage: React.FC = () => {
               className="mt-1 text-lg font-black text-emerald-600 text-start"
               dir="ltr"
             >
-              {totalReceivables.toLocaleString()} {currencySymbol}
+              {totalReceivables.toLocaleString('en-US')} {currencySymbol}
             </h2>
           </div>
           <div className="ui-stat-card">
@@ -330,7 +334,7 @@ const CustomersPage: React.FC = () => {
 
           {filteredCustomers.length === 0 ? (
             <div className="p-10 text-center text-secondary text-sm">
-              {t('customers.empty')}
+              {t(searchQuery.trim() ? 'customers.empty' : 'customers.no_records')}
             </div>
           ) : (
             filteredCustomers.map((customer) => (
@@ -345,7 +349,7 @@ const CustomersPage: React.FC = () => {
                 phone={customer.phone}
                 notes={customer.notes}
                 onNavigate={() =>
-                  navigate(`/${lang || 'ar'}/customers/${customer.id}`)
+                  navigate(`${routePrefix}/customers/${customer.id}`)
                 }
               />
             ))

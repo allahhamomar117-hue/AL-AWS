@@ -1,15 +1,18 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTenant } from '../contexts/tenantState';
 import { supabase } from '../../utils/supabaseClient'; // تأكد من مسار الـ Supabase
 
 // جلب الإعدادات
 export const useGetSettings = () => {
+  const { companyId } = useTenant();
   return useQuery({
-    queryKey: ['settings'],
+    queryKey: ['settings', companyId],
     queryFn: async () => {
       const { data, error } = await supabase
         .from('app_settings')
         .select('*')
         .eq('id', 1)
+        .eq('company_id', companyId)
         .single();
 
       if (error && error.code !== 'PGRST116') throw new Error(error.message);
@@ -20,6 +23,7 @@ export const useGetSettings = () => {
 
 // تحديث الإعدادات (مع رفع الصور)
 export const useUpdateSettings = () => {
+  const { companyId } = useTenant();
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -68,13 +72,14 @@ export const useUpdateSettings = () => {
         .from('app_settings')
         .update(updateData)
         .eq('id', 1)
+        .eq('company_id', companyId)
         .select();
 
       if (error) throw new Error(error.message);
       return data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['settings'] });
+      queryClient.invalidateQueries({ queryKey: ['settings', companyId] });
     },
   });
 };

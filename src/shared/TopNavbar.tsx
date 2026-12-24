@@ -20,7 +20,7 @@ export default function TopNavbar() {
   const navigate = useNavigate();
   const location = useLocation();
   const { t, isArabic } = useLang();
-  const { membership, isDemoGuest } = useTenant();
+  const { membership } = useTenant();
   const segments = location.pathname.split('/').filter(Boolean);
   const isDemoPath = segments[0] === 'demo';
   const currentLang = isDemoPath
@@ -30,9 +30,7 @@ export default function TopNavbar() {
     : segments[0] === 'en' || segments[0] === 'ar'
       ? segments[0]
       : 'ar';
-  const routePrefix = isDemoPath
-    ? `/demo/${currentLang}`
-    : `/${currentLang}`;
+  const routePrefix = isDemoPath ? `/demo/${currentLang}` : `/${currentLang}`;
   const currentRoute = (segments[isDemoPath ? 2 : 1] ?? '').toLowerCase();
   const menu = [
     {
@@ -67,9 +65,8 @@ export default function TopNavbar() {
         className="flex shrink-0 items-center gap-2"
       >
         <CompanyBrand
-          imageClassName="h-12 w-auto object-contain"
-          fallbackClassName="flex shrink-0 items-center gap-2 text-sm font-semibold text-slate-600"
-          fallbackLabel={isDemoGuest ? 'معمل تجريبي' : 'اسم معملك'}
+          imageClassName="h-12 max-w-36 w-auto object-contain rounded-md dark:bg-white"
+          fallbackClassName="flex max-w-36 items-center gap-2 text-sm font-semibold text-slate-600"
           iconSize={22}
         />
       </Link>

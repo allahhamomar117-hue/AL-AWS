@@ -23,10 +23,13 @@ const CustomerSelect = ({
   const listboxId = useId();
   const [query, setQuery] = useState(value);
   const [isOpen, setIsOpen] = useState(false);
-  const filteredCustomers = customers.filter((customer) =>
-    customer
-      .toLocaleLowerCase('ar')
-      .includes(query.trim().toLocaleLowerCase('ar'))
+  const [activeIndex, setActiveIndex] = useState(-1);
+  const filteredCustomers = customers.filter(
+    (customer) =>
+      customer &&
+      customer
+        .toLocaleLowerCase('ar')
+        .includes(query.trim().toLocaleLowerCase('ar'))
   );
 
   const selectCustomer = (customer: string) => {
@@ -36,12 +39,28 @@ const CustomerSelect = ({
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === 'Escape') {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      if (!filteredCustomers.length) return;
+      setIsOpen(true);
+      const next =
+        event.key === 'ArrowDown'
+          ? (activeIndex + 1) % filteredCustomers.length
+          : activeIndex <= 0
+            ? filteredCustomers.length - 1
+            : activeIndex - 1;
+      setActiveIndex(next);
+      document
+        .getElementById(listboxId + '-' + next)
+        ?.scrollIntoView({ block: 'nearest' });
+    } else if (event.key === 'Escape' && isOpen) {
+      event.preventDefault();
+      event.stopPropagation();
       setIsOpen(false);
       setQuery(value);
     } else if (event.key === 'Enter' && isOpen && filteredCustomers[0]) {
       event.preventDefault();
-      selectCustomer(filteredCustomers[0]);
+      selectCustomer(filteredCustomers[activeIndex] ?? filteredCustomers[0]);
     }
   };
 
@@ -51,6 +70,10 @@ const CustomerSelect = ({
         id={inputId}
         type="search"
         role="combobox"
+        aria-label={placeholder}
+        aria-activedescendant={
+          isOpen && activeIndex >= 0 ? listboxId + '-' + activeIndex : undefined
+        }
         aria-autocomplete="list"
         aria-expanded={isOpen}
         aria-controls={listboxId}
@@ -61,11 +84,13 @@ const CustomerSelect = ({
         value={isOpen ? query : value}
         placeholder={placeholder}
         onFocus={() => {
+          setActiveIndex(-1);
           setQuery('');
           setIsOpen(true);
         }}
         onChange={(event) => {
           const nextQuery = event.target.value;
+          setActiveIndex(-1);
           setQuery(nextQuery);
           setIsOpen(true);
           if (value) onChange('');
@@ -91,10 +116,13 @@ const CustomerSelect = ({
                 <button
                   type="button"
                   role="option"
+                  id={listboxId + '-' + index}
+                  tabIndex={-1}
+                  data-active={index === activeIndex}
                   aria-selected={value === customer}
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => selectCustomer(customer)}
-                  className="w-full rounded-md px-3 py-2 text-start text-sm text-slate-700 hover:bg-primary-50 hover:text-primary-800"
+                  className="w-full rounded-md px-3 py-2 text-start text-sm text-slate-700 hover:bg-primary-50 hover:text-primary-800 data-[active=true]:bg-blue-100 data-[active=true]:text-blue-900 dark:hover:bg-slate-700 dark:hover:text-white dark:data-[active=true]:bg-blue-900 dark:data-[active=true]:text-white"
                 >
                   {customer}
                 </button>

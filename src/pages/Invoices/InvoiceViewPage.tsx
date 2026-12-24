@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import PageSkeleton from '../../shared/components/PageSkeleton';
+import PageSkeleton, { LoadError } from '../../shared/components/PageSkeleton';
 import PrintLayout from '../../components/print/PrintLayout';
 import { LuArrowRight, LuWallet, LuRotateCcw, LuX } from 'react-icons/lu';
 import PrintButton from '../../components/ui/PrintButton';
@@ -176,13 +176,14 @@ const formatAmountInArabicWords = (amount: number, currencySymbol: string) => {
   return `${integerToArabicWords(wholeAmount)} ${currencyName}${minorText} فقط لا غير`;
 };
 
-const normalizeEnglishNumerals = (value: string) =>
-  value
+const normalizeEnglishNumerals = (value: string | null | undefined) =>
+  (value ?? '—')
     .replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)))
     .replace(/[۰-۹]/g, (digit) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)));
 
 const formatInvoiceDate = (value: string) => {
   const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return '—';
   const month = String(date.getUTCMonth() + 1).padStart(2, '0');
   const day = String(date.getUTCDate()).padStart(2, '0');
 
@@ -194,16 +195,13 @@ const InvoiceViewPage: React.FC = () => {
   const { t } = useLang();
   const { id } = useParams<{ id: string }>();
   const location = useLocation();
-  const { company, companyId } = useTenant();
+  const { companyId, isDemoGuest } = useTenant();
   const routerState = location.state as LocationRouterState | null;
 
   const [invoiceData, setInvoiceData] = useState<FullInvoiceData | null>(null);
+  const [loadError, setLoadError] = useState(false);
   const [loading, setLoading] = useState<boolean>(true);
-  const [invoiceContact, setInvoiceContact] = useState({
-    address: '',
-    phone: '',
-  });
-  const [currencySymbol, setCurrencySymbol] = useState('$');
+  const currencySymbol = '$';
   const [returnedQuantities, setReturnedQuantities] = useState<
     Record<string, number>
   >({});
@@ -214,23 +212,12 @@ const InvoiceViewPage: React.FC = () => {
   >({});
   const [returnNote, setReturnNote] = useState('');
   const [isSavingReturn, setIsSavingReturn] = useState(false);
+  const [returnsUnavailable, setReturnsUnavailable] = useState(false);
   const [returnError, setReturnError] = useState('');
 
   useEffect(() => {
+    let active = true;
     const fetchInvoiceDetails = async () => {
-      const { data: settingsData } = await supabase
-        .from('invoice_settings')
-        .select('address, phone')
-        .eq('id', 1)
-        .eq('company_id', companyId)
-        .maybeSingle();
-      if (settingsData) {
-        setInvoiceContact({
-          address: settingsData.address,
-          phone: settingsData.phone,
-        });
-      }
-      setCurrencySymbol('$');
       if (routerState && (routerState.isNewInvoice || routerState.itemTitle)) {
         const qty = Number(routerState.itemQuantity) || 1;
         const price = Number(routerState.itemPrice) || 0;
@@ -283,9 +270,12 @@ const InvoiceViewPage: React.FC = () => {
             `
             )
             .eq('id', id)
-            .single();
+            .eq('company_id', companyId)
+            .maybeSingle();
+          if (!active) return;
+          if (error) throw error;
 
-          if (!error && data) {
+          if (data) {
             const finalAmt = Number(data.amount) || 0;
             const discAmt = Number(data.discount) || 0;
 
@@ -325,6 +315,8 @@ const InvoiceViewPage: React.FC = () => {
               .select('invoice_item_id, quantity, amount')
               .eq('invoice_id', id)
               .eq('company_id', companyId);
+            if (!active) return;
+            setReturnsUnavailable(Boolean(returnRowsError));
             if (!returnRowsError && returnRows) {
               const returned = returnRows.reduce(
                 (summary, row: Record<string, unknown>) => {
@@ -398,21 +390,24 @@ const InvoiceViewPage: React.FC = () => {
               date: data.date || data.created_at || new Date().toISOString(),
               items: mappedItems,
             });
-          } else {
-            console.error('خطأ في جلب بيانات الفاتورة من سوبابيز:', error);
           }
         } catch (err) {
+          if (!active) return;
+          setLoadError(true);
           console.error('حدث خطأ غير متوقع:', err);
         }
       }
       setLoading(false);
     };
 
-    fetchInvoiceDetails();
+    void fetchInvoiceDetails();
+    return () => {
+      active = false;
+    };
   }, [id, routerState, t, companyId]);
 
   const handleConfirmReturn = async () => {
-    if (!id || !invoiceData || isSavingReturn) return;
+    if (isDemoGuest || !id || !invoiceData || isSavingReturn) return;
     const itemsToReturn = Object.entries(returnSelections)
       .filter(([, quantity]) => quantity > 0)
       .map(([itemId, quantity]) => ({ item_id: itemId, quantity }));
@@ -532,6 +527,7 @@ const InvoiceViewPage: React.FC = () => {
 
   const visibleColumns = columns.filter((column) => column.show);
 
+  if (loadError) return <LoadError />;
   if (loading) {
     return <PageSkeleton variant="document" />;
   }
@@ -553,10 +549,9 @@ const InvoiceViewPage: React.FC = () => {
   }
 
   return (
-    // الاتجاه موروث من <html dir> — فالطباعة تتبع اللغة المختارة
-    <main className="print-page-shell min-h-screen bg-transparent p-4 font-cairo flex flex-col items-center select-none print:bg-white print:p-0">
+    <main className="print-page-shell min-h-screen bg-transparent sm:p-4 font-cairo flex flex-col items-center select-none print:bg-white print:p-0">
       <div className="no-print mb-4 w-full max-w-2xl">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-base font-black text-slate-800">
             {t('invoices.view.invoice')}
           </h1>
@@ -565,6 +560,8 @@ const InvoiceViewPage: React.FC = () => {
               type="button"
               onClick={() => setIsReturnModalOpen(true)}
               disabled={
+                isDemoGuest ||
+                returnsUnavailable ||
                 !invoiceData.items.some(
                   (item) =>
                     item.quantity > (returnedQuantities[String(item.id)] || 0)
@@ -583,12 +580,20 @@ const InvoiceViewPage: React.FC = () => {
           onClick={() => navigate(-1)}
           className="mt-2 flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-bold text-gray-700 shadow-sm transition hover:bg-gray-50"
         >
-          <LuArrowRight className="w-3.5 h-3.5" />
+          <LuArrowRight className="w-3.5 h-3.5 ltr:rotate-180" />
           <span>{t('invoices.view.back_list')}</span>
         </button>
       </div>
 
       <div className="w-full max-w-2xl">
+        {returnsUnavailable && (
+          <p
+            role="alert"
+            className="no-print mb-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900"
+          >
+            تعذر تحميل المرتجعات. أعد تحميل الفاتورة قبل تسجيل مرتجع جديد.
+          </p>
+        )}
         {returnTotal > 0 && (
           <div className="no-print mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs">
             <span className="rounded-full bg-rose-100 px-2 py-1 font-bold text-rose-700">
@@ -610,10 +615,6 @@ const InvoiceViewPage: React.FC = () => {
               : 'فاتورة عميل'
           }
           englishTitle="INVOICE"
-          companyName={normalizeEnglishNumerals(company?.name || 'شركة الأوس')}
-          logoUrl={company?.logo_url}
-          address={normalizeEnglishNumerals(invoiceContact.address)}
-          phone={normalizeEnglishNumerals(invoiceContact.phone)}
           documentNumber={normalizeEnglishNumerals(
             formatDocumentNumber(
               invoiceData.invoiceType === 'products' ? 'P' : 'C',
@@ -726,7 +727,7 @@ const InvoiceViewPage: React.FC = () => {
                               {normalizeEnglishNumerals(item.title)}
                             </div>
                             {item.subTitle?.trim() && (
-                              <div className="invoice-item-subtitle mt-0.5 whitespace-nowrap text-[15px] text-gray-500">
+                              <div className="invoice-item-subtitle mt-0.5 wrap-anywhere text-[15px] text-gray-500">
                                 {normalizeEnglishNumerals(item.subTitle)}
                               </div>
                             )}

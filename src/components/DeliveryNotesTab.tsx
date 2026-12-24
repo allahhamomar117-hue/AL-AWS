@@ -233,7 +233,7 @@ const SignaturePad = ({
 const TODAY = new Date().toISOString().slice(0, 10);
 
 const formatNumber = (value: number, digits = 2): string =>
-  new Intl.NumberFormat('ar-SY', { maximumFractionDigits: digits }).format(
+  new Intl.NumberFormat('ar-SY-u-nu-latn', { maximumFractionDigits: digits }).format(
     Number(value) || 0
   );
 
@@ -243,9 +243,6 @@ const DeliveryNotesTab = ({
 }: DeliveryNotesTabProps) => {
   const {
     companyId,
-    company,
-    appSettings,
-    invoiceSettings,
     isDemoGuest,
     notifyDemoBlocked,
   } = useTenant();
@@ -439,6 +436,7 @@ const DeliveryNotesTab = ({
     signatureDataUrl: string,
     signerName: string
   ) => {
+    if (isDemoGuest) return notifyDemoBlocked();
     const signedAt = new Date().toISOString();
     const signature = {
       signature_data_url: signatureDataUrl,
@@ -888,10 +886,6 @@ const DeliveryNotesTab = ({
               <PrintLayout
                 title="سند تسليم بضائع"
                 englishTitle="DELIVERY NOTE"
-                companyName={company?.name ?? 'شركة الأوس'}
-                logoUrl={company?.logo_url || appSettings.logo_url}
-                address={invoiceSettings.address}
-                phone={invoiceSettings.phone}
                 documentNumber={formatDocumentNumber(
                   'D',
                   noteBeingPrinted.document_number
@@ -1004,7 +998,7 @@ const DeliveryNotesTab = ({
                     <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700">
                       تم الاستلام والتوقيع
                     </span>
-                  ) : (
+                  ) : isDemoGuest ? null : (
                     <button
                       type="button"
                       onClick={() => {

@@ -17,7 +17,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import PageSkeleton from '../../shared/components/PageSkeleton';
+import PageSkeleton, { LoadError } from '../../shared/components/PageSkeleton';
 import {
   PAGE_CARD_CLASS,
   PAGE_CONTENT_CLASS,
@@ -106,6 +106,7 @@ function buildChartData(
   const totals = new Map<string, number>();
 
   expenses.forEach((expense) => {
+    if (!expense.date) return;
     const key = expense.date.slice(0, range === 'monthly' ? 7 : 10);
     totals.set(key, (totals.get(key) ?? 0) + Number(expense.amount));
   });
@@ -145,9 +146,10 @@ function buildChartData(
 
 function Statistics() {
   const { t, isArabic } = useLang();
-  const { appSettings, company, invoiceSettings } = useTenant();
+  const { appSettings, companyId } = useTenant();
   const currencySymbol = appSettings.currency_symbol || '$';
   const [payments, setPayments] = useState<DBExpense[]>([]);
+  const [loadError, setLoadError] = useState(false);
   const [loading, setLoading] = useState<boolean>(true);
   const [expenseRange, setExpenseRange] = useState<ChartRange>('monthly');
   const [flowRange, setFlowRange] = useState<ChartRange>('daily');
@@ -167,6 +169,7 @@ function Statistics() {
   const [recentPayments, setRecentPayments] = useState<RecentPaymentItem[]>([]);
 
   useEffect(() => {
+    const request = new AbortController();
     const fetchStatsData = async () => {
       setLoading(true);
       try {
@@ -174,7 +177,11 @@ function Statistics() {
         const { data, error } = await supabase
           .from('expenses')
           .select('*')
-          .order('date', { ascending: false });
+          .eq('company_id', companyId)
+          .order('date', { ascending: false })
+          .abortSignal(request.signal);
+        if (request.signal.aborted) return;
+        if (error) throw error;
 
         if (!error && data) {
           const rawExpenses: DBExpense[] = data;
@@ -204,12 +211,12 @@ function Statistics() {
               todayTxtCount++;
             }
             // حسابات الشهر
-            if (item.date.startsWith(currentMonth)) {
+            if (item.date?.startsWith(currentMonth)) {
               monthSum += itemAmount;
               monthTxtCount++;
             }
             // حسابات السنة
-            if (item.date.startsWith(currentYear)) {
+            if (item.date?.startsWith(currentYear)) {
               yearSum += itemAmount;
               yearTxtCount++;
             }
@@ -230,19 +237,21 @@ function Statistics() {
           const latestFive = rawExpenses.slice(0, 5).map((p) => ({
             title: p.title,
             category: p.type,
-            amount: p.amount.toLocaleString(),
+            amount: Number(p.amount ?? 0).toLocaleString('en-US'),
             date: p.date,
           }));
           setRecentPayments(latestFive);
         }
       } catch {
-        // إدارة صامتة ونظيفة للأخطاء لبيئة الإنتاج
+        if (request.signal.aborted) return;
+        setLoadError(true);
       }
       setLoading(false);
     };
 
-    fetchStatsData();
-  }, []);
+    void fetchStatsData();
+    return () => request.abort();
+  }, [companyId]);
 
   const categoryTotals = new Map<string, { amount: number; count: number }>();
   payments.forEach((payment) => {
@@ -292,6 +301,7 @@ function Statistics() {
     },
   ];
 
+  if (loadError) return <LoadError />;
   if (loading) {
     return <PageSkeleton variant="page" />;
   }
@@ -311,15 +321,12 @@ function Statistics() {
 
           <section
             aria-label={t('statistics.title')}
-            className="grid grid-cols-2 gap-3 lg:grid-cols-4"
+            className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-3 lg:grid-cols-4"
           >
             {statsCards.map(({ title, amount, description, Icon, color }) => (
-              <article
-                key={title}
-                className={`${PAGE_CARD_CLASS} min-w-0`}
-              >
+              <article key={title} className={`${PAGE_CARD_CLASS} min-w-0`}>
                 <div className="mb-3 flex items-center justify-between gap-2">
-                  <p className="truncate text-xs font-medium text-slate-500 sm:text-sm">
+                  <p className="wrap-anywhere text-xs font-semibold text-slate-600 sm:text-sm">
                     {title}
                   </p>
                   <span
@@ -329,9 +336,11 @@ function Statistics() {
                   </span>
                 </div>
                 <p className="wrap-break-word text-base font-bold text-slate-900 sm:text-lg">
-                  {amount.toLocaleString()} {currencySymbol}
+                  <bdi dir="ltr">
+                    {amount.toLocaleString('en-US')} {currencySymbol}
+                  </bdi>
                 </p>
-                <p className="mt-1 truncate text-xs text-slate-500">
+                <p className="mt-1 wrap-anywhere text-xs text-slate-600">
                   {description}
                 </p>
               </article>
@@ -369,12 +378,14 @@ function Statistics() {
                         strokeDasharray="3 4"
                       />
                       <XAxis
+                        reversed={isArabic}
                         dataKey="label"
                         axisLine={false}
                         tickLine={false}
                         tick={{ fill: '#64748B', fontSize: 11 }}
                         tickMargin={10}
-                        interval={expenseRange === 'daily' ? 2 : 0}
+                        interval="preserveStartEnd"
+                        minTickGap={12}
                       />
                       <YAxis
                         axisLine={false}
@@ -387,7 +398,7 @@ function Statistics() {
                           }).format(value)
                         }
                         width={72}
-                        orientation="left"
+                        orientation={isArabic ? 'right' : 'left'}
                         tickMargin={10}
                         allowDataOverflow={false}
                       />
@@ -473,12 +484,14 @@ function Statistics() {
                         strokeDasharray="3 4"
                       />
                       <XAxis
+                        reversed={isArabic}
                         dataKey="label"
                         axisLine={false}
                         tickLine={false}
                         tick={{ fill: '#64748B', fontSize: 11 }}
                         tickMargin={10}
-                        interval={flowRange === 'daily' ? 2 : 0}
+                        interval="preserveStartEnd"
+                        minTickGap={12}
                       />
                       <YAxis
                         axisLine={false}
@@ -491,7 +504,7 @@ function Statistics() {
                           }).format(value)
                         }
                         width={72}
-                        orientation="left"
+                        orientation={isArabic ? 'right' : 'left'}
                         tickMargin={10}
                         allowDataOverflow={false}
                       />
@@ -574,10 +587,6 @@ function Statistics() {
       </div>
       <PrintLayout
         title="تقرير المصروفات والإحصائيات"
-        companyName={company?.name || 'AL AWS'}
-        logoUrl={company?.logo_url || appSettings.logo_url}
-        address={invoiceSettings.address}
-        phone={invoiceSettings.phone}
         date={new Date().toLocaleDateString()}
         className="print-only"
       >

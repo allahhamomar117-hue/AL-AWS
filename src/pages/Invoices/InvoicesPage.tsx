@@ -1,5 +1,5 @@
 import React, { useCallback, useState, useEffect } from 'react';
-import PageSkeleton from '../../shared/components/PageSkeleton';
+import PageSkeleton, { LoadError } from '../../shared/components/PageSkeleton';
 import {
   PAGE_CONTENT_CLASS,
   PAGE_HISTORY_ACTION_CLASS,
@@ -9,7 +9,7 @@ import {
   PageTabs,
 } from '../../shared/components/PageDesignSystem';
 import { LuHistory, LuEye, LuPencil, LuTrash2 } from 'react-icons/lu';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { supabase } from '../../utils/supabaseClient';
 import { useLang } from '../../shared/hooks/useLang';
 import EditInvoiceModal from './EditInvoiceModal';
@@ -19,7 +19,7 @@ import DeleteConfirmModal from './DeleteConfirmModal';
 import PriceQuotesTab from './PriceQuotesTab';
 import DeliveryNotesTab from '../../components/DeliveryNotesTab';
 import type { InvoicePrefill, NewInvoiceFormData } from './AddInvoiceModal';
-import { useTenant } from '../../shared/contexts/tenantState';
+import { getBrand, useTenant } from '../../shared/contexts/tenantState';
 import { saveProductStock } from '../Inventory/useInventory';
 import {
   formatDocumentNumber,
@@ -72,6 +72,7 @@ const InvoiceHistoryRow: React.FC<InvoiceRowProps> = ({
   onDelete,
 }) => {
   const { t } = useLang();
+  const { isDemoGuest } = useTenant();
 
   return (
     <article
@@ -79,36 +80,47 @@ const InvoiceHistoryRow: React.FC<InvoiceRowProps> = ({
       tabIndex={0}
       onClick={onView}
       onKeyDown={(event) => {
+        if (event.target !== event.currentTarget) return;
         if (event.key === 'Enter' || event.key === ' ') {
           event.preventDefault();
           onView();
         }
       }}
-      className="interactive-card space-y-2 rounded-xl border border-slate-200 bg-white p-3 text-sm hover:border-[#0044AA]/40"
+      className="interactive-card space-y-2 rounded-xl border border-slate-200 bg-white p-3 text-sm hover:border-[#0044AA]/40 lg:grid lg:grid-cols-5 lg:items-center lg:space-y-0"
     >
-      <div className="flex min-w-0 items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-2">
-          <span className="shrink-0 font-mono text-xs font-bold text-slate-500">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 lg:contents">
+        <div className="flex min-w-0 items-center gap-2 lg:contents">
+          <span
+            dir="ltr"
+            className="shrink-0 font-mono text-xs font-bold text-slate-600 lg:order-4 lg:text-center"
+          >
             {formatInvoiceNumber(invoiceNumber, invoiceType)}
           </span>
-          <span className="truncate font-bold text-slate-900">{client}</span>
+          <span className="wrap-anywhere font-bold text-slate-900 lg:order-3 lg:text-center">
+            {client}
+          </span>
         </div>
         <span
-          className="shrink-0 font-mono font-black text-slate-900"
+          className="shrink-0 font-mono font-black text-slate-900 lg:order-1 lg:justify-self-start"
           dir="ltr"
         >
           {currencySymbol}{' '}
-          {amount.toLocaleString(undefined, {
+          {amount.toLocaleString('en-US', {
             minimumFractionDigits: 2,
             maximumFractionDigits: 2,
           })}
         </span>
       </div>
-      <div className="flex items-center justify-between gap-3">
-        <time className="text-xs text-slate-500" dir="ltr">
-          {new Date(date).toLocaleDateString('en-GB')}
+      <div className="flex flex-wrap items-center justify-between gap-3 lg:contents">
+        <time
+          className="text-xs text-slate-600 lg:order-2 lg:text-center"
+          dir="ltr"
+        >
+          {date && Number.isFinite(Date.parse(date))
+            ? new Date(date).toLocaleDateString('en-GB')
+            : '—'}
         </time>
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5 lg:order-5 lg:justify-end">
           <button
             onClick={(e) => {
               e.stopPropagation();
@@ -125,6 +137,7 @@ const InvoiceHistoryRow: React.FC<InvoiceRowProps> = ({
               e.stopPropagation();
               onEdit?.();
             }}
+            disabled={isDemoGuest}
             title={t('invoices.list.edit')}
             className="flex h-8 w-8 min-h-8 items-center justify-center rounded-lg bg-amber-50 p-0 text-amber-600 hover:bg-amber-100"
           >
@@ -136,6 +149,7 @@ const InvoiceHistoryRow: React.FC<InvoiceRowProps> = ({
               e.stopPropagation();
               onDelete?.();
             }}
+            disabled={isDemoGuest}
             title={t('invoices.list.delete')}
             className="flex h-8 w-8 min-h-8 items-center justify-center rounded-lg bg-rose-50 p-0 text-rose-600 hover:bg-rose-100"
           >
@@ -148,14 +162,10 @@ const InvoiceHistoryRow: React.FC<InvoiceRowProps> = ({
 };
 
 const InvoicesPage: React.FC = () => {
-  const { companyId, company, isDemoGuest, notifyDemoBlocked } = useTenant();
+  const { companyId, company, isDemoGuest, refreshTenant } = useTenant();
   const navigate = useNavigate();
   const location = useLocation();
-  const { lang } = useParams<{ lang: string }>();
-  const routePrefix = location.pathname.startsWith('/demo')
-    ? `/demo/${lang || 'ar'}`
-    : `/${lang || 'ar'}`;
-  const { t } = useLang();
+  const { t, routePrefix } = useLang();
 
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [invoicePrefill, setInvoicePrefill] = useState<InvoicePrefill | null>(
@@ -164,10 +174,11 @@ const InvoicesPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<
     'invoices' | 'products' | 'quotes' | 'deliveries'
   >('invoices');
-  const [showHistory, setShowHistory] = useState(false);
+  const [showHistory, setShowHistory] = useState(isDemoGuest);
   const [invoiceType, setInvoiceType] = useState<'customer' | 'products'>(
     'customer'
   );
+  const [loadError, setLoadError] = useState(false);
   const [loading, setLoading] = useState(true);
   const [invoiceSearch, setInvoiceSearch] = useState('');
 
@@ -188,11 +199,12 @@ const InvoicesPage: React.FC = () => {
     type: 'customer' | 'products';
   } | null>(null);
 
+  const brand = getBrand(company, null, isDemoGuest);
   const [invoiceHeader, setInvoiceHeader] = useState({
     title: 'فاتورة',
-    factoryName: company?.name ?? '',
-    address: 'العنوان: القدم - قبل جسر سبينة',
-    phone: '0944418415',
+    factoryName: brand.name,
+    address: brand.official ? 'العنوان: القدم - قبل جسر سبينة' : '',
+    phone: brand.official ? '0944418415' : '',
     invoiceNumber: '1',
   });
 
@@ -200,13 +212,9 @@ const InvoicesPage: React.FC = () => {
   const [currencySymbol, setCurrencySymbol] = useState('$');
 
   const openInvoiceForm = (type: 'customer' | 'products') => {
-    if (isDemoGuest) {
-      notifyDemoBlocked();
-      return;
-    }
     setInvoiceType(type);
     setInvoicePrefill(null);
-    setShowHistory(false);
+    setShowHistory(isDemoGuest);
     setActiveTab(type === 'customer' ? 'invoices' : 'products');
   };
 
@@ -222,76 +230,96 @@ const InvoicesPage: React.FC = () => {
         .includes(invoiceSearch.trim().toLocaleLowerCase())
   );
 
-  const fetchInvoicesPageData = useCallback(async () => {
-    try {
-      const { data: settingsData } = await supabase
-        .from('invoice_settings')
-        .select('*')
-        .eq('id', 1)
-        .single();
-      const nextCurrencySymbol = '$';
-      setCurrencySymbol(nextCurrencySymbol);
+  const fetchInvoicesPageData = useCallback(
+    async (signal: AbortSignal) => {
+      setLoadError(false);
+      try {
+        const { data: settingsData, error: settingsError } = await supabase
+          .from('invoice_settings')
+          .select('*')
+          .eq('id', 1)
+          .eq('company_id', companyId)
+          .abortSignal(signal)
+          .maybeSingle();
+        if (signal.aborted) return;
+        if (settingsError) throw settingsError;
+        const nextCurrencySymbol = '$';
+        setCurrencySymbol(nextCurrencySymbol);
 
-      // الأحدث أولاً: التاريخ ثم رقم الفاتورة (created_at قد لا يكون موجوداً بكل النسخ،
-      // فنرتب به لاحقاً على العميل إذا رجع ضمن الصف)
-      const { data: invoicesData } = await supabase
-        .from('invoices')
-        .select('*')
-        .eq('company_id', companyId)
-        .order('date', { ascending: false })
-        .order('invoice_number', { ascending: false, nullsFirst: false });
-      const { data: invoiceItemsData } = await supabase
-        .from('invoice_items')
-        .select('invoice_id, product_id')
-        .eq('company_id', companyId);
-      const productInvoiceIds = new Set(
-        ((invoiceItemsData ?? []) as InvoiceItemTypeRow[])
-          .filter((item) => item.product_id !== null)
-          .map((item) => item.invoice_id)
-      );
-
-      if (settingsData) {
-        // الرقم القادم يُحسب من الفواتير نفسها لا من العداد،
-        // حتى لا يظهر رقم قديم إذا كان العداد غير متزامن
-        const upcomingNumber = await getNextInvoiceNumber(
-          companyId,
-          invoiceType
+        // الأحدث أولاً: التاريخ ثم رقم الفاتورة (created_at قد لا يكون موجوداً بكل النسخ،
+        // فنرتب به لاحقاً على العميل إذا رجع ضمن الصف)
+        const { data: invoicesData, error: invoicesError } = await supabase
+          .from('invoices')
+          .select('*')
+          .eq('company_id', companyId)
+          .order('date', { ascending: false })
+          .order('invoice_number', { ascending: false, nullsFirst: false })
+          .abortSignal(signal);
+        if (invoicesError) throw invoicesError;
+        const { data: invoiceItemsData, error: itemsError } = await supabase
+          .from('invoice_items')
+          .select('invoice_id, product_id')
+          .eq('company_id', companyId)
+          .abortSignal(signal);
+        if (signal.aborted) return;
+        if (itemsError) throw itemsError;
+        const productInvoiceIds = new Set(
+          ((invoiceItemsData ?? []) as InvoiceItemTypeRow[])
+            .filter((item) => item.product_id !== null)
+            .map((item) => item.invoice_id)
         );
 
-        setInvoiceHeader({
-          title: settingsData.title,
-          factoryName: settingsData.factory_name,
-          address: settingsData.address,
-          phone: settingsData.phone,
-          invoiceNumber: String(upcomingNumber),
-        });
-      }
+        if (settingsData) {
+          // الرقم القادم يُحسب من الفواتير نفسها لا من العداد،
+          // حتى لا يظهر رقم قديم إذا كان العداد غير متزامن
+          const upcomingNumber = await getNextInvoiceNumber(
+            companyId,
+            invoiceType
+          );
 
-      if (invoicesData) {
-        const mappedInvoices: InvoiceRowProps[] = invoicesData.map((inv) => ({
-          id: inv.id,
-          invoiceType:
-            inv.invoice_type === 'products' || productInvoiceIds.has(inv.id)
-              ? 'products'
-              : 'customer',
-          invoiceNumber: inv.invoice_number,
-          createdAt: inv.created_at ?? null,
-          client: inv.client_name,
-          date: inv.date,
-          amount: Number(inv.amount),
-          currencySymbol: nextCurrencySymbol,
-          onView: () => navigate(`${routePrefix}/invoices/${inv.id}`),
-        }));
-        setRecentInvoices(mappedInvoices.sort(sortNewestFirst));
+          if (signal.aborted) return;
+          setInvoiceHeader({
+            title: settingsData.title ?? 'فاتورة',
+            factoryName: brand.demo
+              ? brand.name
+              : (settingsData.factory_name ?? brand.name),
+            address: brand.demo ? '' : (settingsData.address ?? ''),
+            phone: brand.demo ? '' : (settingsData.phone ?? ''),
+            invoiceNumber: String(upcomingNumber),
+          });
+        }
+
+        if (invoicesData) {
+          const mappedInvoices: InvoiceRowProps[] = invoicesData.map((inv) => ({
+            id: inv.id,
+            invoiceType:
+              inv.invoice_type === 'products' || productInvoiceIds.has(inv.id)
+                ? 'products'
+                : 'customer',
+            invoiceNumber: inv.invoice_number,
+            createdAt: inv.created_at ?? null,
+            client: inv.client_name,
+            date: inv.date,
+            amount: Number(inv.amount),
+            currencySymbol: nextCurrencySymbol,
+            onView: () => navigate(`${routePrefix}/invoices/${inv.id}`),
+          }));
+          setRecentInvoices(mappedInvoices.sort(sortNewestFirst));
+        }
+      } catch (err) {
+        if (signal.aborted) return;
+        setLoadError(true);
+        console.error('Error fetching invoices data:', err);
       }
-    } catch (err) {
-      console.error('Error fetching invoices data:', err);
-    }
-    setLoading(false);
-  }, [companyId, invoiceType, navigate, routePrefix]);
+      setLoading(false);
+    },
+    [brand.demo, brand.name, companyId, invoiceType, navigate, routePrefix]
+  );
 
   useEffect(() => {
-    void fetchInvoicesPageData();
+    const request = new AbortController();
+    void fetchInvoicesPageData(request.signal);
+    return () => request.abort();
   }, [fetchInvoicesPageData]);
 
   useEffect(() => {
@@ -309,16 +337,16 @@ const InvoicesPage: React.FC = () => {
           ? 'products'
           : 'customer'
       );
-      setShowHistory(false);
+      setShowHistory(isDemoGuest);
     }
-    if (invoiceRouteState.openInvoiceModal) {
+    if (!isDemoGuest && invoiceRouteState.openInvoiceModal) {
       setInvoicePrefill(invoiceRouteState.invoicePrefill ?? null);
       setInvoiceType('customer');
       setActiveTab('invoices');
       setShowHistory(false);
       navigate(location.pathname, { replace: true, state: null });
     }
-  }, [location.key, location.pathname, location.state, navigate]);
+  }, [isDemoGuest, location.key, location.pathname, location.state, navigate]);
 
   const handleUpdateInvoiceData = async (
     id: string,
@@ -401,12 +429,8 @@ const InvoicesPage: React.FC = () => {
   ): Promise<boolean> => {
     try {
       // 1. فصل المنتجات و ID العميل عن البيانات الأساسية للفاتورة
-      const {
-        items,
-        customer_id,
-        delivery_note_ids,
-        ...mainInvoiceData
-      } = invoiceData;
+      const { items, customer_id, delivery_note_ids, ...mainInvoiceData } =
+        invoiceData;
 
       // 1.b حجز الرقم التسلسلي التالي (#1003 → #1004)
       const nextInvoiceNumber = await getNextInvoiceNumber(
@@ -464,7 +488,9 @@ const InvoicesPage: React.FC = () => {
           .select('id');
 
         if (linkError) {
-          throw new Error(`تعذر ربط إشعارات التسليم بالفاتورة: ${linkError.message}`);
+          throw new Error(
+            `تعذر ربط إشعارات التسليم بالفاتورة: ${linkError.message}`
+          );
         }
         if ((linkedNotes ?? []).length !== delivery_note_ids.length) {
           throw new Error(
@@ -568,6 +594,7 @@ const InvoicesPage: React.FC = () => {
         const { data: customerData, error: fetchError } = await supabase
           .from('customers')
           .select('balance')
+          .eq('company_id', companyId)
           .eq('id', customer_id)
           .single();
 
@@ -635,15 +662,17 @@ const InvoicesPage: React.FC = () => {
         .eq('id', 1)
         .eq('company_id', companyId);
 
-      if (!error) {
-        setInvoiceHeader(newData);
-        setIsEditModalOpen(false);
-      }
+      if (error) throw error;
+      setInvoiceHeader(newData);
+      setIsEditModalOpen(false);
+      await refreshTenant();
     } catch (err) {
       console.error('Error updating settings:', err);
+      alert('تعذر تحديث بيانات ترويسة الفاتورة.');
     }
   };
 
+  if (loadError) return <LoadError />;
   if (loading) {
     return <PageSkeleton variant="table" />;
   }
@@ -664,6 +693,7 @@ const InvoicesPage: React.FC = () => {
                   )}
                   <button
                     type="button"
+                    disabled={brand.demo}
                     onClick={() => setIsEditModalOpen(true)}
                     aria-label={t('invoices.list.edit_factory')}
                     title={t('invoices.list.edit_factory')}
@@ -676,14 +706,20 @@ const InvoicesPage: React.FC = () => {
             </div>
           }
           actions={
-            <button
-              type="button"
-              onClick={() => setShowHistory((current) => !current)}
-              className={PAGE_HISTORY_ACTION_CLASS}
-            >
-              <LuHistory aria-hidden="true" size={14} />
-              {showHistory ? 'العودة إلى النموذج' : 'السجل'}
-            </button>
+            isDemoGuest ? (
+              <span className="text-sm font-bold text-slate-600">
+                السجل · للقراءة فقط
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setShowHistory((current) => !current)}
+                className={PAGE_HISTORY_ACTION_CLASS}
+              >
+                <LuHistory aria-hidden="true" size={14} />
+                {showHistory ? 'العودة إلى النموذج' : 'السجل'}
+              </button>
+            )
           }
         />
         <PageTabs
@@ -699,7 +735,7 @@ const InvoicesPage: React.FC = () => {
             else if (id === 'products') openInvoiceForm('products');
             else {
               setActiveTab(id);
-              setShowHistory(false);
+              setShowHistory(isDemoGuest);
             }
           }}
           label="أقسام الفواتير"
@@ -765,7 +801,11 @@ const InvoicesPage: React.FC = () => {
               <div className="mt-3 space-y-2 lg:divide-y lg:divide-slate-100 lg:space-y-0">
                 {filteredInvoices.length === 0 ? (
                   <div className="p-8 text-center text-sm text-secondary">
-                    {t('invoices.list.empty')}
+                    {t(
+                      invoiceSearch.trim()
+                        ? 'invoices.list.no_matches'
+                        : 'invoices.list.empty'
+                    )}
                   </div>
                 ) : (
                   filteredInvoices.map((inv) => (

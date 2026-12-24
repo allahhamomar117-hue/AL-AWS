@@ -18,7 +18,7 @@ import {
 import type { MaterialItem, DyeItem, CreateProductDto } from './useInventory';
 import { DEFAULT_MAX_MATERIAL, DEFAULT_MAX_DYE } from './stockUtils';
 import { useLang } from '../../shared/hooks/useLang';
-import PageSkeleton from '../../shared/components/PageSkeleton';
+import PageSkeleton, { LoadError } from '../../shared/components/PageSkeleton';
 import {
   PAGE_CONTENT_CLASS,
   PAGE_PRIMARY_ACTION_CLASS,
@@ -31,13 +31,23 @@ import {
 type InventoryCategory = 'products' | 'materials' | 'dyes' | 'customer-custody';
 const Inventory: React.FC = () => {
   const navigate = useNavigate();
-  const { t, lang } = useLang();
+  const { t, routePrefix } = useLang();
 
-  const { data: materials = [], isLoading: loadingMaterials } =
-    useGetMaterials();
-  const { data: dyesData = [], isLoading: loadingDyes } = useGetDyes();
-  const { data: productsData = [], isLoading: loadingProducts } =
-    useGetProducts();
+  const {
+    data: materials = [],
+    isError: errorMaterials,
+    isLoading: loadingMaterials,
+  } = useGetMaterials();
+  const {
+    data: dyesData = [],
+    isError: errorDyes,
+    isLoading: loadingDyes,
+  } = useGetDyes();
+  const {
+    data: productsData = [],
+    isError: errorProducts,
+    isLoading: loadingProducts,
+  } = useGetProducts();
 
   // أول تحميل للصفحة: ننتظر الاستعلامات الثلاثة قبل عرض المحتوى
   const isInitialLoading = loadingMaterials || loadingDyes || loadingProducts;
@@ -82,14 +92,19 @@ const Inventory: React.FC = () => {
 
   const query = inventorySearch.trim().toLocaleLowerCase();
   const visibleMaterials = materials.filter((item: MaterialItem) =>
-    item.name.toLocaleLowerCase().includes(query)
+    (item.name ?? '').toLocaleLowerCase().includes(query)
   );
   const visibleDyes = dyesData.filter((item: DyeItem) =>
-    item.name.toLocaleLowerCase().includes(query)
+    (item.name ?? '').toLocaleLowerCase().includes(query)
   );
   const visibleProducts = productsData.filter((item) =>
-    item.name.toLocaleLowerCase().includes(query)
+    (item.name ?? '').toLocaleLowerCase().includes(query)
   );
+
+  const failedTab =
+    (activeTab === 'products' && errorProducts) ||
+    (activeTab === 'materials' && errorMaterials) ||
+    (activeTab === 'dyes' && errorDyes);
 
   if (isInitialLoading) {
     return <PageSkeleton variant="cards" />;
@@ -176,6 +191,7 @@ const Inventory: React.FC = () => {
 
           <div className="grid gap-2">
             <label className="relative block">
+              <span className="sr-only">البحث في المستودع</span>
               <LuSearch className="absolute inset-s-3 top-3.5 text-slate-400" />
               <input
                 type="search"
@@ -187,53 +203,59 @@ const Inventory: React.FC = () => {
             </label>
           </div>
 
-          <div className="space-y-6">
-            {activeTab === 'materials' && (
-              <MaterialSection
-                title={t('inventory.materials')}
-                data={visibleMaterials}
-                icon={LuBox}
-                defaultMaxStock={DEFAULT_MAX_MATERIAL}
-                createLabel={t('inventory.add_stock_modal.add_material_button')}
-                onCreate={() => openStockItemModal('materials')}
-                onOpenItem={(id) =>
-                  navigate(`/${lang}/inventory/materials/${id}`)
-                }
-                queryKeyToInvalidate="materials"
-                tableName="materials"
-              />
-            )}
+          {failedTab ? (
+            <LoadError />
+          ) : (
+            <div className="space-y-6">
+              {activeTab === 'materials' && (
+                <MaterialSection
+                  title={t('inventory.materials')}
+                  data={visibleMaterials}
+                  icon={LuBox}
+                  defaultMaxStock={DEFAULT_MAX_MATERIAL}
+                  createLabel={t(
+                    'inventory.add_stock_modal.add_material_button'
+                  )}
+                  onCreate={() => openStockItemModal('materials')}
+                  onOpenItem={(id) =>
+                    navigate(`${routePrefix}/inventory/materials/${id}`)
+                  }
+                  tableName="materials"
+                />
+              )}
 
-            {activeTab === 'dyes' && (
-              <MaterialSection
-                title={t('inventory.dyes')}
-                data={visibleDyes}
-                icon={LuPaintbrush}
-                defaultMaxStock={DEFAULT_MAX_DYE}
-                createLabel={t('inventory.add_stock_modal.add_dye_button')}
-                onCreate={() => openStockItemModal('dyes')}
-                onOpenItem={(id) => navigate(`/${lang}/inventory/dyes/${id}`)}
-                queryKeyToInvalidate="dyes"
-                tableName="dyes"
-              />
-            )}
+              {activeTab === 'dyes' && (
+                <MaterialSection
+                  title={t('inventory.dyes')}
+                  data={visibleDyes}
+                  icon={LuPaintbrush}
+                  defaultMaxStock={DEFAULT_MAX_DYE}
+                  createLabel={t('inventory.add_stock_modal.add_dye_button')}
+                  onCreate={() => openStockItemModal('dyes')}
+                  onOpenItem={(id) =>
+                    navigate(`${routePrefix}/inventory/dyes/${id}`)
+                  }
+                  tableName="dyes"
+                />
+              )}
 
-            {activeTab === 'products' && (
-              <ProductSection
-                title={t('inventory.products')}
-                data={visibleProducts}
-                addLabel={t('inventory.add_product')}
-                onAdd={() => setShowProductModal(true)}
-                onOpenProduct={(product) =>
-                  navigate(`/${lang}/inventory/products/${product.id}`)
-                }
-              />
-            )}
+              {activeTab === 'products' && (
+                <ProductSection
+                  title={t('inventory.products')}
+                  data={visibleProducts}
+                  addLabel={t('inventory.add_product')}
+                  onAdd={() => setShowProductModal(true)}
+                  onOpenProduct={(product) =>
+                    navigate(`${routePrefix}/inventory/products/${product.id}`)
+                  }
+                />
+              )}
 
-            {activeTab === 'customer-custody' && (
-              <CustomerCustodyPage custodyOnly />
-            )}
-          </div>
+              {activeTab === 'customer-custody' && (
+                <CustomerCustodyPage custodyOnly />
+              )}
+            </div>
+          )}
         </div>
       </div>
     </>

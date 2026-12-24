@@ -11,13 +11,22 @@ const subscribeToTheme = (onChange: () => void) => {
 };
 
 export function initializeDarkMode(): void {
-  const enabled = localStorage.getItem('darkMode') === 'true';
+  let enabled = false;
+  try {
+    enabled = localStorage.getItem('darkMode') === 'true';
+  } catch {
+    return;
+  }
   document.documentElement.classList.toggle('dark', enabled);
 }
 
 export function setDarkMode(enabled: boolean): void {
   document.documentElement.classList.toggle('dark', enabled);
-  localStorage.setItem('darkMode', String(enabled));
+  try {
+    localStorage.setItem('darkMode', String(enabled));
+  } catch {
+    // Theme changes still work for this session.
+  }
   window.dispatchEvent(new Event(THEME_CHANGE_EVENT));
 }
 

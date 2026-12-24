@@ -25,29 +25,11 @@ export function TenantProvider({
   children,
 }: TenantProviderProps) {
   const [tenant, setTenant] = useState<TenantContextValue | null>(null);
-  const [loadingCompany, setLoadingCompany] = useState<
-    Pick<Company, 'name' | 'slug' | 'logo_url' | 'is_demo'> | null
-  >(null);
+  const [loadingCompany, setLoadingCompany] = useState<Pick<
+    Company,
+    'name' | 'slug' | 'logo_url' | 'is_demo'
+  > | null>(null);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!tenant) return;
-    if (tenant.isDemoGuest || tenant.company?.is_demo) return;
-    try {
-      const logoUrl = tenant.company?.logo_url || tenant.appSettings.logo_url;
-      if (logoUrl) {
-        localStorage.setItem('company_logo_url', logoUrl);
-      } else {
-        localStorage.removeItem('company_logo_url');
-      }
-      localStorage.setItem(
-        'company_is_official',
-        String(tenant.company?.slug === 'al-aws')
-      );
-    } catch {
-      // Storage can be unavailable in restricted browser contexts.
-    }
-  }, [tenant]);
 
   const updateCompany = useCallback(
     (updates: Partial<Pick<Company, 'name' | 'logo_url'>>) => {
@@ -65,7 +47,7 @@ export function TenantProvider({
         await Promise.all([
           supabase
             .from('companies')
-            .select('name, logo_url')
+            .select('name, slug, logo_url, is_demo')
             .eq('id', targetCompanyId)
             .maybeSingle(),
           supabase
@@ -98,6 +80,8 @@ export function TenantProvider({
                 ? {
                     ...current.company,
                     name: refreshedCompany.name,
+                    slug: refreshedCompany.slug,
+                    is_demo: refreshedCompany.is_demo,
                     logo_url: refreshedCompany.logo_url,
                   }
                 : current.company,
@@ -123,6 +107,13 @@ export function TenantProvider({
   useEffect(() => {
     let active = true;
 
+    const handleLoadError = (reason: unknown) => {
+      if (active)
+        setError(
+          reason instanceof Error ? reason.message : 'تعذر الاتصال بالخادم.'
+        );
+    };
+
     if (isDemoGuest) {
       const loadDemoCompany = async () => {
         setTenant(null);
@@ -146,18 +137,23 @@ export function TenantProvider({
           setError('معاينة الشركة متوقفة حالياً.');
           return;
         }
-        const { data: appSettings } = await supabase
+        const { data: appSettings, error: appSettingsError } = await supabase
           .from('app_settings')
           .select('logo_url, currency_symbol, qr_code_data, qr_code_enabled')
           .eq('id', 1)
           .eq('company_id', demoCompany.id)
           .maybeSingle();
-        const { data: invoiceSettings } = await supabase
-          .from('invoice_settings')
-          .select('address, phone')
-          .eq('id', 1)
-          .eq('company_id', demoCompany.id)
-          .maybeSingle();
+        if (!active) return;
+        if (appSettingsError) throw new Error(appSettingsError.message);
+        const { data: invoiceSettings, error: invoiceSettingsError } =
+          await supabase
+            .from('invoice_settings')
+            .select('address, phone')
+            .eq('id', 1)
+            .eq('company_id', demoCompany.id)
+            .maybeSingle();
+        if (!active) return;
+        if (invoiceSettingsError) throw new Error(invoiceSettingsError.message);
         const companyWithLogo = {
           ...demoCompany,
           logo_url: demoCompany.logo_url ?? appSettings?.logo_url ?? null,
@@ -193,7 +189,7 @@ export function TenantProvider({
         });
       };
 
-      void loadDemoCompany();
+      void loadDemoCompany().catch(handleLoadError);
       return () => {
         active = false;
       };
@@ -204,7 +200,7 @@ export function TenantProvider({
       setLoadingCompany(null);
       setError(null);
 
-      const { data: superAdminData } = await supabase
+      const { data: superAdminData, error: roleError } = await supabase
         .from('company_users')
         .select('user_id, company_id, role, full_name, email, is_active')
         .eq('user_id', userId)
@@ -214,6 +210,7 @@ export function TenantProvider({
         .maybeSingle();
 
       if (!active) return;
+      if (roleError) throw new Error(roleError.message);
       if (superAdminData) {
         const superAdmin = superAdminData as unknown as CompanyMembership;
         const requestedCompanyId = sessionStorage.getItem(
@@ -227,13 +224,18 @@ export function TenantProvider({
         } else {
           companyQuery = companyQuery.eq('slug', 'al-aws');
         }
-        let { data: selectedCompany } = await companyQuery.maybeSingle();
+        const selection = await companyQuery.maybeSingle();
+        if (!active) return;
+        if (selection.error) throw new Error(selection.error.message);
+        let selectedCompany = selection.data;
         if (!selectedCompany) {
           const fallback = await supabase
             .from('companies')
             .select('id, name, slug, logo_url, is_active, is_demo, created_at')
             .eq('slug', 'al-aws')
             .maybeSingle();
+          if (!active) return;
+          if (fallback.error) throw new Error(fallback.error.message);
           selectedCompany = fallback.data;
           sessionStorage.removeItem('super-admin-company');
         }
@@ -246,35 +248,41 @@ export function TenantProvider({
           setError('اشتراك هذه الشركة متوقف حالياً.');
           return;
         }
-        setLoadingCompany(company);
+        if (company.logo_url) setLoadingCompany(company);
         if (superAdmin.company_id !== company.id) {
           const { error: switchError } = await supabase
             .from('company_users')
             .update({ company_id: company.id })
             .eq('user_id', userId)
             .eq('role', 'SUPER_ADMIN');
+          if (!active) return;
           if (switchError) {
             setError(switchError.message);
             return;
           }
         }
-        const { data: appSettings } = await supabase
+        const { data: appSettings, error: appSettingsError } = await supabase
           .from('app_settings')
           .select('logo_url, currency_symbol, qr_code_data, qr_code_enabled')
           .eq('id', 1)
           .eq('company_id', company.id)
           .maybeSingle();
+        if (!active) return;
+        if (appSettingsError) throw new Error(appSettingsError.message);
         setLoadingCompany({
           ...company,
           logo_url: company.logo_url ?? appSettings?.logo_url ?? null,
         });
         const qrCache = readInvoiceQrSettings(company.id);
-        const { data: invoiceSettings } = await supabase
-          .from('invoice_settings')
-          .select('address, phone')
-          .eq('id', 1)
-          .eq('company_id', company.id)
-          .maybeSingle();
+        const { data: invoiceSettings, error: invoiceSettingsError } =
+          await supabase
+            .from('invoice_settings')
+            .select('address, phone')
+            .eq('id', 1)
+            .eq('company_id', company.id)
+            .maybeSingle();
+        if (!active) return;
+        if (invoiceSettingsError) throw new Error(invoiceSettingsError.message);
         setTenant({
           membership: { ...superAdmin, company_id: company.id },
           company,
@@ -336,27 +344,30 @@ export function TenantProvider({
         setError('الشركة المرتبطة بهذا الحساب غير متاحة حالياً.');
         return;
       }
-      setLoadingCompany(joinedCompany);
+      if (joinedCompany.logo_url) setLoadingCompany(joinedCompany);
 
-      const { data: appSettings } = await supabase
+      const { data: appSettings, error: appSettingsError } = await supabase
         .from('app_settings')
         .select('logo_url, currency_symbol, qr_code_data, qr_code_enabled')
         .eq('id', 1)
         .eq('company_id', joinedCompanyId)
         .maybeSingle();
-      const { data: invoiceSettings } = await supabase
-        .from('invoice_settings')
-        .select('address, phone')
-        .eq('id', 1)
-        .eq('company_id', joinedCompanyId)
-        .maybeSingle();
-      const companyWithLogo = joinedCompany
-        ? {
-            ...joinedCompany,
-            logo_url: joinedCompany.logo_url ?? appSettings?.logo_url ?? null,
-          }
-        : null;
+      if (!active) return;
+      if (appSettingsError) throw new Error(appSettingsError.message);
+      const companyWithLogo = {
+        ...joinedCompany,
+        logo_url: joinedCompany.logo_url || appSettings?.logo_url || null,
+      };
       setLoadingCompany(companyWithLogo);
+      const { data: invoiceSettings, error: invoiceSettingsError } =
+        await supabase
+          .from('invoice_settings')
+          .select('address, phone')
+          .eq('id', 1)
+          .eq('company_id', joinedCompanyId)
+          .maybeSingle();
+      if (!active) return;
+      if (invoiceSettingsError) throw new Error(invoiceSettingsError.message);
       const qrCache = readInvoiceQrSettings(joinedCompanyId);
 
       setTenant({
@@ -388,7 +399,7 @@ export function TenantProvider({
       });
     };
 
-    void loadMembership();
+    void loadMembership().catch(handleLoadError);
     return () => {
       active = false;
     };
@@ -396,15 +407,23 @@ export function TenantProvider({
 
   if (error) {
     return (
-      <main className="flex min-h-screen items-center justify-center p-6 text-center">
+      <main className="flex min-h-screen flex-col items-center justify-center gap-4 p-6 text-center">
         <p role="alert" className="max-w-lg text-red-700 dark:text-red-300">
           تعذر تحميل بيانات الشركة: {error}
         </p>
+        <button
+          type="button"
+          className="ui-button ui-button-primary"
+          onClick={() => window.location.reload()}
+        >
+          إعادة المحاولة
+        </button>
       </main>
     );
   }
 
-  if (!tenant) return <PageLoader company={loadingCompany} isDemo={isDemoGuest} />;
+  if (!tenant)
+    return <PageLoader company={loadingCompany} isDemo={isDemoGuest} />;
 
   return (
     <TenantContext.Provider value={tenant}>{children}</TenantContext.Provider>

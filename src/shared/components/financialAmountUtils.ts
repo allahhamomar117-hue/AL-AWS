@@ -6,7 +6,12 @@ const EXCHANGE_RATE_KEY = 'alaws.last-syp-usd-rate';
 
 const readStoredExchangeRate = (): string => {
   if (typeof window === 'undefined') return '';
-  const storedRate = window.localStorage.getItem(EXCHANGE_RATE_KEY) ?? '';
+  let storedRate: string;
+  try {
+    storedRate = window.localStorage.getItem(EXCHANGE_RATE_KEY) ?? '';
+  } catch {
+    return '';
+  }
   const parsedRate = Number(storedRate);
   return Number.isFinite(parsedRate) && parsedRate > 0 ? storedRate : '';
 };
@@ -44,7 +49,11 @@ export const useFinancialAmount = (
     setExchangeRate(nextRate);
     const parsedRate = Number(nextRate);
     if (Number.isFinite(parsedRate) && parsedRate > 0) {
-      window.localStorage.setItem(EXCHANGE_RATE_KEY, nextRate);
+      try {
+        window.localStorage.setItem(EXCHANGE_RATE_KEY, nextRate);
+      } catch {
+        // Keep the entered rate in the form even without persistent storage.
+      }
     }
   };
 

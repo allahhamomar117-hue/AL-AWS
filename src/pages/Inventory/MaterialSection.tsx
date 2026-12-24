@@ -1,5 +1,4 @@
-import React, { useEffect } from 'react';
-import { useQueryClient } from '@tanstack/react-query'; // إضافة hook
+import React from 'react';
 import { LuPlus } from 'react-icons/lu';
 import RawMaterialCard from './RawMaterialCard';
 import { useLang } from '../../shared/hooks/useLang';
@@ -24,7 +23,6 @@ interface MaterialSectionProps<T extends InventoryItem> {
   onCreate: () => void;
   onOpenItem: (id: string | number) => void;
   tableName: 'materials' | 'dyes';
-  queryKeyToInvalidate: string; // الخاصية المطلوبة
 }
 
 export const MaterialSection = <T extends InventoryItem>({
@@ -33,21 +31,12 @@ export const MaterialSection = <T extends InventoryItem>({
   icon,
   defaultMaxStock,
   tableName,
-  queryKeyToInvalidate, // مستخدمة الآن
   createLabel,
   onCreate,
   onOpenItem,
 }: MaterialSectionProps<T>) => {
-  const queryClient = useQueryClient(); // استخدام الـ client
   const { t } = useLang();
   const safeData = Array.isArray(data) ? data : [];
-
-  // استخدام الخاصية فعلياً: تحديث البيانات عند الحاجة أو عند تغير المفتاح
-  useEffect(() => {
-    if (queryKeyToInvalidate) {
-      queryClient.invalidateQueries({ queryKey: [queryKeyToInvalidate] });
-    }
-  }, [queryKeyToInvalidate, queryClient]);
 
   return (
     <section>

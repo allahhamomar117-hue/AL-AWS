@@ -129,9 +129,7 @@ const PriceQuotesTab = ({
 }: PriceQuotesTabProps) => {
   const {
     companyId,
-    company,
     appSettings,
-    invoiceSettings,
     isDemoGuest,
     notifyDemoBlocked,
   } = useTenant();
@@ -495,10 +493,6 @@ const PriceQuotesTab = ({
     <PrintLayout
       title="عرض سعر"
       englishTitle="QUOTATION"
-      companyName={company?.name || 'شركة الأوس'}
-      logoUrl={company?.logo_url || appSettings.logo_url}
-      address={invoiceSettings.address}
-      phone={invoiceSettings.phone}
       documentNumber={formatDocumentNumber('Q', quote.document_number)}
       documentNumberLabel="رقم العرض"
       date={quote.quote_date}
@@ -984,8 +978,8 @@ const PriceQuotesTab = ({
             aria-label="معاينة عرض السعر"
           >
             <div className="my-auto flex max-h-full min-h-0 w-full max-w-5xl flex-col self-center overflow-hidden rounded-xl bg-white shadow-xl">
-              <div className="no-print z-10 flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white p-3 sm:p-4 print:hidden">
-                <h2 className="min-w-0 flex-1 truncate text-base font-semibold text-slate-800">
+              <div className="no-print z-10 flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white p-3 sm:p-4 print:hidden">
+                <h2 className="min-w-0 w-full wrap-anywhere sm:flex-1 text-base font-semibold text-slate-800">
                   {formatDocumentNumber('Q', selectedQuote.document_number)} ·{' '}
                   {selectedQuote.title}
                 </h2>

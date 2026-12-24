@@ -10,6 +10,7 @@ import {
 } from 'react-icons/lu';
 import ResponsiveModal from '../../shared/components/ResponsiveModal';
 import PageSkeleton, {
+  LoadError,
   SkeletonShimmer,
 } from '../../shared/components/PageSkeleton';
 import { useTenant } from '../../shared/contexts/tenantState';
@@ -36,21 +37,26 @@ interface AdjustmentRow {
 }
 
 const StockItemDetailsPage = () => {
-  const { id, category, lang } = useParams<{
-    id: string;
-    category: string;
-    lang: string;
-  }>();
+  const { id } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
   const queryClient = useQueryClient();
   const { companyId } = useTenant();
-  const { t } = useLang();
-  const tableName = category === 'dyes' ? 'dyes' : 'materials';
+  const { t, routePrefix } = useLang();
+  const tableName = location.pathname.toLowerCase().includes('/inventory/dyes/')
+    ? 'dyes'
+    : 'materials';
   const isDye = tableName === 'dyes';
-  const { data: materials = [], isLoading: materialsLoading } =
-    useGetMaterials();
-  const { data: dyes = [], isLoading: dyesLoading } = useGetDyes();
+  const {
+    data: materials = [],
+    isError: materialsError,
+    isLoading: materialsLoading,
+  } = useGetMaterials();
+  const {
+    data: dyes = [],
+    isError: dyesError,
+    isLoading: dyesLoading,
+  } = useGetDyes();
   const item = (isDye ? dyes : materials).find(
     (candidate) => String(candidate.id) === id
   );
@@ -64,10 +70,7 @@ const StockItemDetailsPage = () => {
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
   const updateStockMutation = usePatchInventory(tableName);
-  const isDemoPath = location.pathname.startsWith('/demo/');
-  const inventoryPath = isDemoPath
-    ? `/demo/${lang || 'ar'}/inventory`
-    : `/${lang || 'ar'}/inventory`;
+  const inventoryPath = routePrefix + '/inventory';
 
   const {
     data: adjustments = [],
@@ -75,7 +78,7 @@ const StockItemDetailsPage = () => {
     error: adjustmentsError,
   } = useQuery<AdjustmentRow[]>({
     queryKey: ['inventoryStockAdjustments', companyId, tableName, id],
-    enabled: Boolean(id && category && item),
+    enabled: Boolean(id && item),
     queryFn: async () => {
       const { data, error: queryError } = await supabase
         .from('inventory_stock_adjustments')
@@ -172,7 +175,8 @@ const StockItemDetailsPage = () => {
     }
   };
 
-  if (materialsLoading || dyesLoading) {
+  if (isDye ? dyesError : materialsError) return <LoadError />;
+  if (isDye ? dyesLoading : materialsLoading) {
     return <PageSkeleton variant="detail" />;
   }
 
@@ -185,7 +189,8 @@ const StockItemDetailsPage = () => {
             onClick={() => navigate(inventoryPath)}
             className="flex h-10 items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700"
           >
-            <LuArrowLeft aria-hidden="true" /> العودة للمستودع
+            <LuArrowLeft className="rtl:rotate-180" aria-hidden="true" /> العودة
+            للمستودع
           </button>
           <p role="alert" className="rounded-xl bg-rose-50 p-4 text-rose-700">
             تعذر العثور على الصنف المطلوب.
@@ -212,7 +217,8 @@ const StockItemDetailsPage = () => {
           onClick={() => navigate(inventoryPath)}
           className="flex h-10 items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-100"
         >
-          <LuArrowLeft aria-hidden="true" /> العودة للمستودع
+          <LuArrowLeft className="rtl:rotate-180" aria-hidden="true" /> العودة
+          للمستودع
         </button>
 
         <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-8">

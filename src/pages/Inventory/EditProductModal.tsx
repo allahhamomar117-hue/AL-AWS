@@ -41,6 +41,11 @@ const EditProductModal: React.FC<ModalProps> = ({
     }
   }, [isOpen, currentData]);
 
+  useEffect(() => {
+    if (!isOpen || !previewImage.startsWith('blob:')) return;
+    return () => URL.revokeObjectURL(previewImage);
+  }, [isOpen, previewImage]);
+
   if (!isOpen) return null;
 
   const handleAddStock = () => {

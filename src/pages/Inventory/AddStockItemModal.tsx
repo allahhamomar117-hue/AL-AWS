@@ -49,7 +49,7 @@ const AddStockItemModal: React.FC<AddStockItemModalProps> = ({
             required
             value={name}
             onChange={(event) => setName(event.target.value)}
-            className="mt-1 h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal text-slate-900 outline-none focus:border-primary-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+            className="ui-input mt-1 font-normal"
           />
         </label>
         {category === 'dyes' && (
@@ -65,7 +65,7 @@ const AddStockItemModal: React.FC<AddStockItemModalProps> = ({
         )}
         <label className="block text-sm font-bold text-slate-700 dark:text-slate-200">
           {t('inventory.add_stock_modal.quantity')}
-          <div className="relative mt-1">
+          <div className="relative mt-1" dir="ltr">
             <input
               required
               type="number"
@@ -73,7 +73,8 @@ const AddStockItemModal: React.FC<AddStockItemModalProps> = ({
               step="0.01"
               value={amount}
               onChange={(event) => setAmount(event.target.value)}
-              className="h-11 w-full rounded-lg border border-slate-300 bg-white px-3 pe-12 text-sm font-normal text-slate-900 outline-none focus:border-primary-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+              className="ui-input pe-12 font-normal"
+              dir="ltr"
             />
             <span className="absolute inset-y-0 inset-e-3 flex items-center text-xs text-slate-500 dark:text-slate-400">
               kg
@@ -89,7 +90,7 @@ const AddStockItemModal: React.FC<AddStockItemModalProps> = ({
           <button
             type="submit"
             disabled={isSaving}
-            className="min-h-10 flex-1 rounded-lg bg-primary-600 px-4 text-sm font-bold text-white hover:bg-primary-700 disabled:opacity-50"
+            className="ui-button ui-button-primary flex-1"
           >
             {isSaving
               ? t('common.loading')
@@ -98,7 +99,7 @@ const AddStockItemModal: React.FC<AddStockItemModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="min-h-10 rounded-lg border border-slate-300 px-4 text-sm font-bold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+            className="ui-button ui-button-secondary"
           >
             {t('common.cancel')}
           </button>

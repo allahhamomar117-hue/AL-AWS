@@ -26,7 +26,7 @@
 
 @layer components {
   .ui-button {
-    @apply inline-flex h-10 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex min-h-11 py-2 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .ui-button-primary {
@@ -50,11 +50,11 @@
   }
 
   .ui-button-secondary {
-    @apply border border-slate-300 bg-white text-slate-700 hover:bg-slate-50;
+    @apply border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700;
   }
 
   .ui-input {
-    @apply h-11 w-full rounded-xl border border-slate-200 bg-white px-4 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20;
+    @apply h-11 w-full rounded-xl border border-slate-300 bg-white px-4 text-sm text-slate-900 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20;
   }
 
   .ui-stat-card {
@@ -62,11 +62,55 @@
   }
 
   .ui-page-title {
-    @apply text-2xl font-black text-slate-900;
+    @apply text-2xl font-black leading-snug text-slate-900 dark:text-slate-100;
   }
 }
 
 @layer base {
+  :where(button, input, select, textarea, fieldset, label, [role='dialog'] > *) {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
+
+  :where(button, label, h1, h2, h3, th, td, [role='alert']) {
+    overflow-wrap: anywhere;
+  }
+
+  :where(button, a) > svg {
+    flex-shrink: 0;
+  }
+
+  :where(input[type='tel'], input[type='email'], input[type='number'], input[type='date']) {
+    direction: ltr;
+    unicode-bidi: isolate;
+  }
+
+  :where(table, input, output, .print-document) {
+    font-variant-numeric: tabular-nums;
+  }
+
+  th, td {
+    padding: .75rem;
+    vertical-align: middle;
+    text-align: start;
+  }
+
+  dialog {
+    color: inherit;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  input::placeholder, textarea::placeholder {
+    color: #64748b;
+  }
+
+  .dark input::placeholder, .dark textarea::placeholder {
+    color: #a7b5ca;
+  }
+
   button {
     min-height: 2.5rem;
     border-radius: 0.75rem !important;
@@ -85,13 +129,12 @@ button:not(:disabled),
 a[href],
 [role='button'] {
   cursor: pointer;
-  transition: all 150ms ease-out;
+  transition: background-color 150ms ease-out, box-shadow 150ms ease-out;
 }
 
 button:not(:disabled):hover,
 a[href]:hover,
 [role='button']:hover {
-  transform: translateY(-0.125rem);
   box-shadow:
     0 4px 6px -1px rgb(0 0 0 / 10%),
     0 2px 4px -2px rgb(0 0 0 / 10%);
@@ -100,7 +143,7 @@ a[href]:hover,
 button:not(:disabled):active,
 a[href]:active,
 [role='button']:active {
-  transform: scale(0.95);
+  transform: scale(0.99);
 }
 
 .interactive-card {
@@ -196,65 +239,85 @@ body {
 
 @media screen {
   .dark
-    [class~='bg-white']:not([class*='dark:bg-']):not(
+    [class~='bg-white']:not([class*='dark:bg-'], :where(.print-document, .print-document *)):not(
       [class*='print:bg-white']
     ) {
     background-color: #1e293b;
   }
 
-  .dark [class~='bg-slate-50']:not([class*='dark:bg-']),
-  .dark [class~='bg-gray-50']:not([class*='dark:bg-']),
-  .dark [class~='bg-background']:not([class*='dark:bg-']) {
+  .dark :is(
+    [class~='bg-slate-50'],
+    [class~='bg-gray-50'],
+    [class~='bg-background']
+  ):not([class*='dark:bg-'], :where(.print-document, .print-document *)) {
     background-color: #0f172a;
   }
 
-  .dark [class~='bg-slate-100']:not([class*='dark:bg-']),
-  .dark [class~='bg-gray-100']:not([class*='dark:bg-']),
-  .dark [class~='bg-surface']:not([class*='dark:bg-']),
-  .dark [class~='bg-secondaryLighter']:not([class*='dark:bg-']),
-  .dark [class~='bg-primaryLight']:not([class*='dark:bg-']),
-  .dark [class~='bg-primaryLighter']:not([class*='dark:bg-']) {
+  .dark :is(
+    [class~='bg-slate-100'],
+    [class~='bg-gray-100'],
+    [class~='bg-surface'],
+    [class~='bg-secondaryLighter'],
+    [class~='bg-primaryLight'],
+    [class~='bg-primaryLighter']
+  ):not([class*='dark:bg-'], :where(.print-document, .print-document *)) {
     background-color: #1e293b;
   }
 
-  .dark [class~='text-slate-900']:not([class*='dark:text-']),
-  .dark [class~='text-slate-800']:not([class*='dark:text-']),
-  .dark [class~='text-gray-900']:not([class*='dark:text-']),
-  .dark [class~='text-gray-800']:not([class*='dark:text-']),
-  .dark [class~='text-primary']:not([class*='dark:text-']),
-  .dark [class~='text-primary-700']:not([class*='dark:text-']),
-  .dark [class~='text-primary-800']:not([class*='dark:text-']),
-  .dark [class~='text-primary-900']:not([class*='dark:text-']) {
+  .dark :is(
+    [class~='text-slate-900'],
+    [class~='text-slate-800'],
+    [class~='text-gray-900'],
+    [class~='text-gray-800'],
+    [class~='text-primary'],
+    [class~='text-primary-700'],
+    [class~='text-primary-800'],
+    [class~='text-primary-900']
+  ):not([class*='dark:text-'], :where(.print-document, .print-document *)) {
     color: #f1f5f9;
   }
 
-  .dark [class~='text-slate-700']:not([class*='dark:text-']),
-  .dark [class~='text-slate-600']:not([class*='dark:text-']),
-  .dark [class~='text-gray-700']:not([class*='dark:text-']),
-  .dark [class~='text-gray-600']:not([class*='dark:text-']),
-  .dark [class~='text-secondary']:not([class*='dark:text-']),
-  .dark [class~='text-primary-500']:not([class*='dark:text-']),
-  .dark [class~='text-primary-600']:not([class*='dark:text-']) {
+  .dark :is(
+    [class~='text-slate-700'],
+    [class~='text-slate-600'],
+    [class~='text-gray-700'],
+    [class~='text-gray-600'],
+    [class~='text-secondary'],
+    [class~='text-primary-500'],
+    [class~='text-primary-600']
+  ):not([class*='dark:text-'], :where(.print-document, .print-document *)) {
     color: #cbd5e1;
   }
 
-  .dark [class~='text-slate-500']:not([class*='dark:text-']),
-  .dark [class~='text-gray-500']:not([class*='dark:text-']),
-  .dark [class~='text-gray-400']:not([class*='dark:text-']),
-  .dark [class~='text-secondaryLight']:not([class*='dark:text-']) {
+  .dark :is(
+    [class~='text-slate-500'],
+    [class~='text-gray-500'],
+    [class~='text-gray-400'],
+    [class~='text-secondaryLight']
+  ):not([class*='dark:text-'], :where(.print-document, .print-document *)) {
     color: #94a3b8;
   }
 
-  .dark [class~='border-slate-200']:not([class*='dark:border-']),
-  .dark [class~='border-gray-200']:not([class*='dark:border-']),
-  .dark [class~='border-gray-100']:not([class*='dark:border-']),
-  .dark [class~='border-secondaryLighter']:not([class*='dark:border-']) {
+  .dark :is(
+    [class~='border-slate-200'],
+    [class~='border-gray-200'],
+    [class~='border-gray-100'],
+    [class~='border-secondaryLighter']
+  ):not([class*='dark:border-'], :where(.print-document, .print-document *)) {
     border-color: #334155;
   }
 
-  .dark input,
-  .dark select,
-  .dark textarea {
+  .dark label[class~='dark:text-secondaryLight'] {
+    color: #cbd5e1;
+  }
+
+  .dark :is(input, select, textarea)[class~='dark:bg-primary'] {
+    background-color: #1e293b;
+    border-color: #475569;
+    color: #f1f5f9;
+  }
+
+  .dark :is(input, select, textarea) {
     color-scheme: dark;
   }
 }
@@ -265,7 +328,7 @@ body {
       section,
       article
     )[class*='rounded'][class*='border'][class~='bg-white']:not(
-      [class*='hover:bg-']
+      [class*='hover:bg-'], .print-document *
     ),
   :is(
       div,
@@ -286,7 +349,7 @@ body {
       section,
       article
     )[class*='rounded'][class*='border'][class~='bg-white']:not(
-      [class*='hover:bg-']
+      [class*='hover:bg-'], .print-document *
     ),
   .dark
     :is(
@@ -551,6 +614,7 @@ body {
   }
 
   .no-print,
+  dialog,
   button,
   input,
   select,
@@ -582,8 +646,6 @@ body {
     box-shadow: none !important;
     background: #ffffff !important;
     color: #0b1f3a !important;
-    break-inside: avoid !important;
-    page-break-inside: avoid !important;
   }
 
   .print-document-header {
@@ -1215,7 +1277,7 @@ body {
       article,
       section,
       div
-    )[class~='bg-white'][class*='rounded'][class*='border'] {
+    )[class~='bg-white'][class*='rounded'][class*='border']:not(.print-document *) {
     background-color: rgb(255 255 255 / 88%);
     backdrop-filter: blur(1.5px);
   }
@@ -1225,7 +1287,7 @@ body {
       article,
       section,
       div
-    )[class~='bg-white'][class*='rounded'][class*='border'] {
+    )[class~='bg-white'][class*='rounded'][class*='border']:not(.print-document *) {
     background-color: rgb(13 27 48 / 88%);
   }
 }
@@ -1263,8 +1325,6 @@ body {
 
   .print-document {
     padding: 4mm !important;
-    break-inside: avoid !important;
-    page-break-inside: avoid !important;
     background: #ffffff !important;
   }
 
@@ -1530,8 +1590,8 @@ body {
   }
 
   .print-document.invoice-print-document .invoice-item-subtitle {
-    white-space: nowrap !important;
-    overflow-wrap: normal !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
   }
 
   .print-document.invoice-print-document .invoice-amount-words > strong {
@@ -1716,10 +1776,10 @@ body {
     overflow-wrap: anywhere !important;
   }
 
-  .print-company-copy strong,
-  .print-company-copy span {
-    white-space: nowrap !important;
-    overflow-wrap: normal !important;
+  .print-document .print-company-copy strong,
+  .print-document .print-company-copy span {
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
   }
 
   .print-document-meta {
@@ -1831,15 +1891,6 @@ body {
     outline-offset: 2px;
   }
 
-  button:not(:disabled),
-  a {
-    transition: transform 150ms ease-out;
-  }
-
-  button:active:not(:disabled),
-  a:active {
-    transform: scale(0.95);
-  }
 
   input:not([type='checkbox']):not([type='radio']):not([type='color']),
   select,
@@ -1864,10 +1915,31 @@ body {
       color 150ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
+  .dark [class~='bg-white/95']:not(.print-document *, [class*='dark:bg-']) {
+    background-color: rgb(15 23 42 / 97%);
+  }
+
+  .dark :is(button, a)[class~='text-[#0044AA]']:not(.print-document *, [class~='bg-blue-50']) {
+    color: #93c5fd;
+  }
+
+  .dark :is(button, a):is([class~='hover:bg-slate-100'], [class~='hover:bg-slate-50'], [class~='hover:bg-blue-50']):hover {
+    color: #f1f5f9;
+    background-color: #334155;
+  }
+
+  .dark :is(tbody tr:hover, .row-hover:hover):not(.print-document *) {
+    background-color: #22354c;
+  }
+
   tbody tr:hover,
   .row-hover:hover {
     background-color: rgb(239 246 255 / 75%);
     box-shadow: inset 3px 0 0 rgb(59 130 246 / 55%);
+  }
+
+  [dir="rtl"] :is(tbody tr:hover, .row-hover:hover) {
+    box-shadow: inset -3px 0 0 rgb(59 130 246 / 55%);
   }
 }
 
@@ -1898,6 +1970,136 @@ body {
 
   .print-watermark img {
     transform: rotate(-30deg) !important;
+  }
+}
+
+.print-brand-image {
+  width: min(28mm, 38%);
+  height: 15mm;
+  padding-inline-end: 2mm;
+  border-inline-end: 1px solid #cbd5e1;
+}
+
+@media screen {
+  .print-document .print-company-copy :is(strong, span) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .print-document:not(.delivery-note-print-document) .print-document-meta,
+  .print-footer-copy {
+    flex-wrap: wrap;
+  }
+
+  .print-document:not(.delivery-note-print-document) .print-document-meta p {
+    flex-wrap: wrap;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media screen and (width < 40rem) {
+  .print-document:not(.delivery-note-print-document) {
+    .print-document-header {
+      height: auto;
+      max-height: none;
+      flex-direction: column;
+    }
+
+    .print-header-title {
+      clip-path: none;
+      padding: 10px;
+      border-radius: 0 0 10px 10px;
+    }
+
+    .print-header-company {
+      flex: auto;
+      padding-block: 12px 0;
+    }
+
+    .print-header-slashes, .print-meta-divider {
+      display: none;
+    }
+
+    .print-document-meta p {
+      width: 100%;
+      justify-content: space-between;
+    }
+
+    .print-signatures {
+      gap: 8px;
+    }
+  }
+}
+
+@media print {
+  #print-root .invoice-items-table :is(td, th) {
+    padding-block: .85mm !important;
+    line-height: 1.3 !important;
+  }
+
+  #print-root .invoice-items-table:has(tbody tr:nth-child(5)) :is(td, th, td > *) {
+    font-size: 10pt !important;
+    line-height: 1.25 !important;
+  }
+
+  #print-root .invoice-items-table:has(th:nth-child(7)) :is(td, th, td > *) {
+    font-size: 8.5pt !important;
+    padding-inline: .5mm !important;
+  }
+
+  #print-root .invoice-print-document .invoice-totals {
+    margin-block: 2mm !important;
+    padding-top: 2mm !important;
+  }
+
+  #print-root .invoice-print-document .invoice-parties section {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 1mm 3mm;
+  }
+
+  #print-root .invoice-print-document .invoice-parties section p:last-child {
+    flex-basis: 100%;
+    margin: 0;
+  }
+
+  #print-root .invoice-print-document .print-document-footer {
+    padding-top: 1mm;
+  }
+
+  #print-root .invoice-print-document .print-signatures {
+    margin-bottom: 2mm !important;
+  }
+
+  #print-root .print-signatures + .print-footer-copy {
+    margin-top: 1mm !important;
+  }
+
+  #print-root .print-document {
+    overflow: visible !important;
+    overflow-wrap: anywhere;
+    break-inside: auto !important;
+  }
+
+  #print-root :is(.print-document-header, .print-document-meta, .invoice-totals, .print-document-footer) {
+    break-inside: avoid;
+  }
+
+  #print-root :is(.print-document-header, .print-document-meta, thead) {
+    break-after: avoid;
+  }
+
+  #print-root .print-document:not(.delivery-note-print-document) .print-document-header {
+    height: auto !important;
+    max-height: none !important;
+    flex-basis: auto !important;
+  }
+
+  #print-root .print-document:not(.delivery-note-print-document) .print-document-meta p {
+    flex-wrap: wrap;
+    white-space: normal;
   }
 }
 
