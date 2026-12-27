@@ -32,13 +32,7 @@ export const setAppEnv = (env: AppEnv): void => {
   }
 };
 
-/**
- * مفاتيح البيئة لكل نسخة كما هي معرّفة بملف .env
- *
- * للبيئة التجريبية (وهي الافتراضية) نقبل أيضاً الأسماء القديمة
- * VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY كخيار أخير، حتى يبقى
- * أي ملف .env قديم شغالاً بدون تعديل.
- */
+/** مفاتيح البيئة لكل نسخة كما هي معرّفة بملف .env */
 export const getEnvCredentials = (env: AppEnv) =>
   env === 'real'
     ? {
@@ -46,10 +40,6 @@ export const getEnvCredentials = (env: AppEnv) =>
         anonKey: import.meta.env.VITE_REAL_SUPABASE_ANON_KEY,
       }
     : {
-        url:
-          import.meta.env.VITE_DEMO_SUPABASE_URL ||
-          import.meta.env.VITE_SUPABASE_URL,
-        anonKey:
-          import.meta.env.VITE_DEMO_SUPABASE_ANON_KEY ||
-          import.meta.env.VITE_SUPABASE_ANON_KEY,
+        url: import.meta.env.VITE_DEMO_SUPABASE_URL,
+        anonKey: import.meta.env.VITE_DEMO_SUPABASE_ANON_KEY,
       };

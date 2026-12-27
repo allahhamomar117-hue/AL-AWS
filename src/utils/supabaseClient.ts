@@ -1,6 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import {
-  DEFAULT_APP_ENV,
   getAppEnv,
   getEnvCredentials,
   type AppEnv,
@@ -100,27 +99,15 @@ const getDemoClient = (): SupabaseClient => {
   return demoClient;
 };
 
-/** ترتيب المحاولات للعميل الافتراضي: المختارة ← الافتراضية ← أي بيئة مهيّأة */
+/** استخدام مفاتيح البيئة المختارة صراحةً فقط */
 const resolveActiveEnv = (env: AppEnv) => {
-  const candidates: AppEnv[] = [env, DEFAULT_APP_ENV, 'demo', 'real'];
-
-  for (const candidate of candidates) {
-    if (isEnvReady(candidate)) {
-      if (candidate !== env) {
-        console.warn(
-          `Supabase keys for the "${env}" environment are missing; using "${candidate}" instead.`
-        );
-      }
-      return { env: candidate, configured: true };
-    }
+  const configured = isEnvReady(env);
+  if (!configured) {
+    console.error(
+      `Supabase credentials for the "${env}" environment are not configured. See .env.example.`
+    );
   }
-
-  console.error(
-    'No Supabase credentials found. Add VITE_DEMO_SUPABASE_URL and ' +
-      'VITE_DEMO_SUPABASE_ANON_KEY to your .env file (see .env.example).'
-  );
-
-  return { env, configured: false };
+  return { env, configured };
 };
 
 const resolved = resolveActiveEnv(getAppEnv());
