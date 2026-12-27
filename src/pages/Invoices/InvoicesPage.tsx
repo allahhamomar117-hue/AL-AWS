@@ -72,7 +72,7 @@ const InvoiceHistoryRow: React.FC<InvoiceRowProps> = ({
   onDelete,
 }) => {
   const { t } = useLang();
-  const { isDemoGuest } = useTenant();
+  const { isDemoGuest, isDemoInteractive } = useTenant();
 
   return (
     <article
@@ -137,7 +137,7 @@ const InvoiceHistoryRow: React.FC<InvoiceRowProps> = ({
               e.stopPropagation();
               onEdit?.();
             }}
-            disabled={isDemoGuest}
+            disabled={isDemoGuest && !isDemoInteractive}
             title={t('invoices.list.edit')}
             className="flex h-8 w-8 min-h-8 items-center justify-center rounded-lg bg-amber-50 p-0 text-amber-600 hover:bg-amber-100"
           >
@@ -149,7 +149,7 @@ const InvoiceHistoryRow: React.FC<InvoiceRowProps> = ({
               e.stopPropagation();
               onDelete?.();
             }}
-            disabled={isDemoGuest}
+            disabled={isDemoGuest && !isDemoInteractive}
             title={t('invoices.list.delete')}
             className="flex h-8 w-8 min-h-8 items-center justify-center rounded-lg bg-rose-50 p-0 text-rose-600 hover:bg-rose-100"
           >
@@ -162,7 +162,13 @@ const InvoiceHistoryRow: React.FC<InvoiceRowProps> = ({
 };
 
 const InvoicesPage: React.FC = () => {
-  const { companyId, company, isDemoGuest, refreshTenant } = useTenant();
+  const {
+    companyId,
+    company,
+    isDemoGuest,
+    isDemoInteractive,
+    refreshTenant,
+  } = useTenant();
   const navigate = useNavigate();
   const location = useLocation();
   const { t, routePrefix } = useLang();
@@ -339,14 +345,24 @@ const InvoicesPage: React.FC = () => {
       );
       setShowHistory(isDemoGuest);
     }
-    if (!isDemoGuest && invoiceRouteState.openInvoiceModal) {
+    if (
+      (!isDemoGuest || isDemoInteractive) &&
+      invoiceRouteState.openInvoiceModal
+    ) {
       setInvoicePrefill(invoiceRouteState.invoicePrefill ?? null);
       setInvoiceType('customer');
       setActiveTab('invoices');
       setShowHistory(false);
       navigate(location.pathname, { replace: true, state: null });
     }
-  }, [isDemoGuest, location.key, location.pathname, location.state, navigate]);
+  }, [
+    isDemoGuest,
+    isDemoInteractive,
+    location.key,
+    location.pathname,
+    location.state,
+    navigate,
+  ]);
 
   const handleUpdateInvoiceData = async (
     id: string,
@@ -706,7 +722,7 @@ const InvoicesPage: React.FC = () => {
             </div>
           }
           actions={
-            isDemoGuest ? (
+            isDemoGuest && !isDemoInteractive ? (
               <span className="text-sm font-bold text-slate-600">
                 السجل · للقراءة فقط
               </span>

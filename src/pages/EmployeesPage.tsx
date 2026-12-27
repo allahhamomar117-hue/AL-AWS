@@ -102,7 +102,7 @@ const getEmployeeBalance = (
   }, 0);
 
 const EmployeesPage = () => {
-  const { companyId, isDemoGuest, appSettings } =
+  const { companyId, isDemoGuest, isDemoInteractive, appSettings } =
     useTenant();
   const currencySymbol = appSettings.currency_symbol || '$';
   const transactionFinancialAmount = useFinancialAmount();
@@ -273,7 +273,7 @@ const EmployeesPage = () => {
 
   const deleteEmployee = async (employee: Employee) => {
     if (
-      isDemoGuest ||
+      (isDemoGuest && !isDemoInteractive) ||
       !window.confirm(`هل أنت متأكد من حذف الموظف «${employee.full_name}»؟`)
     )
       return;
@@ -313,7 +313,7 @@ const EmployeesPage = () => {
 
   const saveEmployee = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (isDemoGuest) return;
+    if (isDemoGuest && !isDemoInteractive) return;
     if (!employeeForm.full_name.trim()) {
       setError('الاسم الكامل مطلوب.');
       return;
@@ -380,7 +380,7 @@ const EmployeesPage = () => {
 
   const saveTransaction = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (isDemoGuest || !selectedEmployee) return;
+    if ((isDemoGuest && !isDemoInteractive) || !selectedEmployee) return;
     const entries: Array<{
       type: TransactionType;
       amount: number;
@@ -514,12 +514,12 @@ const EmployeesPage = () => {
             }
             actions={
               <>
-                {isDemoGuest && (
+                {isDemoGuest && !isDemoInteractive && (
                   <span className="rounded-lg bg-amber-50 px-3 py-2 text-sm font-bold text-amber-800">
                     وضع المعاينة للقراءة فقط
                   </span>
                 )}
-                {!isDemoGuest && (
+                {(!isDemoGuest || isDemoInteractive) && (
                   <button
                     type="button"
                     onClick={startCreateEmployee}
@@ -844,7 +844,7 @@ const EmployeesPage = () => {
                             {formatDate(selectedEmployee.hire_date ?? '')}
                           </p>
                         </div>
-                        {!isDemoGuest && (
+                        {(!isDemoGuest || isDemoInteractive) && (
                           <div className="grid w-full grid-cols-2 gap-2 sm:w-auto">
                             <button
                               type="button"
@@ -931,7 +931,7 @@ const EmployeesPage = () => {
                         label="إجراءات الموظف"
                         className="m-3 sm:grid-cols-3"
                       />
-                      {isDemoGuest ? (
+                      {isDemoGuest && !isDemoInteractive ? (
                         <p className="p-4 text-sm text-slate-500">
                           إجراءات الرواتب والسلف متاحة في النسخة الكاملة.
                         </p>
@@ -1077,7 +1077,7 @@ const EmployeesPage = () => {
                                 عدّل بيانات الموظف وراتبه الثابت، وراجع سجل
                                 الرواتب والسلف أدناه.
                               </p>
-                              {!isDemoGuest && (
+                              {(!isDemoGuest || isDemoInteractive) && (
                                 <button
                                   type="button"
                                   onClick={() =>

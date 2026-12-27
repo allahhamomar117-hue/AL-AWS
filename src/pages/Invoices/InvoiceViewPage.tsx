@@ -197,7 +197,7 @@ const InvoiceViewPage: React.FC = () => {
   const { t } = useLang();
   const { id } = useParams<{ id: string }>();
   const location = useLocation();
-  const { companyId, isDemoGuest } = useTenant();
+  const { companyId, isDemoGuest, isDemoInteractive } = useTenant();
   const routerState = location.state as LocationRouterState | null;
 
   const [invoiceData, setInvoiceData] = useState<FullInvoiceData | null>(null);
@@ -409,7 +409,13 @@ const InvoiceViewPage: React.FC = () => {
   }, [id, routerState, t, companyId]);
 
   const handleConfirmReturn = async () => {
-    if (isDemoGuest || !id || !invoiceData || isSavingReturn) return;
+    if (
+      (isDemoGuest && !isDemoInteractive) ||
+      !id ||
+      !invoiceData ||
+      isSavingReturn
+    )
+      return;
     const itemsToReturn = Object.entries(returnSelections)
       .filter(([, quantity]) => quantity > 0)
       .map(([itemId, quantity]) => ({ item_id: itemId, quantity }));
@@ -562,7 +568,7 @@ const InvoiceViewPage: React.FC = () => {
               type="button"
               onClick={() => setIsReturnModalOpen(true)}
               disabled={
-                isDemoGuest ||
+                (isDemoGuest && !isDemoInteractive) ||
                 returnsUnavailable ||
                 !invoiceData.items.some(
                   (item) =>

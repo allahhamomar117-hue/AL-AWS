@@ -77,7 +77,13 @@ const MoldWorkOrdersTab = ({
 }: {
   maintenanceOnly?: boolean;
 }) => {
-  const { companyId, appSettings, isDemoGuest, notifyDemoBlocked } =
+  const {
+    companyId,
+    appSettings,
+    isDemoGuest,
+    isDemoInteractive,
+    notifyDemoBlocked,
+  } =
     useTenant();
   const currencySymbol = appSettings.currency_symbol || '$';
   const [orders, setOrders] = useState<MoldWorkOrder[]>([]);
@@ -153,7 +159,7 @@ const MoldWorkOrdersTab = ({
 
   const issueInvoice = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (isDemoGuest) {
+    if (isDemoGuest && !isDemoInteractive) {
       notifyDemoBlocked();
       return;
     }
@@ -236,7 +242,7 @@ const MoldWorkOrdersTab = ({
         </p>
       )}
 
-      {!isDemoGuest && (
+      {(!isDemoGuest || isDemoInteractive) && (
         <form
           onSubmit={issueInvoice}
           className="space-y-5 rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-5"

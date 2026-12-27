@@ -6,8 +6,7 @@ import {
   useNavigate,
   useParams,
 } from 'react-router-dom';
-import type { MouseEvent } from 'react';
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ClipboardList,
@@ -16,6 +15,7 @@ import {
   Layers3,
   Package,
   ReceiptText,
+  RotateCcw,
   Settings,
   UserRound,
   UsersRound,
@@ -36,7 +36,6 @@ const MainLayout = () => {
   const { i18n, t } = useTranslation();
   const { membership, isDemoGuest } = useTenant();
   const navigate = useNavigate();
-  const [demoNotice, setDemoNotice] = useState(false);
 
   const routeParts = location.pathname.split('/').filter(Boolean);
   const routeOffset = routeParts[0] === 'demo' ? 2 : 1;
@@ -87,50 +86,10 @@ const MainLayout = () => {
     }
   }, [lang, i18n]);
 
-  useEffect(() => {
-    if (!isDemoGuest) return;
-    let timer: number | undefined;
-    const showNotice = () => {
-      setDemoNotice(true);
-      window.clearTimeout(timer);
-      timer = window.setTimeout(() => setDemoNotice(false), 3500);
-    };
-    window.addEventListener('demo-action-blocked', showNotice);
-    return () => {
-      window.clearTimeout(timer);
-      window.removeEventListener('demo-action-blocked', showNotice);
-    };
-  }, [isDemoGuest]);
-
-  const blockDemoWrite = (event: MouseEvent<HTMLElement>) => {
-    if (!isDemoGuest) return;
-    const target = event.target;
-    if (!(target instanceof Element)) return;
-    const button = target.closest('button');
-    if (!button) return;
-    const label = `${button.textContent ?? ''} ${button.title} ${button.getAttribute('aria-label') ?? ''}`;
-    if (
-      /إضافة|حفظ|تعديل|حذف|مسح|تأكيد|add|save|edit|delete|update|create/i.test(
-        label
-      )
-    ) {
-      event.preventDefault();
-      event.stopPropagation();
-      window.dispatchEvent(new Event('demo-action-blocked'));
-    }
-  };
-
   return (
     // الاتجاه يأتي من <html dir> — لا حاجة لـ flex-row-reverse
     <div
       className="print-page-shell relative isolate flex min-h-screen flex-col bg-transparent text-slate-900 dark:bg-transparent dark:text-slate-100"
-      onClickCapture={blockDemoWrite}
-      onSubmitCapture={(event) => {
-        if (!isDemoGuest) return;
-        event.preventDefault();
-        event.stopPropagation();
-        window.dispatchEvent(new Event('demo-action-blocked'));
-      }}
     >
       <div className="no-print sticky top-0 z-40 hidden md:flex print:hidden">
         <TopNavbar workspace={workspace} activePath={activePath} />
@@ -180,23 +139,23 @@ const MainLayout = () => {
         </header>
 
         {isDemoGuest && (
-          <div className="no-print relative z-20 flex items-center justify-between gap-3 border-b border-amber-200 bg-amber-50 px-4 py-1.5 text-xs font-medium text-amber-950 sm:text-sm">
-            <p>{isEnglish ? 'Read-only demo' : 'نسخة تجريبية للقراءة فقط'}</p>
+          <div className="no-print relative z-20 flex flex-wrap items-center justify-between gap-2 border-b border-blue-200 bg-blue-50 px-4 py-2 text-xs font-medium text-blue-950 sm:text-sm">
+            <p>
+              {isEnglish
+                ? 'Interactive demo · Fictional data only · Changes reset on refresh'
+                : 'عرض تفاعلي · بيانات وهمية فقط · تُستعاد البيانات عند تحديث الصفحة'}
+            </p>
             <button
               type="button"
-              onClick={() => navigate(`/${isLang(lang) ? lang : 'ar'}/login`)}
-              className="shrink-0 font-bold text-amber-800 underline underline-offset-2"
+              onClick={() => {
+                window.dispatchEvent(new Event('demo-data-reset'));
+                window.location.reload();
+              }}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-blue-300 bg-white px-2.5 py-1 font-bold text-blue-800 hover:bg-blue-100"
             >
-              {isEnglish ? 'Sign in' : 'تسجيل الدخول'}
+              <RotateCcw aria-hidden="true" size={14} />
+              {isEnglish ? 'Reset Demo Data' : 'إعادة ضبط بيانات العرض'}
             </button>
-          </div>
-        )}
-        {demoNotice && (
-          <div
-            role="status"
-            className="no-print fixed bottom-5 left-1/2 z-100 -translate-x-1/2 rounded-lg bg-slate-900 px-4 py-3 text-sm font-bold text-white shadow-sm"
-          >
-            هذه الميزة متاحة في النسخة الكاملة فقط.
           </div>
         )}
 

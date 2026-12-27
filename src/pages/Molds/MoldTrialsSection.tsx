@@ -34,7 +34,13 @@ const TRIAL_COLUMNS =
 const TODAY = new Date().toISOString().slice(0, 10);
 
 const MoldTrialsSection = () => {
-  const { companyId, isDemoGuest, notifyDemoBlocked, membership } = useTenant();
+  const {
+    companyId,
+    isDemoGuest,
+    isDemoInteractive,
+    notifyDemoBlocked,
+    membership,
+  } = useTenant();
   const canDeleteTrials =
     membership.role === 'ADMIN' || membership.role === 'SUPER_ADMIN';
   const [trials, setTrials] = useState<MoldTrial[]>([]);
@@ -109,7 +115,7 @@ const MoldTrialsSection = () => {
 
   const saveTrial = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (isDemoGuest) {
+    if (isDemoGuest && !isDemoInteractive) {
       notifyDemoBlocked();
       return;
     }
@@ -162,7 +168,7 @@ const MoldTrialsSection = () => {
   };
 
   const togglePaymentStatus = async (trial: MoldTrial) => {
-    if (isDemoGuest) return;
+    if (isDemoGuest && !isDemoInteractive) return;
     const nextStatus = trial.payment_status === 'paid' ? 'unpaid' : 'paid';
     const { error: updateError } = await supabase
       .from('mold_trials')
@@ -180,7 +186,7 @@ const MoldTrialsSection = () => {
 
   const deleteTrial = async (trial: MoldTrial) => {
     if (
-      isDemoGuest ||
+      (isDemoGuest && !isDemoInteractive) ||
       !canDeleteTrials ||
       !window.confirm(`هل تريد حذف تجربة القالب «${trial.mold_name}»؟`)
     )
@@ -208,7 +214,7 @@ const MoldTrialsSection = () => {
             متابعة أجور التجريب وحالات تحصيلها.
           </p>
         </div>
-        {isDemoGuest && (
+        {isDemoGuest && !isDemoInteractive && (
           <span className="rounded-lg bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-800">
             وضع المعاينة للقراءة فقط
           </span>
@@ -258,7 +264,7 @@ const MoldTrialsSection = () => {
         </article>
       </div>
 
-      {!isDemoGuest && (
+      {(!isDemoGuest || isDemoInteractive) && (
         <form
           onSubmit={saveTrial}
           className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 sm:p-4"
@@ -396,7 +402,7 @@ const MoldTrialsSection = () => {
                 <th className="px-3 py-3 font-bold">الماكينة</th>
                 <th className="px-3 py-3 font-bold">الأجرة</th>
                 <th className="px-3 py-3 font-bold">الدفع</th>
-                {!isDemoGuest && (
+                {(!isDemoGuest || isDemoInteractive) && (
                   <th className="px-3 py-3 font-bold">الإجراءات</th>
                 )}
               </tr>
@@ -434,7 +440,7 @@ const MoldTrialsSection = () => {
                       {trial.payment_status === 'paid' ? 'مدفوع' : 'غير مدفوع'}
                     </span>
                   </td>
-                  {!isDemoGuest && (
+                  {(!isDemoGuest || isDemoInteractive) && (
                     <td className="px-3 py-3">
                       <div className="flex items-center gap-1">
                         <button

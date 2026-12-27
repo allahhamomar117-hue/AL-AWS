@@ -4,26 +4,41 @@ import MainRoutes from './MainRoutes.tsx';
 import { QueryClientProvider } from '@tanstack/react-query';
 import ScrollToTop from './ScrollToTop.tsx';
 import type { Session } from '@supabase/supabase-js';
-import { supabase } from './utils/supabaseClient';
+import { setProductionAuthPaused, supabase } from './utils/supabaseClient';
 const Login = lazy(() => import('./pages/Temp/Login.tsx'));
 import FactoryBackground from './components/ui/FactoryBackground';
 import PageLoader from './components/ui/PageLoader';
 import { TenantProvider } from './shared/contexts/TenantContext';
 import { initializeDarkMode } from './shared/hooks/useDarkMode';
-import { queryClient } from './shared/queryClient';
+import { demoQueryClient, queryClient } from './shared/queryClient';
 import { isLang } from './i18n';
+import { resetDemoDatabase } from './utils/demoDatabase';
 
 initializeDarkMode();
 
-function AppContent() {
+function DemoAppContent() {
+  useEffect(() => {
+    resetDemoDatabase();
+    setProductionAuthPaused(true);
+    return () => setProductionAuthPaused(false);
+  }, []);
+
+  return (
+    <QueryClientProvider client={demoQueryClient}>
+      <TenantProvider userId="" isDemoGuest>
+        <ScrollToTop />
+        <MainRoutes />
+      </TenantProvider>
+    </QueryClientProvider>
+  );
+}
+
+function AuthenticatedAppContent() {
   const [session, setSession] = useState<Session | null>(null);
   const [isInitializing, setIsInitializing] = useState(true);
   const location = useLocation();
-  const isDemoPath =
-    location.pathname === '/demo' || location.pathname.startsWith('/demo/');
   const isDemoQuery =
     new URLSearchParams(location.search).get('demo') === 'true';
-  const isDemoGuest = isDemoPath || isDemoQuery;
   const requestedLanguage = location.pathname.split('/').filter(Boolean)[0];
   const demoLanguage = isLang(requestedLanguage) ? requestedLanguage : 'ar';
 
@@ -56,19 +71,19 @@ function AppContent() {
 
   // 1. شاشة تحميل أثناء التأكد من هوية المستخدم
   if (isInitializing) {
-    return <PageLoader isDemo={isDemoGuest} />;
+    return <PageLoader />;
   }
 
-  if (!session && !isDemoGuest) {
+  if (isDemoQuery) {
+    return <Navigate to={`/demo/${demoLanguage}`} replace />;
+  }
+
+  if (!session) {
     return (
-      <Suspense fallback={<PageLoader isDemo={isDemoGuest} />}>
+      <Suspense fallback={<PageLoader />}>
         <Login />
       </Suspense>
     );
-  }
-
-  if (isDemoQuery && !isDemoPath) {
-    return <Navigate to={`/demo/${demoLanguage}`} replace />;
   }
 
   const app = (
@@ -78,19 +93,17 @@ function AppContent() {
     </>
   );
 
-  return isDemoGuest ? (
-    <TenantProvider
-      key={`public-demo-${session?.user.id}`}
-      userId={session?.user.id ?? ''}
-      isDemoGuest
-    >
-      {app}
-    </TenantProvider>
-  ) : (
-    <TenantProvider key={session?.user.id} userId={session?.user.id ?? ''}>
+  return (
+    <TenantProvider key={session.user.id} userId={session.user.id}>
       {app}
     </TenantProvider>
   );
+}
+
+function AppContent() {
+  const location = useLocation();
+  if (/^\/demo(?:\/|$)/.test(location.pathname)) return <DemoAppContent />;
+  return <AuthenticatedAppContent />;
 }
 
 function App() {

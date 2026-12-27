@@ -38,6 +38,7 @@ const CompanySettingsPage = () => {
     companyId,
     membership,
     isDemoGuest,
+    isDemoInteractive,
     updateCompany,
     refreshTenant,
   } = useTenant();
@@ -76,7 +77,7 @@ const CompanySettingsPage = () => {
   const currency = appSettings.currency_symbol || '$';
 
   useEffect(() => {
-    if (!canManage || isDemoGuest) return;
+    if (!canManage || (isDemoGuest && !isDemoInteractive)) return;
     let active = true;
     const loadSettings = async () => {
       const [appResult, invoiceResult, memberResult, machineResult] =
@@ -152,11 +153,11 @@ const CompanySettingsPage = () => {
     return () => {
       active = false;
     };
-  }, [canManage, companyId, isDemoGuest]);
+  }, [canManage, companyId, isDemoGuest, isDemoInteractive]);
 
   const saveSettings = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (isDemoGuest) return;
+    if (isDemoGuest && !isDemoInteractive) return;
     setBusy(true);
     setError('');
     setNotice('');
@@ -282,7 +283,7 @@ const CompanySettingsPage = () => {
   };
 
   const uploadLogo = async (file: File) => {
-    if (isDemoGuest) return;
+    if (isDemoGuest && !isDemoInteractive) return;
     if (!company) {
       setError('تعذر تحديد الشركة الحالية.');
       return;
@@ -380,7 +381,7 @@ const CompanySettingsPage = () => {
   };
 
   const addMachine = async () => {
-    if (!canManage || isDemoGuest) return;
+    if (!canManage || (isDemoGuest && !isDemoInteractive)) return;
     const hourlyRate = Number(newMachineHourlyRate || 0);
     if (
       !newMachineName.trim() ||
@@ -421,7 +422,7 @@ const CompanySettingsPage = () => {
   const deleteMachine = async (machine: MachineRow) => {
     if (
       !canManage ||
-      isDemoGuest ||
+      (isDemoGuest && !isDemoInteractive) ||
       !window.confirm(`هل تريد حذف «${machine.name}»؟`)
     )
       return;
@@ -440,7 +441,7 @@ const CompanySettingsPage = () => {
   };
 
   const saveMachineEdit = async (machine: MachineRow) => {
-    if (!canManage || isDemoGuest) return;
+    if (!canManage || (isDemoGuest && !isDemoInteractive)) return;
     const hourlyRate = Number(editingMachine.hourlyRate);
     if (
       !editingMachine.name.trim() ||
@@ -517,7 +518,7 @@ const CompanySettingsPage = () => {
             ] as const
           ).map(([tab, label]) => {
             const disabled =
-              (!canManage || isDemoGuest) &&
+              (!canManage || (isDemoGuest && !isDemoInteractive)) &&
               tab === 'machines';
             return (
               <button
@@ -580,12 +581,17 @@ const CompanySettingsPage = () => {
             </section>
           )}
 
-          {canManage && !isDemoGuest && !settingsReady && !error && (
+          {canManage &&
+            (!isDemoGuest || isDemoInteractive) &&
+            !settingsReady &&
+            !error && (
             <div role="status" aria-label={t('common.loading')}>
               <SkeletonShimmer className="h-48 w-full" />
             </div>
           )}
-          {canManage && !isDemoGuest && settingsReady && (
+          {canManage &&
+            (!isDemoGuest || isDemoInteractive) &&
+            settingsReady && (
             <form onSubmit={saveSettings} className="grid gap-4">
               {activeTab === 'appearance' && !brand.demo && (
                 <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800">
@@ -1019,7 +1025,7 @@ const CompanySettingsPage = () => {
                 </p>
               </div>
             </div>
-            {!isDemoGuest && (
+            {(!isDemoGuest || isDemoInteractive) && (
               <div className="mt-4 flex justify-end border-t border-slate-200 pt-4 dark:border-slate-700">
                 <button
                   type="button"

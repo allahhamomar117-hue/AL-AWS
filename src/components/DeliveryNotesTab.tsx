@@ -244,6 +244,7 @@ const DeliveryNotesTab = ({
     companyId,
     membership,
     isDemoGuest,
+    isDemoInteractive,
     notifyDemoBlocked,
   } = useTenant();
   const operator = membership.role === 'OPERATOR';
@@ -440,7 +441,7 @@ const DeliveryNotesTab = ({
     signatureDataUrl: string,
     signerName: string
   ) => {
-    if (isDemoGuest) return notifyDemoBlocked();
+    if (isDemoGuest && !isDemoInteractive) return notifyDemoBlocked();
     const signedAt = new Date().toISOString();
     const signature = {
       signature_data_url: signatureDataUrl,
@@ -486,7 +487,7 @@ const DeliveryNotesTab = ({
 
   const saveDeliveryNote = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (isDemoGuest) {
+    if (isDemoGuest && !isDemoInteractive) {
       notifyDemoBlocked();
       return;
     }
@@ -568,13 +569,13 @@ const DeliveryNotesTab = ({
         </p>
       )}
 
-      {isDemoGuest && (
+      {isDemoGuest && !isDemoInteractive && (
         <span className="inline-flex rounded-lg bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-800">
           وضع المعاينة للقراءة فقط
         </span>
       )}
 
-      {!historyOnly && !isDemoGuest && (
+      {!historyOnly && (!isDemoGuest || isDemoInteractive) && (
         <form
           onSubmit={saveDeliveryNote}
           className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
@@ -1003,7 +1004,7 @@ const DeliveryNotesTab = ({
                     <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700">
                       تم الاستلام والتوقيع
                     </span>
-                  ) : isDemoGuest ? null : (
+                  ) : isDemoGuest && !isDemoInteractive ? null : (
                     <button
                       type="button"
                       onClick={() => {

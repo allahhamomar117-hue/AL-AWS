@@ -124,6 +124,7 @@ const PriceQuotesTab = ({
     companyId,
     appSettings,
     isDemoGuest,
+    isDemoInteractive,
     notifyDemoBlocked,
   } = useTenant();
   const currencySymbol = appSettings.currency_symbol || '$';
@@ -271,7 +272,7 @@ const PriceQuotesTab = ({
 
   const saveQuote = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (isDemoGuest) {
+    if (isDemoGuest && !isDemoInteractive) {
       notifyDemoBlocked();
       return;
     }
@@ -449,7 +450,7 @@ const PriceQuotesTab = ({
   };
 
   const deleteQuote = async (quote: PriceQuote) => {
-    if (isDemoGuest) {
+    if (isDemoGuest && !isDemoInteractive) {
       notifyDemoBlocked();
       return;
     }
@@ -943,7 +944,7 @@ const PriceQuotesTab = ({
                     <button
                       type="button"
                       onClick={() => convertQuoteToInvoice(quote)}
-                      disabled={isDemoGuest}
+                      disabled={isDemoGuest && !isDemoInteractive}
                       className="flex h-9 items-center gap-2 rounded-lg bg-brand px-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#003388] disabled:opacity-50"
                     >
                       <LuCheck /> تحويل إلى فاتورة معتمدة
@@ -951,7 +952,7 @@ const PriceQuotesTab = ({
                     <button
                       type="button"
                       onClick={() => startEditQuote(quote)}
-                      disabled={isDemoGuest || saving}
+                      disabled={(isDemoGuest && !isDemoInteractive) || saving}
                       aria-label={`تعديل عرض السعر ${quote.title}`}
                       title="تعديل عرض السعر"
                       className="flex h-9 items-center gap-2 rounded-lg border border-slate-200 px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
@@ -961,7 +962,7 @@ const PriceQuotesTab = ({
                     <button
                       type="button"
                       onClick={() => void deleteQuote(quote)}
-                      disabled={isDemoGuest || saving}
+                      disabled={(isDemoGuest && !isDemoInteractive) || saving}
                       aria-label={`حذف عرض السعر ${quote.title}`}
                       title="حذف عرض السعر"
                       className="flex h-9 items-center gap-2 rounded-lg border border-rose-200 px-3 text-sm font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50"

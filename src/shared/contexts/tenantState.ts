@@ -35,6 +35,7 @@ export interface TenantContextValue {
   invoiceSettings: { address: string | null; phone: string | null };
   companyId: string;
   isDemoGuest: boolean;
+  isDemoInteractive: boolean;
   notifyDemoBlocked: () => void;
   updateCompany: (updates: Partial<Pick<Company, 'name' | 'logo_url'>>) => void;
   refreshTenant: () => Promise<void>;

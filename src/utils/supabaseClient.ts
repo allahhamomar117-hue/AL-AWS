@@ -5,7 +5,8 @@ import {
   getEnvCredentials,
   type AppEnv,
 } from './appEnv';
-import { queryClient } from '../shared/queryClient';
+import { getActiveQueryClient } from '../shared/queryClient';
+import { handleDemoFetch } from './demoDatabase';
 
 const fetchAndInvalidateDashboard: typeof fetch = async (input, init) => {
   const method = (
@@ -19,7 +20,9 @@ const fetchAndInvalidateDashboard: typeof fetch = async (input, init) => {
     requestUrl.includes('/rest/v1/') &&
     ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)
   ) {
-    void queryClient.invalidateQueries({ queryKey: ['dashboardActivity'] });
+    void getActiveQueryClient().invalidateQueries({
+      queryKey: ['dashboardActivity'],
+    });
   }
 
   return response;
@@ -36,8 +39,18 @@ const fetchAndInvalidateDashboard: typeof fetch = async (input, init) => {
  * isSupabaseConfigured = false لتعرض الواجهة رسالة إعداد واضحة.
  */
 
-/** كاش لكل بيئة: يمنع إنشاء أكثر من عميل (ومعه أكثر من جلسة GoTrue) للبيئة نفسها */
+/** كاش لكل بيئة: يمنع إنشاء أكثر من عميل للبيئة نفسها. */
 const clientCache = new Map<AppEnv, SupabaseClient>();
+let demoClient: SupabaseClient | undefined;
+let productionAuthPaused = false;
+
+export function setProductionAuthPaused(paused: boolean): void {
+  productionAuthPaused = paused;
+  for (const client of clientCache.values()) {
+    if (paused) void client.auth.stopAutoRefresh();
+    else void client.auth.startAutoRefresh();
+  }
+}
 
 /** هل البيئة مهيّأة بمفاتيح صالحة؟ */
 export const isEnvReady = (env: AppEnv): boolean => {
@@ -59,11 +72,32 @@ export const getSupabaseClient = (env: AppEnv): SupabaseClient => {
   const client = createClient(
     url || 'https://unconfigured.supabase.co',
     anonKey || 'unconfigured',
-    { global: { fetch: fetchAndInvalidateDashboard } }
+    {
+      auth: { autoRefreshToken: !productionAuthPaused },
+      global: { fetch: fetchAndInvalidateDashboard },
+    }
   );
 
   clientCache.set(env, client);
   return client;
+};
+
+const getDemoClient = (): SupabaseClient => {
+  if (!demoClient) {
+    demoClient = createClient(
+      window.location.origin,
+      'demo-only-anon-key',
+      {
+        auth: {
+          autoRefreshToken: false,
+          detectSessionInUrl: false,
+          persistSession: false,
+        },
+        global: { fetch: handleDemoFetch },
+      }
+    );
+  }
+  return demoClient;
 };
 
 /** ترتيب المحاولات للعميل الافتراضي: المختارة ← الافتراضية ← أي بيئة مهيّأة */
@@ -97,5 +131,14 @@ export const activeAppEnv: AppEnv = resolved.env;
 /** هل تم العثور على مفاتيح صالحة؟ */
 export const isSupabaseConfigured = resolved.configured;
 
-/** العميل الافتراضي المستخدم بباقي التطبيق */
-export const supabase = getSupabaseClient(activeAppEnv);
+/** Resolve clients lazily so a direct demo visit never initializes production auth. */
+export const supabase = new Proxy({} as SupabaseClient, {
+  get(_target, property) {
+    const isDemo =
+      typeof window !== 'undefined' &&
+      /^\/demo(?:\/|$)/.test(window.location.pathname);
+    const client = isDemo ? getDemoClient() : getSupabaseClient(activeAppEnv);
+    const value = Reflect.get(client, property, client) as unknown;
+    return typeof value === 'function' ? value.bind(client) : value;
+  },
+});

@@ -118,8 +118,14 @@ const CustomerCustodyPage = ({
   custodyOnly = false,
 }: CustomerCustodyPageProps) => {
   const queryClient = useQueryClient();
-  const { companyId, membership, appSettings, isDemoGuest, notifyDemoBlocked } =
-    useTenant();
+  const {
+    companyId,
+    membership,
+    appSettings,
+    isDemoGuest,
+    isDemoInteractive,
+    notifyDemoBlocked,
+  } = useTenant();
   const operator = membership.role === 'OPERATOR';
   const customAccess = operator && membership.permissions !== undefined;
   const showFinance =
@@ -346,7 +352,7 @@ const CustomerCustodyPage = ({
 
   const registerDeposit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (isDemoGuest) {
+    if (isDemoGuest && !isDemoInteractive) {
       notifyDemoBlocked();
       return;
     }
@@ -398,7 +404,7 @@ const CustomerCustodyPage = ({
   const registerReturn = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!returnTarget) return;
-    if (isDemoGuest) {
+    if (isDemoGuest && !isDemoInteractive) {
       notifyDemoBlocked();
       return;
     }
@@ -444,7 +450,7 @@ const CustomerCustodyPage = ({
     notes: string
   ) => {
     if (!consumeTarget) return;
-    if (isDemoGuest) {
+    if (isDemoGuest && !isDemoInteractive) {
       notifyDemoBlocked();
       return;
     }
@@ -494,7 +500,7 @@ const CustomerCustodyPage = ({
 
   const registerRun = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (isDemoGuest) {
+    if (isDemoGuest && !isDemoInteractive) {
       notifyDemoBlocked();
       return;
     }
@@ -570,7 +576,7 @@ const CustomerCustodyPage = ({
                     أوامر إنتاج المعمل وتحديث المخزون.
                   </p>
                 </div>
-                {isDemoGuest && (
+                {isDemoGuest && !isDemoInteractive && (
                   <span className="rounded-lg bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-800">
                     وضع المعاينة للقراءة فقط
                   </span>
@@ -637,7 +643,7 @@ const CustomerCustodyPage = ({
               </article>
             </section>
 
-            {!isDemoGuest && (
+            {(!isDemoGuest || isDemoInteractive) && (
               <section className="rounded-xl border border-slate-200 bg-white p-3 sm:p-4">
                 <div className="mb-4 flex items-center gap-2">
                   <LuArrowDownToLine className="text-primary-700" />
@@ -758,7 +764,8 @@ const CustomerCustodyPage = ({
                           </div>
                         ))}
                       </dl>
-                      {!isDemoGuest && balance.remaining > 0 && (
+                      {(!isDemoGuest || isDemoInteractive) &&
+                        balance.remaining > 0 && (
                         <div className="mt-3 flex flex-wrap gap-2">
                           <button
                             type="button"
@@ -788,7 +795,7 @@ const CustomerCustodyPage = ({
               )}
             </section>
 
-            {consumeTarget && !isDemoGuest && (
+            {consumeTarget && (!isDemoGuest || isDemoInteractive) && (
               <section className="rounded-xl border border-brand/25 bg-blue-50/50 p-4">
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
                   <h3 className="font-semibold text-slate-800">
@@ -1048,7 +1055,7 @@ const CustomerCustodyPage = ({
               )}
             </section>
 
-            {returnTarget && !isDemoGuest && (
+            {returnTarget && (!isDemoGuest || isDemoInteractive) && (
               <section className="rounded-xl border border-primary-200 bg-primary-50/50 p-4">
                 <div className="mb-3 flex items-center justify-between gap-3">
                   <h3 className="font-semibold text-slate-800">
@@ -1113,13 +1120,13 @@ const CustomerCustodyPage = ({
           </>
         )}
 
-        {activeTab === 'run' && isDemoGuest && (
+        {activeTab === 'run' && isDemoGuest && !isDemoInteractive && (
           <p className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
             تسجيل أوامر التشغيل متاح بعد تسجيل الدخول.
           </p>
         )}
 
-        {activeTab === 'run' && !isDemoGuest && (
+        {activeTab === 'run' && (!isDemoGuest || isDemoInteractive) && (
           <section className="rounded-xl border border-slate-200 bg-white p-3 sm:p-4">
             <div className="mb-3 flex items-center gap-2">
               <LuFactory className="text-primary-700" />

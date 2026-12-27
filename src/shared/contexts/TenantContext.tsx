@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import PageLoader from '../../components/ui/PageLoader';
 import { supabase } from '../../utils/supabaseClient';
 import { readInvoiceQrSettings } from '../../utils/invoiceQrSettings';
+import { DEMO_COMPANY_ID } from '../../utils/demoDatabase';
 import {
   TenantContext,
   type Company,
@@ -19,12 +20,50 @@ interface TenantProviderProps {
   children: ReactNode;
 }
 
+const demoTenant: TenantContextValue = {
+  membership: {
+    user_id: 'demo-visitor',
+    company_id: DEMO_COMPANY_ID,
+    role: 'ADMIN',
+    full_name: 'زائر تجريبي',
+    email: '',
+    is_active: true,
+  },
+  company: {
+    id: DEMO_COMPANY_ID,
+    name: 'معمل تجريبي',
+    slug: 'demo-factory',
+    logo_url: null,
+    is_active: true,
+    is_demo: true,
+    created_at: '2026-01-01T08:00:00.000Z',
+  },
+  appSettings: {
+    logo_url: null,
+    currency_symbol: '$',
+    qr_code_data: null,
+    qr_code_enabled: false,
+  },
+  invoiceSettings: {
+    address: 'Industrial Zone, Aleppo',
+    phone: '+963 21 555 0142',
+  },
+  companyId: DEMO_COMPANY_ID,
+  isDemoGuest: true,
+  isDemoInteractive: true,
+  notifyDemoBlocked: () => {},
+  updateCompany: () => {},
+  refreshTenant: async () => {},
+};
+
 export function TenantProvider({
   userId,
   isDemoGuest = false,
   children,
 }: TenantProviderProps) {
-  const [tenant, setTenant] = useState<TenantContextValue | null>(null);
+  const [tenant, setTenant] = useState<TenantContextValue | null>(
+    () => (isDemoGuest ? demoTenant : null)
+  );
   const [loadingCompany, setLoadingCompany] = useState<Pick<
     Company,
     'name' | 'slug' | 'logo_url' | 'is_demo'
@@ -115,90 +154,6 @@ export function TenantProvider({
     };
 
     if (isDemoGuest) {
-      const loadDemoCompany = async () => {
-        if (userId) {
-          const { data: role, error } = await supabase.rpc('get_my_role');
-          if (!active) return;
-          if (error) throw new Error(error.message);
-          if (role === 'OPERATOR') {
-            window.location.replace('/ar/operations');
-            return;
-          }
-        }
-        setTenant(null);
-        setLoadingCompany(null);
-        setError(null);
-        const { data, error: queryError } = await supabase
-          .from('companies')
-          .select('id, name, slug, logo_url, is_active, is_demo, created_at')
-          .eq('slug', 'demo-factory')
-          .eq('is_demo', true)
-          .maybeSingle();
-
-        if (!active) return;
-        if (queryError || !data) {
-          setError(queryError?.message ?? 'شركة العرض غير موجودة.');
-          return;
-        }
-
-        const demoCompany = data as unknown as Company;
-        if (!demoCompany.is_active) {
-          setError('معاينة الشركة متوقفة حالياً.');
-          return;
-        }
-        const { data: appSettings, error: appSettingsError } = await supabase
-          .from('app_settings')
-          .select('logo_url, currency_symbol, qr_code_data, qr_code_enabled')
-          .eq('id', 1)
-          .eq('company_id', demoCompany.id)
-          .maybeSingle();
-        if (!active) return;
-        if (appSettingsError) throw new Error(appSettingsError.message);
-        const { data: invoiceSettings, error: invoiceSettingsError } =
-          await supabase
-            .from('invoice_settings')
-            .select('address, phone')
-            .eq('id', 1)
-            .eq('company_id', demoCompany.id)
-            .maybeSingle();
-        if (!active) return;
-        if (invoiceSettingsError) throw new Error(invoiceSettingsError.message);
-        const companyWithLogo = {
-          ...demoCompany,
-          logo_url: demoCompany.logo_url ?? appSettings?.logo_url ?? null,
-        };
-        const qrCache = readInvoiceQrSettings(demoCompany.id);
-
-        setTenant({
-          membership: {
-            user_id: 'demo-guest',
-            company_id: companyWithLogo.id,
-            role: 'DEMO_VIEWER',
-            full_name: 'زائر تجريبي',
-            email: '',
-            is_active: true,
-          },
-          company: companyWithLogo,
-          appSettings: {
-            logo_url: appSettings?.logo_url ?? null,
-            currency_symbol: '$',
-            qr_code_data: appSettings?.qr_code_data ?? qrCache.data,
-            qr_code_enabled: appSettings?.qr_code_enabled ?? qrCache.enabled,
-          },
-          invoiceSettings: {
-            address: invoiceSettings?.address ?? null,
-            phone: invoiceSettings?.phone ?? null,
-          },
-          companyId: companyWithLogo.id,
-          isDemoGuest: true,
-          notifyDemoBlocked: () =>
-            window.dispatchEvent(new Event('demo-action-blocked')),
-          updateCompany,
-          refreshTenant: () => refreshTenantForCompany(companyWithLogo.id),
-        });
-      };
-
-      void loadDemoCompany().catch(handleLoadError);
       return () => {
         active = false;
       };
@@ -307,6 +262,7 @@ export function TenantProvider({
           },
           companyId: company.id,
           isDemoGuest: false,
+          isDemoInteractive: false,
           notifyDemoBlocked: () =>
             window.dispatchEvent(new Event('demo-action-blocked')),
           updateCompany,
@@ -359,6 +315,7 @@ export function TenantProvider({
           company: joinedCompany,
           companyId: joinedCompanyId,
           isDemoGuest: false,
+          isDemoInteractive: false,
           appSettings: {
             logo_url: null,
             currency_symbol: '',
@@ -420,6 +377,7 @@ export function TenantProvider({
         },
         companyId: joinedCompanyId,
         isDemoGuest: false,
+        isDemoInteractive: false,
         notifyDemoBlocked: () =>
           window.dispatchEvent(new Event('demo-action-blocked')),
         updateCompany,
@@ -500,6 +458,14 @@ export function TenantProvider({
     return <PageLoader company={loadingCompany} isDemo={isDemoGuest} />;
 
   return (
-    <TenantContext.Provider value={tenant}>{children}</TenantContext.Provider>
+    <TenantContext.Provider
+      value={
+        isDemoGuest
+          ? { ...tenant, updateCompany, refreshTenant: async () => {} }
+          : tenant
+      }
+    >
+      {children}
+    </TenantContext.Provider>
   );
 }
