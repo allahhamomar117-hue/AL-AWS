@@ -39,7 +39,7 @@ export const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
   customers,
   onSave,
 }) => {
-  const { t } = useLang();
+  const { t, tr } = useLang();
   // 1. تحديد نوع القالب (عام أو خاص) - الحالة الافتراضية غير محدد لتجبر المستخدم على الاختيار
   const [templateType, setTemplateType] = useState<'public' | 'private' | null>(
     null
@@ -188,7 +188,7 @@ export const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
                 {templateType === 'private' && (
                   <div className="sm:col-span-2">
                     <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">
-                      مالك القالب
+                      {tr('مالك القالب', 'Mold owner')}
                     </label>
                     <CustomerSelect
                       required
@@ -196,7 +196,7 @@ export const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
                       customers={customers}
                       onChange={setCustomerName}
                       disabled={customers.length === 0}
-                      placeholder="اختر العميل المالك"
+                      placeholder={tr('اختر العميل المالك', 'Choose the owning customer')}
                     />
                   </div>
                 )}
@@ -398,7 +398,7 @@ export const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
             disabled={saving}
             className="px-5 py-2.5 rounded-xl border border-secondaryLighter dark:border-primary/20 text-secondary dark:text-secondaryLight text-sm font-semibold hover:bg-secondaryLighter/40 dark:hover:bg-primary/40 transition-all cursor-pointer"
           >
-            إلغاء
+            {tr('إلغاء', 'Cancel')}
           </button>
           <button
             type="button"
@@ -411,7 +411,9 @@ export const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
             }`}
           >
             <FiPlusCircle size={16} />
-            <span>{saving ? 'جارٍ الحفظ...' : t('molds.add_mold')}</span>
+            <span>
+              {saving ? tr('جارٍ الحفظ...', 'Saving...') : t('molds.add_mold')}
+            </span>
           </button>
         </div>
       </div>

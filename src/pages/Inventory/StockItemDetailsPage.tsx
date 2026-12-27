@@ -43,7 +43,7 @@ const StockItemDetailsPage = () => {
   const location = useLocation();
   const queryClient = useQueryClient();
   const { companyId } = useTenant();
-  const { t, isArabic, routePrefix } = useLang();
+  const { t, isArabic, routePrefix, tr } = useLang();
   const tableName = location.pathname.toLowerCase().includes('/inventory/dyes/')
     ? 'dyes'
     : 'materials';
@@ -227,7 +227,7 @@ const StockItemDetailsPage = () => {
             <div className="flex items-center gap-4">
               {isDye && (
                 <span
-                  aria-label={`لون ${item.name}`}
+                  aria-label={`${tr('لون', 'Color')} ${item.name}`}
                   className="h-14 w-14 shrink-0 rounded-xl border border-slate-200"
                   style={{ backgroundColor: (item as DyeItem).color }}
                 />
@@ -381,7 +381,7 @@ const StockItemDetailsPage = () => {
       <ResponsiveModal
         isOpen={isEditOpen}
         onClose={() => setIsEditOpen(false)}
-        title="تعديل بيانات الصنف"
+        title={tr('تعديل بيانات الصنف', 'Edit inventory item')}
         size="sm"
       >
         <form onSubmit={(event) => void saveEdit(event)} className="space-y-4">

@@ -5,6 +5,7 @@ import PrintLayout from '../../components/print/PrintLayout';
 import PrintButton from '../../components/ui/PrintButton';
 import CustomerSelect from '../../shared/components/CustomerSelect';
 import { useTenant } from '../../shared/contexts/tenantState';
+import { useLang } from '../../shared/hooks/useLang';
 import { supabase } from '../../utils/supabaseClient';
 
 type WorkType = 'manufacturing' | 'maintenance' | 'modification';
@@ -40,19 +41,23 @@ interface CustomerOption {
   name: string;
 }
 
-const WORK_TYPES: ReadonlyArray<{ value: WorkType; label: string }> = [
-  { value: 'manufacturing', label: 'تصنيع قالب جديد' },
-  { value: 'maintenance', label: 'صيانة قالب' },
-  { value: 'modification', label: 'تعديل قالب' },
+const WORK_TYPES: ReadonlyArray<{
+  value: WorkType;
+  arabic: string;
+  english: string;
+}> = [
+  { value: 'manufacturing', arabic: 'تصنيع قالب جديد', english: 'New mold manufacturing' },
+  { value: 'maintenance', arabic: 'صيانة قالب', english: 'Mold maintenance' },
+  { value: 'modification', arabic: 'تعديل قالب', english: 'Mold modification' },
 ];
 
 const WORK_SUGGESTIONS = [
-  'تفريز',
-  'جلخ',
-  'خراطة',
-  'إضافة دفاشات',
-  'تلميع',
-  'لحام',
+  { arabic: 'تفريز', english: 'Milling' },
+  { arabic: 'جلخ', english: 'Grinding' },
+  { arabic: 'خراطة', english: 'Turning' },
+  { arabic: 'إضافة دفاشات', english: 'Add ejector pins' },
+  { arabic: 'تلميع', english: 'Polishing' },
+  { arabic: 'لحام', english: 'Welding' },
 ] as const;
 
 const TODAY = new Date().toISOString().slice(0, 10);
@@ -69,14 +74,17 @@ const createDraftItem = (): WorkItemDraft => ({
 const formatAmount = (value: number): string =>
   formatNumber(value, 2);
 
-const workTypeLabel = (workType: WorkType): string =>
-  WORK_TYPES.find((option) => option.value === workType)?.label ?? workType;
+const workTypeLabel = (workType: WorkType, arabic: boolean): string => {
+  const option = WORK_TYPES.find((item) => item.value === workType);
+  return option ? (arabic ? option.arabic : option.english) : workType;
+};
 
 const MoldWorkOrdersTab = ({
   maintenanceOnly = false,
 }: {
   maintenanceOnly?: boolean;
 }) => {
+  const { isArabic, tr } = useLang();
   const {
     companyId,
     appSettings,
@@ -164,11 +172,11 @@ const MoldWorkOrdersTab = ({
       return;
     }
     if (!customers.some((customer) => customer.name === customerName)) {
-      setError('اختر عميلاً مسجلاً من القائمة.');
+      setError(tr('اختر عميلاً مسجلاً من القائمة.', 'Choose a registered customer.'));
       return;
     }
     if (!moldName.trim()) {
-      setError('أدخل اسم القالب.');
+      setError(tr('أدخل اسم القالب.', 'Enter the mold name.'));
       return;
     }
     const hasInvalidItem = invoiceItems.some(
@@ -180,7 +188,12 @@ const MoldWorkOrdersTab = ({
         item.hourlyRate < 0
     );
     if (hasInvalidItem) {
-      setError('أكمل وصف كل بند وأدخل ساعات وأجرة ساعة صحيحتين.');
+      setError(
+        tr(
+          'أكمل وصف كل بند وأدخل ساعات وأجرة ساعة صحيحتين.',
+          'Describe each item and enter valid hours and hourly rates.'
+        )
+      );
       return;
     }
 
@@ -218,7 +231,7 @@ const MoldWorkOrdersTab = ({
       setMoldName('');
       setInvoiceDate(TODAY);
       setDraftItems([createDraftItem()]);
-      setNotice('تم إصدار الفاتورة وحفظ أمر العمل.');
+      setNotice(tr('تم إصدار الفاتورة وحفظ أمر العمل.', 'Invoice issued and work order saved.'));
     }
     setSaving(false);
   };
@@ -251,21 +264,24 @@ const MoldWorkOrdersTab = ({
             <div>
               <h2 className="text-lg font-black text-slate-900">
                 {maintenanceOnly
-                  ? 'تسجيل صيانة قالب'
-                  : 'تسجيل عمل تصنيع أو صيانة'}
+                  ? tr('تسجيل صيانة قالب', 'Record mold maintenance')
+                  : tr('تسجيل عمل تصنيع أو صيانة', 'Record manufacturing or maintenance')}
               </h2>
               <p className="mt-1 text-xs text-slate-500">
-                أدخل الساعات وأجرة الساعة لإصدار فاتورة مفصلة.
+                {tr(
+                  'أدخل الساعات وأجرة الساعة لإصدار فاتورة مفصلة.',
+                  'Enter hours and hourly rates to issue an itemized invoice.'
+                )}
               </p>
             </div>
             <span className="rounded-md bg-blue-50 px-2.5 py-1 text-xs font-bold text-[#0044AA]">
-              فوترة بالساعات
+              {tr('فوترة بالساعات', 'Hourly billing')}
             </span>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="text-xs font-bold text-slate-600">
-              نوع العمل
+              {tr('نوع العمل', 'Work type')}
               <select
                 disabled={maintenanceOnly}
                 value={workType}
@@ -276,13 +292,13 @@ const MoldWorkOrdersTab = ({
               >
                 {WORK_TYPES.map((option) => (
                   <option key={option.value} value={option.value}>
-                    {option.label}
+                    {isArabic ? option.arabic : option.english}
                   </option>
                 ))}
               </select>
             </label>
             <label className="text-xs font-bold text-slate-600">
-              تاريخ الفاتورة
+              {tr('تاريخ الفاتورة', 'Invoice date')}
               <input
                 required
                 type="date"
@@ -292,7 +308,7 @@ const MoldWorkOrdersTab = ({
               />
             </label>
             <label className="text-xs font-bold text-slate-600">
-              العميل
+              {tr('العميل', 'Customer')}
               <CustomerSelect
                 required
                 value={customerName}
@@ -300,17 +316,19 @@ const MoldWorkOrdersTab = ({
                 onChange={setCustomerName}
                 disabled={customers.length === 0}
                 placeholder={
-                  customers.length ? undefined : 'لا يوجد عملاء مسجلون'
+                  customers.length
+                    ? undefined
+                    : tr('لا يوجد عملاء مسجلون', 'No customers registered')
                 }
               />
             </label>
             <label className="text-xs font-bold text-slate-600">
-              اسم القالب
+              {tr('اسم القالب', 'Mold name')}
               <input
                 required
                 value={moldName}
                 onChange={(event) => setMoldName(event.target.value)}
-                placeholder="مثال: قالب غطاء 250 مل"
+                placeholder={tr('مثال: قالب غطاء 250 مل', 'e.g. 250 ml lid mold')}
                 className="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal text-slate-800"
               />
             </label>
@@ -318,7 +336,9 @@ const MoldWorkOrdersTab = ({
 
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-sm font-black text-slate-800">بنود العمل</h3>
+              <h3 className="text-sm font-black text-slate-800">
+                {tr('بنود العمل', 'Work items')}
+              </h3>
               <button
                 type="button"
                 onClick={() =>
@@ -326,7 +346,7 @@ const MoldWorkOrdersTab = ({
                 }
                 className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#0044AA]/25 px-3 text-xs font-bold text-[#0044AA] hover:bg-blue-50"
               >
-                <LuPlus aria-hidden="true" size={16} /> إضافة بند
+                <LuPlus aria-hidden="true" size={16} /> {tr('إضافة بند', 'Add item')}
               </button>
             </div>
 
@@ -339,7 +359,7 @@ const MoldWorkOrdersTab = ({
                 >
                   <div className="flex items-center justify-between">
                     <legend className="px-1 text-xs font-bold text-slate-500">
-                      البند {index + 1}
+                      {tr('البند', 'Item')} {index + 1}
                     </legend>
                     <button
                       type="button"
@@ -349,15 +369,15 @@ const MoldWorkOrdersTab = ({
                           current.filter((entry) => entry.id !== item.id)
                         )
                       }
-                      aria-label={`حذف البند ${index + 1}`}
-                      title="حذف البند"
+                      aria-label={`${tr('حذف البند', 'Delete item')} ${index + 1}`}
+                      title={tr('حذف البند', 'Delete item')}
                       className="flex h-8 w-8 items-center justify-center rounded-md text-rose-600 hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-30"
                     >
                       <LuTrash2 aria-hidden="true" size={16} />
                     </button>
                   </div>
                   <label className="block text-xs font-bold text-slate-600">
-                    وصف العمل
+                    {tr('وصف العمل', 'Work description')}
                     <input
                       required
                       value={item.description}
@@ -366,27 +386,32 @@ const MoldWorkOrdersTab = ({
                           description: event.target.value,
                         })
                       }
-                      placeholder="اكتب وصف البند"
+                      placeholder={tr('اكتب وصف البند', 'Describe this item')}
                       className="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal"
                     />
                   </label>
                   <div className="flex gap-1.5 overflow-x-auto pb-1">
-                    {WORK_SUGGESTIONS.map((suggestion) => (
+                    {WORK_SUGGESTIONS.map((suggestion) => {
+                      const label = isArabic
+                        ? suggestion.arabic
+                        : suggestion.english;
+                      return (
                       <button
-                        key={suggestion}
+                        key={suggestion.english}
                         type="button"
                         onClick={() =>
-                          updateDraftItem(item.id, { description: suggestion })
+                          updateDraftItem(item.id, { description: label })
                         }
                         className="shrink-0 rounded-full border border-[#0044AA]/20 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#0044AA] hover:bg-blue-50"
                       >
-                        {suggestion}
+                        {label}
                       </button>
-                    ))}
+                      );
+                    })}
                   </div>
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                     <label className="text-xs font-bold text-slate-600">
-                      عدد الساعات
+                      {tr('عدد الساعات', 'Hours')}
                       <input
                         required
                         type="number"
@@ -403,7 +428,7 @@ const MoldWorkOrdersTab = ({
                       />
                     </label>
                     <label className="text-xs font-bold text-slate-600">
-                      أجرة الساعة ({currencySymbol})
+                      {tr('أجرة الساعة', 'Hourly rate')} ({currencySymbol})
                       <input
                         required
                         type="number"
@@ -421,7 +446,7 @@ const MoldWorkOrdersTab = ({
                     </label>
                     <div className="col-span-2 flex items-center justify-between rounded-lg border border-blue-100 bg-white px-3 sm:col-span-2">
                       <span className="text-xs font-bold text-slate-500">
-                        الإجمالي الفرعي
+                        {tr('الإجمالي الفرعي', 'Subtotal')}
                       </span>
                       <span className="text-sm font-black text-[#0044AA]">
                         {formatAmount(calculatedItem.subtotal)} {currencySymbol}
@@ -436,7 +461,7 @@ const MoldWorkOrdersTab = ({
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4">
             <div>
               <p className="text-xs font-bold text-slate-500">
-                إجمالي الفاتورة
+                {tr('إجمالي الفاتورة', 'Invoice total')}
               </p>
               <p className="text-2xl font-black text-[#0044AA]">
                 {formatAmount(invoiceTotal)} {currencySymbol}
@@ -447,7 +472,9 @@ const MoldWorkOrdersTab = ({
               disabled={saving || customers.length === 0}
               className="h-11 w-full rounded-lg bg-brand px-5 text-sm font-bold text-white transition-colors hover:bg-[#003788] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
             >
-              {saving ? 'جارٍ حفظ الفاتورة...' : 'إصدار فاتورة'}
+              {saving
+                ? tr('جارٍ حفظ الفاتورة...', 'Saving invoice...')
+                : tr('إصدار فاتورة', 'Issue invoice')}
             </button>
           </div>
         </form>
@@ -458,37 +485,37 @@ const MoldWorkOrdersTab = ({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-base font-black text-slate-900">
-                الفاتورة جاهزة للطباعة
+                {tr('الفاتورة جاهزة للطباعة', 'Invoice ready to print')}
               </h2>
               <p className="mt-1 text-xs text-slate-500">
                 {selectedOrder.customer_name} · {selectedOrder.mold_name}
               </p>
             </div>
-            <PrintButton>طباعة الفاتورة</PrintButton>
+            <PrintButton>{tr('طباعة الفاتورة', 'Print invoice')}</PrintButton>
           </div>
           <PrintLayout
-            title="فاتورة تصنيع وصيانة قوالب"
+            title={tr('فاتورة تصنيع وصيانة قوالب', 'Mold manufacturing and maintenance invoice')}
             documentNumber={selectedOrder.id}
             date={selectedOrder.invoice_date}
             className="mx-auto w-full max-w-[210mm] border border-slate-200 shadow-sm sm:p-10"
           >
             <div className="mb-5 grid gap-2 border-b border-slate-200 pb-4 sm:grid-cols-2">
               <p className="text-sm text-slate-600">
-                العميل:{' '}
+                {tr('العميل:', 'Customer:')}{' '}
                 <strong className="text-slate-900">
                   {selectedOrder.customer_name}
                 </strong>
               </p>
               <p className="text-sm text-slate-600">
-                اسم القالب:{' '}
+                {tr('اسم القالب:', 'Mold:')}{' '}
                 <strong className="text-slate-900">
                   {selectedOrder.mold_name}
                 </strong>
               </p>
               <p className="text-sm text-slate-600">
-                نوع العمل:{' '}
+                {tr('نوع العمل:', 'Work type:')}{' '}
                 <strong className="text-slate-900">
-                  {workTypeLabel(selectedOrder.work_type)}
+                  {workTypeLabel(selectedOrder.work_type, isArabic)}
                 </strong>
               </p>
             </div>
@@ -496,10 +523,10 @@ const MoldWorkOrdersTab = ({
               <table className="w-full min-w-140 border-collapse text-start text-sm">
                 <thead>
                   <tr className="bg-blue-50 text-[#0044AA]">
-                    <th className="border border-slate-200 p-2">وصف العمل</th>
-                    <th className="border border-slate-200 p-2">الساعات</th>
-                    <th className="border border-slate-200 p-2">أجرة الساعة</th>
-                    <th className="border border-slate-200 p-2">الإجمالي</th>
+                    <th className="border border-slate-200 p-2">{tr('وصف العمل', 'Description')}</th>
+                    <th className="border border-slate-200 p-2">{tr('الساعات', 'Hours')}</th>
+                    <th className="border border-slate-200 p-2">{tr('أجرة الساعة', 'Hourly rate')}</th>
+                    <th className="border border-slate-200 p-2">{tr('الإجمالي', 'Total')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -526,7 +553,7 @@ const MoldWorkOrdersTab = ({
                       colSpan={3}
                       className="border border-slate-200 p-3 text-end"
                     >
-                      الإجمالي النهائي
+                      {tr('الإجمالي النهائي', 'Grand total')}
                     </td>
                     <td className="border border-slate-200 p-3 text-[#0044AA]">
                       {formatAmount(Number(selectedOrder.total_amount))}{' '}
@@ -544,18 +571,20 @@ const MoldWorkOrdersTab = ({
         <div className="flex items-center justify-between border-b border-slate-100 px-3 py-3 sm:px-4">
           <h2 className="text-sm font-black text-slate-900">
             {maintenanceOnly
-              ? 'سجل أوامر الصيانة'
-              : 'سجل أوامر التصنيع والصيانة'}
+              ? tr('سجل أوامر الصيانة', 'Maintenance work orders')
+              : tr('سجل أوامر التصنيع والصيانة', 'Manufacturing and maintenance work orders')}
           </h2>
-          <span className="text-xs text-slate-500">{orders.length} فاتورة</span>
+          <span className="text-xs text-slate-500">
+            {orders.length} {tr('فاتورة', 'invoices')}
+          </span>
         </div>
         {loading ? (
           <p role="status" className="p-4 text-sm text-slate-500">
-            جارٍ تحميل السجل...
+            {tr('جارٍ تحميل السجل...', 'Loading history...')}
           </p>
         ) : orders.length === 0 ? (
           <p className="p-4 text-sm text-slate-500">
-            لا توجد أوامر عمل مسجلة بعد.
+            {tr('لا توجد أوامر عمل مسجلة بعد.', 'No work orders recorded yet.')}
           </p>
         ) : (
           <ul className="divide-y divide-slate-100">
@@ -571,8 +600,8 @@ const MoldWorkOrdersTab = ({
                     {order.mold_name}
                   </p>
                   <p className="mt-1 text-xs text-slate-500">
-                    {workTypeLabel(order.work_type)} · {order.invoice_date} ·{' '}
-                    {order.items.length} بنود
+                    {workTypeLabel(order.work_type, isArabic)} · {order.invoice_date} ·{' '}
+                    {order.items.length} {tr('بنود', 'items')}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
@@ -584,7 +613,7 @@ const MoldWorkOrdersTab = ({
                     onClick={() => setSelectedOrderId(order.id)}
                     className="h-9 rounded-lg border border-[#0044AA]/25 px-3 text-xs font-bold text-[#0044AA] hover:bg-blue-50"
                   >
-                    عرض الفاتورة
+                    {tr('عرض الفاتورة', 'View invoice')}
                   </button>
                 </div>
               </li>

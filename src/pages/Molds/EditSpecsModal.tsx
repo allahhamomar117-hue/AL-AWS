@@ -38,7 +38,7 @@ export const EditSpecsModal: React.FC<EditSpecsModalProps> = ({
   department,
   onSave,
 }) => {
-  const { t } = useLang();
+  const { t, tr } = useLang();
   // حالة داخلية لإدارة قيم المدخلات قبل الحفظ
   const [formData, setFormData] = useState<TechnicalSpecs>(() => specs);
   const [templateTitle, setTemplateTitle] = useState(() => title);
@@ -86,7 +86,7 @@ export const EditSpecsModal: React.FC<EditSpecsModalProps> = ({
               {t('molds.edit_mold')}
             </h3>
             <p className="text-xs text-secondary dark:text-secondaryLight mt-1">
-              البيانات الأساسية والمواصفات الفنية
+              {tr('البيانات الأساسية والمواصفات الفنية', 'Basic details and technical specifications')}
             </p>
           </div>
           <button
@@ -105,7 +105,7 @@ export const EditSpecsModal: React.FC<EditSpecsModalProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">
-                اسم القالب
+                {tr('اسم القالب', 'Mold name')}
               </label>
               <input
                 type="text"
@@ -117,7 +117,7 @@ export const EditSpecsModal: React.FC<EditSpecsModalProps> = ({
             </div>
             <div>
               <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5">
-                القسم الفني / الماكينة
+                {tr('القسم الفني / الماكينة', 'Department / machine')}
               </label>
               <input
                 type="text"
@@ -301,7 +301,7 @@ export const EditSpecsModal: React.FC<EditSpecsModalProps> = ({
             onClick={onClose}
             className="px-5 py-2.5 rounded-xl border border-secondaryLighter dark:border-primary/20 text-secondary dark:text-secondaryLight text-sm font-semibold hover:bg-secondaryLighter/40 dark:hover:bg-primary/40 transition-all cursor-pointer"
           >
-            إلغاء
+            {tr('إلغاء', 'Cancel')}
           </button>
           <button
             type="button"

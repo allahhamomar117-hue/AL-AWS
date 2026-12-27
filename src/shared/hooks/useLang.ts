@@ -20,6 +20,8 @@ export const useLang = () => {
   const routePrefix = (isDemoPath ? '/demo/' : '/') + lang;
   const isArabic = lang === 'ar';
   const dir = isArabic ? 'rtl' : 'ltr';
+  const tr = (arabic: string, english: string) =>
+    isArabic ? arabic : english;
 
   const changeLang = useCallback(
     (next: Lang) => {
@@ -50,5 +52,5 @@ export const useLang = () => {
     [changeLang, isArabic]
   );
 
-  return { routePrefix, lang, isArabic, dir, changeLang, toggleLang, t };
+  return { routePrefix, lang, isArabic, dir, changeLang, toggleLang, t, tr };
 };

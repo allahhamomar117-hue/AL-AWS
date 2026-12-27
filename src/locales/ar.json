@@ -1,4 +1,13 @@
 {
+  "app": {
+    "demo_page_title": "{{page}} | {{company}} — عرض تفاعلي"
+  },
+  "demo": {
+    "company_name": "معمل البلاستيك النموذجي",
+    "banner": "عرض تفاعلي · تُعاد البيانات عند تحديث الصفحة.",
+    "reset": "إعادة ضبط بيانات العرض",
+    "visitor_name": "زائر تجريبي"
+  },
   "common": {
     "loading": "جارٍ التحميل...",
     "save": "حفظ",
@@ -355,6 +364,20 @@
       "return_history_title": "مرتجع فاتورة رقم #{{number}}"
     },
     "list": {
+      "page_title": "الفواتير",
+      "read_only": "السجل · للقراءة فقط",
+      "show_form": "العودة إلى النموذج",
+      "history": "السجل",
+      "tab_customer": "فاتورة للعميل",
+      "tab_products": "فاتورة منتجات",
+      "tab_quotes": "عروض الأسعار",
+      "tab_deliveries": "إشعارات التسليم",
+      "tabs_label": "أقسام الفواتير",
+      "search_history": "البحث في سجل الفواتير",
+      "search_placeholder": "ابحث بالرقم أو العميل أو التاريخ أو الاسم",
+      "product_invoices": "فواتير المنتجات",
+      "customer_invoices": "فواتير العملاء",
+      "document_title": "فاتورة",
       "next_invoice_no": "رقم الفاتورة القادمة:",
       "current_date": "التاريخ الحالي:",
       "add_invoice": "إضافة فاتورة جديدة",

@@ -1,4 +1,5 @@
 import { Factory } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { BrandImage } from '../../shared/CompanyBrand';
 import { getBrand, type BrandCompany } from '../../shared/contexts/tenantState';
 
@@ -8,7 +9,8 @@ interface PageLoaderProps {
 }
 
 const PageLoader = ({ company, isDemo = false }: PageLoaderProps) => {
-  const brand = getBrand(company, null, isDemo);
+  const { t } = useTranslation();
+  const brand = getBrand(company, null, isDemo, t('demo.company_name'));
   return (
     <main
       role="status"

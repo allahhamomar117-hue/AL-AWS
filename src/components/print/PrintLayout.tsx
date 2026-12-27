@@ -7,6 +7,7 @@ import {
 } from 'react';
 import { BrandImage } from '../../shared/CompanyBrand';
 import { getBrand, useTenant } from '../../shared/contexts/tenantState';
+import { useTranslation } from 'react-i18next';
 import { createPortal } from 'react-dom';
 
 interface PrintLayoutProps {
@@ -170,7 +171,13 @@ const PrintLayout = ({
   children,
 }: PrintLayoutProps) => {
   const { company, isDemoGuest, appSettings, invoiceSettings } = useTenant();
-  const brand = getBrand(company, appSettings.logo_url, isDemoGuest);
+  const { t } = useTranslation();
+  const brand = getBrand(
+    company,
+    appSettings.logo_url,
+    isDemoGuest,
+    t('demo.company_name')
+  );
   const address =
     !brand.demo &&
     (invoiceSettings.address || (brand.official && 'القدم - قبل جسر سبينة'));

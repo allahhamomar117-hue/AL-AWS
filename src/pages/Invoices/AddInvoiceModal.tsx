@@ -140,7 +140,7 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
   initialInvoiceType = 'customer',
   onSave,
 }) => {
-  const { t } = useLang();
+  const { t, tr } = useLang();
   const { companyId } = useTenant();
   const financialAmount = useFinancialAmount();
   const currencySymbol = financialAmount.currency;
@@ -720,7 +720,12 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
     if (isSaving) return; // منع الإرسال المزدوج (فواتير مكررة)
 
     if (!Number.isFinite(invoiceExchangeRate) || invoiceExchangeRate <= 0) {
-      alert('أدخل سعر صرف صالحاً لتحويل الفاتورة إلى الدولار.');
+      alert(
+        tr(
+          'أدخل سعر صرف صالحاً لتحويل الفاتورة إلى الدولار.',
+          'Enter a valid exchange rate to convert the invoice to USD.'
+        )
+      );
       return;
     }
 
@@ -743,7 +748,12 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
           normalizeCustomerName(client.name)
       )
     ) {
-      alert('إشعارات التسليم المحددة لا تخص الزبون المختار في الفاتورة.');
+      alert(
+        tr(
+          'إشعارات التسليم المحددة لا تخص الزبون المختار في الفاتورة.',
+          'Selected delivery notes do not belong to the invoice customer.'
+        )
+      );
       return;
     }
 
@@ -980,7 +990,10 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
                   type="text"
                   value={vehicleNumber}
                   onChange={(e) => setVehicleNumber(e.target.value)}
-                  placeholder="مثال: شاحنة رقم 1234 أو لوحة السيارة"
+                  placeholder={tr(
+                    'مثال: شاحنة رقم 1234 أو لوحة السيارة',
+                    'e.g. truck number or license plate'
+                  )}
                   className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-primary/40 bg-white dark:bg-primary text-sm focus:outline-none"
                 />
               </div>
@@ -1360,7 +1373,7 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsDeliveryNotePickerOpen(false)}
-                  aria-label="إغلاق"
+                  aria-label={tr('إغلاق', 'Close')}
                   className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"
                 >
                   <LuX aria-hidden="true" />
@@ -1379,7 +1392,10 @@ const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
                     onChange={(event) =>
                       setDeliveryNoteSearch(event.target.value)
                     }
-                    placeholder="ابحث باسم الزبون أو رقم السند (مثل D-1)"
+                    placeholder={tr(
+                      'ابحث باسم الزبون أو رقم السند (مثل D-1)',
+                      'Search by customer name or delivery note (e.g. D-1)'
+                    )}
                     className="w-full rounded-xl border border-slate-200 py-2 pe-10 ps-3 text-sm outline-none focus:border-blue-400"
                   />
                 </label>

@@ -1,4 +1,5 @@
 import { useId, useState, type KeyboardEvent } from 'react';
+import { useLang } from '../hooks/useLang';
 
 interface CustomerSelectProps {
   customers: readonly string[];
@@ -14,11 +15,14 @@ const CustomerSelect = ({
   customers,
   value,
   onChange,
-  placeholder = 'ابحث عن زبون مسجل',
+  placeholder,
   disabled = false,
   required = false,
   className = '',
 }: CustomerSelectProps) => {
+  const { tr } = useLang();
+  const inputPlaceholder =
+    placeholder ?? tr('ابحث عن زبون مسجل', 'Search registered customers');
   const inputId = useId();
   const listboxId = useId();
   const [query, setQuery] = useState(value);
@@ -70,7 +74,7 @@ const CustomerSelect = ({
         id={inputId}
         type="search"
         role="combobox"
-        aria-label={placeholder}
+        aria-label={inputPlaceholder}
         aria-activedescendant={
           isOpen && activeIndex >= 0 ? listboxId + '-' + activeIndex : undefined
         }
@@ -82,7 +86,7 @@ const CustomerSelect = ({
         required={required}
         disabled={disabled}
         value={isOpen ? query : value}
-        placeholder={placeholder}
+        placeholder={inputPlaceholder}
         onFocus={() => {
           setActiveIndex(-1);
           setQuery('');
@@ -103,12 +107,12 @@ const CustomerSelect = ({
         <ul
           id={listboxId}
           role="listbox"
-          aria-label="الزبائن المسجلون"
+          aria-label={tr('الزبائن المسجلون', 'Registered customers')}
           className="absolute inset-x-0 top-full z-40 mt-1 max-h-56 overflow-y-auto rounded-lg border border-slate-200 bg-white p-1 shadow-lg"
         >
           {filteredCustomers.length === 0 ? (
             <li className="px-3 py-2 text-sm text-slate-500">
-              لا توجد أسماء مطابقة
+              {tr('لا توجد أسماء مطابقة', 'No matching names')}
             </li>
           ) : (
             filteredCustomers.map((customer, index) => (

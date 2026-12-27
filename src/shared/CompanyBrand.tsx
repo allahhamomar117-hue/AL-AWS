@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Factory } from 'lucide-react';
 import { getBrand, useTenant } from './contexts/tenantState';
 
@@ -42,7 +43,13 @@ export default function CompanyBrand({
   iconSize,
 }: CompanyBrandProps) {
   const { company, appSettings, isDemoGuest } = useTenant();
-  const brand = getBrand(company, appSettings.logo_url, isDemoGuest);
+  const { t } = useTranslation();
+  const brand = getBrand(
+    company,
+    appSettings.logo_url,
+    isDemoGuest,
+    t('demo.company_name')
+  );
   return (
     <BrandImage
       brand={brand}

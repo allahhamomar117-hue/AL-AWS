@@ -15,7 +15,7 @@ export const DeleteConfirmModal: React.FC<DeleteConfirmModalProps> = ({
   onConfirm,
   isDeleting = false,
 }) => {
-  const { t } = useLang();
+  const { t, tr } = useLang();
   if (!isOpen) return null;
 
   return (
@@ -36,7 +36,10 @@ export const DeleteConfirmModal: React.FC<DeleteConfirmModalProps> = ({
         </div>
         
         <p className="text-sm text-secondary dark:text-secondaryLight mb-6 leading-relaxed">
-          هل أنت متأكد من رغبتك في حذف هذا القالب نهائياً؟ لا يمكن التراجع عن هذا الإجراء وسيتم حذف جميع حركات التشغيل المرتبطة به.
+          {tr(
+            'هل أنت متأكد من رغبتك في حذف هذا القالب نهائياً؟ لا يمكن التراجع عن هذا الإجراء وسيتم حذف جميع حركات التشغيل المرتبطة به.',
+            'Are you sure you want to permanently delete this mold? This cannot be undone, and all associated activation logs will be deleted.'
+          )}
         </p>
         
         <div className="flex justify-end gap-3">
@@ -45,7 +48,7 @@ export const DeleteConfirmModal: React.FC<DeleteConfirmModalProps> = ({
             disabled={isDeleting}
             className="px-5 py-2.5 rounded-xl text-sm font-semibold text-secondary border border-secondaryLighter dark:border-primary/30 hover:bg-secondaryLighter/50 dark:hover:bg-primary/20 transition-colors"
           >
-            إلغاء
+            {tr('إلغاء', 'Cancel')}
           </button>
           <button
             onClick={onConfirm}

@@ -30,6 +30,10 @@ import { useTenant } from './shared/contexts/tenantState';
 import WorkspaceSwitcher from './shared/WorkspaceSwitcher';
 import { cncTabs, rememberWorkspace, savedWorkspace } from './shared/workspace';
 
+const setBrowserTitle = (title: string) => {
+  document.title = title;
+};
+
 const MainLayout = () => {
   const { lang } = useParams();
   const location = useLocation();
@@ -86,6 +90,17 @@ const MainLayout = () => {
     }
   }, [lang, i18n]);
 
+  useEffect(() => {
+    if (isDemoGuest) {
+      setBrowserTitle(
+        t('app.demo_page_title', {
+          page: currentPageTitle,
+          company: t('demo.company_name'),
+        })
+      );
+    }
+  }, [currentPageTitle, isDemoGuest, t]);
+
   return (
     // الاتجاه يأتي من <html dir> — لا حاجة لـ flex-row-reverse
     <div
@@ -139,11 +154,9 @@ const MainLayout = () => {
         </header>
 
         {isDemoGuest && (
-          <div className="no-print relative z-20 flex flex-wrap items-center justify-between gap-2 border-b border-blue-200 bg-blue-50 px-4 py-2 text-xs font-medium text-blue-950 sm:text-sm">
-            <p>
-              {isEnglish
-                ? 'Interactive demo · Fictional data only · Changes reset on refresh'
-                : 'عرض تفاعلي · بيانات وهمية فقط · تُستعاد البيانات عند تحديث الصفحة'}
+          <div className="no-print relative z-20 flex items-center justify-between gap-2 border-b border-blue-200 bg-blue-50 px-3 py-1.5 text-[11px] font-medium leading-tight text-blue-950 sm:px-4 sm:py-2 sm:text-sm">
+            <p className="min-w-0 flex-1">
+              {t('demo.banner')}
             </p>
             <button
               type="button"
@@ -151,10 +164,12 @@ const MainLayout = () => {
                 window.dispatchEvent(new Event('demo-data-reset'));
                 window.location.reload();
               }}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-blue-300 bg-white px-2.5 py-1 font-bold text-blue-800 hover:bg-blue-100"
+              aria-label={t('demo.reset')}
+              title={t('demo.reset')}
+              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-blue-300 bg-white text-blue-800 hover:bg-blue-100 sm:h-8 sm:w-8"
             >
-              <RotateCcw aria-hidden="true" size={14} />
-              {isEnglish ? 'Reset Demo Data' : 'إعادة ضبط بيانات العرض'}
+              <RotateCcw aria-hidden="true" size={13} />
+              <span className="sr-only">{t('demo.reset')}</span>
             </button>
           </div>
         )}

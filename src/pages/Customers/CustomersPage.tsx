@@ -68,7 +68,7 @@ const CustomerRow: React.FC<CustomerRowProps & { onNavigate: () => void }> = ({
   notes,
   onNavigate,
 }) => {
-  const { t, lang } = useLang();
+  const { t, lang, tr } = useLang();
   const { appSettings } = useTenant();
   const currencySymbol = appSettings.currency_symbol || '$';
   const normalizedBalance = Math.abs(balance) < 0.01 ? 0 : balance;
@@ -145,7 +145,7 @@ const CustomerRow: React.FC<CustomerRowProps & { onNavigate: () => void }> = ({
       </Field>
 
       <div className="col-span-2 text-end text-xs font-semibold text-slate-500 lg:col-span-1">
-        عرض التفاصيل ←
+        {tr('عرض التفاصيل ←', 'View details →')}
       </div>
     </div>
   );

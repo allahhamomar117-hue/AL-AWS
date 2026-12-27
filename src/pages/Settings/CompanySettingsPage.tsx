@@ -42,11 +42,16 @@ const CompanySettingsPage = () => {
     updateCompany,
     refreshTenant,
   } = useTenant();
-  const { t, isArabic, toggleLang } = useLang();
+  const { t, isArabic, toggleLang, tr } = useLang();
   const { email: userEmail, isLoading: isLoadingUser } = useAuthUser();
   const canManage =
     membership.role === 'ADMIN' || membership.role === 'SUPER_ADMIN';
-  const brand = getBrand(company, appSettings.logo_url, isDemoGuest);
+  const brand = getBrand(
+    company,
+    appSettings.logo_url,
+    isDemoGuest,
+    t('demo.company_name')
+  );
   const [name, setName] = useState(company?.name ?? '');
   const [settingsReady, setSettingsReady] = useState(false);
   const [address, setAddress] = useState('');
@@ -118,7 +123,7 @@ const CompanySettingsPage = () => {
             invoiceResult.error?.message ??
             memberResult.error?.message ??
             machineResult.error?.message ??
-            'تعذر تحميل الإعدادات.'
+            isArabic ? 'تعذر تحميل الإعدادات.' : 'Unable to load settings.'
         );
         return;
       }
@@ -148,12 +153,13 @@ const CompanySettingsPage = () => {
       setMachines((machineResult.data ?? []) as unknown as MachineRow[]);
     };
     void loadSettings().catch(() => {
-      if (active) setError('تعذر تحميل الإعدادات.');
+      if (active)
+        setError(isArabic ? 'تعذر تحميل الإعدادات.' : 'Unable to load settings.');
     });
     return () => {
       active = false;
     };
-  }, [canManage, companyId, isDemoGuest, isDemoInteractive]);
+  }, [canManage, companyId, isDemoGuest, isDemoInteractive, isArabic]);
 
   const saveSettings = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -192,11 +198,13 @@ const CompanySettingsPage = () => {
       if (failed?.error) throw new Error(failed.error.message);
       updateCompany({ name: name.trim(), logo_url: logoUrl });
       await refreshTenant();
-      setNotice('تم حفظ إعدادات الشركة بنجاح.');
+      setNotice(tr('تم حفظ إعدادات الشركة بنجاح.', 'Company settings saved.'));
       window.dispatchEvent(new Event('company-settings-updated'));
     } catch (caught: unknown) {
       setError(
-        caught instanceof Error ? caught.message : 'تعذر حفظ الإعدادات.'
+        caught instanceof Error
+          ? caught.message
+          : tr('تعذر حفظ الإعدادات.', 'Unable to save settings.')
       );
     } finally {
       setBusy(false);
@@ -226,7 +234,7 @@ const CompanySettingsPage = () => {
   const generateQrCode = async () => {
     const value = qrText.trim();
     if (!value) {
-      setError('أدخل رابطاً أو نصاً لإنشاء رمز QR.');
+      setError(tr('أدخل رابطاً أو نصاً لإنشاء رمز QR.', 'Enter a URL or text to create a QR code.'));
       return;
     }
     setQrBusy(true);
@@ -238,9 +246,9 @@ const CompanySettingsPage = () => {
         width: 256,
       });
       await saveQrSettings(data, qrEnabled);
-      setNotice('تم إنشاء رمز QR وحفظه.');
+      setNotice(tr('تم إنشاء رمز QR وحفظه.', 'QR code created and saved.'));
     } catch (caught: unknown) {
-      setError(caught instanceof Error ? caught.message : 'تعذر إنشاء رمز QR.');
+      setError(caught instanceof Error ? caught.message : tr('تعذر إنشاء رمز QR.', 'Unable to create QR code.'));
     } finally {
       setQrBusy(false);
     }
@@ -254,11 +262,11 @@ const CompanySettingsPage = () => {
       'image/webp',
     ];
     if (!supportedTypes.includes(file.type)) {
-      setError('اختر صورة بصيغة PNG أو JPG أو SVG أو WebP.');
+      setError(tr('اختر صورة بصيغة PNG أو JPG أو SVG أو WebP.', 'Choose a PNG, JPG, SVG, or WebP image.'));
       return;
     }
     if (file.size > 1024 * 1024) {
-      setError('يجب ألا يتجاوز حجم صورة QR ميغابايت واحداً.');
+      setError(tr('يجب ألا يتجاوز حجم صورة QR ميغابايت واحداً.', 'QR image size must not exceed 1 MB.'));
       return;
     }
     setQrBusy(true);
@@ -268,15 +276,15 @@ const CompanySettingsPage = () => {
         const reader = new FileReader();
         reader.onload = () => {
           if (typeof reader.result === 'string') resolve(reader.result);
-          else reject(new Error('تعذرت قراءة الصورة.'));
+          else reject(new Error(tr('تعذرت قراءة الصورة.', 'Unable to read the image.')));
         };
-        reader.onerror = () => reject(new Error('تعذرت قراءة الصورة.'));
+        reader.onerror = () => reject(new Error(tr('تعذرت قراءة الصورة.', 'Unable to read the image.')));
         reader.readAsDataURL(file);
       });
       await saveQrSettings(data, qrEnabled);
-      setNotice('تم حفظ صورة رمز QR.');
+      setNotice(tr('تم حفظ صورة رمز QR.', 'QR code image saved.'));
     } catch (caught: unknown) {
-      setError(caught instanceof Error ? caught.message : 'تعذر حفظ صورة QR.');
+      setError(caught instanceof Error ? caught.message : tr('تعذر حفظ صورة QR.', 'Unable to save QR image.'));
     } finally {
       setQrBusy(false);
     }
@@ -285,11 +293,11 @@ const CompanySettingsPage = () => {
   const uploadLogo = async (file: File) => {
     if (isDemoGuest && !isDemoInteractive) return;
     if (!company) {
-      setError('تعذر تحديد الشركة الحالية.');
+      setError(tr('تعذر تحديد الشركة الحالية.', 'Unable to identify the current company.'));
       return;
     }
     if (!file.type.startsWith('image/')) {
-      setError('يرجى اختيار ملف صورة صالح.');
+      setError(tr('يرجى اختيار ملف صورة صالح.', 'Choose a valid image file.'));
       return;
     }
 
@@ -331,7 +339,7 @@ const CompanySettingsPage = () => {
         .update({ logo_url: freshUrl })
         .eq('id', company.id);
       if (companyUpdateError) {
-        throw new Error(`تعذر حفظ شعار الشركة: ${companyUpdateError.message}`);
+        throw new Error(`${tr('تعذر حفظ شعار الشركة:', 'Unable to save company logo:')} ${companyUpdateError.message}`);
       }
 
       const { error: settingsUpsertError } = await supabase
@@ -339,16 +347,18 @@ const CompanySettingsPage = () => {
         .upsert({ id: 1, company_id: company.id, logo_url: freshUrl });
       if (settingsUpsertError) {
         throw new Error(
-          `تعذر حفظ إعداد الشعار: ${settingsUpsertError.message}`
+          `${tr('تعذر حفظ إعداد الشعار:', 'Unable to save logo settings:')} ${settingsUpsertError.message}`
         );
       }
 
       updateCompany({ logo_url: freshUrl });
       await refreshTenant();
-      setNotice('تم تحديث شعار الشركة بنجاح.');
+      setNotice(tr('تم تحديث شعار الشركة بنجاح.', 'Company logo updated.'));
     } catch (caught: unknown) {
       setError(
-        caught instanceof Error ? caught.message : 'تعذر تحديث شعار الشركة.'
+        caught instanceof Error
+          ? caught.message
+          : tr('تعذر تحديث شعار الشركة.', 'Unable to update company logo.')
       );
     } finally {
       setLogoBusy(false);
@@ -376,7 +386,7 @@ const CompanySettingsPage = () => {
     setMembers((current) =>
       current.map((item) => item.id === member.id ? (data as MemberRow) : item)
     );
-    if (patch.permissions) setNotice('تم حفظ صلاحيات العامل.');
+    if (patch.permissions) setNotice(tr('تم حفظ صلاحيات العامل.', 'Operator permissions saved.'));
     return true;
   };
 
@@ -388,7 +398,7 @@ const CompanySettingsPage = () => {
       !Number.isFinite(hourlyRate) ||
       hourlyRate < 0
     ) {
-      setError('أدخل اسم الماكينة وأجرة ساعة غير سالبة.');
+      setError(tr('أدخل اسم الماكينة وأجرة ساعة غير سالبة.', 'Enter a machine name and a non-negative hourly rate.'));
       return;
     }
 
@@ -414,7 +424,7 @@ const CompanySettingsPage = () => {
       );
       setNewMachineName('');
       setNewMachineHourlyRate('');
-      setNotice('تمت إضافة الماكينة.');
+      setNotice(tr('تمت إضافة الماكينة.', 'Machine added.'));
     }
     setSavingMachine(false);
   };
@@ -423,7 +433,7 @@ const CompanySettingsPage = () => {
     if (
       !canManage ||
       (isDemoGuest && !isDemoInteractive) ||
-      !window.confirm(`هل تريد حذف «${machine.name}»؟`)
+      !window.confirm(tr(`هل تريد حذف «${machine.name}»؟`, `Delete "${machine.name}"?`))
     )
       return;
     const { error: deleteError } = await supabase
@@ -436,7 +446,7 @@ const CompanySettingsPage = () => {
       setMachines((current) =>
         current.filter((item) => item.id !== machine.id)
       );
-      setNotice('تم حذف الماكينة.');
+      setNotice(tr('تم حذف الماكينة.', 'Machine deleted.'));
     }
   };
 
@@ -448,7 +458,7 @@ const CompanySettingsPage = () => {
       !Number.isFinite(hourlyRate) ||
       hourlyRate < 0
     ) {
-      setError('أدخل اسم الماكينة وأجرة ساعة غير سالبة.');
+      setError(tr('أدخل اسم الماكينة وأجرة ساعة غير سالبة.', 'Enter a machine name and a non-negative hourly rate.'));
       return;
     }
     setSavingMachine(true);
@@ -472,7 +482,7 @@ const CompanySettingsPage = () => {
           .sort((left, right) => left.name.localeCompare(right.name, 'ar'))
       );
       setEditingMachineId(null);
-      setNotice('تم تحديث بيانات الماكينة.');
+      setNotice(tr('تم تحديث بيانات الماكينة.', 'Machine details updated.'));
     }
     setSavingMachine(false);
   };
@@ -507,14 +517,17 @@ const CompanySettingsPage = () => {
 
         <nav
           role="tablist"
-          aria-label="أقسام الإعدادات"
+          aria-label={tr('أقسام الإعدادات', 'Settings sections')}
           className="mb-4 grid min-w-0 grid-cols-3 gap-1.5 sm:gap-3"
         >
           {(
             [
-              ['appearance', 'المظهر وهوية الشركة'],
-              ['machines', 'ماكينات المعمل'],
-              ['account', 'الحساب والصلاحيات'],
+              [
+                'appearance',
+                isArabic ? 'المظهر وهوية الشركة' : 'Appearance and company identity',
+              ],
+              ['machines', isArabic ? 'ماكينات المعمل' : 'Factory machines'],
+              ['account', isArabic ? 'الحساب والصلاحيات' : 'Account and permissions'],
             ] as const
           ).map(([tab, label]) => {
             const disabled =
@@ -596,11 +609,11 @@ const CompanySettingsPage = () => {
               {activeTab === 'appearance' && !brand.demo && (
                 <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800">
                   <h2 className="mb-5 text-lg font-bold text-slate-800">
-                    هوية الشركة والفواتير
+                    {tr('هوية الشركة والفواتير', 'Company and invoice identity')}
                   </h2>
                   <div className="grid gap-4 sm:grid-cols-2">
                     <label className="text-sm font-bold text-slate-700">
-                      اسم الشركة
+                      {tr('اسم الشركة', 'Company name')}
                       <input
                         value={name}
                         onChange={(event) => setName(event.target.value)}
@@ -609,7 +622,7 @@ const CompanySettingsPage = () => {
                       />
                     </label>
                     <label className="text-sm font-bold text-slate-700">
-                      عنوان الفاتورة
+                      {tr('عنوان الفاتورة', 'Invoice address')}
                       <input
                         value={address}
                         onChange={(event) => setAddress(event.target.value)}
@@ -617,7 +630,7 @@ const CompanySettingsPage = () => {
                       />
                     </label>
                     <label className="text-sm font-bold text-slate-700">
-                      رقم الهاتف
+                      {tr('رقم الهاتف', 'Phone number')}
                       <input
                         value={phone}
                         onChange={(event) => setPhone(event.target.value)}
@@ -627,14 +640,14 @@ const CompanySettingsPage = () => {
                     </label>
                     <div className="sm:col-span-2">
                       <p className="mb-2 text-sm font-bold text-slate-700">
-                        شعار الشركة
+                        {tr('شعار الشركة', 'Company logo')}
                       </p>
                       <div className="flex flex-wrap items-center gap-4">
                         <BrandImage
                           brand={brand}
                           fallback={
                             <span className="text-sm text-slate-600">
-                              لا يوجد شعار
+                              {tr('لا يوجد شعار', 'No logo')}
                             </span>
                           }
                           className="h-20 w-36 rounded-xl border border-slate-200 bg-white object-contain p-2 dark:border-slate-700"
@@ -656,7 +669,9 @@ const CompanySettingsPage = () => {
                           onClick={() => logoInputRef.current?.click()}
                           className="h-10 rounded-xl border border-primary-200 bg-primary-50 px-4 text-sm font-bold text-primary-700 hover:bg-primary-100 disabled:opacity-50 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 dark:hover:bg-slate-600"
                         >
-                          {logoBusy ? 'جارٍ رفع الشعار...' : 'تغيير اللوغو'}
+                          {logoBusy
+                            ? tr('جارٍ رفع الشعار...', 'Uploading logo...')
+                            : tr('تغيير اللوغو', 'Change logo')}
                         </button>
                       </div>
                     </div>
@@ -667,7 +682,9 @@ const CompanySettingsPage = () => {
                       disabled={busy}
                       className="h-10 rounded-xl bg-primary-600 px-5 text-sm font-bold text-white hover:bg-primary-700 disabled:opacity-50"
                     >
-                      {busy ? 'جارٍ الحفظ...' : 'حفظ الإعدادات'}
+                      {busy
+                        ? tr('جارٍ الحفظ...', 'Saving...')
+                        : tr('حفظ الإعدادات', 'Save settings')}
                     </button>
                   </div>
                 </section>
@@ -676,14 +693,14 @@ const CompanySettingsPage = () => {
               {activeTab === 'appearance' && !brand.demo && (
                 <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800">
                   <h2 className="mb-4 text-lg font-bold text-slate-800">
-                    رمز الاستجابة السريعة (QR Code) للفواتير
+                    {tr('رمز الاستجابة السريعة (QR Code) للفواتير', 'Invoice QR code')}
                   </h2>
                   <div className="flex flex-wrap items-center gap-4">
                     <div className="flex h-24 w-24 items-center justify-center border border-dashed border-slate-300 bg-white p-2">
                       {qrCodeData ? (
                         <img
                           src={qrCodeData}
-                          alt="معاينة رمز QR"
+                          alt={tr('معاينة رمز QR', 'QR code preview')}
                           className="h-full w-full object-contain"
                         />
                       ) : (
@@ -702,13 +719,13 @@ const CompanySettingsPage = () => {
                                 setError(
                                   caught instanceof Error
                                     ? caught.message
-                                    : 'تعذر حفظ حالة رمز QR.'
+                                    : tr('تعذر حفظ حالة رمز QR.', 'Unable to save QR code status.')
                                 )
                             );
                           }}
                           className="h-4 w-4 accent-[#0044AA]"
                         />
-                        إظهار مكان QR في الفواتير
+                        {tr('إظهار مكان QR في الفواتير', 'Show QR code area on invoices')}
                       </label>
                       <div className="flex flex-wrap gap-2">
                         <input
@@ -728,7 +745,7 @@ const CompanySettingsPage = () => {
                           onClick={() => qrInputRef.current?.click()}
                           className="h-10 rounded-lg border border-slate-300 px-3 text-sm font-bold text-slate-700 disabled:opacity-50"
                         >
-                          رفع صورة / استبدال
+                          {tr('رفع صورة / استبدال', 'Upload / replace image')}
                         </button>
                         {qrCodeData && (
                           <button
@@ -736,18 +753,20 @@ const CompanySettingsPage = () => {
                             disabled={qrBusy}
                             onClick={() => {
                               void saveQrSettings(null, qrEnabled)
-                                .then(() => setNotice('تم حذف رمز QR.'))
+                                .then(() =>
+                                  setNotice(tr('تم حذف رمز QR.', 'QR code removed.'))
+                                )
                                 .catch((caught: unknown) =>
                                   setError(
                                     caught instanceof Error
                                       ? caught.message
-                                      : 'تعذر حذف رمز QR.'
+                                      : tr('تعذر حذف رمز QR.', 'Unable to remove QR code.')
                                   )
                                 );
                             }}
                             className="h-10 rounded-lg border border-rose-200 px-3 text-sm font-bold text-rose-700 disabled:opacity-50"
                           >
-                            حذف
+                            {tr('حذف', 'Delete')}
                           </button>
                         )}
                       </div>
@@ -757,7 +776,10 @@ const CompanySettingsPage = () => {
                     <input
                       value={qrText}
                       onChange={(event) => setQrText(event.target.value)}
-                      placeholder="أدخل رابطاً أو نصاً لإنشاء QR"
+                      placeholder={tr(
+                        'أدخل رابطاً أو نصاً لإنشاء QR',
+                        'Enter a URL or text to create a QR code'
+                      )}
                       dir="auto"
                       className="h-10 min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                     />
@@ -767,7 +789,9 @@ const CompanySettingsPage = () => {
                       onClick={() => void generateQrCode()}
                       className="h-10 rounded-lg bg-brand px-4 text-sm font-bold text-white disabled:opacity-50"
                     >
-                      {qrBusy ? 'جارٍ الحفظ...' : 'إنشاء رمز QR'}
+                      {qrBusy
+                        ? tr('جارٍ الحفظ...', 'Saving...')
+                        : tr('إنشاء رمز QR', 'Create QR code')}
                     </button>
                   </div>
                 </section>
@@ -777,16 +801,18 @@ const CompanySettingsPage = () => {
                 <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800">
                   <div className="mb-4">
                     <h2 className="text-lg font-bold text-slate-800">
-                      ماكينات المعمل
+                      {isArabic ? 'ماكينات المعمل' : 'Factory machines'}
                     </h2>
                     <p className="mt-1 text-xs text-slate-500">
-                      سجّل اسم الماكينة وأجرة الساعة الافتراضية لاستخدامها في عروض
-                      الأسعار وتجارب القوالب.
+                      {tr(
+                        'سجّل اسم الماكينة وأجرة الساعة الافتراضية لاستخدامها في عروض الأسعار وتجارب القوالب.',
+                        'Enter machine names and default hourly rates for quotes and mold trials.'
+                      )}
                     </p>
                   </div>
                   <div className="grid gap-3 sm:grid-cols-3">
                     <label className="text-xs font-bold text-slate-600">
-                      اسم الماكينة
+                      {tr('اسم الماكينة', 'Machine name')}
                       <input
                         required
                         value={newMachineName}
@@ -797,7 +823,7 @@ const CompanySettingsPage = () => {
                       />
                     </label>
                     <label className="text-xs font-bold text-slate-600">
-                      أجرة الساعة الافتراضية
+                      {tr('أجرة الساعة الافتراضية', 'Default hourly rate')}
                       <input
                         type="number"
                         min="0"
@@ -815,12 +841,14 @@ const CompanySettingsPage = () => {
                       disabled={savingMachine}
                       className="mt-auto h-10 rounded-lg bg-primary-600 px-4 text-sm font-bold text-white hover:bg-primary-700 disabled:opacity-50"
                     >
-                      {savingMachine ? 'جارٍ الإضافة...' : 'إضافة ماكينة'}
+                      {savingMachine
+                        ? tr('جارٍ الإضافة...', 'Adding...')
+                        : tr('إضافة ماكينة', 'Add machine')}
                     </button>
                   </div>
                   {machines.length === 0 ? (
                     <p className="mt-4 rounded-lg bg-slate-50 p-3 text-sm text-slate-500">
-                      لا توجد ماكينات مسجلة حتى الآن.
+                      {tr('لا توجد ماكينات مسجلة حتى الآن.', 'No machines registered yet.')}
                     </p>
                   ) : (
                     <ul className="mt-4 divide-y divide-slate-100">
@@ -829,7 +857,7 @@ const CompanySettingsPage = () => {
                           {editingMachineId === machine.id ? (
                             <div className="grid gap-2 sm:grid-cols-[1fr_150px_auto_auto]">
                               <input
-                                aria-label="اسم الماكينة"
+                                aria-label={tr('اسم الماكينة', 'Machine name')}
                                 value={editingMachine.name}
                                 onChange={(event) =>
                                   setEditingMachine((current) => ({
@@ -840,7 +868,7 @@ const CompanySettingsPage = () => {
                                 className="h-9 rounded-lg border border-slate-300 px-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                               />
                               <input
-                                aria-label={`أجرة الساعة ${currency}`}
+                                aria-label={`${tr('أجرة الساعة', 'Hourly rate')} ${currency}`}
                                 type="number"
                                 min="0"
                                 step="0.01"
@@ -859,14 +887,14 @@ const CompanySettingsPage = () => {
                                 onClick={() => void saveMachineEdit(machine)}
                                 className="h-9 rounded-lg bg-primary-600 px-3 text-xs font-bold text-white disabled:opacity-50"
                               >
-                                حفظ
+                                {tr('حفظ', 'Save')}
                               </button>
                               <button
                                 type="button"
                                 onClick={() => setEditingMachineId(null)}
                                 className="h-9 rounded-lg px-3 text-xs font-bold text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700"
                               >
-                                إلغاء
+                                {tr('إلغاء', 'Cancel')}
                               </button>
                             </div>
                           ) : (
@@ -876,7 +904,7 @@ const CompanySettingsPage = () => {
                                   {normalizeEnglishNumerals(machine.name)}
                                 </span>
                                 <span className="ms-2 text-xs text-slate-500">
-                                  أجرة الساعة: {machine.default_hourly_rate}{' '}
+                                  {tr('أجرة الساعة:', 'Hourly rate:')} {machine.default_hourly_rate}{' '}
                                   {currency}
                                 </span>
                               </div>
@@ -894,15 +922,15 @@ const CompanySettingsPage = () => {
                                   }}
                                   className="h-8 rounded-lg px-3 text-xs font-bold text-primary-700 hover:bg-primary-50"
                                 >
-                                  تعديل
+                                  {tr('تعديل', 'Edit')}
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => void deleteMachine(machine)}
-                                  aria-label={`حذف ${machine.name}`}
+                                  aria-label={`${tr('حذف', 'Delete')} ${machine.name}`}
                                   className="h-8 rounded-lg px-3 text-xs font-bold text-rose-700 hover:bg-rose-50"
                                 >
-                                  حذف
+                                  {tr('حذف', 'Delete')}
                                 </button>
                               </div>
                             </div>
@@ -919,11 +947,14 @@ const CompanySettingsPage = () => {
             (brand.demo || (canManage && settingsReady)) && (
               <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800">
                 <h2 className="mb-3 text-lg font-bold text-slate-800 dark:text-slate-100">
-                  موظفو الشركة
+                  {tr('موظفو الشركة', 'Company employees')}
                 </h2>
                 {brand.demo && (
                   <p className="text-sm dark:text-slate-200">
-                    إنشاء حسابات حقيقية غير متاح في وضع التجربة.
+                    {tr(
+                      'إنشاء حسابات حقيقية غير متاح في وضع التجربة.',
+                      'Creating real user accounts is unavailable in demo mode.'
+                    )}
                   </p>
                 )}
                 {membership.role === 'ADMIN' && !brand.demo && (
@@ -959,7 +990,7 @@ const CompanySettingsPage = () => {
                       <div className="flex items-center gap-3">
                         <select
                           aria-label={
-                            'صلاحية ' +
+                            `${tr('صلاحية', 'Role')}: ` +
                             accountLabel(member.full_name, brand.demo)
                           }
                           value={member.role}
@@ -972,7 +1003,7 @@ const CompanySettingsPage = () => {
                         >
                           <option value="ADMIN">ADMIN</option>
                           <option value="STAFF">STAFF</option>
-                          <option value="OPERATOR">عامل المعمل</option>
+                          <option value="OPERATOR">{tr('عامل المعمل', 'Factory operator')}</option>
                         </select>
                         <label className="flex items-center gap-2 text-sm">
                           <input
@@ -984,7 +1015,7 @@ const CompanySettingsPage = () => {
                               })
                             }
                           />
-                          نشط
+                          {tr('نشط', 'Active')}
                         </label>
                       </div>
                     </div>
@@ -998,7 +1029,7 @@ const CompanySettingsPage = () => {
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <h2 className="text-lg font-bold text-slate-800">
-                  الحساب والجلسة
+                  {tr('الحساب والجلسة', 'Account and session')}
                 </h2>
                 <p className="mt-1 text-xs text-slate-500">
                   {t('settings.signed_in_as')}
@@ -1018,7 +1049,7 @@ const CompanySettingsPage = () => {
                       <SkeletonShimmer className="h-4 w-40" />
                     </span>
                   ) : brand.demo ? (
-                    'حساب تجريبي'
+                    tr('حساب تجريبي', 'Demo account')
                   ) : (
                     userEmail || t('settings.no_email')
                   )}
@@ -1033,7 +1064,7 @@ const CompanySettingsPage = () => {
                   className="flex h-10 items-center justify-center gap-2 rounded-lg bg-rose-600 px-4 text-sm font-bold text-white hover:bg-rose-700"
                 >
                   <FaSignOutAlt aria-hidden="true" />
-                  تسجيل الخروج
+                  {tr('تسجيل الخروج', 'Sign out')}
                 </button>
               </div>
             )}

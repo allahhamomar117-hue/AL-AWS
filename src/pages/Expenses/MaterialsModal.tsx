@@ -39,7 +39,7 @@ const presetColors = [
 ];
 
 const MaterialsModal: React.FC<ModalProps> = ({ isOpen, onAddPayment }) => {
-  const { t } = useLang();
+  const { t, tr } = useLang();
   const financialAmount = useFinancialAmount();
   const [type, setType] = useState('');
   const [material, setMaterial] = useState('');
@@ -62,8 +62,8 @@ const MaterialsModal: React.FC<ModalProps> = ({ isOpen, onAddPayment }) => {
     // 1. بناء الوصف الذي سيظهر في جدول المصروفات
     const finalDescription =
       type === 'dye'
-        ? `شراء صباغ - ${material.trim()} (${quantity} كغ)`
-        : `شراء مواد أولية - ${material.trim()} (${quantity} كغ)`;
+        ? `${tr('شراء صباغ', 'Dye purchase')} - ${material.trim()} (${quantity} ${tr('كغ', 'kg')})`
+        : `${tr('شراء مواد أولية', 'Raw material purchase')} - ${material.trim()} (${quantity} ${tr('كغ', 'kg')})`;
 
     // 2. تحديد المعرّف الفريد للأيقونة (RawMaterial للمواد و Dye للصبغات)
     const initialCategory = type === 'dye' ? 'Dye' : 'RawMaterial';
@@ -159,23 +159,27 @@ const MaterialsModal: React.FC<ModalProps> = ({ isOpen, onAddPayment }) => {
         </div>
 
         <label className="block space-y-2 text-sm font-bold text-secondary">
-          المصدر / المورد{' '}
-          <span className="font-normal text-slate-400">(اختياري)</span>
+          {tr('المصدر / المورد', 'Source / supplier')}{' '}
+          <span className="font-normal text-slate-400">
+            ({tr('اختياري', 'optional')})
+          </span>
           <input
             value={supplierName}
             onChange={(event) => setSupplierName(event.target.value)}
-            placeholder="مثال: شركة الأوائل"
+            placeholder={tr('مثال: شركة الأوائل', 'e.g. supplier name')}
             className="w-full rounded-xl border border-secondaryLighter bg-background p-3 text-sm font-normal dark:bg-primary dark:text-surface"
           />
         </label>
 
         <label className="block space-y-2 text-sm font-bold text-secondary">
-          رقم فاتورة الشراء{' '}
-          <span className="font-normal text-slate-400">(اختياري)</span>
+          {tr('رقم فاتورة الشراء', 'Purchase invoice number')}{' '}
+          <span className="font-normal text-slate-400">
+            ({tr('اختياري', 'optional')})
+          </span>
           <input
             value={purchaseInvoiceNumber}
             onChange={(event) => setPurchaseInvoiceNumber(event.target.value)}
-            placeholder="مثال: INV-104"
+            placeholder={tr('مثال: INV-104', 'e.g. INV-104')}
             className="w-full rounded-xl border border-secondaryLighter bg-background p-3 text-sm font-normal dark:bg-primary dark:text-surface"
           />
         </label>

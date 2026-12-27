@@ -121,7 +121,7 @@ const Expenses: React.FC = () => {
     useState<ExpenseSection>('electricity');
   const [showHistory, setShowHistory] = useState(false);
 
-  const { t, lang } = useLang();
+  const { t, lang, tr } = useLang();
   const [payments, setPayments] = useState<PaymentRow[]>([]);
   const [editingPayment, setEditingPayment] = useState<PaymentRow | null>(null);
   const [isEditOpen, setIsEditOpen] = useState(false);
@@ -272,7 +272,7 @@ const Expenses: React.FC = () => {
         tableName,
         currentItem.id,
         Number(item.qty),
-        `شراء مواد من المصروفات: ${currentItem.name}`,
+        `${tr('شراء مواد من المصروفات', 'Expense purchase')}: ${currentItem.name}`,
         receipt
       );
       if (item.isDye && item.color) {
@@ -307,7 +307,7 @@ const Expenses: React.FC = () => {
         tableName,
         String(createdItem.id),
         Number(item.qty),
-        `شراء مواد من المصروفات: ${normalizedName}`,
+        `${tr('شراء مواد من المصروفات', 'Expense purchase')}: ${normalizedName}`,
         receipt
       );
     }
@@ -358,8 +358,15 @@ const Expenses: React.FC = () => {
         });
       } catch (caught: unknown) {
         const message =
-          caught instanceof Error ? caught.message : 'تعذر تحديث المستودع.';
-        alert(`تم حفظ المصروف، لكن فشل تحديث كمية المستودع: ${message}`);
+          caught instanceof Error
+            ? caught.message
+            : tr('تعذر تحديث المستودع.', 'Unable to update inventory.');
+        alert(
+          `${tr(
+            'تم حفظ المصروف، لكن فشل تحديث كمية المستودع:',
+            'Expense saved, but inventory quantity could not be updated:'
+          )} ${message}`
+        );
       }
     }
     return true;
@@ -470,7 +477,9 @@ const Expenses: React.FC = () => {
                 ) : (
                   <LuHistory aria-hidden="true" size={17} />
                 )}
-                {showHistory ? 'العودة إلى النموذج' : 'السجل'}
+                {showHistory
+                  ? tr('العودة إلى النموذج', 'Back to form')
+                  : tr('السجل', 'History')}
               </button>
             }
           />
@@ -502,7 +511,7 @@ const Expenses: React.FC = () => {
               setActiveSection(id);
               setShowHistory(false);
             }}
-            label="أقسام المصروفات"
+            label={tr('أقسام المصروفات', 'Expense categories')}
             className="sm:grid-cols-4"
           />
 
@@ -556,7 +565,7 @@ const Expenses: React.FC = () => {
               <div className="mb-3 flex items-center gap-2 text-slate-800">
                 <LuHistory />
                 <h2 className="text-lg font-bold">
-                  سجل{' '}
+                  {tr('سجل', 'History')}{' '}
                   {activeSection === 'electricity'
                     ? t('expenses.cat_electricity')
                     : activeSection === 'materials'
@@ -573,7 +582,7 @@ const Expenses: React.FC = () => {
                     type="search"
                     value={searchQuery}
                     onChange={(event) => setSearchQuery(event.target.value)}
-                    placeholder="ابحث في السجل"
+                    placeholder={tr('ابحث في السجل', 'Search history')}
                     className={`${PAGE_SEARCH_CLASS} ps-10`}
                   />
                 </label>
@@ -654,7 +663,7 @@ const Expenses: React.FC = () => {
               <div className="grid gap-3 md:hidden">
                 {filteredPayments.length === 0 ? (
                   <p className="rounded-xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-500">
-                    لا توجد دفعات مطابقة.
+                    {tr('لا توجد دفعات مطابقة.', 'No matching payments.')}
                   </p>
                 ) : (
                   filteredPayments.map((payment) => (

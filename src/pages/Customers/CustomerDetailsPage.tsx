@@ -1,4 +1,4 @@
-import { AR_LOCALE, displayLocale, normalizeEnglishNumerals, formatNumber } from '../../utils/format';
+import { displayLocale, normalizeEnglishNumerals, formatNumber } from '../../utils/format';
 import React, { useState, useEffect, useCallback } from 'react';
 import PageSkeleton, { LoadError } from '../../shared/components/PageSkeleton';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -139,7 +139,9 @@ const CustomerDetailsPage: React.FC = () => {
   const financialAmount = useFinancialAmount(defaultCurrency);
   const { id: customerId } = useParams();
   const navigate = useNavigate();
-  const { t, isArabic, routePrefix } = useLang();
+  const { t, isArabic, routePrefix, tr } = useLang();
+  const displayCurrencySymbol =
+    currencySymbol === 'ل.س' && !isArabic ? 'SYP' : currencySymbol;
 
   const [customerInfo, setCustomerInfo] = useState<CustomerEditData>({
     name: '...',
@@ -410,7 +412,9 @@ const CustomerDetailsPage: React.FC = () => {
       await fetchCustomerDetails();
       return true;
     } catch (err) {
-      setMutationError(err instanceof Error ? err.message : 'تعذر حفظ الحركة.');
+      setMutationError(
+        err instanceof Error ? err.message : tr('تعذر حفظ الحركة.', 'Unable to save transaction.')
+      );
       await fetchCustomerDetails();
       return false;
     }
@@ -440,7 +444,7 @@ const CustomerDetailsPage: React.FC = () => {
       return true;
     } catch (err) {
       setMutationError(
-        err instanceof Error ? err.message : 'تعذر تعديل العميل.'
+        err instanceof Error ? err.message : tr('تعذر تعديل العميل.', 'Unable to update customer.')
       );
       return false;
     }
@@ -449,7 +453,12 @@ const CustomerDetailsPage: React.FC = () => {
   const handleDeleteCustomer = async () => {
     if (
       !customerId ||
-      !window.confirm(`هل تريد حذف العميل «${customerInfo.name}» نهائياً؟`)
+      !window.confirm(
+        tr(
+          `هل تريد حذف العميل «${customerInfo.name}» نهائياً؟`,
+          `Permanently delete customer "${customerInfo.name}"?`
+        )
+      )
     )
       return;
     setMutationError('');
@@ -463,7 +472,9 @@ const CustomerDetailsPage: React.FC = () => {
       const customersPath = routePrefix + '/customers';
       navigate(customersPath, { replace: true });
     } catch (err) {
-      setMutationError(err instanceof Error ? err.message : 'تعذر حذف العميل.');
+      setMutationError(
+        err instanceof Error ? err.message : tr('تعذر حذف العميل.', 'Unable to delete customer.')
+      );
     }
   };
 
@@ -506,7 +517,9 @@ const CustomerDetailsPage: React.FC = () => {
       setSelectedTransactionToDelete(null);
       return true;
     } catch (err) {
-      setMutationError(err instanceof Error ? err.message : 'تعذر حذف الحركة.');
+      setMutationError(
+        err instanceof Error ? err.message : tr('تعذر حذف الحركة.', 'Unable to delete transaction.')
+      );
       await fetchCustomerDetails();
       return false;
     }
@@ -573,7 +586,7 @@ const CustomerDetailsPage: React.FC = () => {
       return true;
     } catch (err) {
       setMutationError(
-        err instanceof Error ? err.message : 'تعذر تعديل الحركة.'
+        err instanceof Error ? err.message : tr('تعذر تعديل الحركة.', 'Unable to update transaction.')
       );
       await fetchCustomerDetails();
       return false;
@@ -608,7 +621,9 @@ const CustomerDetailsPage: React.FC = () => {
     event.preventDefault();
     const usdAmount = financialAmount.usdAmount;
     if (usdAmount === null) {
-      setMutationError('أدخل مبلغاً صالحاً وسعر صرف صحيحاً.');
+      setMutationError(
+        tr('أدخل مبلغاً صالحاً وسعر صرف صحيحاً.', 'Enter a valid amount and exchange rate.')
+      );
       return;
     }
 
@@ -628,7 +643,12 @@ const CustomerDetailsPage: React.FC = () => {
           })
         : undefined;
     if (paymentMode === 'invoice' && !linkedInvoice) {
-      setMutationError('اختر فاتورة مفتوحة أو أدخل رقمها كما يظهر في السجل.');
+      setMutationError(
+        tr(
+          'اختر فاتورة مفتوحة أو أدخل رقمها كما يظهر في السجل.',
+          'Choose an open invoice or enter its number as shown in the ledger.'
+        )
+      );
       return;
     }
 
@@ -638,8 +658,11 @@ const CustomerDetailsPage: React.FC = () => {
         type: 'payment',
         title:
           paymentMode === 'invoice'
-            ? `دفعة مالية على الفاتورة ${invoiceReference.trim()}`
-            : 'دفعة مالية عامة من العميل',
+            ? tr(
+                `دفعة مالية على الفاتورة ${invoiceReference.trim()}`,
+                `Payment for invoice ${invoiceReference.trim()}`
+              )
+            : tr('دفعة مالية عامة من العميل', 'General customer payment'),
         amount: usdAmount,
         date: paymentDate,
         linked_invoice_id: linkedInvoice?.id ?? null,
@@ -688,14 +711,17 @@ const CustomerDetailsPage: React.FC = () => {
     const run = delivery.production_run_id
       ? customerRuns.find((entry) => entry.id === delivery.production_run_id)
       : undefined;
-    const reference = `سند تسليم بضائع ${formatDocumentNumber(
-      'D',
-      delivery.document_number
-    )}`;
+    const reference = tr(
+      `سند تسليم بضائع ${formatDocumentNumber('D', delivery.document_number)}`,
+      `Delivery note ${formatDocumentNumber('D', delivery.document_number)}`
+    );
     const signer = delivery.signature_name || delivery.driver_name;
     const signedDetails = delivery.signature_signed_at
-      ? `توقيع ${signer} · ${new Date(delivery.signature_signed_at).toLocaleString(AR_LOCALE)}`
-      : `السائق: ${delivery.driver_name}`;
+      ? tr(
+          `توقيع ${signer} · ${new Date(delivery.signature_signed_at).toLocaleString(displayLocale(isArabic))}`,
+          `Signed by ${signer} · ${new Date(delivery.signature_signed_at).toLocaleString(displayLocale(isArabic))}`
+        )
+      : tr(`السائق: ${delivery.driver_name}`, `Driver: ${delivery.driver_name}`);
     navigate(`${routePrefix}/invoices`, {
       state: {
         openInvoiceModal: true,
@@ -711,12 +737,13 @@ const CustomerDetailsPage: React.FC = () => {
           items: [
             {
               product_id: null,
-              item_title: delivery.product_name || run?.product_name || 'صنف',
-              item_subtitle: `${delivery.quantity_pieces} قطعة · ${delivery.quantity_kg} كغ`,
+              item_title:
+                delivery.product_name || run?.product_name || tr('صنف', 'Item'),
+              item_subtitle: `${delivery.quantity_pieces} ${tr('قطعة', 'pieces')} · ${delivery.quantity_kg} ${tr('كغ', 'kg')}`,
               item_reference: reference,
               item_material_type: '',
-              item_material_qty: `${delivery.quantity_kg} كغ`,
-              item_weight: `${delivery.quantity_kg} كغ`,
+              item_material_qty: `${delivery.quantity_kg} ${tr('كغ', 'kg')}`,
+              item_weight: `${delivery.quantity_kg} ${tr('كغ', 'kg')}`,
               item_time: '',
               item_total_time: '',
               item_quantity: delivery.quantity_kg,
@@ -755,7 +782,7 @@ const CustomerDetailsPage: React.FC = () => {
                 />{' '}
                 {t('customers.details.back')}
               </button>
-              <PrintButton>طباعة</PrintButton>
+              <PrintButton>{tr('طباعة', 'Print')}</PrintButton>
             </div>
 
             <div className="flex items-center gap-4 min-w-0">
@@ -810,7 +837,7 @@ const CustomerDetailsPage: React.FC = () => {
               className={`wrap-break-word text-base font-semibold tabular-nums text-start sm:text-xl ${Math.abs(totalBalance) < 0.01 ? 'text-secondary dark:text-secondaryLight' : totalBalance < 0 ? 'text-secondary dark:text-secondaryLight' : 'text-success'}`}
             >
               {formatNumber(Math.abs(totalBalance) < 0.01 ? 0 : totalBalance)}{' '}
-              {currencySymbol}
+              {displayCurrencySymbol}
             </h2>
           </div>
 
@@ -857,7 +884,7 @@ const CustomerDetailsPage: React.FC = () => {
             }}
             className="col-span-2 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand px-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#003388]"
           >
-            <LuCirclePlus size={20} /> تسجيل دفعة مالية
+            <LuCirclePlus size={20} /> {tr('تسجيل دفعة مالية', 'Record payment')}
           </button>
 
           <button
@@ -870,7 +897,7 @@ const CustomerDetailsPage: React.FC = () => {
             onClick={() => void handleDeleteCustomer()}
             className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-2 text-xs font-semibold text-rose-700 transition-colors hover:bg-rose-100 sm:px-3 sm:text-sm"
           >
-            <LuTrash2 size={18} /> حذف العميل
+            <LuTrash2 size={18} /> {tr('حذف العميل', 'Delete customer')}
           </button>
         </div>
 
@@ -881,7 +908,7 @@ const CustomerDetailsPage: React.FC = () => {
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-base font-bold text-slate-900">
-                تسجيل دفعة مالية
+                {tr('تسجيل دفعة مالية', 'Record payment')}
               </h3>
               <div className="grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1">
                 <button
@@ -894,7 +921,7 @@ const CustomerDetailsPage: React.FC = () => {
                   }}
                   className={`min-h-9 rounded-md px-3 text-xs font-semibold sm:text-sm ${paymentMode === 'general' ? 'bg-brand text-white' : 'text-slate-700'}`}
                 >
-                  دفعة عامة من الحساب
+                  {tr('دفعة عامة من الحساب', 'General account payment')}
                 </button>
                 <button
                   type="button"
@@ -905,7 +932,7 @@ const CustomerDetailsPage: React.FC = () => {
                   }}
                   className={`min-h-9 rounded-md px-3 text-xs font-semibold sm:text-sm ${paymentMode === 'invoice' ? 'bg-brand text-white' : 'text-slate-700'}`}
                 >
-                  تسكير حساب فاتورة
+                  {tr('تسكير حساب فاتورة', 'Pay invoice balance')}
                 </button>
               </div>
             </div>
@@ -913,7 +940,7 @@ const CustomerDetailsPage: React.FC = () => {
             <div className="grid gap-4 sm:grid-cols-2">
               {paymentMode === 'invoice' && (
                 <label className="text-sm font-semibold text-slate-700 sm:col-span-2">
-                  الفاتورة المرتبطة
+                  {tr('الفاتورة المرتبطة', 'Linked invoice')}
                   <input
                     required
                     list="customer-open-invoices"
@@ -921,7 +948,10 @@ const CustomerDetailsPage: React.FC = () => {
                     onChange={(event) =>
                       setInvoiceReference(event.target.value)
                     }
-                    placeholder="اختر فاتورة مفتوحة أو اكتب رقمها"
+                    placeholder={tr(
+                      'اختر فاتورة مفتوحة أو اكتب رقمها',
+                      'Choose an open invoice or enter its number'
+                    )}
                     className="mt-1 h-11 w-full min-w-0 rounded-lg border border-slate-300 px-3 text-sm font-normal text-slate-900 focus:border-[#0044AA] focus:outline-none"
                   />
                   <datalist id="customer-open-invoices">
@@ -932,7 +962,7 @@ const CustomerDetailsPage: React.FC = () => {
                 </label>
               )}
               <FinancialAmountInput
-                label="المبلغ"
+                label={tr('المبلغ', 'Amount')}
                 amount={financialAmount.amount}
                 onAmountChange={financialAmount.setAmount}
                 currency={financialAmount.currency}
@@ -941,7 +971,7 @@ const CustomerDetailsPage: React.FC = () => {
                 onExchangeRateChange={financialAmount.setExchangeRate}
               />
               <label className="text-sm font-semibold text-slate-700">
-                تاريخ الدفعة
+                {tr('تاريخ الدفعة', 'Payment date')}
                 <input
                   required
                   type="date"
@@ -959,7 +989,7 @@ const CustomerDetailsPage: React.FC = () => {
                 onClick={closePaymentForm}
                 className="h-10 rounded-lg border border-slate-300 px-4 text-sm font-semibold text-slate-700"
               >
-                إلغاء
+                {tr('إلغاء', 'Cancel')}
               </button>
               <button
                 type="submit"
@@ -967,22 +997,24 @@ const CustomerDetailsPage: React.FC = () => {
                 className="flex h-10 items-center gap-2 rounded-lg bg-brand px-4 text-sm font-semibold text-white hover:bg-[#003388] disabled:opacity-50"
               >
                 <LuCheck size={17} />
-                {isSavingPayment ? 'جارٍ الحفظ...' : 'حفظ الدفعة'}
+                {isSavingPayment
+                  ? tr('جارٍ الحفظ...', 'Saving...')
+                  : tr('حفظ الدفعة', 'Save payment')}
               </button>
             </div>
           </form>
         )}
 
         <nav
-          aria-label="ممتلكات العميل ومستنداته"
+          aria-label={tr('ممتلكات العميل ومستنداته', 'Customer assets and documents')}
           className="mb-4 grid grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-white p-1 sm:grid-cols-4"
         >
           {(
             [
-              ['materials', 'مواد وأمانات'],
-              ['molds', 'القوالب'],
-              ['documents', 'المستندات'],
-              ['ledger', 'الرصيد والحركات'],
+              ['materials', tr('مواد وأمانات', 'Materials & custody')],
+              ['molds', tr('القوالب', 'Molds')],
+              ['documents', tr('المستندات', 'Documents')],
+              ['ledger', tr('الرصيد والحركات', 'Balance & transactions')],
             ] as const
           ).map(([tab, label]) => (
             <button
@@ -1007,7 +1039,7 @@ const CustomerDetailsPage: React.FC = () => {
               <PageSkeleton variant="table" />
             ) : materialBalances.length === 0 ? (
               <p className="rounded-xl bg-surface p-4 text-sm text-secondary dark:bg-primaryDark">
-                لا توجد مواد أو أمانات مسجلة لهذا العميل.
+                {tr('لا توجد مواد أو أمانات مسجلة لهذا العميل.', 'No materials or custody records for this customer.')}
               </p>
             ) : (
               materialBalances.map((balance) => {
@@ -1023,13 +1055,13 @@ const CustomerDetailsPage: React.FC = () => {
                         {balance.name}
                       </h3>
                       <span className="text-sm font-bold tabular-nums text-[#0044AA]">
-                        المتبقي {formatNumber(remaining)} كغ
+                        {tr('المتبقي', 'Remaining')} {formatNumber(remaining)} {tr('كغ', 'kg')}
                       </span>
                     </div>
                     <p className="mt-1 text-xs text-slate-500">
-                      وارد {formatNumber(balance.received)} كغ · مستهلك{' '}
-                      {formatNumber(balance.consumed)} كغ · معاد{' '}
-                      {formatNumber(balance.returned)} كغ
+                      {tr('وارد', 'Received')} {formatNumber(balance.received)} {tr('كغ', 'kg')} · {tr('مستهلك', 'Consumed')}{' '}
+                      {formatNumber(balance.consumed)} {tr('كغ', 'kg')} · {tr('معاد', 'Returned')}{' '}
+                      {formatNumber(balance.returned)} {tr('كغ', 'kg')}
                     </p>
                   </article>
                 );
@@ -1044,7 +1076,7 @@ const CustomerDetailsPage: React.FC = () => {
               <PageSkeleton variant="cards" />
             ) : customerMolds.length === 0 ? (
               <p className="rounded-xl bg-surface p-4 text-sm text-secondary dark:bg-primaryDark">
-                لا توجد قوالب مسجلة باسم هذا العميل.
+                {tr('لا توجد قوالب مسجلة باسم هذا العميل.', 'No molds are registered to this customer.')}
               </p>
             ) : (
               customerMolds.map((mold) => (
@@ -1062,11 +1094,11 @@ const CustomerDetailsPage: React.FC = () => {
                   </div>
                   <span className="shrink-0 rounded-md bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-700">
                     {mold.status === 'ready'
-                      ? 'جاهز'
+                      ? tr('جاهز', 'Ready')
                       : mold.status === 'maintenance'
-                        ? 'صيانة'
+                        ? tr('صيانة', 'Maintenance')
                         : mold.status === 'waiting'
-                          ? 'بانتظار العمل'
+                          ? tr('بانتظار العمل', 'Waiting')
                           : mold.status}
                   </span>
                 </article>
@@ -1080,18 +1112,18 @@ const CustomerDetailsPage: React.FC = () => {
             <div className="rounded-xl border border-slate-200 bg-white p-3">
               <div className="mb-2 flex items-center justify-between gap-2">
                 <h3 className="font-semibold text-slate-900">
-                  إشعارات التسليم
+                  {tr('إشعارات التسليم', 'Delivery notes')}
                 </h3>
                 <button
                   type="button"
                   onClick={() => openInvoiceTab('deliveries')}
                   className="text-xs font-semibold text-[#0044AA]"
                 >
-                  فتح سجل الطباعة
+                  {tr('فتح سجل الطباعة', 'Open print history')}
                 </button>
               </div>
               {customerDeliveries.length === 0 ? (
-                <p className="text-sm text-slate-500">لا توجد إشعارات تسليم.</p>
+                <p className="text-sm text-slate-500">{tr('لا توجد إشعارات تسليم.', 'No delivery notes.')}</p>
               ) : (
                 <ul className="divide-y divide-slate-100">
                   {customerDeliveries.map((delivery) => {
@@ -1112,18 +1144,20 @@ const CustomerDetailsPage: React.FC = () => {
                             ·{' '}
                             {delivery.product_name ||
                               run?.product_name ||
-                              'صنف'}{' '}
-                            · الدفعة {delivery.batch_number}
+                              tr('صنف', 'Item')} · {tr('الدفعة', 'Batch')} {delivery.batch_number}
                           </p>
                           <p className="mt-1 text-xs text-slate-500">
-                            {delivery.quantity_kg} كغ ·{' '}
-                            {delivery.quantity_pieces} قطعة ·{' '}
+                            {delivery.quantity_kg} {tr('كغ', 'kg')} ·{' '}
+                            {delivery.quantity_pieces} {tr('قطعة', 'pieces')} ·{' '}
                             {delivery.delivery_date}
                           </p>
                           <p className="mt-1 text-xs text-slate-500">
                             {delivery.signature_data_url
-                              ? `موقّع: ${delivery.signature_name || delivery.driver_name}`
-                              : 'بانتظار التوقيع'}
+                              ? tr(
+                                  `موقّع: ${delivery.signature_name || delivery.driver_name}`,
+                                  `Signed: ${delivery.signature_name || delivery.driver_name}`
+                                )
+                              : tr('بانتظار التوقيع', 'Awaiting signature')}
                           </p>
                         </div>
                         <div className="flex shrink-0 gap-2">
@@ -1132,14 +1166,14 @@ const CustomerDetailsPage: React.FC = () => {
                             onClick={() => openInvoiceTab('deliveries')}
                             className="h-9 rounded-lg border border-slate-300 px-3 text-xs font-semibold text-slate-700"
                           >
-                            طباعة
+                            {tr('طباعة', 'Print')}
                           </button>
                           <button
                             type="button"
                             onClick={() => openDeliveryInvoice(delivery)}
                             className="h-9 rounded-lg bg-brand px-3 text-xs font-semibold text-white"
                           >
-                            تحويل إلى فاتورة
+                            {tr('تحويل إلى فاتورة', 'Convert to invoice')}
                           </button>
                         </div>
                       </li>
@@ -1150,9 +1184,9 @@ const CustomerDetailsPage: React.FC = () => {
             </div>
 
             <div className="rounded-xl border border-slate-200 bg-white p-3">
-              <h3 className="mb-2 font-semibold text-slate-900">الفواتير</h3>
+              <h3 className="mb-2 font-semibold text-slate-900">{tr('الفواتير', 'Invoices')}</h3>
               {customerInvoices.length === 0 ? (
-                <p className="text-sm text-slate-500">لا توجد فواتير مسجلة.</p>
+                <p className="text-sm text-slate-500">{tr('لا توجد فواتير مسجلة.', 'No invoices recorded.')}</p>
               ) : (
                 <ul className="divide-y divide-slate-100">
                   {customerInvoices.map((invoice) => (
@@ -1177,8 +1211,8 @@ const CustomerDetailsPage: React.FC = () => {
                         }
                         className="h-9 rounded-lg border border-[#0044AA]/30 px-3 text-xs font-semibold text-[#0044AA]"
                       >
-                        عرض وطباعة · {formatNumber(Number(invoice.amount))}{' '}
-                        {currencySymbol}
+                        {tr('عرض وطباعة', 'View & print')} · {formatNumber(Number(invoice.amount))}{' '}
+                        {displayCurrencySymbol}
                       </button>
                     </li>
                   ))}
@@ -1188,17 +1222,17 @@ const CustomerDetailsPage: React.FC = () => {
 
             <div className="rounded-xl border border-slate-200 bg-white p-3">
               <div className="mb-2 flex items-center justify-between gap-2">
-                <h3 className="font-semibold text-slate-900">عروض الأسعار</h3>
+                <h3 className="font-semibold text-slate-900">{tr('عروض الأسعار', 'Quotes')}</h3>
                 <button
                   type="button"
                   onClick={() => openInvoiceTab('quotes')}
                   className="text-xs font-semibold text-[#0044AA]"
                 >
-                  فتح سجل العروض والطباعة
+                  {tr('فتح سجل العروض والطباعة', 'Open quote history')}
                 </button>
               </div>
               {customerQuotes.length === 0 ? (
-                <p className="text-sm text-slate-500">لا توجد عروض أسعار.</p>
+                <p className="text-sm text-slate-500">{tr('لا توجد عروض أسعار.', 'No quotes.')}</p>
               ) : (
                 <ul className="divide-y divide-slate-100">
                   {customerQuotes.map((quote) => (
@@ -1215,7 +1249,7 @@ const CustomerDetailsPage: React.FC = () => {
                         onClick={() => openInvoiceTab('quotes')}
                         className="h-9 rounded-lg border border-slate-300 px-3 text-xs font-semibold text-slate-700"
                       >
-                        عرض وطباعة
+                        {tr('عرض وطباعة', 'View & print')}
                       </button>
                     </li>
                   ))}
@@ -1286,7 +1320,7 @@ const CustomerDetailsPage: React.FC = () => {
                           >
                             {isCredit ? '−' : '+'}
                             {formatNumber(Math.abs(tx.amount))}{' '}
-                            {currencySymbol}
+                            {displayCurrencySymbol}
                           </span>
                           <div className="mt-1 flex">
                             {invoiceStatusIndicator}
@@ -1351,7 +1385,7 @@ const CustomerDetailsPage: React.FC = () => {
             {customerReturns.length > 0 && (
               <section className="mt-5 rounded-xl border border-amber-200 bg-amber-50/60 p-3">
                 <h3 className="mb-2 text-sm font-semibold text-slate-800">
-                  مرتجعات الفواتير
+                  {tr('مرتجعات الفواتير', 'Invoice returns')}
                 </h3>
                 <ul className="divide-y divide-amber-100">
                   {customerReturns.map((itemReturn) => (
@@ -1359,11 +1393,11 @@ const CustomerDetailsPage: React.FC = () => {
                       key={itemReturn.id}
                       className="flex flex-wrap justify-between gap-2 py-2 text-xs"
                     >
-                      <span>{itemReturn.note || 'مرتجع فاتورة'}</span>
+                      <span>{itemReturn.note || tr('مرتجع فاتورة', 'Invoice return')}</span>
                       <span className="font-semibold tabular-nums">
-                        {itemReturn.quantity} قطعة ·{' '}
+                        {itemReturn.quantity} {tr('قطعة', 'pieces')} ·{' '}
                         {formatNumber(Number(itemReturn.amount))}{' '}
-                        {currencySymbol}
+                        {displayCurrencySymbol}
                       </span>
                     </li>
                   ))}
@@ -1398,56 +1432,56 @@ const CustomerDetailsPage: React.FC = () => {
         />
       </div>
       <PrintLayout
-        title="كشف حساب عميل"
+        title={tr('كشف حساب عميل', 'Customer account statement')}
         englishTitle="STATEMENT"
         date={new Date().toLocaleDateString(displayLocale(isArabic))}
-        dateLabel="تاريخ الكشف"
+        dateLabel={tr('تاريخ الكشف', 'Statement date')}
         notes={customerInfo.notes}
         showSignatures={false}
         className="print-only statement-print-document"
         footerContent={
           <div className="statement-signature mt-8 min-h-20 text-xs font-bold">
-            <p>ختم وتوقيع إدارة المعمل</p>
+            <p>{tr('ختم وتوقيع إدارة المعمل', 'Company stamp and signature')}</p>
             <div className="mt-12 w-1/2 border-t border-slate-400" />
           </div>
         }
       >
         <div className="statement-summary mb-4 grid grid-cols-2 gap-3 border-b border-slate-300 pb-3 text-xs">
           <p>
-            <strong>العميل:</strong> {customerInfo.name}
+            <strong>{tr('العميل:', 'Customer:')}</strong> {customerInfo.name}
           </p>
           <p>
-            <strong>الهاتف:</strong> {customerInfo.phone || '—'}
+            <strong>{tr('الهاتف:', 'Phone:')}</strong> {customerInfo.phone || '—'}
           </p>
           <p>
-            <strong>الرصيد الافتتاحي:</strong> 0 {currencySymbol}
+            <strong>{tr('الرصيد الافتتاحي:', 'Opening balance:')}</strong> 0 {displayCurrencySymbol}
           </p>
           <p>
-            <strong>الرصيد النهائي المستحق:</strong>{' '}
-            {formatNumber(totalBalance)} {currencySymbol}
+            <strong>{tr('الرصيد النهائي المستحق:', 'Final balance due:')}</strong>{' '}
+            {formatNumber(totalBalance)} {displayCurrencySymbol}
           </p>
         </div>
         <div className="overflow-x-auto print:overflow-visible">
           <table className="print-zebra w-full border-collapse text-right text-xs">
             <thead>
               <tr>
-                <th className="border border-slate-300 p-2">التاريخ</th>
-                <th className="border border-slate-300 p-2">البيان</th>
-                <th className="border border-slate-300 p-2">نوع الحركة</th>
-                <th className="border border-slate-300 p-2">المبلغ</th>
-                <th className="border border-slate-300 p-2">المدفوع</th>
-                <th className="border border-slate-300 p-2">الرصيد</th>
+                <th className="border border-slate-300 p-2">{tr('التاريخ', 'Date')}</th>
+                <th className="border border-slate-300 p-2">{tr('البيان', 'Description')}</th>
+                <th className="border border-slate-300 p-2">{tr('نوع الحركة', 'Transaction type')}</th>
+                <th className="border border-slate-300 p-2">{tr('المبلغ', 'Amount')}</th>
+                <th className="border border-slate-300 p-2">{tr('المدفوع', 'Paid')}</th>
+                <th className="border border-slate-300 p-2">{tr('الرصيد', 'Balance')}</th>
               </tr>
             </thead>
             <tbody>
               <tr>
                 <td className="border border-slate-200 p-2">—</td>
-                <td className="border border-slate-200 p-2">رصيد افتتاحي</td>
+                <td className="border border-slate-200 p-2">{tr('رصيد افتتاحي', 'Opening balance')}</td>
                 <td className="border border-slate-200 p-2">—</td>
                 <td className="border border-slate-200 p-2">—</td>
                 <td className="border border-slate-200 p-2">—</td>
                 <td className="border border-slate-200 p-2 font-bold">
-                  0 {currencySymbol}
+                  0 {displayCurrencySymbol}
                 </td>
               </tr>
               {statementRows.map((transaction) => (
@@ -1462,20 +1496,20 @@ const CustomerDetailsPage: React.FC = () => {
                   </td>
                   <td className="border border-slate-200 p-2">
                     {transaction.type === 'payment'
-                      ? 'دفعة'
-                      : 'فاتورة / مشتريات'}
+                      ? tr('دفعة', 'Payment')
+                      : tr('فاتورة / مشتريات', 'Invoice / purchase')}
                   </td>
                   <td className="border border-slate-200 p-2 font-mono">
                     {formatNumber(Math.abs(transaction.amount))}{' '}
-                    {currencySymbol}
+                    {displayCurrencySymbol}
                   </td>
                   <td className="border border-slate-200 p-2 font-mono">
                     {formatNumber(transaction.paid_amount || 0)}{' '}
-                    {currencySymbol}
+                    {displayCurrencySymbol}
                   </td>
                   <td className="border border-slate-200 p-2 font-mono font-bold">
                     {formatNumber(transaction.runningBalance)}{' '}
-                    {currencySymbol}
+                    {displayCurrencySymbol}
                   </td>
                 </tr>
               ))}
@@ -1483,9 +1517,9 @@ const CustomerDetailsPage: React.FC = () => {
           </table>
         </div>
         <div className="statement-final-balance mt-4 flex justify-between bg-[#0754b8] p-3 text-sm font-black text-white">
-          <span>الرصيد النهائي المستحق</span>
+          <span>{tr('الرصيد النهائي المستحق', 'Final balance due')}</span>
           <span>
-            {formatNumber(totalBalance)} {currencySymbol}
+            {formatNumber(totalBalance)} {displayCurrencySymbol}
           </span>
         </div>
       </PrintLayout>

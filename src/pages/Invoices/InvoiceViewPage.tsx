@@ -164,10 +164,94 @@ const integerToArabicWords = (value: number): string => {
   return parts.join(' و ');
 };
 
-const formatAmountInArabicWords = (amount: number, currencySymbol: string) => {
+const integerToEnglishWords = (value: number): string => {
+  const ones = [
+    'zero',
+    'one',
+    'two',
+    'three',
+    'four',
+    'five',
+    'six',
+    'seven',
+    'eight',
+    'nine',
+    'ten',
+    'eleven',
+    'twelve',
+    'thirteen',
+    'fourteen',
+    'fifteen',
+    'sixteen',
+    'seventeen',
+    'eighteen',
+    'nineteen',
+  ];
+  const tens = [
+    '',
+    '',
+    'twenty',
+    'thirty',
+    'forty',
+    'fifty',
+    'sixty',
+    'seventy',
+    'eighty',
+    'ninety',
+  ];
+  const scales = ['', 'thousand', 'million', 'billion'];
+  const underThousand = (number: number): string => {
+    const words: string[] = [];
+    const hundreds = Math.floor(number / 100);
+    const remainder = number % 100;
+    if (hundreds > 0) words.push(`${ones[hundreds]} hundred`);
+    if (remainder > 0) {
+      words.push(
+        remainder < 20
+          ? ones[remainder]
+          : `${tens[Math.floor(remainder / 10)]}${
+              remainder % 10 ? `-${ones[remainder % 10]}` : ''
+            }`
+      );
+    }
+    return words.join(' ');
+  };
+  const integer = Math.floor(Math.abs(value));
+  if (integer === 0) return ones[0];
+  const parts: string[] = [];
+  let remainder = integer;
+  let scaleIndex = 0;
+  while (remainder > 0 && scaleIndex < scales.length) {
+    const group = remainder % 1000;
+    if (group > 0) {
+      parts.unshift(
+        `${underThousand(group)}${scales[scaleIndex] ? ` ${scales[scaleIndex]}` : ''}`
+      );
+    }
+    remainder = Math.floor(remainder / 1000);
+    scaleIndex += 1;
+  }
+  return parts.join(' ');
+};
+
+const formatAmountInWords = (
+  amount: number,
+  currencySymbol: string,
+  arabic: boolean
+) => {
   const fixedAmount = Math.abs(amount).toFixed(2).split('.');
   const wholeAmount = Number(fixedAmount[0]);
   const minorAmount = Number(fixedAmount[1]);
+  if (!arabic) {
+    const currencyName =
+      currencySymbol === '$' ? 'US dollar(s)' : 'Syrian pound(s)';
+    const minorName = currencySymbol === '$' ? 'cent(s)' : 'piaster(s)';
+    const minorText =
+      minorAmount > 0
+        ? ` and ${integerToEnglishWords(minorAmount)} ${minorName}`
+        : '';
+    return `${integerToEnglishWords(wholeAmount)} ${currencyName}${minorText} only`;
+  }
   const currencyName = currencySymbol === '$' ? 'دولار أمريكي' : 'ليرة سورية';
   const minorName = currencySymbol === '$' ? 'سنت' : 'قرش';
   const minorText =
@@ -194,7 +278,7 @@ const formatInvoiceDate = (value: string) => {
 
 const InvoiceViewPage: React.FC = () => {
   const navigate = useNavigate();
-  const { t } = useLang();
+  const { t, isArabic, tr } = useLang();
   const { id } = useParams<{ id: string }>();
   const location = useLocation();
   const { companyId, isDemoGuest, isDemoInteractive } = useTenant();
@@ -599,7 +683,10 @@ const InvoiceViewPage: React.FC = () => {
             role="alert"
             className="no-print mb-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900"
           >
-            تعذر تحميل المرتجعات. أعد تحميل الفاتورة قبل تسجيل مرتجع جديد.
+            {tr(
+              'تعذر تحميل المرتجعات. أعد تحميل الفاتورة قبل تسجيل مرتجع جديد.',
+              'Unable to load returns. Reload the invoice before recording a return.'
+            )}
           </p>
         )}
         {returnTotal > 0 && (
@@ -620,8 +707,8 @@ const InvoiceViewPage: React.FC = () => {
           salesDocument
           title={
             invoiceData.invoiceType === 'products'
-              ? 'فاتورة منتجات'
-              : 'فاتورة عميل'
+              ? tr('فاتورة منتجات', 'Product invoice')
+              : tr('فاتورة عميل', 'Customer invoice')
           }
           englishTitle="INVOICE"
           documentNumber={normalizeEnglishNumerals(
@@ -630,9 +717,9 @@ const InvoiceViewPage: React.FC = () => {
               invoiceData.invoiceNumber
             )
           )}
-          documentNumberLabel="رقم الفاتورة"
+          documentNumberLabel={tr('رقم الفاتورة', 'Invoice number')}
           date={formatInvoiceDate(invoiceData.date)}
-          dateLabel="تاريخ الإصدار"
+          dateLabel={tr('تاريخ الإصدار', 'Issue date')}
           className="invoice-print-document"
         >
           {({ start, end, last }) => (
@@ -640,7 +727,7 @@ const InvoiceViewPage: React.FC = () => {
               <div className="invoice-parties mb-4 grid grid-cols-1 gap-3 border-b border-slate-300 pb-3 text-xs">
                 <section className="min-w-0">
                   <h2 className="mb-1 text-[20px] font-bold text-[#0044AA]">
-                    فاتورة إلى
+                    {tr('فاتورة إلى', 'Invoice to')}
                   </h2>
                   <p className="invoice-client-name text-[20px] font-bold text-[#0B1F3A]">
                     {normalizeEnglishNumerals(invoiceData.clientName)}
@@ -741,7 +828,7 @@ const InvoiceViewPage: React.FC = () => {
                   >
                     <div
                       className="invoice-total-boxes flex min-w-0 flex-col items-start gap-2"
-                      dir="rtl"
+                      dir={isArabic ? 'rtl' : 'ltr'}
                     >
                       <div className="print-summary w-full max-w-[300px] flex justify-between items-center bg-gray-50 p-2 rounded-md text-xs">
                         <span className="invoice-subtotal-label text-[18px] font-semibold text-gray-500">
@@ -776,7 +863,7 @@ const InvoiceViewPage: React.FC = () => {
                         <>
                           <div className="print-summary w-full max-w-[300px] flex justify-between items-center rounded-md border border-gray-200 bg-white p-2 text-xs">
                             <span className="font-medium text-gray-600">
-                              المبلغ المدفوع
+                              {tr('المبلغ المدفوع', 'Amount paid')}
                             </span>
                             <span className="font-bold font-mono text-gray-900">
                               {printMoney(invoiceData.paidAmount, currencySymbol)}
@@ -784,7 +871,7 @@ const InvoiceViewPage: React.FC = () => {
                           </div>
                           <div className="print-summary w-full max-w-[300px] flex justify-between items-center rounded-md border border-[#0044AA]/25 bg-[#F8FAFC] p-2 text-xs">
                             <span className="font-bold text-[#0B1F3A]">
-                              الرصيد المتبقي
+                              {tr('الرصيد المتبقي', 'Balance due')}
                             </span>
                             <span className="font-black font-mono text-[#0044AA]">
                               {printMoney(
@@ -804,15 +891,16 @@ const InvoiceViewPage: React.FC = () => {
                       dir="rtl"
                     >
                       <span className="print-amount-words-label block text-xs text-slate-500">
-                        المبلغ كتابةً
+                        {isArabic ? 'المبلغ كتابةً' : 'Amount in words'}
                       </span>
                       <strong
                         className="print-amount-words mt-1 block font-bold text-[#0B1F3A]"
                       >
                         {normalizeEnglishNumerals(
-                          formatAmountInArabicWords(
+                          formatAmountInWords(
                             invoiceData.finalTotal,
-                            currencySymbol
+                            currencySymbol,
+                            isArabic
                           )
                         )}
                       </strong>

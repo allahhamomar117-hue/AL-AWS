@@ -6,6 +6,7 @@ import { SkeletonShimmer } from '../../shared/components/PageSkeleton';
 import { useTenant } from '../../shared/contexts/tenantState';
 import CustomerSelect from '../../shared/components/CustomerSelect';
 import { supabase } from '../../utils/supabaseClient';
+import { useLang } from '../../shared/hooks/useLang';
 
 interface TrialMachine {
   id: string;
@@ -34,6 +35,7 @@ const TRIAL_COLUMNS =
 const TODAY = new Date().toISOString().slice(0, 10);
 
 const MoldTrialsSection = () => {
+  const { tr } = useLang();
   const {
     companyId,
     isDemoGuest,
@@ -130,7 +132,12 @@ const MoldTrialsSection = () => {
       !Number.isFinite(parsedAmount) ||
       parsedAmount < 0
     ) {
-      setError('أكمل بيانات الزبون والقالب والماكينة وأدخل مبلغاً صحيحاً.');
+      setError(
+        tr(
+          'أكمل بيانات الزبون والقالب والماكينة وأدخل مبلغاً صحيحاً.',
+          'Complete the customer, mold, machine, and a valid amount.'
+        )
+      );
       return;
     }
 
@@ -162,7 +169,7 @@ const MoldTrialsSection = () => {
       setPaymentStatus('paid');
       setTrialDate(TODAY);
       setTechnicalNote('');
-      setNotice('تم تسجيل تجربة القالب.');
+      setNotice(tr('تم تسجيل تجربة القالب.', 'Mold trial recorded.'));
     }
     setSaving(false);
   };
@@ -188,7 +195,12 @@ const MoldTrialsSection = () => {
     if (
       (isDemoGuest && !isDemoInteractive) ||
       !canDeleteTrials ||
-      !window.confirm(`هل تريد حذف تجربة القالب «${trial.mold_name}»؟`)
+      !window.confirm(
+        tr(
+          `هل تريد حذف تجربة القالب «${trial.mold_name}»؟`,
+          `Delete the mold trial for "${trial.mold_name}"?`
+        )
+      )
     )
       return;
     const { error: deleteError } = await supabase
@@ -199,7 +211,7 @@ const MoldTrialsSection = () => {
     if (deleteError) setError(deleteError.message);
     else {
       setTrials((current) => current.filter((item) => item.id !== trial.id));
-      setNotice('تم حذف سجل التجربة.');
+      setNotice(tr('تم حذف سجل التجربة.', 'Mold trial deleted.'));
     }
   };
 
@@ -208,15 +220,18 @@ const MoldTrialsSection = () => {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-xl font-black text-primary dark:text-surface">
-            تجريب القوالب على الماكينات
+            {tr('تجريب القوالب على الماكينات', 'Mold machine trials')}
           </h2>
           <p className="mt-1 text-xs text-secondary dark:text-secondaryLight">
-            متابعة أجور التجريب وحالات تحصيلها.
+            {tr(
+              'متابعة أجور التجريب وحالات تحصيلها.',
+              'Track trial charges and payment status.'
+            )}
           </p>
         </div>
         {isDemoGuest && !isDemoInteractive && (
           <span className="rounded-lg bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-800">
-            وضع المعاينة للقراءة فقط
+            {tr('وضع المعاينة للقراءة فقط', 'Read-only preview')}
           </span>
         )}
       </div>
@@ -241,7 +256,7 @@ const MoldTrialsSection = () => {
       <div className="grid gap-3 sm:grid-cols-2">
         <article className="rounded-xl border border-slate-200 bg-white p-3 dark:border-primary/20 dark:bg-primary">
           <p className="text-xs font-bold text-secondary dark:text-secondaryLight">
-            عدد التجارب المنفذة
+            {tr('عدد التجارب المنفذة', 'Trials completed')}
           </p>
           <p className="mt-1 text-2xl font-black text-primary dark:text-surface">
             {trials.length}
@@ -249,7 +264,7 @@ const MoldTrialsSection = () => {
         </article>
         <article className="rounded-xl border border-slate-200 bg-white p-3 dark:border-primary/20 dark:bg-primary">
           <p className="text-xs font-bold text-secondary dark:text-secondaryLight">
-            إجمالي المقبوضات من تجريب القوالب
+            {tr('إجمالي المقبوضات من تجريب القوالب', 'Total mold trial receipts')}
           </p>
           <p className="mt-1 text-lg font-black text-emerald-700 dark:text-emerald-300">
             {formatNumber(totalReceipts, 2)}{' '}
@@ -258,7 +273,7 @@ const MoldTrialsSection = () => {
           {paidLocalReceipts > 0 && (
             <p className="mt-1 text-sm font-bold text-emerald-700 dark:text-emerald-300">
               {formatNumber(paidLocalReceipts, 2)}{' '}
-              ل.س
+              {tr('ل.س', 'SYP')}
             </p>
           )}
         </article>
@@ -270,11 +285,11 @@ const MoldTrialsSection = () => {
           className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 sm:p-4"
         >
           <h3 className="mb-3 text-sm font-black text-slate-800">
-            تسجيل تجربة قالب جديدة
+            {tr('تسجيل تجربة قالب جديدة', 'Record a new mold trial')}
           </h3>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <label className="text-xs font-bold text-slate-600">
-              اسم الزبون
+              {tr('اسم الزبون', 'Customer')}
               <CustomerSelect
                 required
                 value={customerName}
@@ -284,7 +299,7 @@ const MoldTrialsSection = () => {
               />
             </label>
             <label className="text-xs font-bold text-slate-600">
-              اسم القالب المُجرَّب
+              {tr('اسم القالب المُجرَّب', 'Mold being tested')}
               <input
                 required
                 value={moldName}
@@ -293,7 +308,7 @@ const MoldTrialsSection = () => {
               />
             </label>
             <label className="text-xs font-bold text-slate-600">
-              الماكينة المستخدمة
+              {tr('الماكينة المستخدمة', 'Machine')}
               <select
                 required
                 value={machineId}
@@ -303,8 +318,8 @@ const MoldTrialsSection = () => {
               >
                 <option value="">
                   {machines.length
-                    ? 'اختر ماكينة'
-                    : 'أضف ماكينة من الإعدادات أولاً'}
+                    ? tr('اختر ماكينة', 'Choose a machine')
+                    : tr('أضف ماكينة من الإعدادات أولاً', 'Add a machine in settings first')}
                 </option>
                 {machines.map((machine) => (
                   <option key={machine.id} value={machine.id}>
@@ -314,7 +329,7 @@ const MoldTrialsSection = () => {
               </select>
             </label>
             <label className="text-xs font-bold text-slate-600">
-              المبلغ المقبوض
+              {tr('المبلغ المقبوض', 'Amount received')}
               <input
                 required
                 type="number"
@@ -326,7 +341,7 @@ const MoldTrialsSection = () => {
               />
             </label>
             <label className="text-xs font-bold text-slate-600">
-              العملة
+              {tr('العملة', 'Currency')}
               <select
                 value={currency}
                 onChange={(event) =>
@@ -334,12 +349,12 @@ const MoldTrialsSection = () => {
                 }
                 className="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal"
               >
-                <option value="$">دولار ($)</option>
-                <option value="ل.س">ليرة سورية (ل.س)</option>
+                <option value="$">{tr('دولار ($)', 'US Dollar ($)')}</option>
+                <option value="ل.س">{tr('ليرة سورية (ل.س)', 'Syrian Pound (SYP)')}</option>
               </select>
             </label>
             <label className="text-xs font-bold text-slate-600">
-              حالة الدفع
+              {tr('حالة الدفع', 'Payment status')}
               <select
                 value={paymentStatus}
                 onChange={(event) =>
@@ -347,12 +362,12 @@ const MoldTrialsSection = () => {
                 }
                 className="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal"
               >
-                <option value="paid">مدفوع</option>
-                <option value="unpaid">غير مدفوع</option>
+                <option value="paid">{tr('مدفوع', 'Paid')}</option>
+                <option value="unpaid">{tr('غير مدفوع', 'Unpaid')}</option>
               </select>
             </label>
             <label className="text-xs font-bold text-slate-600">
-              تاريخ التجربة
+              {tr('تاريخ التجربة', 'Trial date')}
               <input
                 required
                 type="date"
@@ -362,7 +377,7 @@ const MoldTrialsSection = () => {
               />
             </label>
             <label className="text-xs font-bold text-slate-600 lg:col-span-1">
-              ملاحظة فنية
+              {tr('ملاحظة فنية', 'Technical note')}
               <input
                 value={technicalNote}
                 onChange={(event) => setTechnicalNote(event.target.value)}
@@ -376,7 +391,9 @@ const MoldTrialsSection = () => {
               disabled={saving || machines.length === 0}
               className="h-10 rounded-lg bg-primary-600 px-4 text-sm font-bold text-white hover:bg-primary-700 disabled:opacity-50"
             >
-              {saving ? 'جارٍ التسجيل...' : 'حفظ التجربة'}
+              {saving
+                ? tr('جارٍ التسجيل...', 'Recording...')
+                : tr('حفظ التجربة', 'Save trial')}
             </button>
           </div>
         </form>
@@ -391,19 +408,19 @@ const MoldTrialsSection = () => {
           </div>
         ) : trials.length === 0 ? (
           <p className="p-4 text-sm text-slate-500">
-            لا توجد تجارب قوالب مسجلة.
+            {tr('لا توجد تجارب قوالب مسجلة.', 'No mold trials recorded.')}
           </p>
         ) : (
           <table className="w-full min-w-190 text-start text-sm">
             <thead className="bg-slate-50 text-xs text-slate-500 dark:bg-primaryDark">
               <tr>
-                <th className="px-3 py-3 font-bold">التاريخ</th>
-                <th className="px-3 py-3 font-bold">الزبون والقالب</th>
-                <th className="px-3 py-3 font-bold">الماكينة</th>
-                <th className="px-3 py-3 font-bold">الأجرة</th>
-                <th className="px-3 py-3 font-bold">الدفع</th>
+                <th className="px-3 py-3 font-bold">{tr('التاريخ', 'Date')}</th>
+                <th className="px-3 py-3 font-bold">{tr('الزبون والقالب', 'Customer and mold')}</th>
+                <th className="px-3 py-3 font-bold">{tr('الماكينة', 'Machine')}</th>
+                <th className="px-3 py-3 font-bold">{tr('الأجرة', 'Charge')}</th>
+                <th className="px-3 py-3 font-bold">{tr('الدفع', 'Payment')}</th>
                 {(!isDemoGuest || isDemoInteractive) && (
-                  <th className="px-3 py-3 font-bold">الإجراءات</th>
+                  <th className="px-3 py-3 font-bold">{tr('الإجراءات', 'Actions')}</th>
                 )}
               </tr>
             </thead>
@@ -431,13 +448,15 @@ const MoldTrialsSection = () => {
                   </td>
                   <td className="whitespace-nowrap px-3 py-3 font-bold text-slate-800 dark:text-surface">
                     {formatNumber(Number(trial.amount), 2)}{' '}
-                    {trial.currency}
+                    {trial.currency === 'ل.س' ? tr('ل.س', 'SYP') : trial.currency}
                   </td>
                   <td className="px-3 py-3">
                     <span
                       className={`rounded-full px-2.5 py-1 text-xs font-bold ${trial.payment_status === 'paid' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'}`}
                     >
-                      {trial.payment_status === 'paid' ? 'مدفوع' : 'غير مدفوع'}
+                      {trial.payment_status === 'paid'
+                        ? tr('مدفوع', 'Paid')
+                        : tr('غير مدفوع', 'Unpaid')}
                     </span>
                   </td>
                   {(!isDemoGuest || isDemoInteractive) && (
@@ -446,21 +465,21 @@ const MoldTrialsSection = () => {
                         <button
                           type="button"
                           onClick={() => void togglePaymentStatus(trial)}
-                          title="تغيير حالة الدفع"
-                          aria-label={`تغيير حالة دفع تجربة ${trial.mold_name}`}
+                          title={tr('تغيير حالة الدفع', 'Change payment status')}
+                          aria-label={`${tr('تغيير حالة دفع تجربة', 'Change payment status for trial')} ${trial.mold_name}`}
                           className="flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-bold text-emerald-700 hover:bg-emerald-50"
                         >
                           <LuCheck />{' '}
                           {trial.payment_status === 'paid'
-                            ? 'إلغاء الدفع'
-                            : 'تسجيل الدفع'}
+                            ? tr('إلغاء الدفع', 'Mark unpaid')
+                            : tr('تسجيل الدفع', 'Mark paid')}
                         </button>
                         {canDeleteTrials && (
                           <button
                             type="button"
                             onClick={() => void deleteTrial(trial)}
-                            title="حذف سجل التجربة"
-                            aria-label={`حذف تجربة ${trial.mold_name}`}
+                            title={tr('حذف سجل التجربة', 'Delete trial record')}
+                            aria-label={`${tr('حذف تجربة', 'Delete trial')} ${trial.mold_name}`}
                             className="flex h-8 w-8 items-center justify-center rounded-lg text-rose-600 hover:bg-rose-50"
                           >
                             <LuTrash2 />

@@ -1,4 +1,13 @@
 {
+  "app": {
+    "demo_page_title": "{{page}} | {{company}} — Interactive Demo"
+  },
+  "demo": {
+    "company_name": "Sample Plastics Factory",
+    "banner": "Interactive Demo · Changes reset on refresh.",
+    "reset": "Reset demo data",
+    "visitor_name": "Demo visitor"
+  },
   "common": {
     "loading": "Loading...",
     "save": "Save",
@@ -355,6 +364,20 @@
       "return_history_title": "Return for invoice #{{number}}"
     },
     "list": {
+      "page_title": "Invoices",
+      "read_only": "History · read only",
+      "show_form": "Back to form",
+      "history": "History",
+      "tab_customer": "Customer invoice",
+      "tab_products": "Products invoice",
+      "tab_quotes": "Price quotes",
+      "tab_deliveries": "Delivery notes",
+      "tabs_label": "Invoice sections",
+      "search_history": "Search invoice history",
+      "search_placeholder": "Search by number, customer, date, or name",
+      "product_invoices": "Product invoices",
+      "customer_invoices": "Customer invoices",
+      "document_title": "Invoice",
       "next_invoice_no": "Next invoice no.:",
       "current_date": "Current date:",
       "add_invoice": "Add new invoice",

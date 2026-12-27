@@ -1,4 +1,4 @@
-import { AR_LOCALE, formatNumber } from '../utils/format';
+import { formatNumber } from '../utils/format';
 import { PackagingEditor, PackagingRows } from './DeliveryPackaging';
 import { newItem, totals, type Packaging } from './packagingTotals';
 import {
@@ -18,6 +18,7 @@ import { useTenant } from '../shared/contexts/tenantState';
 import CustomerSelect from '../shared/components/CustomerSelect';
 import { supabase } from '../utils/supabaseClient';
 import { formatDocumentNumber } from '../pages/Invoices/invoiceNumber';
+import { useLang } from '../shared/hooks/useLang';
 
 const DELIVERY_COLUMNS =
   'id, company_id, document_number, customer_name, product_name, production_run_id, batch_number, packaging_details, quantity_kg, quantity_pieces, driver_name, vehicle_number, delivery_date, signature_data_url, signature_name, signature_signed_at';
@@ -84,6 +85,7 @@ const SignaturePad = ({
   onCancel,
   onSave,
 }: SignaturePadProps) => {
+  const { tr } = useLang();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const strokesRef = useRef<SignatureStroke[]>([]);
   const drawingRef = useRef(false);
@@ -183,7 +185,7 @@ const SignaturePad = ({
   return (
     <div className="space-y-3 rounded-xl border border-[#0044AA]/20 bg-blue-50/50 p-3">
       <label className="block text-xs font-medium text-slate-700">
-        اسم المستلم / السائق
+        {tr('اسم المستلم / السائق', 'Recipient / driver name')}
         <input
           value={signerName}
           onChange={(event) => setSignerName(event.target.value)}
@@ -193,7 +195,7 @@ const SignaturePad = ({
       </label>
       <canvas
         ref={canvasRef}
-        aria-label="مساحة رسم التوقيع"
+        aria-label={tr('مساحة رسم التوقيع', 'Signature drawing area')}
         onPointerDown={startStroke}
         onPointerMove={continueStroke}
         onPointerUp={() => {
@@ -211,7 +213,7 @@ const SignaturePad = ({
           disabled={!hasInk || saving}
           className="inline-flex h-10 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-700 disabled:opacity-50"
         >
-          <LuEraser aria-hidden="true" /> مسح
+          <LuEraser aria-hidden="true" /> {tr('مسح', 'Clear')}
         </button>
         <button
           type="button"
@@ -219,7 +221,9 @@ const SignaturePad = ({
           disabled={!hasInk || !signerName.trim() || saving}
           className="h-10 rounded-lg bg-brand px-4 text-sm text-white disabled:opacity-50"
         >
-          {saving ? 'جارٍ حفظ التوقيع...' : 'حفظ التوقيع'}
+          {saving
+            ? tr('جارٍ حفظ التوقيع...', 'Saving signature...')
+            : tr('حفظ التوقيع', 'Save signature')}
         </button>
         <button
           type="button"
@@ -227,7 +231,7 @@ const SignaturePad = ({
           disabled={saving}
           className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-700"
         >
-          إلغاء
+          {tr('إلغاء', 'Cancel')}
         </button>
       </div>
     </div>
@@ -240,6 +244,7 @@ const DeliveryNotesTab = ({
   historyOnly,
   searchTerm,
 }: DeliveryNotesTabProps) => {
+  const { isArabic, tr } = useLang();
   const {
     companyId,
     membership,
@@ -255,7 +260,9 @@ const DeliveryNotesTab = ({
   const [notes, setNotes] = useState<DeliveryNote[]>([]);
   const [selectedRunId, setSelectedRunId] = useState('');
   const [packaging, setPackaging] = useState<Packaging>({ items: [newItem()], note: '' });
-  const productName = packaging.items.map(item => item.name.trim()).join('، ');
+  const productName = packaging.items
+    .map((item) => item.name.trim())
+    .join(isArabic ? '، ' : ', ');
   const { kg, pieces } = totals(packaging.items);
   const [batchNumber, setBatchNumber] = useState('1');
   const [driverName, setDriverName] = useState('');
@@ -387,7 +394,9 @@ const DeliveryNotesTab = ({
         setError(
           runResult.error?.message ??
             noteResult.error?.message ??
-            'تعذر تحميل بيانات التسليم.'
+            isArabic
+              ? 'تعذر تحميل بيانات التسليم.'
+              : 'Unable to load delivery data.'
         );
       }
       const loadedRuns = (runResult.data ?? []) as unknown as ProductionRun[];
@@ -402,7 +411,7 @@ const DeliveryNotesTab = ({
     return () => {
       active = false;
     };
-  }, [companyId, customerName, historyOnly, refreshKey, operator, customAccess]);
+  }, [companyId, customerName, historyOnly, refreshKey, operator, customAccess, isArabic]);
 
   const printDeliveryNote = async (noteId: string) => {
     setLoadingPreviewNoteId(noteId);
@@ -417,7 +426,8 @@ const DeliveryNotesTab = ({
         .eq('company_id', companyId)
         .maybeSingle();
       if (loadError) throw new Error(loadError.message);
-      if (!data) throw new Error('لم يتم العثور على سند التسليم.');
+      if (!data)
+        throw new Error(tr('لم يتم العثور على سند التسليم.', 'Delivery note not found.'));
       const latestNote = data as unknown as DeliveryNote;
       setNotes((current) =>
         current.map((note) =>
@@ -428,8 +438,8 @@ const DeliveryNotesTab = ({
     } catch (caught: unknown) {
       setError(
         caught instanceof Error
-          ? `تعذر تحديث بيانات سند التسليم من قاعدة البيانات: ${caught.message}`
-          : 'تعذر تحديث بيانات سند التسليم من قاعدة البيانات.'
+          ? `${tr('تعذر تحديث بيانات سند التسليم من قاعدة البيانات:', 'Unable to refresh delivery note from the database:')} ${caught.message}`
+          : tr('تعذر تحديث بيانات سند التسليم من قاعدة البيانات.', 'Unable to refresh delivery note from the database.')
       );
     } finally {
       setLoadingPreviewNoteId(null);
@@ -463,11 +473,12 @@ const DeliveryNotesTab = ({
         )
         .maybeSingle();
       if (saveError) throw new Error(saveError.message);
-      if (!updatedNote) throw new Error('لم يتم تحديث سجل إشعار التسليم.');
+      if (!updatedNote)
+        throw new Error(tr('لم يتم تحديث سجل إشعار التسليم.', 'Delivery note was not updated.'));
       const savedSignature =
         updatedNote as unknown as DeliveryNoteSignatureRow;
-      setNotice('تم حفظ التوقيع في إشعار التسليم.');
-      setSignatureNotice('تم حفظ التوقيع في قاعدة البيانات.');
+      setNotice(tr('تم حفظ التوقيع في إشعار التسليم.', 'Signature saved to delivery note.'));
+      setSignatureNotice(tr('تم حفظ التوقيع في قاعدة البيانات.', 'Signature saved to database.'));
       setNotes((current) =>
         current.map((item) =>
           item.id === note.id ? { ...item, ...savedSignature } : item
@@ -477,8 +488,8 @@ const DeliveryNotesTab = ({
     } catch (caught: unknown) {
       setSignatureError(
         caught instanceof Error
-          ? `تعذر حفظ التوقيع في قاعدة البيانات: ${caught.message}`
-          : 'تعذر حفظ التوقيع في قاعدة البيانات. تحقق من الاتصال والصلاحيات.'
+          ? `${tr('تعذر حفظ التوقيع في قاعدة البيانات:', 'Unable to save signature to database:')} ${caught.message}`
+          : tr('تعذر حفظ التوقيع في قاعدة البيانات. تحقق من الاتصال والصلاحيات.', 'Unable to save signature. Check your connection and permissions.')
       );
     } finally {
       setSavingSignature(false);
@@ -505,7 +516,12 @@ const DeliveryNotesTab = ({
       !driverName.trim() ||
       !vehicleNumber.trim()
     ) {
-      setError('تحقق من الزبون والصنف والدفعة والكميات وبيانات السائق والسيارة.');
+      setError(
+        tr(
+          'تحقق من الزبون والصنف والدفعة والكميات وبيانات السائق والسيارة.',
+          'Check the customer, product, batch, quantities, driver, and vehicle details.'
+        )
+      );
       return;
     }
 
@@ -537,13 +553,15 @@ const DeliveryNotesTab = ({
       setDeliveryDate(TODAY);
       setNotice(
         selectedRun
-          ? 'تم حفظ إشعار التسليم وتحديث رصيد التشغيل.'
-          : 'تم حفظ إشعار التسليم.'
+          ? tr('تم حفظ إشعار التسليم وتحديث رصيد التشغيل.', 'Delivery note saved and production balance updated.')
+          : tr('تم حفظ إشعار التسليم.', 'Delivery note saved.')
       );
       setRefreshKey((current) => current + 1);
     } catch (caught: unknown) {
       setError(
-        caught instanceof Error ? caught.message : 'تعذر حفظ إشعار التسليم.'
+        caught instanceof Error
+          ? caught.message
+          : tr('تعذر حفظ إشعار التسليم.', 'Unable to save delivery note.')
       );
     } finally {
       setSaving(false);
@@ -571,7 +589,7 @@ const DeliveryNotesTab = ({
 
       {isDemoGuest && !isDemoInteractive && (
         <span className="inline-flex rounded-lg bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-800">
-          وضع المعاينة للقراءة فقط
+          {tr('وضع المعاينة للقراءة فقط', 'Read-only preview')}
         </span>
       )}
 
@@ -583,16 +601,19 @@ const DeliveryNotesTab = ({
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-lg font-black text-slate-900">
-                إشعار تسليم جديد
+                {tr('إشعار تسليم جديد', 'New delivery note')}
               </h2>
               <p className="mt-1 text-xs text-slate-500">
-                اختر صنفًا من تشغيل الزبون أو اكتب اسم صنف جديد.
+                {tr(
+                  'اختر صنفًا من تشغيل الزبون أو اكتب اسم صنف جديد.',
+                  'Choose an item from the customer production run or enter a new item.'
+                )}
               </p>
             </div>
           </div>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <label className="text-xs font-bold text-slate-600">
-              اسم الزبون
+              {tr('اسم الزبون', 'Customer')}
               <CustomerSelect
                 required
                 value={customerName}
@@ -608,11 +629,11 @@ const DeliveryNotesTab = ({
                   }
                 }}
                 disabled={loadingCustomers || customers.length === 0}
-                placeholder="اختر زبوناً مسجلاً"
+                placeholder={tr('اختر زبوناً مسجلاً', 'Choose a registered customer')}
               />
             </label>
             <label className="text-xs font-bold text-slate-600">
-              رقم الدفعة
+              {tr('رقم الدفعة', 'Batch number')}
               <input
                 required
                 type="number"
@@ -624,7 +645,7 @@ const DeliveryNotesTab = ({
               />
             </label>
             <label className="text-xs font-bold text-slate-600 sm:col-span-2">
-              تشغيل جاري (اختياري)
+              {tr('تشغيل جاري (اختياري)', 'Production run (optional)')}
               <select
                 value={selectedRunId}
                 onChange={(event) => {
@@ -639,15 +660,15 @@ const DeliveryNotesTab = ({
                 disabled={packaging.items.length > 1 || loadingCustomerData || runs.length === 0}
                 className="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal"
               >
-                <option value="">بدون ربط بتشغيل</option>
+                <option value="">{tr('بدون ربط بتشغيل', 'No linked production run')}</option>
                 {runs
                   .filter(
                     (run) => run.produced_quantity > run.delivered_quantity
                   )
                   .map((run) => (
                     <option key={run.id} value={run.id}>
-                      {run.product_name} · متبقي{' '}
-                      {run.produced_quantity - run.delivered_quantity} قطعة ·{' '}
+                      {run.product_name} · {tr('متبقي', 'remaining')}{' '}
+                      {run.produced_quantity - run.delivered_quantity} {tr('قطعة', 'pieces')} ·{' '}
                       {run.run_date}
                     </option>
                   ))}
@@ -655,7 +676,7 @@ const DeliveryNotesTab = ({
             </label>
             <PackagingEditor value={packaging} change={setPackaging} linked={!!selectedRunId} />
             <label className="text-xs font-bold text-slate-600">
-              اسم السائق
+              {tr('اسم السائق', 'Driver name')}
               <input
                 required
                 value={driverName}
@@ -664,7 +685,7 @@ const DeliveryNotesTab = ({
               />
             </label>
             <label className="text-xs font-bold text-slate-600">
-              رقم السيارة
+              {tr('رقم السيارة', 'Vehicle number')}
               <input
                 required
                 value={vehicleNumber}
@@ -673,7 +694,7 @@ const DeliveryNotesTab = ({
               />
             </label>
             <label className="text-xs font-bold text-slate-600">
-              التاريخ
+              {tr('التاريخ', 'Date')}
               <input
                 required
                 type="date"
@@ -694,7 +715,9 @@ const DeliveryNotesTab = ({
               }
               className="h-10 rounded-lg bg-primary-700 px-5 text-sm font-bold text-white hover:bg-primary-800 disabled:opacity-50"
             >
-              {saving ? 'جارٍ حفظ الإشعار...' : 'حفظ إشعار التسليم'}
+              {saving
+                ? tr('جارٍ حفظ الإشعار...', 'Saving delivery note...')
+                : tr('حفظ إشعار التسليم', 'Save delivery note')}
             </button>
           </div>
         </form>
@@ -705,11 +728,11 @@ const DeliveryNotesTab = ({
         <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
           <h2 className="font-black text-slate-800">
             {historyOnly
-              ? 'سجل إشعارات التسليم'
-              : `إشعارات التسليم ${customerName ? `· ${customerName}` : ''}`}
+              ? tr('سجل إشعارات التسليم', 'Delivery note history')
+              : `${tr('إشعارات التسليم', 'Delivery notes')} ${customerName ? `· ${customerName}` : ''}`}
           </h2>
           <span className="text-xs text-slate-500">
-            {filteredNotes.length} دفعة
+            {filteredNotes.length} {tr('دفعة', 'batches')}
           </span>
         </div>
         {loadingCustomerData ? (
@@ -720,7 +743,7 @@ const DeliveryNotesTab = ({
           </div>
         ) : filteredNotes.length === 0 ? (
           <p className="p-4 text-sm text-slate-500">
-            لا توجد دفعات تسليم لهذا الزبون.
+            {tr('لا توجد دفعات تسليم لهذا الزبون.', 'No delivery batches for this customer.')}
           </p>
         ) : (
           <>
@@ -744,18 +767,22 @@ const DeliveryNotesTab = ({
                           : 'bg-amber-50 text-amber-800'
                       }`}
                     >
-                      {note.signature_data_url ? 'موقّع' : 'بانتظار التوقيع'}
+                      {note.signature_data_url
+                        ? tr('موقّع', 'Signed')
+                        : tr('بانتظار التوقيع', 'Awaiting signature')}
                     </span>
                     {!operator && note.invoice_id && (
                       <span className="shrink-0 rounded-full bg-emerald-100 px-2 py-1 text-[10px] font-bold text-emerald-800">
-                        تمت الفوترة
+                        {tr('تمت الفوترة', 'Invoiced')}
                       </span>
                     )}
                   </div>
                   <p className="truncate text-xs text-slate-600">
-                    {note.delivery_date} · {formatNumber(note.quantity_kg, 3)} كغ
+                    {note.delivery_date} · {formatNumber(note.quantity_kg, 3)} {tr('كغ', 'kg')}
                     {' · '}
-                    {note.quantity_pieces ? formatNumber(note.quantity_pieces, 0) + ' قطعة' : '—'}
+                    {note.quantity_pieces
+                      ? `${formatNumber(note.quantity_pieces, 0)} ${tr('قطعة', 'pieces')}`
+                      : '—'}
                   </p>
                   <button
                     type="button"
@@ -765,8 +792,8 @@ const DeliveryNotesTab = ({
                   >
                     <LuEye aria-hidden="true" />{' '}
                     {loadingPreviewNoteId === note.id
-                      ? 'جارٍ التحديث...'
-                      : 'معاينة وطباعة'}
+                      ? tr('جارٍ التحديث...', 'Refreshing...')
+                      : tr('معاينة وطباعة', 'Preview and print')}
                   </button>
                 </article>
               ))}
@@ -784,13 +811,13 @@ const DeliveryNotesTab = ({
                 </colgroup>
                 <thead className="bg-slate-50 text-xs text-slate-500">
                   <tr>
-                    <th className="px-3 py-3">الدفعة</th>
-                    <th className="px-3 py-3">الصنف</th>
-                    <th className="px-3 py-3">الكمية</th>
-                    <th className="px-3 py-3">السائق والسيارة</th>
-                    <th className="px-3 py-3">التاريخ</th>
-                    <th className="px-3 py-3">التوقيع</th>
-                    <th className="px-3 py-3">المستند والإجراء</th>
+                    <th className="px-3 py-3">{tr('الدفعة', 'Batch')}</th>
+                    <th className="px-3 py-3">{tr('الصنف', 'Item')}</th>
+                    <th className="px-3 py-3">{tr('الكمية', 'Quantity')}</th>
+                    <th className="px-3 py-3">{tr('السائق والسيارة', 'Driver and vehicle')}</th>
+                    <th className="px-3 py-3">{tr('التاريخ', 'Date')}</th>
+                    <th className="px-3 py-3">{tr('التوقيع', 'Signature')}</th>
+                    <th className="px-3 py-3">{tr('المستند والإجراء', 'Document and action')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -799,11 +826,11 @@ const DeliveryNotesTab = ({
                       <td className="wrap-break-word px-2 py-3 font-bold">
                         {formatDocumentNumber('D', note.document_number)}
                         <span className="block font-normal">
-                          الدفعة رقم {note.batch_number}
+                          {tr('الدفعة رقم', 'Batch')} {note.batch_number}
                         </span>
                         {!operator && note.invoice_id && (
                           <span className="mt-1 inline-block rounded-full bg-emerald-100 px-2 py-1 text-[10px] font-semibold text-emerald-800">
-                            تمت الفوترة
+                            {tr('تمت الفوترة', 'Invoiced')}
                           </span>
                         )}
                       </td>
@@ -815,8 +842,10 @@ const DeliveryNotesTab = ({
                           '—'}
                       </td>
                       <td className="wrap-break-word px-2 py-3">
-                        {formatNumber(note.quantity_kg, 3)} كغ ·{' '}
-                        {note.quantity_pieces ? formatNumber(note.quantity_pieces, 0) + ' قطعة' : '—'}
+                        {formatNumber(note.quantity_kg, 3)} {tr('كغ', 'kg')} ·{' '}
+                        {note.quantity_pieces
+                          ? `${formatNumber(note.quantity_pieces, 0)} ${tr('قطعة', 'pieces')}`
+                          : '—'}
                       </td>
                       <td className="wrap-break-word px-2 py-3">
                         {note.driver_name} · {note.vehicle_number}
@@ -827,11 +856,11 @@ const DeliveryNotesTab = ({
                       <td className="wrap-break-word px-2 py-3">
                         {note.signature_data_url ? (
                           <span className="font-semibold text-emerald-700">
-                            موقّع · {note.signature_name || note.driver_name}
+                            {tr('موقّع', 'Signed')} · {note.signature_name || note.driver_name}
                           </span>
                         ) : (
                           <span className="text-slate-500">
-                            بانتظار التوقيع
+                            {tr('بانتظار التوقيع', 'Awaiting signature')}
                           </span>
                         )}
                       </td>
@@ -845,8 +874,8 @@ const DeliveryNotesTab = ({
                           >
                             <LuEye aria-hidden="true" />{' '}
                             {loadingPreviewNoteId === note.id
-                              ? 'جارٍ التحديث...'
-                              : 'معاينة'}
+                              ? tr('جارٍ التحديث...', 'Refreshing...')
+                              : tr('معاينة', 'Preview')}
                           </button>
                         </div>
                       </td>
@@ -866,20 +895,20 @@ const DeliveryNotesTab = ({
           className="fixed inset-0 z-[9999] flex flex-col overflow-hidden bg-slate-950/50 p-2 sm:p-4 print:hidden"
           role="dialog"
           aria-modal="true"
-          aria-label="معاينة إشعار التسليم"
+          aria-label={tr('معاينة إشعار التسليم', 'Delivery note preview')}
         >
           <div className="my-auto flex max-h-full min-h-0 w-full max-w-5xl flex-col self-center overflow-hidden rounded-xl bg-white shadow-xl">
             <div className="no-print z-10 flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white p-3 sm:flex-nowrap sm:gap-3 sm:p-4 print:hidden">
               <h2 className="w-full text-sm font-semibold leading-5 text-slate-800 sm:min-w-0 sm:flex-1 sm:truncate sm:text-base">
                 {formatDocumentNumber('D', noteBeingPrinted.document_number)} ·
-                سند تسليم بضائع
+                {tr('سند تسليم بضائع', 'Delivery note')}
               </h2>
               <div className="flex shrink-0 items-center gap-2">
-                <PrintButton>طباعة</PrintButton>
+                <PrintButton>{tr('طباعة', 'Print')}</PrintButton>
                 <button
                   type="button"
                   onClick={() => setPrintingNoteId(null)}
-                  aria-label="إغلاق المعاينة"
+                  aria-label={tr('إغلاق المعاينة', 'Close preview')}
                   className="flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50"
                 >
                   <LuX aria-hidden="true" />
@@ -890,21 +919,21 @@ const DeliveryNotesTab = ({
               <div ref={previewRef}>
               <PrintLayout
                 salesDocument
-                title="سند تسليم بضائع"
+                title={tr('سند تسليم بضائع', 'Delivery note')}
                 englishTitle="DELIVERY NOTE"
                 documentNumber={formatDocumentNumber(
                   'D',
                   noteBeingPrinted.document_number
                 )}
-                documentNumberLabel="رقم السند"
+                documentNumberLabel={tr('رقم السند', 'Document number')}
                 date={noteBeingPrinted.delivery_date}
-                dateLabel="تاريخ التسليم"
+                dateLabel={tr('تاريخ التسليم', 'Delivery date')}
                 showSignatures={false}
                 className="delivery-note-print-document"
                 footerContent={
                 <section className="delivery-signature-grid grid grid-cols-1 justify-items-end text-right text-xs">
                   <div className="w-64 max-w-full p-3">
-                    <p className="font-bold">توقيع السائق المستلم</p>
+                    <p className="font-bold">{tr('توقيع السائق المستلم', 'Receiving driver signature')}</p>
                     <p className="mt-1">
                       {noteBeingPrinted.signature_name ||
                         noteBeingPrinted.driver_name}
@@ -913,7 +942,7 @@ const DeliveryNotesTab = ({
                       {noteBeingPrinted.signature_data_url && (
                         <img
                           src={noteBeingPrinted.signature_data_url}
-                          alt="التوقيع الإلكتروني للمستلم"
+                          alt={tr('التوقيع الإلكتروني للمستلم', 'Recipient electronic signature')}
                           className="mx-auto max-h-full max-w-full object-contain"
                         />
                       )}
@@ -924,25 +953,25 @@ const DeliveryNotesTab = ({
               >
               <div className="delivery-parties mb-4 grid grid-cols-2 gap-3 border-b border-slate-300 pb-3 text-xs">
                 <section>
-                  <h2 className="mb-1 font-black text-[#0044AA]">العميل</h2>
+                  <h2 className="mb-1 font-black text-[#0044AA]">{tr('العميل', 'Customer')}</h2>
                   <p className="text-base font-black text-[#0B1F3A]">
                     {noteBeingPrinted.customer_name}
                   </p>
                 </section>
                 <section className="border-s border-slate-300 ps-3">
                   <h2 className="mb-1 font-black text-[#0044AA]">
-                    بيانات النقل
+                    {tr('بيانات النقل', 'Transport details')}
                   </h2>
                   <p className="flex justify-between gap-2">
-                    <span>رقم الدفعة</span>
+                    <span>{tr('رقم الدفعة', 'Batch number')}</span>
                     <strong>{noteBeingPrinted.batch_number}</strong>
                   </p>
                   <p className="mt-1 flex justify-between gap-2">
-                    <span>اسم السائق</span>
+                    <span>{tr('اسم السائق', 'Driver name')}</span>
                     <strong>{noteBeingPrinted.driver_name}</strong>
                   </p>
                   <p className="mt-1 flex justify-between gap-2">
-                    <span>رقم السيارة</span>
+                    <span>{tr('رقم السيارة', 'Vehicle number')}</span>
                     <strong>{noteBeingPrinted.vehicle_number}</strong>
                   </p>
                 </section>
@@ -952,10 +981,14 @@ const DeliveryNotesTab = ({
                 <thead>
                   <tr>
                     <th className="p-2">#</th>
-                    <th className="p-2">الصنف</th>
-                    <th className="p-2">{noteBeingPrinted.packaging_details ? 'تفاصيل الأكياس' : 'الصباغ'}</th>
-                    <th className="p-2">العدد (قطعة)</th>
-                    <th className="p-2">الوزن (كغ)</th>
+                    <th className="p-2">{tr('الصنف', 'Item')}</th>
+                    <th className="p-2">
+                      {noteBeingPrinted.packaging_details
+                        ? tr('تفاصيل الأكياس', 'Packaging details')
+                        : tr('الصباغ', 'Dye')}
+                    </th>
+                    <th className="p-2">{tr('العدد (قطعة)', 'Quantity (pieces)')}</th>
+                    <th className="p-2">{tr('الوزن (كغ)', 'Weight (kg)')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -971,7 +1004,9 @@ const DeliveryNotesTab = ({
                           : null)) ??
                         '—'}
                     </td>
-                    <td className="border-b border-slate-200 p-2">غير محدد</td>
+                    <td className="border-b border-slate-200 p-2">
+                      {tr('غير محدد', 'Not specified')}
+                    </td>
                     <td className="border-b border-slate-200 p-2 font-bold">
                       {noteBeingPrinted.quantity_pieces ? formatNumber(noteBeingPrinted.quantity_pieces, 0) : '—'}
                     </td>
@@ -981,7 +1016,7 @@ const DeliveryNotesTab = ({
                   </tr>}
                   <tr className="delivery-total font-black text-[#0B2B4B]">
                     <td colSpan={3} className="p-2 text-left">
-                      الإجمالي
+                      {tr('الإجمالي', 'Total')}
                     </td>
                     <td className="p-2">
                       {noteBeingPrinted.quantity_pieces ? formatNumber(noteBeingPrinted.quantity_pieces, 0) : '—'}
@@ -998,11 +1033,11 @@ const DeliveryNotesTab = ({
               <section className="no-print mx-auto max-w-[210mm] bg-white mt-5 rounded-xl border border-slate-200 p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="text-sm font-semibold text-slate-800">
-                    توقيع المستلم / السائق
+                    {tr('توقيع المستلم / السائق', 'Recipient / driver signature')}
                   </h3>
                   {noteBeingPrinted.signature_data_url ? (
                     <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700">
-                      تم الاستلام والتوقيع
+                      {tr('تم الاستلام والتوقيع', 'Received and signed')}
                     </span>
                   ) : isDemoGuest && !isDemoInteractive ? null : (
                     <button
@@ -1014,7 +1049,7 @@ const DeliveryNotesTab = ({
                       }}
                       className="inline-flex h-9 items-center gap-2 rounded-lg bg-brand px-3 text-sm text-white"
                     >
-                      <LuPenLine aria-hidden="true" /> توقيع الآن
+                      <LuPenLine aria-hidden="true" /> {tr('توقيع الآن', 'Sign now')}
                     </button>
                   )}
                 </div>
@@ -1059,7 +1094,7 @@ const DeliveryNotesTab = ({
                   <div className="mt-3 flex flex-wrap items-center gap-3">
                     <img
                       src={noteBeingPrinted.signature_data_url}
-                      alt={`توقيع ${noteBeingPrinted.signature_name ?? 'المستلم'}`}
+                      alt={`${tr('توقيع', 'Signature')} ${noteBeingPrinted.signature_name ?? tr('المستلم', 'recipient')}`}
                       className="h-20 max-w-full border-b border-slate-300 object-contain"
                     />
                     <div className="text-xs text-slate-600">
@@ -1068,14 +1103,17 @@ const DeliveryNotesTab = ({
                         {noteBeingPrinted.signature_signed_at
                           ? new Date(
                               noteBeingPrinted.signature_signed_at
-                            ).toLocaleString(AR_LOCALE)
+                            ).toLocaleString(isArabic ? 'ar' : 'en-US')
                           : '—'}
                       </p>
                     </div>
                   </div>
                 ) : (
                   <p className="mt-2 text-xs text-slate-500">
-                    لم يُسجّل توقيع لهذا الإشعار بعد.
+                    {tr(
+                      'لم يُسجّل توقيع لهذا الإشعار بعد.',
+                      'No signature has been recorded for this delivery note.'
+                    )}
                   </p>
                 )}
               </section>

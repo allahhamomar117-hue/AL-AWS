@@ -26,6 +26,7 @@ import {
 import { supabase } from '../../utils/supabaseClient';
 import type { InvoicePrefill } from './AddInvoiceModal';
 import { formatDocumentNumber } from './invoiceNumber';
+import { useLang } from '../../shared/hooks/useLang';
 
 interface QuoteMachine {
   id: string;
@@ -75,9 +76,6 @@ interface CustomerOption {
 }
 
 const TODAY = new Date().toISOString().slice(0, 10);
-const DEFAULT_INTRO =
-  'نقدّم لكم تفاصيل أجرة التصنيع لكل كيلوغرام وفق العملة المعتمدة.';
-
 const createDraftItem = (): QuoteItemDraft => ({
   draftId: crypto.randomUUID(),
   item_name: '',
@@ -120,6 +118,7 @@ const PriceQuotesTab = ({
   historyOnly,
   searchTerm,
 }: PriceQuotesTabProps) => {
+  const { isArabic, tr } = useLang();
   const {
     companyId,
     appSettings,
@@ -127,7 +126,10 @@ const PriceQuotesTab = ({
     isDemoInteractive,
     notifyDemoBlocked,
   } = useTenant();
-  const currencySymbol = appSettings.currency_symbol || '$';
+  const currencySymbol =
+    appSettings.currency_symbol === 'ل.س' && !isArabic
+      ? 'SYP'
+      : appSettings.currency_symbol || '$';
   const defaultCurrency: FinancialCurrency =
     currencySymbol === 'ل.س' ? 'ل.س' : '$';
   const financialAmount = useFinancialAmount(defaultCurrency);
@@ -135,8 +137,15 @@ const PriceQuotesTab = ({
   const [quoteItems, setQuoteItems] = useState<PriceQuoteItem[]>([]);
   const [machines, setMachines] = useState<QuoteMachine[]>([]);
   const [customers, setCustomers] = useState<CustomerOption[]>([]);
-  const [title, setTitle] = useState('تكلفة حقن PPR');
-  const [introText, setIntroText] = useState(DEFAULT_INTRO);
+  const [title, setTitle] = useState(() =>
+    tr('تكلفة حقن PPR', 'PPR injection cost')
+  );
+  const [introText, setIntroText] = useState(() =>
+    tr(
+      'نقدّم لكم تفاصيل أجرة التصنيع لكل كيلوغرام وفق العملة المعتمدة.',
+      'This quotation details the manufacturing cost per kilogram in the selected currency.'
+    )
+  );
   const [customerName, setCustomerName] = useState('');
   const [quoteDate, setQuoteDate] = useState(TODAY);
   const [draftItems, setDraftItems] = useState<QuoteItemDraft[]>([
@@ -201,7 +210,7 @@ const PriceQuotesTab = ({
   }, [companyId]);
 
   const machineOption = (machine: QuoteMachine) =>
-    `${normalizeEnglishNumerals(machine.name)} · ${formatNumber(machine.default_hourly_rate)} ${currencySymbol}/ساعة`;
+    `${normalizeEnglishNumerals(machine.name)} · ${formatNumber(machine.default_hourly_rate)} ${currencySymbol}/${tr('ساعة', 'hour')}`;
 
   const selectedQuote = quotes.find((quote) => quote.id === selectedQuoteId);
   const selectedItems = selectedQuote
@@ -227,16 +236,16 @@ const PriceQuotesTab = ({
           item_subtitle: machineDisplayName(item.machine_name),
           item_reference: '',
           item_material_type: '',
-          item_material_qty: `${item.total_kg} كغ`,
-          item_weight: `${item.total_kg} كغ`,
-          item_time: `${item.production_hours} ساعة`,
-          item_total_time: `${item.production_hours} ساعة`,
+          item_material_qty: `${item.total_kg} ${tr('كغ', 'kg')}`,
+          item_weight: `${item.total_kg} ${tr('كغ', 'kg')}`,
+          item_time: `${item.production_hours} ${tr('ساعة', 'hours')}`,
+          item_total_time: `${item.production_hours} ${tr('ساعة', 'hours')}`,
           item_quantity: Number(item.total_kg),
           item_price: costPerKg,
         };
       });
     if (items.length === 0) {
-      setError('لا يحتوي عرض السعر على بنود قابلة للتحويل.');
+      setError(tr('لا يحتوي عرض السعر على بنود قابلة للتحويل.', 'This quote has no items to convert.'));
       return;
     }
     onConvertToInvoice({
@@ -249,7 +258,9 @@ const PriceQuotesTab = ({
           ...item,
           item_subtitle: [
             item.item_subtitle,
-            quoteItem?.note ? `ملاحظة: ${quoteItem.note}` : '',
+            quoteItem?.note
+              ? `${tr('ملاحظة:', 'Note:')} ${quoteItem.note}`
+              : '',
           ]
             .filter(Boolean)
             .join(' · '),
@@ -277,7 +288,7 @@ const PriceQuotesTab = ({
       return;
     }
     if (!customers.some((customer) => customer.name === customerName)) {
-      setError('اختر زبوناً مسجلاً من القائمة.');
+      setError(tr('اختر زبوناً مسجلاً من القائمة.', 'Choose a registered customer.'));
       return;
     }
     const hasInvalidItem = draftItems.some((item) => {
@@ -296,7 +307,12 @@ const PriceQuotesTab = ({
       );
     });
     if (hasInvalidItem) {
-      setError('أكمل بيانات كل بند وتأكد من صحة ساعات الإنتاج والكميات.');
+      setError(
+        tr(
+          'أكمل بيانات كل بند وتأكد من صحة ساعات الإنتاج والكميات.',
+          'Complete each item and check that production hours and quantities are valid.'
+        )
+      );
       return;
     }
     if (
@@ -309,7 +325,12 @@ const PriceQuotesTab = ({
           ) === null
       )
     ) {
-      setError('أدخل سعر صرف صحيحاً لتحويل مبالغ العرض إلى الدولار.');
+      setError(
+        tr(
+          'أدخل سعر صرف صحيحاً لتحويل مبالغ العرض إلى الدولار.',
+          'Enter a valid exchange rate to convert quote amounts to USD.'
+        )
+      );
       return;
     }
 
@@ -405,15 +426,22 @@ const PriceQuotesTab = ({
       ]);
       setSelectedQuoteId(createdQuote.id);
       setEditingQuoteId(null);
-      setTitle('تكلفة حقن PPR');
-      setIntroText(DEFAULT_INTRO);
+      setTitle(tr('تكلفة حقن PPR', 'PPR injection cost'));
+      setIntroText(
+        tr(
+          'نقدّم لكم تفاصيل أجرة التصنيع لكل كيلوغرام وفق العملة المعتمدة.',
+          'This quotation details the manufacturing cost per kilogram in the selected currency.'
+        )
+      );
       setCustomerName('');
       setQuoteDate(TODAY);
       setDraftItems([createDraftItem()]);
-      setNotice('تم حفظ عرض السعر وبنوده.');
+      setNotice(tr('تم حفظ عرض السعر وبنوده.', 'Quote and items saved.'));
     } catch (caught: unknown) {
       setError(
-        caught instanceof Error ? caught.message : 'تعذر حفظ عرض السعر.'
+        caught instanceof Error
+          ? caught.message
+          : tr('تعذر حفظ عرض السعر.', 'Unable to save quote.')
       );
     } finally {
       setSaving(false);
@@ -454,7 +482,15 @@ const PriceQuotesTab = ({
       notifyDemoBlocked();
       return;
     }
-    if (!window.confirm(`هل تريد حذف عرض السعر «${quote.title}»؟`)) return;
+    if (
+      !window.confirm(
+        tr(
+          `هل تريد حذف عرض السعر «${quote.title}»؟`,
+          `Delete the quote "${quote.title}"?`
+        )
+      )
+    )
+      return;
 
     setSaving(true);
     setError('');
@@ -472,15 +508,20 @@ const PriceQuotesTab = ({
         current.filter((item) => item.price_quote_id !== quote.id)
       );
       if (selectedQuoteId === quote.id) setSelectedQuoteId(null);
-      setNotice('تم حذف عرض السعر.');
+      setNotice(tr('تم حذف عرض السعر.', 'Quote deleted.'));
     }
     setSaving(false);
   };
 
   const cancelQuoteEdit = () => {
     setEditingQuoteId(null);
-    setTitle('تكلفة حقن PPR');
-    setIntroText(DEFAULT_INTRO);
+    setTitle(tr('تكلفة حقن PPR', 'PPR injection cost'));
+    setIntroText(
+      tr(
+        'نقدّم لكم تفاصيل أجرة التصنيع لكل كيلوغرام وفق العملة المعتمدة.',
+        'This quotation details the manufacturing cost per kilogram in the selected currency.'
+      )
+    );
     setCustomerName('');
     setQuoteDate(TODAY);
     setDraftItems([createDraftItem()]);
@@ -489,26 +530,26 @@ const PriceQuotesTab = ({
   const printQuote = (quote: PriceQuote, items: PriceQuoteItem[]) => (
     <PrintLayout
       salesDocument
-      title="عرض سعر"
+      title={tr('عرض سعر', 'Quotation')}
       englishTitle="QUOTATION"
       documentNumber={formatDocumentNumber('Q', quote.document_number)}
-      documentNumberLabel="رقم العرض"
+      documentNumberLabel={tr('رقم العرض', 'Quote number')}
       date={quote.quote_date}
-      dateLabel="تاريخ العرض"
-      recipientSignatureLabel="توقيع العميل"
+      dateLabel={tr('تاريخ العرض', 'Quote date')}
+      recipientSignatureLabel={tr('توقيع العميل', 'Customer signature')}
       className="quote-print-document"
     >
       {({ start, end }) => (
         <>
           <div className="quote-parties mb-4 grid grid-cols-2 gap-3 border-b border-slate-300 pb-3">
             <div>
-              <p className="text-xs font-bold text-[#0044AA]">موضوع العرض</p>
+              <p className="text-xs font-bold text-[#0044AA]">{tr('موضوع العرض', 'Quote subject')}</p>
               <h2 className="mt-1 text-base font-black text-[#0B1F3A]">
                 {quote.title}
               </h2>
             </div>
             <div className="border-s border-slate-300 ps-3">
-              <p className="text-xs font-bold text-[#0044AA]">مقدم إلى</p>
+              <p className="text-xs font-bold text-[#0044AA]">{tr('مقدم إلى', 'Prepared for')}</p>
               <p className="mt-1 text-base font-black text-[#0B1F3A]">
                 {quote.customer_name}
               </p>
@@ -521,7 +562,10 @@ const PriceQuotesTab = ({
           <div className="quote-items-table">
             {items.slice(start, end).map((item) => {
               const values = getCalculations(item);
-              const quoteCurrency = quote.currency ?? currencySymbol;
+              const quoteCurrency =
+                quote.currency === 'ل.س' && !isArabic
+                  ? 'SYP'
+                  : quote.currency ?? currencySymbol;
               const hours = Number(item.production_hours);
               const totalKg = Number(item.total_kg);
               const rent = Number(item.machine_rent);
@@ -538,48 +582,48 @@ const PriceQuotesTab = ({
                     <table className="w-full border-collapse text-right text-[10px]">
                       <thead>
                         <tr className="bg-[#eaf1f8] text-[#0B2B4B]">
-                          <th className="p-2">البيان</th>
-                          <th className="p-2">أساس الاحتساب</th>
-                          <th className="p-2">القيمة</th>
+                          <th className="p-2">{tr('البيان', 'Description')}</th>
+                          <th className="p-2">{tr('أساس الاحتساب', 'Calculation basis')}</th>
+                          <th className="p-2">{tr('القيمة', 'Value')}</th>
                         </tr>
                       </thead>
                       <tbody>
                         <tr>
                           <td className="border-b border-slate-200 p-2">
-                            كمية الإنتاج
+                            {tr('كمية الإنتاج', 'Production quantity')}
                           </td>
                           <td className="border-b border-slate-200 p-2">
-                            خلال {formatNumber(hours)} ساعة
+                            {tr('خلال', 'over')} {formatNumber(hours)} {tr('ساعة', 'hours')}
                           </td>
                           <td className="border-b border-slate-200 p-2 font-bold">
-                            {formatNumber(totalKg)} كغ
+                            {formatNumber(totalKg)} {tr('كغ', 'kg')}
                           </td>
                         </tr>
                         <tr>
                           <td className="border-b border-slate-200 p-2">
-                            إنتاج الساعة
+                            {tr('إنتاج الساعة', 'Hourly production')}
                           </td>
                           <td className="border-b border-slate-200 p-2">
                             {formatNumber(totalKg)} ÷ {formatNumber(hours)}
                           </td>
                           <td className="border-b border-slate-200 p-2 font-bold">
-                            {formatNumber(values.kgPerHour)} كغ / ساعة
+                            {formatNumber(values.kgPerHour)} {tr('كغ / ساعة', 'kg / hour')}
                           </td>
                         </tr>
                         <tr>
                           <td className="border-b border-slate-200 p-2">
-                            إيجار الماكينة
+                            {tr('إيجار الماكينة', 'Machine rental')}
                           </td>
                           <td className="border-b border-slate-200 p-2">
-                            {machineDisplayName(item.machine_name)} لمدة{' '}
-                            {formatNumber(hours)} ساعة
+                            {machineDisplayName(item.machine_name)} {tr('لمدة', 'for')}{' '}
+                            {formatNumber(hours)} {tr('ساعة', 'hours')}
                           </td>
                           <td className="border-b border-slate-200 p-2 font-bold">
                             <bdi dir="ltr">{formatNumber(rent)} {quoteCurrency}</bdi>
                           </td>
                         </tr>
                         <tr>
-                          <td className="p-2">أجرة الساعة</td>
+                          <td className="p-2">{tr('أجرة الساعة', 'Hourly rate')}</td>
                           <td className="p-2">
                             {formatNumber(rent)} ÷ {formatNumber(hours)}
                           </td>
@@ -591,14 +635,14 @@ const PriceQuotesTab = ({
                     </table>
                   </div>
                   <div className="quote-final mt-2 flex items-center justify-between bg-[#0754b8] px-3 py-2 text-white">
-                    <strong className="text-xs">أجرة تصنيع الكيلوغرام</strong>
+                    <strong className="text-xs">{tr('أجرة تصنيع الكيلوغرام', 'Manufacturing cost per kilogram')}</strong>
                     <strong className="quote-item-total text-base">
-                      <bdi dir="ltr">{formatNumber(values.costPerKg)} {quoteCurrency}</bdi> / كغ
+                      <bdi dir="ltr">{formatNumber(values.costPerKg)} {quoteCurrency}</bdi> / {tr('كغ', 'kg')}
                     </strong>
                   </div>
                   {item.note && (
                     <p className="mt-2 border-r-2 border-slate-400 px-2 py-1 text-[10px] leading-5 text-slate-700">
-                      <span className="font-bold">ملاحظة:</span> {item.note}
+                      <span className="font-bold">{tr('ملاحظة:', 'Note:')}</span> {item.note}
                     </p>
                   )}
                 </section>
@@ -616,11 +660,15 @@ const PriceQuotesTab = ({
         <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
           <div className="mb-4">
             <h2 className="text-lg font-black text-slate-900">
-              {editingQuoteId ? 'تعديل عرض السعر' : 'إنشاء عرض سعر جديد'}
+              {editingQuoteId
+                ? tr('تعديل عرض السعر', 'Edit quote')
+                : tr('إنشاء عرض سعر جديد', 'Create a new quote')}
             </h2>
             <p className="mt-1 text-sm text-slate-500">
-              أدخل بيانات العرض وبنود الإنتاج، وستظهر تكلفة الكيلو لكل بند
-              مباشرة.
+              {tr(
+                'أدخل بيانات العرض وبنود الإنتاج، وستظهر تكلفة الكيلو لكل بند مباشرة.',
+                'Enter quote and production details to calculate the per-kilogram cost for each item.'
+              )}
             </p>
           </div>
 
@@ -644,7 +692,7 @@ const PriceQuotesTab = ({
           <form onSubmit={saveQuote} className="space-y-5">
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="text-sm font-bold text-slate-700 sm:col-span-2">
-                العنوان الرئيسي
+                {tr('العنوان الرئيسي', 'Title')}
                 <input
                   required
                   value={title}
@@ -653,7 +701,7 @@ const PriceQuotesTab = ({
                 />
               </label>
               <label className="text-sm font-bold text-slate-700 sm:col-span-2">
-                النص التمهيدي
+                {tr('النص التمهيدي', 'Introduction')}
                 <textarea
                   value={introText}
                   onChange={(event) => setIntroText(event.target.value)}
@@ -662,7 +710,7 @@ const PriceQuotesTab = ({
                 />
               </label>
               <label className="text-sm font-bold text-slate-700">
-                اسم الزبون
+                {tr('اسم الزبون', 'Customer')}
                 <CustomerSelect
                   required
                   value={customerName}
@@ -672,7 +720,7 @@ const PriceQuotesTab = ({
                 />
               </label>
               <label className="text-sm font-bold text-slate-700">
-                تاريخ العرض
+                {tr('تاريخ العرض', 'Quote date')}
                 <input
                   required
                   type="date"
@@ -698,7 +746,9 @@ const PriceQuotesTab = ({
             </datalist>
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-3">
-                <h3 className="font-bold text-slate-800">بنود عرض السعر</h3>
+                <h3 className="font-bold text-slate-800">
+                  {tr('بنود عرض السعر', 'Quote items')}
+                </h3>
                 <button
                   type="button"
                   onClick={() =>
@@ -706,7 +756,7 @@ const PriceQuotesTab = ({
                   }
                   className="flex h-9 items-center gap-1.5 rounded-lg border border-primary-200 px-3 text-sm font-bold text-primary-700 hover:bg-primary-50"
                 >
-                  <LuPlus /> إضافة بند
+                  <LuPlus /> {tr('إضافة بند', 'Add item')}
                 </button>
               </div>
 
@@ -719,7 +769,7 @@ const PriceQuotesTab = ({
                   >
                     <div className="mb-3 flex items-center justify-between">
                       <h4 className="text-sm font-black text-slate-800">
-                        البند {index + 1}
+                        {tr('البند', 'Item')} {index + 1}
                       </h4>
                       <button
                         type="button"
@@ -731,7 +781,7 @@ const PriceQuotesTab = ({
                             )
                           )
                         }
-                        aria-label={`حذف البند ${index + 1}`}
+                        aria-label={`${tr('حذف البند', 'Delete item')} ${index + 1}`}
                         className="flex h-8 w-8 items-center justify-center rounded-lg text-rose-600 hover:bg-rose-50 disabled:opacity-40"
                       >
                         <LuTrash2 />
@@ -739,7 +789,7 @@ const PriceQuotesTab = ({
                     </div>
                     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                       <label className="text-xs font-bold text-slate-600">
-                        اسم القطعة / القالب
+                        {tr('اسم القطعة / القالب', 'Part / mold name')}
                         <input
                           required
                           value={item.item_name}
@@ -752,7 +802,7 @@ const PriceQuotesTab = ({
                         />
                       </label>
                       <label className="text-xs font-bold text-slate-600">
-                        الماكينة أو اكتب اسمها
+                        {tr('الماكينة أو اكتب اسمها', 'Machine or enter its name')}
                         <input
                           required
                           list="quote-machines"
@@ -782,7 +832,7 @@ const PriceQuotesTab = ({
                         />
                       </label>
                       <label className="text-xs font-bold text-slate-600">
-                        ساعات الإنتاج
+                        {tr('ساعات الإنتاج', 'Production hours')}
                         <input
                           required
                           type="number"
@@ -798,9 +848,9 @@ const PriceQuotesTab = ({
                         />
                       </label>
                       <label className="text-xs font-bold text-slate-600">
-                        إجمالي الإنتاج خلال{' '}
-                        {formatNumber(Number(item.production_hours) || 0)} ساعة{' '}
-                        (كغ)
+                        {tr('إجمالي الإنتاج خلال', 'Total production over')}{' '}
+                        {formatNumber(Number(item.production_hours) || 0)} {tr('ساعة', 'hours')} (
+                        {tr('كغ', 'kg')})
                         <input
                           required
                           type="number"
@@ -816,7 +866,7 @@ const PriceQuotesTab = ({
                         />
                       </label>
                       <FinancialAmountInput
-                        label="إيجار الماكينة"
+                        label={tr('إيجار الماكينة', 'Machine rental')}
                         amount={item.machine_rent}
                         onAmountChange={(amount) =>
                           updateDraftItem(item.draftId, {
@@ -832,7 +882,7 @@ const PriceQuotesTab = ({
                         amountClassName="h-10"
                       />
                       <label className="text-xs font-bold text-slate-600 sm:col-span-2 lg:col-span-1">
-                        ملاحظة البند
+                        {tr('ملاحظة البند', 'Item note')}
                         <input
                           value={item.note}
                           onChange={(event) =>
@@ -846,23 +896,28 @@ const PriceQuotesTab = ({
                     </div>
                     <div className="mt-3 grid gap-2 rounded-lg bg-white p-3 text-xs sm:grid-cols-3">
                       <p className="text-slate-600">
-                        إجمالي الإنتاج خلال{' '}
-                        {formatNumber(Number(item.production_hours) || 0)} ساعة{' '}
-                        (كغ):{' '}
+                        {tr('إجمالي الإنتاج خلال', 'Total production over')}{' '}
+                        {formatNumber(Number(item.production_hours) || 0)} {tr('ساعة', 'hours')} (
+                        {tr('كغ', 'kg')}):{' '}
                         <strong className="text-slate-900">
-                          {formatNumber(Number(item.total_kg) || 0)} كغ
+                          {formatNumber(Number(item.total_kg) || 0)} {tr('كغ', 'kg')}
                         </strong>
                       </p>
                       <p className="text-slate-600">
-                        أجرة الساعة:{' '}
+                        {tr('أجرة الساعة:', 'Hourly rate:')}{' '}
                         <strong className="text-slate-900">
                           {formatNumber(calculations.hourlyRate)}{' '}
-                          {financialAmount.currency}
+                          {financialAmount.currency === 'ل.س' && !isArabic
+                            ? 'SYP'
+                            : financialAmount.currency}
                         </strong>
                       </p>
                       <p className="font-bold text-emerald-800">
-                        تكلفة الكيلو: {formatNumber(calculations.costPerKg)}{' '}
-                        {financialAmount.currency}
+                        {tr('تكلفة الكيلو:', 'Cost per kilogram:')}{' '}
+                        {formatNumber(calculations.costPerKg)}{' '}
+                        {financialAmount.currency === 'ل.س' && !isArabic
+                          ? 'SYP'
+                          : financialAmount.currency}
                       </p>
                     </div>
                   </article>
@@ -878,7 +933,7 @@ const PriceQuotesTab = ({
                   disabled={saving}
                   className="me-2 h-10 rounded-lg border border-slate-300 px-4 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
                 >
-                  إلغاء التعديل
+                  {tr('إلغاء التعديل', 'Cancel edit')}
                 </button>
               )}
               <button
@@ -887,10 +942,10 @@ const PriceQuotesTab = ({
                 className="h-10 rounded-lg bg-primary-600 px-5 text-sm font-bold text-white hover:bg-primary-700 disabled:opacity-50"
               >
                 {saving
-                  ? 'جارٍ حفظ العرض...'
+                  ? tr('جارٍ حفظ العرض...', 'Saving quote...')
                   : editingQuoteId
-                    ? 'حفظ التعديلات'
-                    : 'حفظ عرض السعر'}
+                    ? tr('حفظ التعديلات', 'Save changes')
+                    : tr('حفظ عرض السعر', 'Save quote')}
               </button>
             </div>
           </form>
@@ -901,7 +956,9 @@ const PriceQuotesTab = ({
         <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
           <div className="border-b border-slate-200 px-4 py-3">
             <h2 className="font-black text-slate-900">
-              {historyOnly ? 'سجل عروض الأسعار' : 'عروض الأسعار السابقة'}
+              {historyOnly
+                ? tr('سجل عروض الأسعار', 'Quote history')
+                : tr('عروض الأسعار السابقة', 'Previous quotes')}
             </h2>
           </div>
           {loading ? (
@@ -915,7 +972,7 @@ const PriceQuotesTab = ({
             </div>
           ) : filteredQuotes.length === 0 ? (
             <p className="p-5 text-sm text-slate-500">
-              لا توجد عروض أسعار محفوظة بعد.
+              {tr('لا توجد عروض أسعار محفوظة بعد.', 'No saved quotes yet.')}
             </p>
           ) : (
             <div className="divide-y divide-slate-100">
@@ -939,7 +996,7 @@ const PriceQuotesTab = ({
                       onClick={() => setSelectedQuoteId(quote.id)}
                       className="flex h-9 items-center gap-2 rounded-lg border border-[#0044AA]/25 bg-white px-3 text-sm font-semibold text-[#0044AA] hover:bg-blue-50"
                     >
-                      <LuEye aria-hidden="true" /> معاينة العرض
+                      <LuEye aria-hidden="true" /> {tr('معاينة العرض', 'Preview quote')}
                     </button>
                     <button
                       type="button"
@@ -947,27 +1004,27 @@ const PriceQuotesTab = ({
                       disabled={isDemoGuest && !isDemoInteractive}
                       className="flex h-9 items-center gap-2 rounded-lg bg-brand px-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#003388] disabled:opacity-50"
                     >
-                      <LuCheck /> تحويل إلى فاتورة معتمدة
+                      <LuCheck /> {tr('تحويل إلى فاتورة معتمدة', 'Convert to invoice')}
                     </button>
                     <button
                       type="button"
                       onClick={() => startEditQuote(quote)}
                       disabled={(isDemoGuest && !isDemoInteractive) || saving}
-                      aria-label={`تعديل عرض السعر ${quote.title}`}
-                      title="تعديل عرض السعر"
+                      aria-label={`${tr('تعديل عرض السعر', 'Edit quote')} ${quote.title}`}
+                      title={tr('تعديل عرض السعر', 'Edit quote')}
                       className="flex h-9 items-center gap-2 rounded-lg border border-slate-200 px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
                     >
-                      <LuPencil aria-hidden="true" /> تعديل
+                      <LuPencil aria-hidden="true" /> {tr('تعديل', 'Edit')}
                     </button>
                     <button
                       type="button"
                       onClick={() => void deleteQuote(quote)}
                       disabled={(isDemoGuest && !isDemoInteractive) || saving}
-                      aria-label={`حذف عرض السعر ${quote.title}`}
-                      title="حذف عرض السعر"
+                      aria-label={`${tr('حذف عرض السعر', 'Delete quote')} ${quote.title}`}
+                      title={tr('حذف عرض السعر', 'Delete quote')}
                       className="flex h-9 items-center gap-2 rounded-lg border border-rose-200 px-3 text-sm font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50"
                     >
-                      <LuTrash2 aria-hidden="true" /> حذف
+                      <LuTrash2 aria-hidden="true" /> {tr('حذف', 'Delete')}
                     </button>
                   </div>
                 </div>
@@ -983,7 +1040,7 @@ const PriceQuotesTab = ({
             className="fixed inset-0 z-[9999] flex flex-col overflow-hidden bg-slate-950/50 p-2 sm:p-4 print:hidden"
             role="dialog"
             aria-modal="true"
-            aria-label="معاينة عرض السعر"
+            aria-label={tr('معاينة عرض السعر', 'Quote preview')}
           >
             <div className="my-auto flex max-h-full min-h-0 w-full max-w-5xl flex-col self-center overflow-hidden rounded-xl bg-white shadow-xl">
               <div className="no-print z-10 flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white p-3 sm:p-4 print:hidden">
@@ -992,11 +1049,11 @@ const PriceQuotesTab = ({
                   {selectedQuote.title}
                 </h2>
                 <div className="flex shrink-0 items-center gap-2">
-                  <PrintButton>طباعة عرض السعر</PrintButton>
+                  <PrintButton>{tr('طباعة عرض السعر', 'Print quote')}</PrintButton>
                   <button
                     type="button"
                     onClick={() => setSelectedQuoteId(null)}
-                    aria-label="إغلاق المعاينة"
+                    aria-label={tr('إغلاق المعاينة', 'Close preview')}
                     className="flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50"
                   >
                     <LuX aria-hidden="true" />

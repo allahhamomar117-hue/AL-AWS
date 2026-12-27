@@ -20,6 +20,7 @@ import {
 import CustomerSelect from '../shared/components/CustomerSelect';
 import { supabase } from '../utils/supabaseClient';
 import { formatDocumentNumber } from './Invoices/invoiceNumber';
+import { useLang } from '../shared/hooks/useLang';
 
 type DepositMovementType = 'received' | 'consumed' | 'returned';
 type ProductionProcess =
@@ -102,21 +103,10 @@ type CustomerCustodyPageProps = {
 };
 
 const TODAY = new Date().toISOString().slice(0, 10);
-const PROCESS_LABELS: Record<ProductionProcess, string> = {
-  own_stock: 'إنتاج خاص للمعمل (مواد المعمل ← مخزون المعمل للبيع)',
-  customer_material: 'دق للغير بمواد الزبون (أجرة مكنة فقط)',
-  factory_material_for_client: 'دق للغير بمواد من المعمل (شراء مواد + أجرة دق)',
-};
-
-const OPERATOR_PROCESS_LABELS: Record<ProductionProcess, string> = {
-  own_stock: 'إنتاج المعمل',
-  customer_material: 'تشغيل للغير بمواد الزبون',
-  factory_material_for_client: 'تشغيل للغير بمواد المعمل',
-};
-
 const CustomerCustodyPage = ({
   custodyOnly = false,
 }: CustomerCustodyPageProps) => {
+  const { tr } = useLang();
   const queryClient = useQueryClient();
   const {
     companyId,
@@ -130,7 +120,32 @@ const CustomerCustodyPage = ({
   const customAccess = operator && membership.permissions !== undefined;
   const showFinance =
     !operator || membership.permissions?.can_view_finance === true;
-  const processLabels = operator ? OPERATOR_PROCESS_LABELS : PROCESS_LABELS;
+  const processLabels: Record<ProductionProcess, string> = operator
+    ? {
+        own_stock: tr('إنتاج المعمل', 'Factory production'),
+        customer_material: tr(
+          'تشغيل للغير بمواد الزبون',
+          'Customer-material production'
+        ),
+        factory_material_for_client: tr(
+          'تشغيل للغير بمواد المعمل',
+          'Factory-material production for customer'
+        ),
+      }
+    : {
+        own_stock: tr(
+          'إنتاج خاص للمعمل (مواد المعمل ← مخزون المعمل للبيع)',
+          'Factory production (factory material → saleable stock)'
+        ),
+        customer_material: tr(
+          'دق للغير بمواد الزبون (أجرة مكنة فقط)',
+          'Customer-material production (machine charge only)'
+        ),
+        factory_material_for_client: tr(
+          'دق للغير بمواد من المعمل (شراء مواد + أجرة دق)',
+          'Customer production with factory material'
+        ),
+      };
   const currencySymbol = appSettings.currency_symbol || '$';
   const [movements, setMovements] = useState<DepositMovement[]>([]);
   const [runs, setRuns] = useState<ProductionRun[]>([]);
@@ -363,7 +378,12 @@ const CustomerCustodyPage = ({
       !Number.isFinite(quantity) ||
       quantity <= 0
     ) {
-      setError('أدخل اسم الزبون ونوع المادة وكمية صحيحة أكبر من صفر.');
+      setError(
+        tr(
+          'أدخل اسم الزبون ونوع المادة وكمية صحيحة أكبر من صفر.',
+          'Enter a customer, material, and a quantity greater than zero.'
+        )
+      );
       return;
     }
     setSaving(true);
@@ -390,11 +410,15 @@ const CustomerCustodyPage = ({
       setDepositKg('');
       setDepositDate(TODAY);
       setDepositNotes('');
-      setNotice('تم تسجيل استلام أمانة المواد.');
+      setNotice(
+        tr('تم تسجيل استلام أمانة المواد.', 'Customer material receipt recorded.')
+      );
       setRefreshKey((current) => current + 1);
     } catch (caught: unknown) {
       setError(
-        caught instanceof Error ? caught.message : 'تعذر تسجيل استلام المواد.'
+        caught instanceof Error
+          ? caught.message
+          : tr('تعذر تسجيل استلام المواد.', 'Unable to record the material receipt.')
       );
     } finally {
       setSaving(false);
@@ -410,7 +434,9 @@ const CustomerCustodyPage = ({
     }
     const quantity = Number(returnKg);
     if (!Number.isFinite(quantity) || quantity <= 0) {
-      setError('أدخل كمية إعادة صحيحة أكبر من صفر.');
+      setError(
+        tr('أدخل كمية إعادة صحيحة أكبر من صفر.', 'Enter a return quantity greater than zero.')
+      );
       return;
     }
     setSaving(true);
@@ -433,11 +459,15 @@ const CustomerCustodyPage = ({
       setReturnKg('');
       setReturnDate(TODAY);
       setReturnNotes('');
-      setNotice('تم تسجيل إعادة فائض المواد للزبون.');
+      setNotice(
+        tr('تم تسجيل إعادة فائض المواد للزبون.', 'Unused material return recorded.')
+      );
       setRefreshKey((current) => current + 1);
     } catch (caught: unknown) {
       setError(
-        caught instanceof Error ? caught.message : 'تعذر تسجيل إعادة المواد.'
+        caught instanceof Error
+          ? caught.message
+          : tr('تعذر تسجيل إعادة المواد.', 'Unable to record the material return.')
       );
     } finally {
       setSaving(false);
@@ -459,7 +489,12 @@ const CustomerCustodyPage = ({
       quantity <= 0 ||
       quantity > consumeTarget.remaining
     ) {
-      setError('كمية الاستهلاك يجب أن تكون أكبر من صفر ولا تتجاوز الرصيد.');
+      setError(
+        tr(
+          'كمية الاستهلاك يجب أن تكون أكبر من صفر ولا تتجاوز الرصيد.',
+          'Consumption must be greater than zero and within the available balance.'
+        )
+      );
       return;
     }
     setSaving(true);
@@ -482,11 +517,15 @@ const CustomerCustodyPage = ({
       setConsumeKg('');
       setConsumeDate(TODAY);
       setConsumeNotes('');
-      setNotice('تم تسجيل استهلاك أمانة المواد.');
+      setNotice(
+        tr('تم تسجيل استهلاك أمانة المواد.', 'Customer material usage recorded.')
+      );
       setRefreshKey((current) => current + 1);
     } catch (caught: unknown) {
       setError(
-        caught instanceof Error ? caught.message : 'تعذر تسجيل الاستهلاك.'
+        caught instanceof Error
+          ? caught.message
+          : tr('تعذر تسجيل الاستهلاك.', 'Unable to record material usage.')
       );
     } finally {
       setSaving(false);
@@ -515,7 +554,12 @@ const CustomerCustodyPage = ({
       produced <= 0 ||
       !selectedMachine
     ) {
-      setError('تحقق من المادة والمنتج والماكينة والكميات المدخلة.');
+      setError(
+        tr(
+          'تحقق من المادة والمنتج والماكينة والكميات المدخلة.',
+          'Check the selected material, product, machine, and quantities.'
+        )
+      );
       return;
     }
 
@@ -550,11 +594,18 @@ const CustomerCustodyPage = ({
       setProducedQuantity('');
       setRunDate(TODAY);
       setRunNotes('');
-      setNotice('تم تسجيل أمر التشغيل وتحديث مخزون المواد والمنتجات.');
+      setNotice(
+        tr(
+          'تم تسجيل أمر التشغيل وتحديث مخزون المواد والمنتجات.',
+          'Production run saved; material and product stock updated.'
+        )
+      );
       setRefreshKey((current) => current + 1);
     } catch (caught: unknown) {
       setError(
-        caught instanceof Error ? caught.message : 'تعذر تسجيل أمر التشغيل.'
+        caught instanceof Error
+          ? caught.message
+          : tr('تعذر تسجيل أمر التشغيل.', 'Unable to save the production run.')
       );
     } finally {
       setSaving(false);
@@ -570,15 +621,18 @@ const CustomerCustodyPage = ({
               <div className="flex flex-wrap items-center gap-2">
                 <div className="hidden md:block">
                   <h1 className="text-xl font-semibold text-primary-800">
-                    التشغيل
+                    {tr('التشغيل', 'Operations')}
                   </h1>
                   <p className="mt-1 text-sm text-slate-500">
-                    أوامر إنتاج المعمل وتحديث المخزون.
+                    {tr(
+                      'أوامر إنتاج المعمل وتحديث المخزون.',
+                      'Factory production runs and stock updates.'
+                    )}
                   </p>
                 </div>
                 {isDemoGuest && !isDemoInteractive && (
                   <span className="rounded-lg bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-800">
-                    وضع المعاينة للقراءة فقط
+                    {tr('وضع المعاينة للقراءة فقط', 'Read-only preview')}
                   </span>
                 )}
               </div>
@@ -591,13 +645,13 @@ const CustomerCustodyPage = ({
                     tab === 'history' ? 'run' : 'history'
                   )
                 }
-                aria-label="سجل أوامر التشغيل"
+                aria-label={tr('سجل أوامر التشغيل', 'Production history')}
                 aria-pressed={activeTab === 'history'}
-                title="السجل"
+                title={tr('السجل', 'History')}
                 className={PAGE_HISTORY_ACTION_CLASS}
               >
                 <LuClipboardList aria-hidden="true" />
-                <span>السجل</span>
+                <span>{tr('السجل', 'History')}</span>
               </button>
             }
           />
@@ -625,20 +679,20 @@ const CustomerCustodyPage = ({
             <section className="grid gap-3 sm:grid-cols-2">
               <article className={PAGE_CARD_CLASS}>
                 <p className="text-sm font-bold text-slate-500">
-                  أمانات المواد الموجودة للغير
+                  {tr('أمانات المواد الموجودة للغير', 'Customer material on hand')}
                 </p>
                 <p className="mt-1 text-xl font-semibold text-primary-800">
                   {formatNumber(totalCustody, 3)}{' '}
-                  <span className="text-sm">كغ</span>
+                  <span className="text-sm">kg</span>
                 </p>
               </article>
               <article className={PAGE_CARD_CLASS}>
                 <p className="text-sm font-bold text-slate-500">
-                  القطع قيد التسليم للزبائن
+                  {tr('القطع قيد التسليم للزبائن', 'Pieces pending delivery')}
                 </p>
                 <p className="mt-1 text-xl font-semibold text-amber-700">
                   {formatNumber(pendingDelivery, 0)}{' '}
-                  <span className="text-sm">قطعة</span>
+                  <span className="text-sm">pcs</span>
                 </p>
               </article>
             </section>
@@ -648,7 +702,7 @@ const CustomerCustodyPage = ({
                 <div className="mb-4 flex items-center gap-2">
                   <LuArrowDownToLine className="text-primary-700" />
                   <h2 className="text-base font-semibold text-slate-800">
-                    استلام مواد خام من زبون
+                    {tr('استلام مواد خام من زبون', 'Receive customer material')}
                   </h2>
                 </div>
                 <form
@@ -656,7 +710,7 @@ const CustomerCustodyPage = ({
                   className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5"
                 >
                   <label className="text-xs font-bold text-slate-600">
-                    اسم الزبون
+                    {tr('اسم الزبون', 'Customer name')}
                     <CustomerSelect
                       required
                       value={depositCustomer}
@@ -666,7 +720,7 @@ const CustomerCustodyPage = ({
                     />
                   </label>
                   <label className="text-xs font-bold text-slate-600">
-                    نوع المادة
+                    {tr('نوع المادة', 'Material type')}
                     <input
                       required
                       value={depositMaterial}
@@ -677,7 +731,7 @@ const CustomerCustodyPage = ({
                     />
                   </label>
                   <label className="text-xs font-bold text-slate-600">
-                    الكمية الواردة (كغ)
+                    {tr('الكمية الواردة (كغ)', 'Received quantity (kg)')}
                     <input
                       required
                       type="number"
@@ -689,7 +743,7 @@ const CustomerCustodyPage = ({
                     />
                   </label>
                   <label className="text-xs font-bold text-slate-600">
-                    التاريخ
+                    {tr('التاريخ', 'Date')}
                     <input
                       required
                       type="date"
@@ -699,7 +753,7 @@ const CustomerCustodyPage = ({
                     />
                   </label>
                   <label className="text-xs font-bold text-slate-600">
-                    ملاحظات
+                    {tr('ملاحظات', 'Notes')}
                     <input
                       value={depositNotes}
                       onChange={(event) => setDepositNotes(event.target.value)}
@@ -711,7 +765,9 @@ const CustomerCustodyPage = ({
                       disabled={saving}
                       className="h-10 rounded-lg bg-primary-700 px-4 text-sm font-bold text-white disabled:opacity-50"
                     >
-                      {saving ? 'جارٍ الحفظ...' : 'تسجيل الاستلام'}
+                      {saving
+                        ? tr('جارٍ الحفظ...', 'Saving...')
+                        : tr('تسجيل الاستلام', 'Record receipt')}
                     </button>
                   </div>
                 </form>
@@ -721,7 +777,7 @@ const CustomerCustodyPage = ({
             <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
               <div className="border-b border-slate-200 px-4 py-3">
                 <h2 className="font-semibold text-slate-800">
-                  أرصدة أمانات المواد الخام
+                  {tr('أرصدة أمانات المواد الخام', 'Customer material balances')}
                 </h2>
               </div>
               {loading ? (
@@ -732,7 +788,7 @@ const CustomerCustodyPage = ({
                 </div>
               ) : balances.length === 0 ? (
                 <p className="p-4 text-sm text-slate-500">
-                  لا توجد أمانات مواد مسجلة.
+                  {tr('لا توجد أمانات مواد مسجلة.', 'No customer material deposits recorded.')}
                 </p>
               ) : (
                 <div className="grid min-w-0 gap-2 p-3 sm:grid-cols-2">
@@ -1122,7 +1178,10 @@ const CustomerCustodyPage = ({
 
         {activeTab === 'run' && isDemoGuest && !isDemoInteractive && (
           <p className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
-            تسجيل أوامر التشغيل متاح بعد تسجيل الدخول.
+            {tr(
+              'تسجيل أوامر التشغيل متاح بعد تسجيل الدخول.',
+              'Sign in to record production runs.'
+            )}
           </p>
         )}
 
@@ -1131,20 +1190,22 @@ const CustomerCustodyPage = ({
             <div className="mb-3 flex items-center gap-2">
               <LuFactory className="text-primary-700" />
               <h2 className="text-base font-semibold text-slate-800">
-                تسجيل أمر تشغيل / دق
+                {tr('تسجيل أمر تشغيل / دق', 'Record a production run')}
               </h2>
             </div>
             <form onSubmit={registerRun} className="space-y-3">
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <label className="text-xs font-bold text-slate-600">
-                  المادة الخام
+                  {tr('المادة الخام', 'Raw material')}
                   <select
                     required
                     value={runMaterial}
                     onChange={(event) => setRunMaterial(event.target.value)}
                     className="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal"
                   >
-                    <option value="">اختر مادة من مخزون المعمل</option>
+                    <option value="">
+                      {tr('اختر مادة من مخزون المعمل', 'Choose factory material')}
+                    </option>
                     {materials.map((material) => (
                       <option key={material.id} value={material.name}>
                         {material.name} · {formatNumber(material.amount, 3)}{' '}
@@ -1154,23 +1215,25 @@ const CustomerCustodyPage = ({
                   </select>
                 </label>
                 <label className="text-xs font-bold text-slate-600">
-                  المنتج المضاف للمخزون
+                  {tr('المنتج المضاف للمخزون', 'Product to add to stock')}
                   <select
                     required
                     value={productName}
                     onChange={(event) => setProductName(event.target.value)}
                     className="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal"
                   >
-                    <option value="">اختر منتجاً موجوداً</option>
+                    <option value="">
+                      {tr('اختر منتجاً موجوداً', 'Choose an existing product')}
+                    </option>
                     {products.map((product) => (
                       <option key={product.id} value={product.name}>
-                        {product.name} · المخزون {product.stock}
+                        {product.name} · {tr('المخزون', 'stock')} {product.stock}
                       </option>
                     ))}
                   </select>
                 </label>
                 <label className="text-xs font-bold text-slate-600">
-                  كمية المادة المستهلكة (كغ)
+                  {tr('كمية المادة المستهلكة (كغ)', 'Material consumed (kg)')}
                   <input
                     required
                     type="number"
@@ -1182,7 +1245,7 @@ const CustomerCustodyPage = ({
                   />
                 </label>
                 <label className="text-xs font-bold text-slate-600">
-                  القطع المنتجة
+                  {tr('القطع المنتجة', 'Pieces produced')}
                   <input
                     required
                     type="number"
@@ -1196,14 +1259,14 @@ const CustomerCustodyPage = ({
                   />
                 </label>
                 <label className="text-xs font-bold text-slate-600">
-                  الماكينة
+                  {tr('الماكينة', 'Machine')}
                   <select
                     required
                     value={machineId}
                     onChange={(event) => setMachineId(event.target.value)}
                     className="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal"
                   >
-                    <option value="">اختر ماكينة</option>
+                    <option value="">{tr('اختر ماكينة', 'Choose a machine')}</option>
                     {machines.map((machine) => (
                       <option key={machine.id} value={machine.id}>
                         {normalizeEnglishNumerals(machine.name)}
@@ -1212,7 +1275,7 @@ const CustomerCustodyPage = ({
                   </select>
                 </label>
                 <label className="text-xs font-bold text-slate-600">
-                  تاريخ التشغيل
+                  {tr('تاريخ التشغيل', 'Production date')}
                   <input
                     required
                     type="date"
@@ -1222,7 +1285,7 @@ const CustomerCustodyPage = ({
                   />
                 </label>
                 <label className="text-xs font-bold text-slate-600">
-                  ملاحظات
+                  {tr('ملاحظات', 'Notes')}
                   <input
                     value={runNotes}
                     onChange={(event) => setRunNotes(event.target.value)}
@@ -1235,7 +1298,9 @@ const CustomerCustodyPage = ({
                   disabled={saving || machines.length === 0}
                   className="h-10 rounded-lg bg-primary-700 px-4 text-sm font-bold text-white disabled:opacity-50"
                 >
-                  {saving ? 'جارٍ تسجيل التشغيل...' : 'حفظ أمر التشغيل'}
+                  {saving
+                    ? tr('جارٍ تسجيل التشغيل...', 'Saving production run...')
+                    : tr('حفظ أمر التشغيل', 'Save production run')}
                 </button>
               </div>
             </form>
@@ -1253,8 +1318,11 @@ const CustomerCustodyPage = ({
                   type="search"
                   value={runSearch}
                   onChange={(event) => setRunSearch(event.target.value)}
-                  placeholder="ابحث بالتاريخ أو الزبون أو المادة أو المنتج أو الماكينة"
-                  aria-label="البحث في سجل أوامر التشغيل"
+                  placeholder={tr(
+                    'ابحث بالتاريخ أو الزبون أو المادة أو المنتج أو الماكينة',
+                    'Search by date, customer, material, product, or machine'
+                  )}
+                  aria-label={tr('البحث في سجل أوامر التشغيل', 'Search production history')}
                   className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 sm:max-w-md"
                 />
               </div>

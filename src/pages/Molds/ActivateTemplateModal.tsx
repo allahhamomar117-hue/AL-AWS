@@ -19,7 +19,7 @@ export const ActivateTemplateModal: React.FC<ActivateTemplateModalProps> = ({
   onClose,
   onSave,
 }) => {
-  const { t } = useLang();
+  const { t, tr } = useLang();
   const [date, setDate] = useState(() => {
     const dateObj = new Date();
     const yyyy = dateObj.getFullYear();
@@ -57,7 +57,7 @@ export const ActivateTemplateModal: React.FC<ActivateTemplateModalProps> = ({
         {/* رأس المودال */}
         <div className="flex items-center justify-between p-5 border-b border-secondaryLighter dark:border-primary/20 bg-secondaryLighter/30 dark:bg-primary/20">
           <h3 className="text-lg font-black text-primary dark:text-surface">
-            تفعيل القالب وتسجيل ووردية
+            {tr('تفعيل القالب وتسجيل ووردية', 'Activate mold and record a shift')}
           </h3>
           <button
             type="button"
@@ -74,7 +74,7 @@ export const ActivateTemplateModal: React.FC<ActivateTemplateModalProps> = ({
           <div>
             <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5 flex items-center gap-1.5">
               <FiCalendar size={14} />
-              التاريخ
+              {tr('التاريخ', 'Date')}
             </label>
             <input
               type="date"
@@ -109,7 +109,7 @@ export const ActivateTemplateModal: React.FC<ActivateTemplateModalProps> = ({
           <div>
             <label className="block text-xs font-bold text-secondary dark:text-secondaryLight mb-1.5 flex items-center gap-1.5">
               <FiFileText size={14} />
-              الملاحظات التشغيلية
+              {tr('الملاحظات التشغيلية', 'Operational notes')}
             </label>
             <textarea
               rows={3}
@@ -126,14 +126,14 @@ export const ActivateTemplateModal: React.FC<ActivateTemplateModalProps> = ({
               type="submit"
               className="flex-1 bg-gradient-to-r from-primary to-primaryHover dark:from-primaryLight dark:to-primary text-white dark:text-primaryDark font-bold text-sm py-3 px-4 rounded-xl shadow-md hover:shadow-lg transition-all active:scale-[0.98]"
             >
-              حفظ وتفعيل
+              {tr('حفظ وتفعيل', 'Save and activate')}
             </button>
             <button
               type="button"
               onClick={onClose}
               className="flex-1 bg-secondaryLighter dark:bg-primary text-secondary dark:text-secondaryLight font-bold text-sm py-3 px-4 rounded-xl border border-secondaryLighter/50 dark:border-primary/10 hover:opacity-90 transition-all active:scale-[0.98]"
             >
-              إلغاء
+              {tr('إلغاء', 'Cancel')}
             </button>
           </div>
         </form>

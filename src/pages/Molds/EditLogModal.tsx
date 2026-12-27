@@ -22,7 +22,7 @@ export const EditLogModal: React.FC<EditLogModalProps> = ({
   logItem,
   onSave,
 }) => {
-  const { t } = useLang();
+  const { t, tr } = useLang();
   const [date, setDate] = useState(
     () => logItem?.date.replace(/\//g, '-') ?? ''
   );
@@ -64,7 +64,7 @@ export const EditLogModal: React.FC<EditLogModalProps> = ({
         {/* رأس النافذة */}
         <div className="p-5 border-b border-secondaryLighter dark:border-primary/20 flex items-center justify-between bg-secondaryLighter/10 dark:bg-primary/20">
           <h3 className="font-black text-lg text-primary dark:text-surface">
-            تعديل السجل التشغيلي
+            {tr('تعديل السجل التشغيلي', 'Edit activation log')}
           </h3>
           <button
             onClick={onClose}
@@ -116,7 +116,7 @@ export const EditLogModal: React.FC<EditLogModalProps> = ({
                 className=" absolute right-4 top-1/2 -translate-y-1/2  text-xs font-semibold
                    text-secondary dark:text-secondaryLight"
               >
-                ساعة
+                {tr('ساعة', 'hours')}
               </span>
             </div>
           </div>
@@ -143,7 +143,7 @@ export const EditLogModal: React.FC<EditLogModalProps> = ({
               onClick={onClose}
               className="px-4 py-2 rounded-lg text-sm font-bold text-secondary dark:text-secondaryLight bg-secondaryLighter/40 dark:bg-primary/50 hover:bg-secondaryLighter/70 transition-all cursor-pointer"
             >
-              إلغاء
+              {tr('إلغاء', 'Cancel')}
             </button>
             <button
               type="submit"

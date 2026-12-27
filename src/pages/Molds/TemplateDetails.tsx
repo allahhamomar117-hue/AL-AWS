@@ -94,24 +94,41 @@ const PrintSpecCard: React.FC<PrintSpecCardProps> = ({
   accentColor,
   className = '',
   children,
-}) => (
-  <div
-    className={`mold-spec-card rounded-xl border border-slate-200 p-3.5 ${className}`}
-    dir="rtl"
-  >
-    <span className={`mold-spec-accent ${accentColor}`} aria-hidden="true" />
-    <div className="min-w-0 flex-1">
-      <p className="mold-spec-title">{title}</p>
-      <div className="mold-spec-value">{children}</div>
+}) => {
+  const { isArabic } = useLang();
+  return (
+    <div
+      className={`mold-spec-card rounded-xl border border-slate-200 p-3.5 ${className}`}
+      dir={isArabic ? 'rtl' : 'ltr'}
+    >
+      <span className={`mold-spec-accent ${accentColor}`} aria-hidden="true" />
+      <div className="min-w-0 flex-1">
+        <p className="mold-spec-title">{title}</p>
+        <div className="mold-spec-value">{children}</div>
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
 export const TemplateDetails: React.FC = () => {
   const { companyId } = useTenant();
-  const { t, isArabic, routePrefix } = useLang();
+  const { t, isArabic, routePrefix, tr } = useLang();
   const { id } = useParams();
   const navigate = useNavigate();
+  const formatDuration = (duration: string) => {
+    const amount = duration.trim().match(/^\d+(?:[.,]\d+)?/)?.[0];
+    if (!amount) return duration;
+    const numericAmount = Number(amount.replace(',', '.'));
+    const arabicUnit =
+      numericAmount === 1
+        ? 'ساعة'
+        : numericAmount === 2
+          ? 'ساعتان'
+          : numericAmount >= 3 && numericAmount <= 10
+            ? 'ساعات'
+            : 'ساعة';
+    return `${amount} ${tr(arabicUnit, 'hours')}`;
+  };
 
   // 1. الحالات الأساسية (تعتمد كلياً على الـ API)
   const [loadError, setLoadError] = useState(false);
@@ -268,10 +285,12 @@ export const TemplateDetails: React.FC = () => {
       if (error) throw error;
       setUsageLog((prevLogs) => [data, ...prevLogs]);
       setMutationError('');
-      setMutationNotice('تم حفظ سجل التفعيل بنجاح.');
+      setMutationNotice(tr('تم حفظ سجل التفعيل بنجاح.', 'Activation log saved.'));
     } catch (err) {
       setMutationError(
-        err instanceof Error ? err.message : 'تعذر حفظ سجل التفعيل.'
+        err instanceof Error
+          ? err.message
+          : tr('تعذر حفظ سجل التفعيل.', 'Unable to save activation log.')
       );
     }
   };
@@ -317,11 +336,18 @@ export const TemplateDetails: React.FC = () => {
       });
       setCurrentSpecs(updatedTemplate.specs);
       setMutationError('');
-      setMutationNotice('تم تحديث بيانات ومواصفات القالب.');
+      setMutationNotice(
+        tr(
+          'تم تحديث بيانات ومواصفات القالب.',
+          'Mold details and specifications updated.'
+        )
+      );
       setIsTemplateEditOpen(false);
     } catch (caught) {
       setMutationError(
-        caught instanceof Error ? caught.message : 'تعذر تحديث بيانات القالب.'
+        caught instanceof Error
+          ? caught.message
+          : tr('تعذر تحديث بيانات القالب.', 'Unable to update mold details.')
       );
     }
   };
@@ -339,7 +365,9 @@ export const TemplateDetails: React.FC = () => {
       navigate(`${routePrefix}/Molds`, { replace: true });
     } catch (caught) {
       setMutationError(
-        caught instanceof Error ? caught.message : 'تعذر حذف القالب.'
+        caught instanceof Error
+          ? caught.message
+          : tr('تعذر حذف القالب.', 'Unable to delete mold.')
       );
     } finally {
       setIsDeleting(false);
@@ -375,10 +403,10 @@ export const TemplateDetails: React.FC = () => {
         prev.map((item) => (item.id === updatedLog.id ? updatedLog : item))
       );
       setMutationError('');
-      setMutationNotice('تم تحديث سجل التفعيل.');
+      setMutationNotice(tr('تم تحديث سجل التفعيل.', 'Activation log updated.'));
     } catch (err) {
       setMutationError(
-        err instanceof Error ? err.message : 'تعذر تعديل السجل.'
+        err instanceof Error ? err.message : tr('تعذر تعديل السجل.', 'Unable to edit log.')
       );
     }
   };
@@ -392,9 +420,11 @@ export const TemplateDetails: React.FC = () => {
       if (deleteError) throw new Error(deleteError.message);
       setUsageLog((prev) => prev.filter((item) => item.id !== logId));
       setMutationError('');
-      setMutationNotice('تم حذف سجل التفعيل.');
+      setMutationNotice(tr('تم حذف سجل التفعيل.', 'Activation log deleted.'));
     } catch (err) {
-      setMutationError(err instanceof Error ? err.message : 'تعذر حذف السجل.');
+      setMutationError(
+        err instanceof Error ? err.message : tr('تعذر حذف السجل.', 'Unable to delete log.')
+      );
     }
   };
 
@@ -407,13 +437,16 @@ export const TemplateDetails: React.FC = () => {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-transparent p-8 text-center font-cairo text-secondary dark:text-secondaryLight">
         <p className="text-xl font-bold">
-          عذراً، هذا القالب غير موجود في النظام أو تم حذفه.
+          {tr(
+            'عذراً، هذا القالب غير موجود في النظام أو تم حذفه.',
+            'Sorry, this mold does not exist or has been deleted.'
+          )}
         </p>
         <button
           onClick={() => navigate(`${routePrefix}/Molds`)}
           className="mt-4 text-primary dark:text-primaryLight underline font-bold"
         >
-          العودة لإدارة القوالب
+          {tr('العودة لإدارة القوالب', 'Back to molds')}
         </button>
       </div>
     );
@@ -459,7 +492,9 @@ export const TemplateDetails: React.FC = () => {
 
           <div className="grid w-full grid-cols-2 gap-2 md:w-auto">
             <div className="col-span-2 flex justify-end">
-              <PrintButton>طباعة ورقة تعيير الماكينة</PrintButton>
+              <PrintButton>
+                {tr('طباعة ورقة تعيير الماكينة', 'Print machine setup sheet')}
+              </PrintButton>
             </div>
             <button
               onClick={() => setIsActivateModalOpen(true)}
@@ -514,7 +549,8 @@ export const TemplateDetails: React.FC = () => {
             </span>
             {usageLog.length > 0 && (
               <span className="text-[11px] bg-primary/10 text-primary dark:text-primaryLight px-3 py-1 rounded-lg font-medium print:hidden">
-                آخر استخدام: {usageLog[0].date} ({usageLog[0].duration} ساعة)
+                {tr('آخر استخدام:', 'Last used:')} {usageLog[0].date} (
+                {formatDuration(usageLog[0].duration)})
               </span>
             )}
           </div>
@@ -528,13 +564,13 @@ export const TemplateDetails: React.FC = () => {
           </p>
           <div className="mt-3 grid grid-cols-2 gap-2.5">
             <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
-              <p className="text-xs text-slate-500">نوع المواد</p>
+              <p className="text-xs text-slate-500">{tr('نوع المواد', 'Material type')}</p>
               <p className="mt-1 text-sm font-semibold text-slate-800">
                 {currentSpecs.materialType}
               </p>
             </div>
             <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
-              <p className="text-xs text-slate-500">سماكة القالب</p>
+              <p className="text-xs text-slate-500">{tr('سماكة القالب', 'Mold thickness')}</p>
               <p className="mt-1 text-sm font-semibold text-slate-800">
                 {currentSpecs.moldThickness} mm
               </p>
@@ -546,7 +582,7 @@ export const TemplateDetails: React.FC = () => {
             <div className="mt-4 p-4 bg-secondaryLighter/30 dark:bg-primary/20 rounded-xl border border-dashed border-secondaryLighter dark:border-primary/30">
               <h4 className="text-xs font-bold text-primary dark:text-primaryLight mb-2 flex items-center gap-1.5">
                 <FiEdit3 size={14} />
-                ملاحظات القالب الإضافية:
+                {tr('ملاحظات القالب الإضافية:', 'Additional mold notes:')}
               </h4>
               <p className="text-sm text-secondary dark:text-secondaryLight leading-relaxed whitespace-pre-wrap">
                 {templateHeader.notes}
@@ -581,7 +617,7 @@ export const TemplateDetails: React.FC = () => {
           <div className="bg-surface dark:bg-primaryDark p-3 rounded-xl border border-secondaryLighter dark:border-primary/20 shadow-sm flex justify-between items-center">
             <div className="border-s-4 border-amber-500 dark:border-amber-400 ps-3 w-full">
               <p className="text-[11px] text-secondary dark:text-secondaryLight font-medium mb-1">
-                نوع المواد المستخدمة
+                {tr('نوع المواد المستخدمة', 'Material type')}
               </p>
               <p
                 className="text-base font-semibold text-primary dark:text-surface truncate"
@@ -608,7 +644,7 @@ export const TemplateDetails: React.FC = () => {
           <div className="bg-surface dark:bg-primaryDark p-5 rounded-xl border border-secondaryLighter dark:border-primary/20 shadow-sm col-span-1 sm:col-span-2 flex justify-between items-center transition-all hover:shadow-md">
             <div className="border-s-4 border-success ps-3 w-full">
               <p className="text-[11px] text-secondary dark:text-secondaryLight font-medium mb-1">
-                كمية المواد
+                {tr('كمية المواد', 'Material amount')}
               </p>
               <div className="flex items-center justify-between mt-1">
                 <div className="flex items-end gap-1 h-6">
@@ -633,7 +669,7 @@ export const TemplateDetails: React.FC = () => {
           <div className="bg-surface dark:bg-primaryDark p-5 rounded-xl border border-secondaryLighter dark:border-primary/20 shadow-sm flex justify-between items-center transition-all hover:shadow-md">
             <div className="border-s-4 border-success ps-3">
               <p className="text-[11px] text-secondary dark:text-secondaryLight font-medium mb-1">
-                زمن الهواء
+                {tr('زمن الهواء', 'Air time')}
               </p>
               <p className="text-lg font-bold text-primary dark:text-surface flex items-center gap-1">
                 <span className="text-xs font-normal text-secondary dark:text-secondaryLight">
@@ -651,7 +687,7 @@ export const TemplateDetails: React.FC = () => {
           <div className="bg-surface dark:bg-primaryDark p-5 rounded-xl border border-secondaryLighter dark:border-primary/20 shadow-sm col-span-2 grid grid-cols-2 divide-x rtl:divide-x-reverse divide-secondaryLighter dark:divide-primary/30 transition-all hover:shadow-md">
             <div className="ps-3">
               <p className="text-[11px] text-secondary dark:text-secondaryLight font-medium mb-1">
-                طول الدفاش
+                {tr('طول الدفاش', 'Ejector stroke')}
               </p>
               <p className="text-xl font-semibold text-primary dark:text-surface">
                 <span className="text-xs font-normal text-secondary dark:text-secondaryLight ml-1">
@@ -662,7 +698,7 @@ export const TemplateDetails: React.FC = () => {
             </div>
             <div className="ps-4">
               <p className="text-[11px] text-secondary dark:text-secondaryLight font-medium mb-1">
-                تقدم العربة
+                {tr('تقدم العربة', 'Carriage stroke')}
               </p>
               <p className="text-xl font-semibold text-primary dark:text-surface">
                 <span className="text-xs font-normal text-secondary dark:text-secondaryLight ml-1">
@@ -685,8 +721,10 @@ export const TemplateDetails: React.FC = () => {
 
           {usageLog.length === 0 ? (
             <div className="p-8 text-sm text-secondary text-center">
-              لا توجد حركات تشغيل مسجلة لهذا القالب حالياً. اضغط على "تفعيل
-              القالب" لإضافة حركات حية.
+              {tr(
+                'لا توجد حركات تشغيل مسجلة لهذا القالب حالياً. اضغط على "تفعيل القالب" لإضافة حركات حية.',
+                'No activation logs are recorded for this mold. Select "Activate mold" to add a live log.'
+              )}
             </div>
           ) : (
             <div className="overflow-x-auto">
@@ -718,12 +756,14 @@ export const TemplateDetails: React.FC = () => {
                           {log.date}
                         </div>
                       </td>
-                      <td className="p-4 font-mono">{log.duration} ساعة</td>
+                      <td className="p-4 font-mono">
+                        {formatDuration(log.duration)}
+                      </td>
                       <td
                         className="p-4 text-xs max-w-md text-secondary dark:text-secondaryLight truncate"
                         title={log.note}
                       >
-                        {log.note || 'بدون ملاحظات'}
+                        {log.note || tr('بدون ملاحظات', 'No notes')}
                       </td>
                       <td className="p-4 text-center">
                         <div className="flex items-center justify-center gap-3">
@@ -782,10 +822,10 @@ export const TemplateDetails: React.FC = () => {
         />
       </div>
       <PrintLayout
-        title="ورقة تعيير الماكينة"
+        title={tr('ورقة تعيير الماكينة', 'Machine setup sheet')}
         englishTitle="MACHINE SETUP"
         date={new Date().toLocaleDateString(displayLocale(isArabic))}
-        dateLabel="تاريخ الطباعة"
+        dateLabel={tr('تاريخ الطباعة', 'Print date')}
         notes={templateHeader.notes}
         showSignatures={false}
         className="print-only mold-info-a4 print:min-h-[297mm] print:h-[297mm] print:flex print:flex-col print:justify-between"
@@ -795,25 +835,25 @@ export const TemplateDetails: React.FC = () => {
             <div className="min-w-0 text-right">
               <span className="inline-flex rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-bold text-blue-700">
                 {templateHeader.type === 'public'
-                  ? 'قالب زبائن عام'
-                  : 'قالب خاص'}
+                  ? tr('قالب زبائن عام', 'Public customer mold')
+                  : tr('قالب خاص', 'Private mold')}
               </span>
               <h2 className="mt-1 text-xl font-extrabold text-blue-800">
                 {templateHeader.title}
               </h2>
               <p className="mt-0.5 text-xs font-semibold text-slate-600">
-                الماكينة: {templateHeader.department}
+                {tr('الماكينة:', 'Machine:')} {templateHeader.department}
               </p>
             </div>
             <span className="shrink-0 rounded-full bg-blue-50 px-2.5 py-1.5 text-[10px] font-semibold text-blue-700">
-              آخر استخدام: {usageLog[0]?.date ?? '—'} (
-              {usageLog[0]?.duration ?? '—'} ساعة)
+              {tr('آخر استخدام:', 'Last used:')} {usageLog[0]?.date ?? '—'} (
+              {usageLog[0] ? formatDuration(usageLog[0].duration) : '—'})
             </span>
           </div>
           <div className="mt-3 grid grid-cols-2 gap-2">
             <div className="rounded-lg bg-slate-50 p-3">
               <p className="text-[10px] font-medium text-slate-500">
-                نوع المواد
+                {tr('نوع المواد', 'Material type')}
               </p>
               <p className="mt-1 text-xs font-bold text-slate-800">
                 {currentSpecs.materialType}
@@ -821,7 +861,7 @@ export const TemplateDetails: React.FC = () => {
             </div>
             <div className="rounded-lg bg-slate-50 p-3">
               <p className="text-[10px] font-medium text-slate-500">
-                سماكة القالب
+                {tr('سماكة القالب', 'Mold thickness')}
               </p>
               <p className="mt-1 text-xs font-bold text-slate-800">
                 {currentSpecs.moldThickness} mm
@@ -831,13 +871,13 @@ export const TemplateDetails: React.FC = () => {
         </div>
         <h2 className="mold-spec-heading mb-2 flex items-center gap-2 text-base font-extrabold text-blue-800">
           <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
-          بيانات القالب الفنية الحية
+          {tr('بيانات القالب الفنية الحية', 'Live mold specifications')}
         </h2>
         <div
           className="mold-spec-cards grid grid-cols-2 gap-2 print:gap-1.5 print:p-0"
-          dir="rtl"
+          dir={isArabic ? 'rtl' : 'ltr'}
         >
-          <PrintSpecCard title="ضغط قفل القالب" accentColor="mold-accent-navy">
+          <PrintSpecCard title={tr('ضغط قفل القالب', 'Clamp force')} accentColor="mold-accent-navy">
             <div className="flex items-center justify-between gap-2">
               <strong>{currentSpecs.clampForce}</strong>
               <span
@@ -848,7 +888,7 @@ export const TemplateDetails: React.FC = () => {
               </span>
             </div>
           </PrintSpecCard>
-          <PrintSpecCard title="الحرارة" accentColor="mold-accent-red">
+          <PrintSpecCard title={tr('الحرارة', 'Temperature')} accentColor="mold-accent-red">
             <div className="mold-temperature-value">
               <strong>{currentSpecs.temperature}</strong>
               <small>°C</small>
@@ -862,19 +902,19 @@ export const TemplateDetails: React.FC = () => {
             </div>
           </PrintSpecCard>
           <PrintSpecCard
-            title="نوع المواد المستخدمة"
+            title={tr('نوع المواد المستخدمة', 'Material type')}
             accentColor="mold-accent-amber"
           >
             <strong>{currentSpecs.materialType}</strong>
           </PrintSpecCard>
-          <PrintSpecCard title="سماكة القالب" accentColor="mold-accent-blue">
+          <PrintSpecCard title={tr('سماكة القالب', 'Mold thickness')} accentColor="mold-accent-blue">
             <strong>{currentSpecs.moldThickness}</strong> <small>mm</small>
           </PrintSpecCard>
-          <PrintSpecCard title="ضغط الحقن" accentColor="mold-accent-slate">
+          <PrintSpecCard title={tr('ضغط الحقن', 'Injection pressure')} accentColor="mold-accent-slate">
             <strong>{currentSpecs.injectionPressure}</strong> <small>Bar</small>
           </PrintSpecCard>
           <PrintSpecCard
-            title="كمية المواد"
+            title={tr('كمية المواد', 'Material amount')}
             accentColor="mold-accent-green"
             className="col-span-2"
           >
@@ -885,35 +925,35 @@ export const TemplateDetails: React.FC = () => {
               <strong>{currentSpecs.materialAmount}</strong>
             </div>
           </PrintSpecCard>
-          <PrintSpecCard title="زمن التبريد" accentColor="mold-accent-green">
+          <PrintSpecCard title={tr('زمن التبريد', 'Cooling time')} accentColor="mold-accent-green">
             <div className="flex items-center gap-2">
               <strong>{currentSpecs.coolingTime}</strong> <small>SEC</small>
               <Snowflake className="text-blue-500" aria-hidden="true" />
             </div>
           </PrintSpecCard>
-          <PrintSpecCard title="زمن الهواء" accentColor="mold-accent-green">
+          <PrintSpecCard title={tr('زمن الهواء', 'Air time')} accentColor="mold-accent-green">
             <div className="mold-air-time-lines">
               <p>
-                <span>متحركة {movingAirTime}</span> <small>SEC</small>
+                <span>{tr('متحركة', 'Moving')} {movingAirTime}</span> <small>SEC</small>
               </p>
               <p>
-                <span>ثابتة {fixedAirTime}</span> <small>SEC</small>
+                <span>{tr('ثابتة', 'Fixed')} {fixedAirTime}</span> <small>SEC</small>
               </p>
               <Wind className="text-blue-500" aria-hidden="true" />
             </div>
           </PrintSpecCard>
           <PrintSpecCard
-            title="طول الدفاش وتقدّم العربة"
+            title={tr('طول الدفاش وتقدّم العربة', 'Ejector and carriage strokes')}
             accentColor="mold-accent-blue"
             className="col-span-2"
           >
             <div className="mold-stroke-grid">
               <div>
-                <span>طول الدفاش</span>
+                <span>{tr('طول الدفاش', 'Ejector stroke')}</span>
                 <strong>{currentSpecs.ejectorStroke}</strong> <small>mm</small>
               </div>
               <div>
-                <span>تقدّم العربة</span>
+                <span>{tr('تقدّم العربة', 'Carriage stroke')}</span>
                 <strong>{currentSpecs.carriageStroke}</strong> <small>mm</small>
               </div>
             </div>

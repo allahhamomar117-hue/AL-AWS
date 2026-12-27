@@ -1,18 +1,19 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTenant } from '../shared/contexts/tenantState';
+import { useLang } from '../shared/hooks/useLang';
 import { supabase } from '../utils/supabaseClient';
-
-const statuses: Record<string, string> = {
-  ready: 'جاهز',
-  maintenance: 'صيانة',
-  waiting: 'انتظار',
-  active: 'نشط',
-  review: 'مراجعة',
-};
 
 export default function OperatorCatalog({ molds }: { molds: boolean }) {
   const { companyId, membership } = useTenant();
+  const { tr } = useLang();
+  const statuses: Record<string, string> = {
+    ready: tr('جاهز', 'Ready'),
+    maintenance: tr('صيانة', 'Maintenance'),
+    waiting: tr('انتظار', 'Waiting'),
+    active: tr('نشط', 'Active'),
+    review: tr('مراجعة', 'Review'),
+  };
   const finance = !molds && membership.permissions?.can_view_finance === true;
   const [search, setSearch] = useState('');
   const {
@@ -48,7 +49,7 @@ export default function OperatorCatalog({ molds }: { molds: boolean }) {
                 row.title,
                 row.code,
                 row.department,
-                statuses[String(row.status)] ?? row.status,
+                row.status,
               ]
             : [
                 row.name,
@@ -62,34 +63,34 @@ export default function OperatorCatalog({ molds }: { molds: boolean }) {
     },
   });
   const headers = molds
-    ? ['القالب', 'الرمز', 'القسم', 'الحالة']
+    ? [tr('القالب', 'Mold'), tr('الرمز', 'Code'), tr('القسم', 'Department'), tr('الحالة', 'Status')]
     : [
-        'الصنف',
-        'النوع',
-        'الرصيد',
-        'الوحدة',
-        ...(finance ? ['آخر سعر شراء للوحدة ($)'] : []),
+        tr('الصنف', 'Item'),
+        tr('النوع', 'Type'),
+        tr('الرصيد', 'Stock'),
+        tr('الوحدة', 'Unit'),
+        ...(finance ? [tr('آخر سعر شراء للوحدة ($)', 'Last unit purchase price ($)')] : []),
       ];
   const rows = data.filter((row) =>
     row.cells.join(' ').toLowerCase().includes(search.trim().toLowerCase())
   );
   return (
     <main className="mx-auto max-w-6xl space-y-4 p-4">
-      <h1 className="text-xl font-bold">{molds ? 'القوالب' : 'المستودع'}</h1>
+      <h1 className="text-xl font-bold">{molds ? tr('القوالب', 'Molds') : tr('المستودع', 'Warehouse')}</h1>
       <input
         type="search"
-        aria-label="بحث"
-        placeholder="بحث…"
+        aria-label={tr('بحث', 'Search')}
+        placeholder={tr('بحث…', 'Search…')}
         className="w-full rounded-xl border bg-transparent p-3"
         value={search}
         onChange={(event) => setSearch(event.target.value)}
       />
       {isPending ? (
-        <p>جارٍ التحميل…</p>
+        <p>{tr('جارٍ التحميل…', 'Loading…')}</p>
       ) : isError ? (
-        <p role="alert">تعذر تحميل البيانات.</p>
+        <p role="alert">{tr('تعذر تحميل البيانات.', 'Unable to load data.')}</p>
       ) : !rows.length ? (
-        <p>لا توجد نتائج.</p>
+        <p>{tr('لا توجد نتائج.', 'No results.')}</p>
       ) : (
         <div className="overflow-auto rounded-xl border">
           <table className="w-full whitespace-nowrap text-start">
@@ -107,7 +108,9 @@ export default function OperatorCatalog({ molds }: { molds: boolean }) {
                 <tr className="border-t" key={row.key}>
                   {row.cells.map((cell, i) => (
                     <td key={headers[i]} className="p-3">
-                      {cell ?? '—'}
+                      {molds && i === 3
+                        ? (statuses[String(cell)] ?? cell ?? '—')
+                        : (cell ?? '—')}
                     </td>
                   ))}
                 </tr>

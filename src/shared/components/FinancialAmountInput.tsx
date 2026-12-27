@@ -2,6 +2,7 @@ import {
   convertFinancialAmountToUsd,
   type FinancialCurrency,
 } from './financialAmountUtils';
+import { useLang } from '../hooks/useLang';
 
 interface FinancialCurrencyControlsProps {
   currency: FinancialCurrency;
@@ -15,10 +16,12 @@ export const FinancialCurrencyControls = ({
   exchangeRate,
   onCurrencyChange,
   onExchangeRateChange,
-}: FinancialCurrencyControlsProps) => (
+}: FinancialCurrencyControlsProps) => {
+  const { tr } = useLang();
+  return (
   <div className="space-y-2">
     <label className="block text-xs font-semibold text-slate-600">
-      عملة الإدخال
+      {tr('عملة الإدخال', 'Input currency')}
       <select
         value={currency}
         onChange={(event) =>
@@ -26,13 +29,15 @@ export const FinancialCurrencyControls = ({
         }
         className="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900"
       >
-        <option value="$">$ دولار أمريكي</option>
-        <option value="ل.س">ل.س ليرة سورية</option>
+        <option value="$">$ {tr('دولار أمريكي', 'US Dollar')}</option>
+        <option value="ل.س">
+          {tr('ل.س ليرة سورية', 'SYP - Syrian Pound')}
+        </option>
       </select>
     </label>
     {currency === 'ل.س' && (
       <label className="block text-xs font-semibold text-slate-600">
-        سعر الصرف (ل.س لكل $1)
+        {tr('سعر الصرف (ل.س لكل $1)', 'Exchange rate (SYP per $1)')}
         <input
           required
           type="number"
@@ -45,7 +50,8 @@ export const FinancialCurrencyControls = ({
       </label>
     )}
   </div>
-);
+  );
+};
 
 interface FinancialAmountInputProps {
   label: string;
@@ -74,12 +80,14 @@ const FinancialAmountInput = ({
   min = '0.01',
   amountClassName = '',
 }: FinancialAmountInputProps) => {
+  const { tr } = useLang();
+  const displayCurrency = currency === 'ل.س' ? tr('ل.س', 'SYP') : currency;
   const usdAmount = convertFinancialAmountToUsd(amount, currency, exchangeRate);
 
   return (
     <div className="space-y-2">
       <label className="block text-sm font-bold text-slate-700 dark:text-slate-200">
-        {label} ({currency})
+        {label} ({displayCurrency})
         <input
           required={required}
           type="number"
@@ -101,7 +109,10 @@ const FinancialAmountInput = ({
       {currency === 'ل.س' && (
         <p className="print:hidden text-xs font-semibold text-slate-500">
           {usdAmount === null
-            ? 'أدخل سعر الصرف لعرض المعادل بالدولار.'
+            ? tr(
+                'أدخل سعر الصرف لعرض المعادل بالدولار.',
+                'Enter the exchange rate to show the USD equivalent.'
+              )
             : `≈ $${usdAmount.toFixed(2)}`}
         </p>
       )}

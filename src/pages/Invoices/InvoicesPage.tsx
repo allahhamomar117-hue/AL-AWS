@@ -205,9 +205,9 @@ const InvoicesPage: React.FC = () => {
     type: 'customer' | 'products';
   } | null>(null);
 
-  const brand = getBrand(company, null, isDemoGuest);
+  const brand = getBrand(company, null, isDemoGuest, t('demo.company_name'));
   const [invoiceHeader, setInvoiceHeader] = useState({
-    title: 'فاتورة',
+    title: t('invoices.list.document_title'),
     factoryName: brand.name,
     address: brand.official ? 'العنوان: القدم - قبل جسر سبينة' : '',
     phone: brand.official ? '0944418415' : '',
@@ -285,7 +285,7 @@ const InvoicesPage: React.FC = () => {
 
           if (signal.aborted) return;
           setInvoiceHeader({
-            title: settingsData.title ?? 'فاتورة',
+            title: settingsData.title ?? t('invoices.list.document_title'),
             factoryName: brand.demo
               ? brand.name
               : (settingsData.factory_name ?? brand.name),
@@ -319,7 +319,7 @@ const InvoicesPage: React.FC = () => {
       }
       setLoading(false);
     },
-    [brand.demo, brand.name, companyId, invoiceType, navigate, routePrefix]
+    [brand.demo, brand.name, companyId, invoiceType, navigate, routePrefix, t]
   );
 
   useEffect(() => {
@@ -397,7 +397,7 @@ const InvoicesPage: React.FC = () => {
         );
       } else {
         const message =
-          error?.message ?? 'لم يتم العثور على الفاتورة المطلوبة.';
+          error?.message ?? t('invoices.view.not_found');
         console.error('خطأ أثناء تحديث بيانات الفاتورة:', error ?? message);
         alert(message);
       }
@@ -699,7 +699,9 @@ const InvoicesPage: React.FC = () => {
         <PageActionBar
           title={
             <div className="hidden md:block">
-              <h1 className="text-2xl font-black text-slate-900">الفواتير</h1>
+              <h1 className="text-2xl font-black text-slate-900">
+                {t('invoices.list.page_title')}
+              </h1>
               {activeTab === 'invoices' && (
                 <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-bold text-[#0044AA]">
                   {t('invoices.list.next_invoice_no')}{' '}
@@ -724,7 +726,7 @@ const InvoicesPage: React.FC = () => {
           actions={
             isDemoGuest && !isDemoInteractive ? (
               <span className="text-sm font-bold text-slate-600">
-                السجل · للقراءة فقط
+                {t('invoices.list.read_only')}
               </span>
             ) : (
               <button
@@ -733,17 +735,19 @@ const InvoicesPage: React.FC = () => {
                 className={PAGE_HISTORY_ACTION_CLASS}
               >
                 <LuHistory aria-hidden="true" size={14} />
-                {showHistory ? 'العودة إلى النموذج' : 'السجل'}
+                {showHistory
+                  ? t('invoices.list.show_form')
+                  : t('invoices.list.history')}
               </button>
             )
           }
         />
         <PageTabs
           items={[
-            { id: 'invoices', label: 'فاتورة للعميل' },
-            { id: 'products', label: 'فاتورة منتجات' },
-            { id: 'quotes', label: 'عروض الأسعار (قبل الاعتماد)' },
-            { id: 'deliveries', label: 'إشعارات التسليم (دفعات الشحن)' },
+            { id: 'invoices', label: t('invoices.list.tab_customer') },
+            { id: 'products', label: t('invoices.list.tab_products') },
+            { id: 'quotes', label: t('invoices.list.tab_quotes') },
+            { id: 'deliveries', label: t('invoices.list.tab_deliveries') },
           ]}
           activeId={activeTab}
           onChange={(id) => {
@@ -754,17 +758,17 @@ const InvoicesPage: React.FC = () => {
               setShowHistory(isDemoGuest);
             }
           }}
-          label="أقسام الفواتير"
+          label={t('invoices.list.tabs_label')}
           className="sticky top-14 z-30 md:top-0 md:grid-cols-4"
         />
         {showHistory && (
           <label className="relative block">
-            <span className="sr-only">البحث في السجل</span>
+            <span className="sr-only">{t('invoices.list.search_history')}</span>
             <input
               type="search"
               value={invoiceSearch}
               onChange={(event) => setInvoiceSearch(event.target.value)}
-              placeholder="ابحث بالرقم أو العميل أو التاريخ أو الاسم"
+              placeholder={t('invoices.list.search_placeholder')}
               className={`${PAGE_SEARCH_CLASS} ps-4`}
             />
           </label>
@@ -794,8 +798,8 @@ const InvoicesPage: React.FC = () => {
                   <LuHistory className="w-4 h-4 text-secondary dark:text-secondaryLight" />
                   <h3 className="font-black text-base">
                     {activeTab === 'products'
-                      ? 'سجل فواتير المنتجات'
-                      : 'سجل فواتير العملاء'}
+                      ? t('invoices.list.product_invoices')
+                      : t('invoices.list.customer_invoices')}
                   </h3>
                 </div>
               </div>

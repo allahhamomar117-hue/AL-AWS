@@ -31,7 +31,7 @@ import {
 type InventoryCategory = 'products' | 'materials' | 'dyes' | 'customer-custody';
 const Inventory: React.FC = () => {
   const navigate = useNavigate();
-  const { t, routePrefix } = useLang();
+  const { t, routePrefix, tr } = useLang();
 
   const {
     data: materials = [],
@@ -71,7 +71,9 @@ const Inventory: React.FC = () => {
       setShowProductModal(false);
       return null;
     } catch (caught: unknown) {
-      return caught instanceof Error ? caught.message : 'تعذر إضافة المنتج.';
+      return caught instanceof Error
+        ? caught.message
+        : tr('تعذر إضافة المنتج.', 'Unable to add the product.');
     }
   };
 
@@ -164,7 +166,10 @@ const Inventory: React.FC = () => {
               },
               {
                 id: 'customer-custody',
-                label: 'مواد الغير (أمانات الزبائن)',
+                label: tr(
+                  'مواد الغير (أمانات الزبائن)',
+                  'Customer-owned materials'
+                ),
                 icon: <LuBox aria-hidden="true" />,
               },
             ]}
@@ -191,13 +196,18 @@ const Inventory: React.FC = () => {
 
           <div className="grid gap-2">
             <label className="relative block">
-              <span className="sr-only">البحث في المستودع</span>
+              <span className="sr-only">
+                {tr('البحث في المستودع', 'Search the warehouse')}
+              </span>
               <LuSearch className="absolute inset-s-3 top-3.5 text-slate-400" />
               <input
                 type="search"
                 value={inventorySearch}
                 onChange={(event) => setInventorySearch(event.target.value)}
-                placeholder="ابحث عن صنف في المستودع"
+                placeholder={tr(
+                  'ابحث عن صنف في المستودع',
+                  'Search warehouse items'
+                )}
                 className={`${PAGE_SEARCH_CLASS} ps-10`}
               />
             </label>

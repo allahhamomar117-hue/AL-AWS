@@ -51,7 +51,8 @@ export type BrandCompany = Pick<
 export function getBrand(
   company?: BrandCompany | null,
   settingsLogo?: string | null,
-  guest = false
+  guest = false,
+  demoName?: string
 ) {
   const demo = guest || company?.is_demo === true;
   const official = !demo && company?.slug === 'al-aws';
@@ -60,7 +61,7 @@ export function getBrand(
     demo,
     official,
     name: demo
-      ? 'معمل تجريبي'
+      ? demoName || company?.name || 'Sample Plastics Factory'
       : company?.name || (official ? 'شركة الأوس' : ''),
     logo: demo ? null : company?.logo_url || settingsLogo || fallbackLogo,
     fallbackLogo,

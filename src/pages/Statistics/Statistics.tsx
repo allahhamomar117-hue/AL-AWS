@@ -146,7 +146,7 @@ function buildChartData(
 }
 
 function Statistics() {
-  const { t, isArabic } = useLang();
+  const { t, isArabic, tr } = useLang();
   const { appSettings, companyId } = useTenant();
   const currencySymbol = appSettings.currency_symbol || '$';
   const [payments, setPayments] = useState<DBExpense[]>([]);
@@ -587,7 +587,7 @@ function Statistics() {
         </div>
       </div>
       <PrintLayout
-        title="تقرير المصروفات والإحصائيات"
+        title={tr('تقرير المصروفات والإحصائيات', 'Expenses and statistics report')}
         date={new Date().toLocaleDateString(displayLocale(isArabic))}
         className="print-only"
       >

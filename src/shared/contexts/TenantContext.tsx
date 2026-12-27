@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import PageLoader from '../../components/ui/PageLoader';
 import { supabase } from '../../utils/supabaseClient';
 import { readInvoiceQrSettings } from '../../utils/invoiceQrSettings';
@@ -25,13 +26,13 @@ const demoTenant: TenantContextValue = {
     user_id: 'demo-visitor',
     company_id: DEMO_COMPANY_ID,
     role: 'ADMIN',
-    full_name: 'زائر تجريبي',
+    full_name: 'Demo visitor',
     email: '',
     is_active: true,
   },
   company: {
     id: DEMO_COMPANY_ID,
-    name: 'معمل تجريبي',
+    name: 'Sample Plastics Factory',
     slug: 'demo-factory',
     logo_url: null,
     is_active: true,
@@ -61,6 +62,7 @@ export function TenantProvider({
   isDemoGuest = false,
   children,
 }: TenantProviderProps) {
+  const { t } = useTranslation();
   const [tenant, setTenant] = useState<TenantContextValue | null>(
     () => (isDemoGuest ? demoTenant : null)
   );
@@ -461,7 +463,18 @@ export function TenantProvider({
     <TenantContext.Provider
       value={
         isDemoGuest
-          ? { ...tenant, updateCompany, refreshTenant: async () => {} }
+          ? {
+              ...tenant,
+              membership: {
+                ...tenant.membership,
+                full_name: t('demo.visitor_name'),
+              },
+              company: tenant.company
+                ? { ...tenant.company, name: t('demo.company_name') }
+                : null,
+              updateCompany,
+              refreshTenant: async () => {},
+            }
           : tenant
       }
     >
