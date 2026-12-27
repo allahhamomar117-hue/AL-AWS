@@ -12,13 +12,11 @@ import { TenantProvider } from './shared/contexts/TenantContext';
 import { initializeDarkMode } from './shared/hooks/useDarkMode';
 import { demoQueryClient, queryClient } from './shared/queryClient';
 import { isLang } from './i18n';
-import { resetDemoDatabase } from './utils/demoDatabase';
 
 initializeDarkMode();
 
 function DemoAppContent() {
   useEffect(() => {
-    resetDemoDatabase();
     setProductionAuthPaused(true);
     return () => setProductionAuthPaused(false);
   }, []);

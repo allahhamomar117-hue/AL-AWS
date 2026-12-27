@@ -5,7 +5,7 @@ export const DEMO_COMPANY_ID = '00000000-0000-4000-8000-000000000001';
 type DemoRow = Record<string, unknown>;
 type DemoTables = Record<string, DemoRow[]>;
 
-const baseline: DemoTables = Object.freeze({
+const baseline: DemoTables = {
   companies: [
     {
       id: DEMO_COMPANY_ID,
@@ -393,17 +393,7 @@ const baseline: DemoTables = Object.freeze({
   customer_material_consumption: [],
   molds_activation_logs: [],
   company_users: [],
-});
-
-function freezeDeep<T>(value: T): T {
-  if (value && typeof value === 'object' && !Object.isFrozen(value)) {
-    Object.freeze(value);
-    Object.values(value).forEach((nested) => freezeDeep(nested));
-  }
-  return value;
-}
-
-freezeDeep(baseline);
+};
 
 const clone = <T>(value: T): T => structuredClone(value);
 let tables: DemoTables | undefined;
