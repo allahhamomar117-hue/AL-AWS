@@ -1,7 +1,9 @@
 import { formatNumber } from '../../utils/format';
 import { useEffect, useState, type FormEvent } from 'react';
 import { LuPlus, LuTrash2 } from 'react-icons/lu';
-import PrintLayout from '../../components/print/PrintLayout';
+import SalesDocument from '../../components/print/SalesDocument';
+import { salesDate, salesMoney } from '../../components/print/salesFormat';
+import { formatAmountInWords } from '../../components/print/amountInWords';
 import PrintButton from '../../components/ui/PrintButton';
 import CustomerSelect from '../../shared/components/CustomerSelect';
 import { useTenant } from '../../shared/contexts/tenantState';
@@ -493,77 +495,83 @@ const MoldWorkOrdersTab = ({
             </div>
             <PrintButton>{tr('طباعة الفاتورة', 'Print invoice')}</PrintButton>
           </div>
-          <PrintLayout
-            title={tr('فاتورة تصنيع وصيانة قوالب', 'Mold manufacturing and maintenance invoice')}
-            documentNumber={selectedOrder.id}
-            date={selectedOrder.invoice_date}
-            className="mx-auto w-full max-w-[210mm] border border-slate-200 shadow-sm sm:p-10"
+          <SalesDocument
+            kind="invoice"
+            number={selectedOrder.id}
+            date={salesDate(selectedOrder.invoice_date)}
           >
-            <div className="mb-5 grid gap-2 border-b border-slate-200 pb-4 sm:grid-cols-2">
-              <p className="text-sm text-slate-600">
-                {tr('العميل:', 'Customer:')}{' '}
-                <strong className="text-slate-900">
-                  {selectedOrder.customer_name}
-                </strong>
-              </p>
-              <p className="text-sm text-slate-600">
-                {tr('اسم القالب:', 'Mold:')}{' '}
-                <strong className="text-slate-900">
-                  {selectedOrder.mold_name}
-                </strong>
-              </p>
-              <p className="text-sm text-slate-600">
-                {tr('نوع العمل:', 'Work type:')}{' '}
-                <strong className="text-slate-900">
-                  {workTypeLabel(selectedOrder.work_type, isArabic)}
-                </strong>
-              </p>
-            </div>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-140 border-collapse text-start text-sm">
-                <thead>
-                  <tr className="bg-blue-50 text-[#0044AA]">
-                    <th className="border border-slate-200 p-2">{tr('وصف العمل', 'Description')}</th>
-                    <th className="border border-slate-200 p-2">{tr('الساعات', 'Hours')}</th>
-                    <th className="border border-slate-200 p-2">{tr('أجرة الساعة', 'Hourly rate')}</th>
-                    <th className="border border-slate-200 p-2">{tr('الإجمالي', 'Total')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {selectedOrder.items.map((item) => (
-                    <tr key={item.id}>
-                      <td className="border border-slate-200 p-2 font-semibold">
-                        {item.description}
-                      </td>
-                      <td className="border border-slate-200 p-2">
-                        {formatAmount(item.hours)}
-                      </td>
-                      <td className="border border-slate-200 p-2">
-                        {formatAmount(item.hourly_rate)} {currencySymbol}
-                      </td>
-                      <td className="border border-slate-200 p-2 font-bold">
-                        {formatAmount(item.subtotal)} {currencySymbol}
-                      </td>
+            {({ start, end, last }) => (
+              <>
+                <div className="sales-parties">
+                  <section>
+                    <h2>{tr('فاتورة إلى', 'Invoice to')}</h2>
+                    <h3>{selectedOrder.customer_name}</h3>
+                  </section>
+                  <section>
+                    <h2>{tr('تصنيع وصيانة قوالب', 'Mold manufacturing and maintenance')}</h2>
+                    <p>
+                      {tr('اسم القالب', 'Mold')}
+                      <b>{selectedOrder.mold_name}</b>
+                    </p>
+                    <p>
+                      {tr('نوع العمل', 'Work type')}
+                      <b>{workTypeLabel(selectedOrder.work_type, isArabic)}</b>
+                    </p>
+                  </section>
+                </div>
+                <table className="sales-items" data-compact={selectedOrder.items.length >= 5}>
+                  <thead>
+                    <tr>
+                      <th>#</th>
+                      <th>{tr('وصف العمل', 'Description')}</th>
+                      <th>{tr('الساعات', 'Hours')}</th>
+                      <th>{tr('أجرة الساعة', 'Hourly rate')}</th>
+                      <th>{tr('الإجمالي', 'Total')}</th>
                     </tr>
-                  ))}
-                </tbody>
-                <tfoot>
-                  <tr className="bg-slate-50 font-black">
-                    <td
-                      colSpan={3}
-                      className="border border-slate-200 p-3 text-end"
-                    >
-                      {tr('الإجمالي النهائي', 'Grand total')}
-                    </td>
-                    <td className="border border-slate-200 p-3 text-[#0044AA]">
-                      {formatAmount(Number(selectedOrder.total_amount))}{' '}
-                      {currencySymbol}
-                    </td>
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
-          </PrintLayout>
+                  </thead>
+                  <tbody>
+                    {selectedOrder.items.slice(start, end).map((item, index) => (
+                      <tr key={item.id} data-print-row>
+                        <td>{start + index + 1}</td>
+                        <td>
+                          <strong>{item.description}</strong>
+                        </td>
+                        <td>{formatAmount(item.hours)}</td>
+                        <td>
+                          <bdi dir="ltr">{salesMoney(item.hourly_rate, currencySymbol)}</bdi>
+                        </td>
+                        <td>
+                          <bdi dir="ltr">{salesMoney(item.subtotal, currencySymbol)}</bdi>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                {last && (
+                  <div className="invoice-totals" data-last-page>
+                    <div className="invoice-amount-words">
+                      {tr('المبلغ كتابةً', 'Amount in words')}
+                      <strong>
+                        {formatAmountInWords(
+                          Number(selectedOrder.total_amount),
+                          currencySymbol,
+                          isArabic
+                        )}
+                      </strong>
+                    </div>
+                    <div>
+                      <p className="sales-total">
+                        {tr('الإجمالي النهائي', 'Grand total')}
+                        <bdi dir="ltr">
+                          {salesMoney(Number(selectedOrder.total_amount), currencySymbol)}
+                        </bdi>
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
+          </SalesDocument>
         </section>
       )}
 

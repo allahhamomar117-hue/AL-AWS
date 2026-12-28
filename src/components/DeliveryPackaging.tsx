@@ -108,29 +108,56 @@ export function PackagingEditor({ value, change, linked }: {
   );
 }
 
-export function PackagingRows({ details }: { details: Packaging }) {
+export function PackagingRows({
+  details,
+  start,
+  end,
+}: {
+  details: Packaging;
+  start: number;
+  end?: number;
+}) {
   const { tr } = useLang();
-  return <>
-    {details.items.map((item, i) => {
-      const total = totals([item]);
-      return <tr key={i} className="break-inside-avoid border-b border-slate-200">
-        <td className="p-2">{i + 1}</td>
-        <td className="p-2 text-right"><strong>{item.name}</strong></td>
-        <td className="p-2 text-right">
-          {item.groups.map((g, j) => (
-            <div key={j} className="text-xs">
-              {j > 0 && `${g.description || tr('كيس إضافي', 'Additional bag')} · `}
-              {item.bags ? <>
-                {g.count} {tr('كيس', 'bags')} × {g.kg} {tr('كغ', 'kg')} = {totals([{ ...item, groups: [g] }]).kg} {tr('كغ', 'kg')}
-                {g.pieces && <> ({g.pieces} {tr('قطعة/كيس، المجموع', 'pieces/bag, total')} {Number(g.count) * Number(g.pieces)} {tr('قطعة', 'pieces')})</>}
-              </> : g.count && `${g.count} ${tr('كيس', 'bags')}`}
-            </div>
-          ))}
-        </td>
-        <td className="p-2">{total.pieces || '—'}</td>
-        <td className="p-2">{total.kg}</td>
-      </tr>;
-    })}
-    {details.note && <tr><td colSpan={5} className="p-2 text-right">{tr('ملاحظة', 'Note')} · {details.note}</td></tr>}
-  </>;
+  return (
+    <>
+      {details.items.slice(start, end).map((item, i) => {
+        const total = totals([item]);
+        return (
+          <tr key={start + i} data-print-row>
+            <td className="p-2">{start + i + 1}</td>
+            <td className="p-2 text-right">
+              <strong>{item.name}</strong>
+            </td>
+            <td className="p-2 text-right">
+              {item.groups.map((g, j) => (
+                <div key={j} className="text-xs">
+                  {j > 0 &&
+                    `${g.description || tr('كيس إضافي', 'Additional bag')} · `}
+                  {item.bags ? (
+                    <>
+                      {g.count} {tr('كيس', 'bags')} × {g.kg} {tr('كغ', 'kg')} ={' '}
+                      {totals([{ ...item, groups: [g] }]).kg} {tr('كغ', 'kg')}
+                      {g.pieces && (
+                        <>
+                          {' '}
+                          ({g.pieces}{' '}
+                          {tr('قطعة/كيس، المجموع', 'pieces/bag, total')}{' '}
+                          {Number(g.count) * Number(g.pieces)}{' '}
+                          {tr('قطعة', 'pieces')})
+                        </>
+                      )}
+                    </>
+                  ) : (
+                    g.count && `${g.count} ${tr('كيس', 'bags')}`
+                  )}
+                </div>
+              ))}
+            </td>
+            <td className="p-2">{total.pieces || '—'}</td>
+            <td className="p-2">{total.kg}</td>
+          </tr>
+        );
+      })}
+    </>
+  );
 }

@@ -25,7 +25,8 @@ import EditTransactionPopup from './EditTransactionPopup';
 import DeleteTransactionPopup from './DeleteTransactionPopup';
 import type { CustomerEditData } from './EditCustomerPopup';
 import { useTenant } from '../../shared/contexts/tenantState';
-import PrintLayout from '../../components/print/PrintLayout';
+import SalesDocument from '../../components/print/SalesDocument';
+import { salesDate, statementMoney } from '../../components/print/salesFormat';
 import PrintButton from '../../components/ui/PrintButton';
 import FinancialAmountInput from '../../shared/components/FinancialAmountInput';
 import {
@@ -672,6 +673,9 @@ const CustomerDetailsPage: React.FC = () => {
       setIsSavingPayment(false);
     }
   };
+  const balance = (amount: number) => (
+    <bdi dir="ltr">{statementMoney(amount, displayCurrencySymbol)}</bdi>
+  );
   const statementRows = [...transactions]
     .sort((left, right) => left.date.localeCompare(right.date))
     .reduce<Array<Transaction & { runningBalance: number }>>(
@@ -1431,98 +1435,83 @@ const CustomerDetailsPage: React.FC = () => {
           onSave={handleSaveCustomerInfo}
         />
       </div>
-      <PrintLayout
-        title={tr('كشف حساب عميل', 'Customer account statement')}
-        englishTitle="STATEMENT"
-        date={new Date().toLocaleDateString(displayLocale(isArabic))}
-        dateLabel={tr('تاريخ الكشف', 'Statement date')}
-        notes={customerInfo.notes}
-        showSignatures={false}
-        className="print-only statement-print-document"
-        footerContent={
-          <div className="statement-signature mt-8 min-h-20 text-xs font-bold">
-            <p>{tr('ختم وتوقيع إدارة المعمل', 'Company stamp and signature')}</p>
-            <div className="mt-12 w-1/2 border-t border-slate-400" />
-          </div>
-        }
+      <SalesDocument
+        kind="statement"
+        number={customerInfo.name}
+        date={salesDate(new Date())}
+        note={customerInfo.notes}
       >
-        <div className="statement-summary mb-4 grid grid-cols-2 gap-3 border-b border-slate-300 pb-3 text-xs">
-          <p>
-            <strong>{tr('العميل:', 'Customer:')}</strong> {customerInfo.name}
-          </p>
-          <p>
-            <strong>{tr('الهاتف:', 'Phone:')}</strong> {customerInfo.phone || '—'}
-          </p>
-          <p>
-            <strong>{tr('الرصيد الافتتاحي:', 'Opening balance:')}</strong> 0 {displayCurrencySymbol}
-          </p>
-          <p>
-            <strong>{tr('الرصيد النهائي المستحق:', 'Final balance due:')}</strong>{' '}
-            {formatNumber(totalBalance)} {displayCurrencySymbol}
-          </p>
-        </div>
-        <div className="overflow-x-auto print:overflow-visible">
-          <table className="print-zebra w-full border-collapse text-right text-xs">
-            <thead>
-              <tr>
-                <th className="border border-slate-300 p-2">{tr('التاريخ', 'Date')}</th>
-                <th className="border border-slate-300 p-2">{tr('البيان', 'Description')}</th>
-                <th className="border border-slate-300 p-2">{tr('نوع الحركة', 'Transaction type')}</th>
-                <th className="border border-slate-300 p-2">{tr('المبلغ', 'Amount')}</th>
-                <th className="border border-slate-300 p-2">{tr('المدفوع', 'Paid')}</th>
-                <th className="border border-slate-300 p-2">{tr('الرصيد', 'Balance')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td className="border border-slate-200 p-2">—</td>
-                <td className="border border-slate-200 p-2">{tr('رصيد افتتاحي', 'Opening balance')}</td>
-                <td className="border border-slate-200 p-2">—</td>
-                <td className="border border-slate-200 p-2">—</td>
-                <td className="border border-slate-200 p-2">—</td>
-                <td className="border border-slate-200 p-2 font-bold">
-                  0 {displayCurrencySymbol}
-                </td>
-              </tr>
-              {statementRows.map((transaction) => (
-                <tr key={transaction.id}>
-                  <td className="border border-slate-200 p-2 whitespace-nowrap">
-                    {new Date(transaction.date).toLocaleDateString(
-                      displayLocale(isArabic)
-                    )}
-                  </td>
-                  <td className="border border-slate-200 p-2">
-                    {transaction.title}
-                  </td>
-                  <td className="border border-slate-200 p-2">
-                    {transaction.type === 'payment'
-                      ? tr('دفعة', 'Payment')
-                      : tr('فاتورة / مشتريات', 'Invoice / purchase')}
-                  </td>
-                  <td className="border border-slate-200 p-2 font-mono">
-                    {formatNumber(Math.abs(transaction.amount))}{' '}
-                    {displayCurrencySymbol}
-                  </td>
-                  <td className="border border-slate-200 p-2 font-mono">
-                    {formatNumber(transaction.paid_amount || 0)}{' '}
-                    {displayCurrencySymbol}
-                  </td>
-                  <td className="border border-slate-200 p-2 font-mono font-bold">
-                    {formatNumber(transaction.runningBalance)}{' '}
-                    {displayCurrencySymbol}
-                  </td>
+        {({ start, end, last }) => (
+          <>
+            <div className="sales-parties">
+              <section>
+                <h2>{tr('العميل', 'Customer')}</h2>
+                <h3>{customerInfo.name}</h3>
+                <p>
+                  {tr('الهاتف', 'Phone')} <bdi dir="ltr">{customerInfo.phone || '—'}</bdi>
+                </p>
+              </section>
+              <section>
+                <p>
+                  {tr('الرصيد الافتتاحي', 'Opening balance')}
+                  {balance(0)}
+                </p>
+                <p>
+                  <strong>{tr('الرصيد النهائي المستحق', 'Final balance due')}</strong>
+                  {balance(totalBalance)}
+                </p>
+              </section>
+            </div>
+            <table className="statement-items">
+              <thead>
+                <tr>
+                  <th>{tr('التاريخ', 'Date')}</th>
+                  <th>{tr('البيان', 'Description')}</th>
+                  <th>{tr('نوع الحركة', 'Transaction type')}</th>
+                  <th>{tr('المبلغ', 'Amount')}</th>
+                  <th>{tr('المدفوع', 'Paid')}</th>
+                  <th>{tr('الرصيد', 'Balance')}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <div className="statement-final-balance mt-4 flex justify-between bg-[#0754b8] p-3 text-sm font-black text-white">
-          <span>{tr('الرصيد النهائي المستحق', 'Final balance due')}</span>
-          <span>
-            {formatNumber(totalBalance)} {displayCurrencySymbol}
-          </span>
-        </div>
-      </PrintLayout>
+              </thead>
+              <tbody>
+                {[null, ...statementRows].slice(start, end).map((transaction) =>
+                  transaction ? (
+                    <tr key={transaction.id} data-print-row>
+                      <td dir="ltr">{salesDate(transaction.date, '/')}</td>
+                      <td>{transaction.title}</td>
+                      <td>
+                        {transaction.type === 'payment'
+                          ? tr('دفعة', 'Payment')
+                          : tr('فاتورة / مشتريات', 'Invoice / purchase')}
+                      </td>
+                      <td>{balance(Math.abs(transaction.amount))}</td>
+                      <td>{balance(transaction.paid_amount || 0)}</td>
+                      <td>{balance(transaction.runningBalance)}</td>
+                    </tr>
+                  ) : (
+                    <tr key="opening" data-print-row>
+                      <td>—</td>
+                      <td>{tr('رصيد افتتاحي', 'Opening balance')}</td>
+                      <td>—</td>
+                      <td>—</td>
+                      <td>—</td>
+                      <td>{balance(0)}</td>
+                    </tr>
+                  )
+                )}
+              </tbody>
+            </table>
+            {last && (
+              <div className="statement-final-balance" data-last-page>
+                <p className="sales-total">
+                  {tr('الرصيد النهائي المستحق', 'Final balance due')}
+                  {balance(totalBalance)}
+                </p>
+              </div>
+            )}
+          </>
+        )}
+      </SalesDocument>
     </>
   );
 };

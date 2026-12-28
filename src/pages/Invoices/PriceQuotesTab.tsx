@@ -10,7 +10,8 @@ import {
   LuTrash2,
   LuX,
 } from 'react-icons/lu';
-import PrintLayout from '../../components/print/PrintLayout';
+import SalesDocument from '../../components/print/SalesDocument';
+import { salesDate, salesMoney } from '../../components/print/salesFormat';
 import PrintButton from '../../components/ui/PrintButton';
 import { SkeletonShimmer } from '../../shared/components/PageSkeleton';
 import { useTenant } from '../../shared/contexts/tenantState';
@@ -528,130 +529,110 @@ const PriceQuotesTab = ({
   };
 
   const printQuote = (quote: PriceQuote, items: PriceQuoteItem[]) => (
-    <PrintLayout
-      salesDocument
-      title={tr('عرض سعر', 'Quotation')}
-      englishTitle="QUOTATION"
-      documentNumber={formatDocumentNumber('Q', quote.document_number)}
-      documentNumberLabel={tr('رقم العرض', 'Quote number')}
-      date={quote.quote_date}
-      dateLabel={tr('تاريخ العرض', 'Quote date')}
-      recipientSignatureLabel={tr('توقيع العميل', 'Customer signature')}
-      className="quote-print-document"
+    <SalesDocument
+      kind="quote"
+      number={quote.document_number || quote.id}
+      date={salesDate(quote.quote_date)}
     >
       {({ start, end }) => (
         <>
-          <div className="quote-parties mb-4 grid grid-cols-2 gap-3 border-b border-slate-300 pb-3">
-            <div>
-              <p className="text-xs font-bold text-[#0044AA]">{tr('موضوع العرض', 'Quote subject')}</p>
-              <h2 className="mt-1 text-base font-black text-[#0B1F3A]">
-                {quote.title}
-              </h2>
-            </div>
-            <div className="border-s border-slate-300 ps-3">
-              <p className="text-xs font-bold text-[#0044AA]">{tr('مقدم إلى', 'Prepared for')}</p>
-              <p className="mt-1 text-base font-black text-[#0B1F3A]">
-                {quote.customer_name}
-              </p>
-            </div>
+          <div className="sales-parties">
+            <section>
+              <h2>{tr('موضوع العرض', 'Quote subject')}</h2>
+              <h3>{quote.title}</h3>
+            </section>
+            <section>
+              <h2>{tr('مقدّم إلى', 'Prepared for')}</h2>
+              <h3>{quote.customer_name}</h3>
+            </section>
           </div>
-          <p className="mb-4 whitespace-pre-wrap text-xs leading-6 text-slate-700">
-            {quote.intro_text}
-          </p>
-
-          <div className="quote-items-table">
-            {items.slice(start, end).map((item) => {
-              const values = getCalculations(item);
-              const quoteCurrency =
-                quote.currency === 'ل.س' && !isArabic
-                  ? 'SYP'
-                  : quote.currency ?? currencySymbol;
-              const hours = Number(item.production_hours);
-              const totalKg = Number(item.total_kg);
-              const rent = Number(item.machine_rent);
-              return (
-                <section
-                  key={item.id}
-                  data-print-row
-                  className="quote-item break-inside-avoid mb-4"
-                >
-                  <h3 className="bg-[#0F2C59] px-3 py-2 text-sm font-black text-white">
-                    {item.item_name}
-                  </h3>
+          {quote.intro_text && <p className="quote-intro">{quote.intro_text}</p>}
+          {items.slice(start, end).map((item) => {
+            const values = getCalculations(item);
+            const currency =
+              quote.currency === 'ل.س' && !isArabic
+                ? 'SYP'
+                : quote.currency || currencySymbol;
+            const hours = Number(item.production_hours);
+            const totalKg = Number(item.total_kg);
+            const rent = Number(item.machine_rent);
+            const money = (amount: number) => salesMoney(amount, currency, 3);
+            return (
+              <section key={item.id} data-print-row className="quote-item">
+                <h3>
+                  {item.item_name}
+                  <span>{item.machine_name}</span>
+                </h3>
+                <table>
+                  <thead>
+                    <tr>
+                      <th>{tr('البيان', 'Description')}</th>
+                      <th>{tr('أساس الاحتساب', 'Calculation basis')}</th>
+                      <th>{tr('القيمة', 'Value')}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>{tr('كمية الإنتاج', 'Production quantity')}</td>
+                      <td>
+                        {tr('خلال', 'over')} {formatNumber(hours)} {tr('ساعة', 'hours')}
+                      </td>
+                      <td>
+                        {formatNumber(totalKg)} {tr('كغ', 'kg')}
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>{tr('إنتاج الساعة', 'Hourly production')}</td>
+                      <td>
+                        <bdi dir="ltr">
+                          {formatNumber(totalKg)} ÷ {formatNumber(hours)}
+                        </bdi>
+                      </td>
+                      <td>
+                        {formatNumber(values.kgPerHour)} {tr('كغ / ساعة', 'kg / hour')}
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>{tr('إيجار الماكينة', 'Machine rental')}</td>
+                      <td>
+                        {tr('لمدة', 'for')} {formatNumber(hours)} {tr('ساعة', 'hours')}
+                      </td>
+                      <td>
+                        <bdi dir="ltr">{money(rent)}</bdi>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>{tr('أجرة الساعة', 'Hourly rate')}</td>
+                      <td>
+                        <bdi dir="ltr">
+                          {formatNumber(rent)} ÷ {formatNumber(hours)}
+                        </bdi>
+                      </td>
+                      <td>
+                        <bdi dir="ltr">{money(values.hourlyRate)}</bdi>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+                <div className="quote-result">
                   <div>
-                    <table className="w-full border-collapse text-right text-[10px]">
-                      <thead>
-                        <tr className="bg-[#eaf1f8] text-[#0B2B4B]">
-                          <th className="p-2">{tr('البيان', 'Description')}</th>
-                          <th className="p-2">{tr('أساس الاحتساب', 'Calculation basis')}</th>
-                          <th className="p-2">{tr('القيمة', 'Value')}</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        <tr>
-                          <td className="border-b border-slate-200 p-2">
-                            {tr('كمية الإنتاج', 'Production quantity')}
-                          </td>
-                          <td className="border-b border-slate-200 p-2">
-                            {tr('خلال', 'over')} {formatNumber(hours)} {tr('ساعة', 'hours')}
-                          </td>
-                          <td className="border-b border-slate-200 p-2 font-bold">
-                            {formatNumber(totalKg)} {tr('كغ', 'kg')}
-                          </td>
-                        </tr>
-                        <tr>
-                          <td className="border-b border-slate-200 p-2">
-                            {tr('إنتاج الساعة', 'Hourly production')}
-                          </td>
-                          <td className="border-b border-slate-200 p-2">
-                            {formatNumber(totalKg)} ÷ {formatNumber(hours)}
-                          </td>
-                          <td className="border-b border-slate-200 p-2 font-bold">
-                            {formatNumber(values.kgPerHour)} {tr('كغ / ساعة', 'kg / hour')}
-                          </td>
-                        </tr>
-                        <tr>
-                          <td className="border-b border-slate-200 p-2">
-                            {tr('إيجار الماكينة', 'Machine rental')}
-                          </td>
-                          <td className="border-b border-slate-200 p-2">
-                            {machineDisplayName(item.machine_name)} {tr('لمدة', 'for')}{' '}
-                            {formatNumber(hours)} {tr('ساعة', 'hours')}
-                          </td>
-                          <td className="border-b border-slate-200 p-2 font-bold">
-                            <bdi dir="ltr">{formatNumber(rent)} {quoteCurrency}</bdi>
-                          </td>
-                        </tr>
-                        <tr>
-                          <td className="p-2">{tr('أجرة الساعة', 'Hourly rate')}</td>
-                          <td className="p-2">
-                            {formatNumber(rent)} ÷ {formatNumber(hours)}
-                          </td>
-                          <td className="p-2 font-bold">
-                            <bdi dir="ltr">{formatNumber(values.hourlyRate)} {quoteCurrency}</bdi>
-                          </td>
-                        </tr>
-                      </tbody>
-                    </table>
+                    {tr('الإيجار ÷ كمية الإنتاج', 'Rental ÷ output')}
+                    <bdi dir="ltr">
+                      {money(rent)} ÷ {formatNumber(totalKg)}
+                    </bdi>
                   </div>
-                  <div className="quote-final mt-2 flex items-center justify-between bg-[#0754b8] px-3 py-2 text-white">
-                    <strong className="text-xs">{tr('أجرة تصنيع الكيلوغرام', 'Manufacturing cost per kilogram')}</strong>
-                    <strong className="quote-item-total text-base">
-                      <bdi dir="ltr">{formatNumber(values.costPerKg)} {quoteCurrency}</bdi> / {tr('كغ', 'kg')}
-                    </strong>
-                  </div>
-                  {item.note && (
-                    <p className="mt-2 border-r-2 border-slate-400 px-2 py-1 text-[10px] leading-5 text-slate-700">
-                      <span className="font-bold">{tr('ملاحظة:', 'Note:')}</span> {item.note}
-                    </p>
-                  )}
-                </section>
-              );
-            })}
-          </div>
+                  <p className="sales-total">
+                    {tr('أجرة تصنيع الكيلوغرام', 'Manufacturing cost per kilogram')}
+                    <bdi dir="ltr">{money(values.costPerKg)}</bdi>
+                  </p>
+                </div>
+                {item.note && <p className="sales-note">{item.note}</p>}
+              </section>
+            );
+          })}
         </>
       )}
-    </PrintLayout>
+    </SalesDocument>
   );
 
   return (

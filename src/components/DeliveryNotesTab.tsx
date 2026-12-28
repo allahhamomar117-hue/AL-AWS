@@ -3,7 +3,6 @@ import { PackagingEditor, PackagingRows } from './DeliveryPackaging';
 import { newItem, totals, type Packaging } from './packagingTotals';
 import {
   useEffect,
-  useLayoutEffect,
   useRef,
   useState,
   type FormEvent,
@@ -11,7 +10,8 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { LuEraser, LuEye, LuPenLine, LuX } from 'react-icons/lu';
-import PrintLayout from './print/PrintLayout';
+import SalesDocument from './print/SalesDocument';
+import { salesDate } from './print/salesFormat';
 import PrintButton from './ui/PrintButton';
 import { SkeletonShimmer } from '../shared/components/PageSkeleton';
 import { useTenant } from '../shared/contexts/tenantState';
@@ -284,38 +284,8 @@ const DeliveryNotesTab = ({
   const [notice, setNotice] = useState('');
 
   const selectedRun = runs.find((run) => run.id === selectedRunId);
-  const previewRef = useRef<HTMLDivElement>(null);
-  const [tableZoom, setTableZoom] = useState(1);
   const noteBeingPrinted = notes.find((note) => note.id === printingNoteId);
 
-  useLayoutEffect(() => {
-    const preview = previewRef.current;
-    const slot = preview?.querySelector<HTMLElement>('.delivery-table-space');
-    const table = slot?.querySelector('table');
-    if (!preview || !slot || !table) return;
-
-    // Measure the unscaled rows once per layout change for both copies of PrintLayout.
-    const fit = () => {
-      const zoom = table.style.zoom;
-      table.style.zoom = '1';
-      const available = slot.getBoundingClientRect().height;
-      let scale = 1;
-      // Rounding borders and line heights at fractional zoom can add several pixels.
-      for (let attempt = 0; attempt < 4; attempt++) {
-        const height = table.getBoundingClientRect().height;
-        if (height <= available) break;
-        scale *= (available / height) * 0.96;
-        table.style.zoom = String(scale);
-      }
-      table.style.zoom = zoom;
-      if (available > 0) setTableZoom(scale);
-    };
-    fit();
-    const observer = new ResizeObserver(fit);
-    observer.observe(slot);
-    observer.observe(table);
-    return () => observer.disconnect();
-  }, [noteBeingPrinted]);
   const runById = new Map(runs.map((run) => [run.id, run]));
   const filteredNotes = notes.filter((note) => {
     const run = note.production_run_id
@@ -916,120 +886,103 @@ const DeliveryNotesTab = ({
               </div>
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto bg-slate-100 p-3 sm:p-5">
-              <div ref={previewRef}>
-              <PrintLayout
-                salesDocument
-                title={tr('سند تسليم بضائع', 'Delivery note')}
-                englishTitle="DELIVERY NOTE"
-                documentNumber={formatDocumentNumber(
-                  'D',
-                  noteBeingPrinted.document_number
-                )}
-                documentNumberLabel={tr('رقم السند', 'Document number')}
-                date={noteBeingPrinted.delivery_date}
-                dateLabel={tr('تاريخ التسليم', 'Delivery date')}
-                showSignatures={false}
-                className="delivery-note-print-document"
-                footerContent={
-                <section className="delivery-signature-grid grid grid-cols-1 justify-items-end text-right text-xs">
-                  <div className="w-64 max-w-full p-3">
-                    <p className="font-bold">{tr('توقيع السائق المستلم', 'Receiving driver signature')}</p>
-                    <p className="mt-1">
-                      {noteBeingPrinted.signature_name ||
-                        noteBeingPrinted.driver_name}
-                    </p>
-                    <div className="mt-1 flex h-16 items-end justify-center border-b border-slate-400">
-                      {noteBeingPrinted.signature_data_url && (
-                        <img
-                          src={noteBeingPrinted.signature_data_url}
-                          alt={tr('التوقيع الإلكتروني للمستلم', 'Recipient electronic signature')}
-                          className="mx-auto max-h-full max-w-full object-contain"
-                        />
-                      )}
-                    </div>
-                  </div>
-                </section>
+              <SalesDocument
+                kind="delivery-note"
+                number={noteBeingPrinted.document_number}
+                batch={noteBeingPrinted.batch_number}
+                date={salesDate(noteBeingPrinted.delivery_date)}
+                note={noteBeingPrinted.packaging_details?.note}
+                signature={
+                  noteBeingPrinted.signature_data_url && (
+                    <>
+                      <span>{noteBeingPrinted.signature_name || noteBeingPrinted.driver_name}</span>
+                      <img
+                        src={noteBeingPrinted.signature_data_url}
+                        alt={tr('التوقيع الإلكتروني للمستلم', 'Recipient electronic signature')}
+                      />
+                    </>
+                  )
                 }
               >
-              <div className="delivery-parties mb-4 grid grid-cols-2 gap-3 border-b border-slate-300 pb-3 text-xs">
-                <section>
-                  <h2 className="mb-1 font-black text-[#0044AA]">{tr('العميل', 'Customer')}</h2>
-                  <p className="text-base font-black text-[#0B1F3A]">
-                    {noteBeingPrinted.customer_name}
-                  </p>
-                </section>
-                <section className="border-s border-slate-300 ps-3">
-                  <h2 className="mb-1 font-black text-[#0044AA]">
-                    {tr('بيانات النقل', 'Transport details')}
-                  </h2>
-                  <p className="flex justify-between gap-2">
-                    <span>{tr('رقم الدفعة', 'Batch number')}</span>
-                    <strong>{noteBeingPrinted.batch_number}</strong>
-                  </p>
-                  <p className="mt-1 flex justify-between gap-2">
-                    <span>{tr('اسم السائق', 'Driver name')}</span>
-                    <strong>{noteBeingPrinted.driver_name}</strong>
-                  </p>
-                  <p className="mt-1 flex justify-between gap-2">
-                    <span>{tr('رقم السيارة', 'Vehicle number')}</span>
-                    <strong>{noteBeingPrinted.vehicle_number}</strong>
-                  </p>
-                </section>
-              </div>
-              <div className="delivery-table-space">
-              <table style={{ zoom: tableZoom }} className="delivery-items-table w-full border-collapse text-right text-xs">
-                <thead>
-                  <tr>
-                    <th className="p-2">#</th>
-                    <th className="p-2">{tr('الصنف', 'Item')}</th>
-                    <th className="p-2">
-                      {noteBeingPrinted.packaging_details
-                        ? tr('تفاصيل الأكياس', 'Packaging details')
-                        : tr('الصباغ', 'Dye')}
-                    </th>
-                    <th className="p-2">{tr('العدد (قطعة)', 'Quantity (pieces)')}</th>
-                    <th className="p-2">{tr('الوزن (كغ)', 'Weight (kg)')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {noteBeingPrinted.packaging_details ? (
-                    <PackagingRows details={noteBeingPrinted.packaging_details} />
-                  ) : <tr>
-                    <td className="border-b border-slate-200 p-2">1</td>
-                    <td className="border-b border-slate-200 p-2 font-bold">
-                      {(noteBeingPrinted.product_name ||
-                        (noteBeingPrinted.production_run_id
-                          ? runById.get(noteBeingPrinted.production_run_id)
-                              ?.product_name
-                          : null)) ??
-                        '—'}
-                    </td>
-                    <td className="border-b border-slate-200 p-2">
-                      {tr('غير محدد', 'Not specified')}
-                    </td>
-                    <td className="border-b border-slate-200 p-2 font-bold">
-                      {noteBeingPrinted.quantity_pieces ? formatNumber(noteBeingPrinted.quantity_pieces, 0) : '—'}
-                    </td>
-                    <td className="border-b border-slate-200 p-2 font-bold">
-                      {formatNumber(noteBeingPrinted.quantity_kg, 3)}
-                    </td>
-                  </tr>}
-                  <tr className="delivery-total font-black text-[#0B2B4B]">
-                    <td colSpan={3} className="p-2 text-left">
-                      {tr('الإجمالي', 'Total')}
-                    </td>
-                    <td className="p-2">
-                      {noteBeingPrinted.quantity_pieces ? formatNumber(noteBeingPrinted.quantity_pieces, 0) : '—'}
-                    </td>
-                    <td className="p-2">
-                      {formatNumber(noteBeingPrinted.quantity_kg, 3)}
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-              </div>
-              </PrintLayout>
-              </div>
+                {({ start, end, last }) => (
+                  <>
+                    <div className="sales-parties">
+                      <section>
+                        <h2>{tr('العميل', 'Customer')}</h2>
+                        <h3>{noteBeingPrinted.customer_name}</h3>
+                      </section>
+                      <section>
+                        <h2>{tr('بيانات النقل', 'Transport details')}</h2>
+                        <p>
+                          {tr('اسم السائق', 'Driver name')}
+                          <b>{noteBeingPrinted.driver_name}</b>
+                        </p>
+                        <p>
+                          {tr('رقم السيارة', 'Vehicle number')}
+                          <b dir="auto">{noteBeingPrinted.vehicle_number}</b>
+                        </p>
+                      </section>
+                    </div>
+                    <table className="sales-items">
+                      <thead>
+                        <tr>
+                          <th>#</th>
+                          <th>{tr('الصنف', 'Item')}</th>
+                          <th>
+                            {noteBeingPrinted.packaging_details
+                              ? tr('تفاصيل الأكياس', 'Packaging details')
+                              : tr('الصباغ', 'Dye')}
+                          </th>
+                          <th>{tr('العدد (قطعة)', 'Quantity (pieces)')}</th>
+                          <th>{tr('الوزن (كغ)', 'Weight (kg)')}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {noteBeingPrinted.packaging_details ? (
+                          <PackagingRows
+                            details={noteBeingPrinted.packaging_details}
+                            start={start}
+                            end={end}
+                          />
+                        ) : (
+                          <tr data-print-row>
+                            <td>1</td>
+                            <td>
+                              {noteBeingPrinted.product_name ||
+                                (noteBeingPrinted.production_run_id &&
+                                  runById.get(noteBeingPrinted.production_run_id)?.product_name) ||
+                                '—'}
+                            </td>
+                            <td>{tr('غير محدد', 'Not specified')}</td>
+                            <td>
+                              {noteBeingPrinted.quantity_pieces
+                                ? formatNumber(noteBeingPrinted.quantity_pieces, 0)
+                                : '—'}
+                            </td>
+                            <td>{formatNumber(noteBeingPrinted.quantity_kg, 3)}</td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </table>
+                    {last && (
+                      <div className="delivery-totals" data-last-page>
+                        <p className="sales-total">
+                          {tr('إجمالي القطع', 'Total pieces')}
+                          <bdi dir="ltr">
+                            {noteBeingPrinted.quantity_pieces
+                              ? formatNumber(noteBeingPrinted.quantity_pieces, 0)
+                              : '—'}
+                          </bdi>
+                        </p>
+                        <p className="sales-total">
+                          {tr('إجمالي الوزن (كغ)', 'Total weight (kg)')}
+                          <bdi dir="ltr">{formatNumber(noteBeingPrinted.quantity_kg, 3)}</bdi>
+                        </p>
+                      </div>
+                    )}
+                  </>
+                )}
+              </SalesDocument>
               <section className="no-print mx-auto max-w-[210mm] bg-white mt-5 rounded-xl border border-slate-200 p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="text-sm font-semibold text-slate-800">

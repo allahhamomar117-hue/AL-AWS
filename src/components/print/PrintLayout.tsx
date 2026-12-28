@@ -1,10 +1,5 @@
 import { AR_LOCALE, normalizeEnglishNumerals } from '../../utils/format';
-import {
-  useLayoutEffect,
-  useRef,
-  useState,
-  type ReactNode,
-} from 'react';
+import type { ReactNode } from 'react';
 import { BrandImage } from '../../shared/CompanyBrand';
 import { getBrand, useTenant } from '../../shared/contexts/tenantState';
 import { useTranslation } from 'react-i18next';
@@ -23,132 +18,12 @@ interface PrintLayoutProps {
   showSignatures?: boolean;
   recipientSignatureLabel?: string;
   managementSignatureLabel?: string;
-  salesDocument?: boolean;
   className?: string;
   headerClassName?: string;
   metaClassName?: string;
   footerContent?: ReactNode;
-  children: ReactNode | ((page: PageRange) => ReactNode);
+  children: ReactNode;
 }
-
-// Scale the finished sheet without letting the viewport reflow its text.
-const PaperPreview = ({ children }: { children: ReactNode }) => {
-  const viewport = useRef<HTMLDivElement>(null);
-
-  useLayoutEffect(() => {
-    const frame = viewport.current;
-    const sheet = frame?.firstElementChild;
-    if (!frame || !(sheet instanceof HTMLElement)) return;
-
-    const fit = () => {
-      const width = sheet.offsetWidth;
-      if (!width || !frame.clientWidth) return;
-      const scale = Math.min(1, frame.clientWidth / width);
-      sheet.style.transform = `scale(${scale})`;
-      frame.style.height = `${Math.ceil(sheet.offsetHeight * scale)}px`;
-    };
-    const observer = new ResizeObserver(fit);
-    observer.observe(frame);
-    observer.observe(sheet);
-    fit();
-    return () => observer.disconnect();
-  }, []);
-
-  return (
-    <div ref={viewport} className="print-preview">
-      {children}
-    </div>
-  );
-};
-
-interface PageRange {
-  start: number;
-  end?: number;
-  last: boolean;
-}
-
-const fullDocument = { start: 0, last: true };
-
-const PaperPages = ({
-  renderPage,
-  printRoot,
-}: {
-  renderPage: (page: PageRange) => ReactNode;
-  printRoot: HTMLElement | null;
-}) => {
-  const measure = useRef<HTMLDivElement>(null);
-  const [breaks, setBreaks] = useState<number[]>([]);
-
-  useLayoutEffect(() => {
-    const sheet = measure.current?.firstElementChild;
-    if (!(sheet instanceof HTMLElement)) return;
-    const paginate = () => {
-      const height = sheet.getBoundingClientRect().height;
-      if (!height) return;
-      const paperHeight = parseFloat(getComputedStyle(sheet).minHeight);
-      const rows = Array.from(
-        sheet.querySelectorAll<HTMLElement>('[data-print-row]')
-      );
-      const sizes = rows.map(
-        (row) =>
-          row.getBoundingClientRect().height +
-          parseFloat(getComputedStyle(row).marginBottom)
-      );
-      // Pack backwards because only the final page includes totals and signatures.
-      const next: number[] = [];
-      if (height > paperHeight + 0.5) {
-        const lastPageSpace =
-          paperHeight - height + sizes.reduce((sum, size) => sum + size, 0);
-        const earlierPageSpace =
-          lastPageSpace +
-          (sheet.querySelector('.invoice-totals')?.getBoundingClientRect()
-            .height ?? 0) +
-          (sheet.querySelector('.print-signatures')?.getBoundingClientRect()
-            .height ?? 0);
-        let used = 0;
-        for (let i = sizes.length - 1; i >= 0; i--) {
-          const capacity = next.length ? earlierPageSpace : lastPageSpace;
-          if (used && used + sizes[i] > capacity - 1) {
-            next.push(i + 1);
-            used = 0;
-          }
-          used += sizes[i];
-        }
-        next.reverse();
-      }
-      setBreaks((current) =>
-        current.length === next.length &&
-        current.every((value, i) => value === next[i])
-          ? current
-          : next
-      );
-    };
-    const observer = new ResizeObserver(paginate);
-    observer.observe(sheet);
-    paginate();
-    return () => observer.disconnect();
-  }, [renderPage]);
-
-  const starts = [0, ...breaks];
-  const pages = starts.map((start, index) =>
-    renderPage({ start, end: breaks[index], last: index === breaks.length })
-  );
-  return (
-    <>
-      <div
-        className="print-preview print-measure"
-        aria-hidden="true"
-        ref={measure}
-      >
-        {renderPage(fullDocument)}
-      </div>
-      {pages.map((page, index) => (
-        <PaperPreview key={starts[index]}>{page}</PaperPreview>
-      ))}
-      {printRoot && createPortal(pages, printRoot)}
-    </>
-  );
-};
 
 const PrintLayout = ({
   title,
@@ -163,7 +38,6 @@ const PrintLayout = ({
   showSignatures = true,
   recipientSignatureLabel = 'توقيع المستلم',
   managementSignatureLabel = 'ختم وتوقيع إدارة المعمل',
-  salesDocument = false,
   className = '',
   headerClassName = '',
   metaClassName = '',
@@ -188,22 +62,17 @@ const PrintLayout = ({
       ? null
       : document.getElementById('print-root');
 
-  const logoFallback = salesDocument && brand.official ? (
-    <span className="sales-wordmark" dir="ltr">AL-AWS</span>
-  ) : null;
-
-  const renderPage = (page: PageRange) => (
+  const documentContent = (
     <article
-      key={page.start}
       dir="rtl"
       lang={AR_LOCALE}
-      className={`print-layout print-document ${salesDocument ? 'sales-document' : ''} relative isolate w-full max-w-full box-border overflow-hidden bg-white p-4 text-[#0B1F3A] sm:p-6 print:min-h-[210mm] print:flex print:flex-col print:p-4 ${className}`}
+      className={`print-layout print-document relative isolate w-full max-w-full box-border overflow-hidden bg-white p-4 text-[#0B1F3A] sm:p-6 print:min-h-[210mm] print:flex print:flex-col print:p-4 ${className}`}
     >
       <div
         className="print-watermark absolute inset-0 flex items-center justify-center pointer-events-none z-0 overflow-hidden"
         aria-hidden="true"
       >
-        <BrandImage brand={brand} fallback={logoFallback} decorative />
+        <BrandImage brand={brand} decorative />
       </div>
       <header
         className={`print-document-header relative z-10 ${headerClassName}`}
@@ -230,7 +99,6 @@ const PrintLayout = ({
         <div className="print-header-company" dir="rtl">
           <BrandImage
             brand={brand}
-            fallback={logoFallback}
             className="print-brand-image shrink-0 object-contain"
             decorative
           />
@@ -282,7 +150,7 @@ const PrintLayout = ({
       ) : null}
 
       <div className="print-content relative z-10 min-w-0 print:flex-1">
-        {typeof children === 'function' ? children(page) : children}
+        {children}
       </div>
 
       <footer className="print-document-footer relative z-10 mt-8">
@@ -295,7 +163,7 @@ const PrintLayout = ({
             </p>
           </div>
         )}
-        {showSignatures && page.last && (
+        {showSignatures && (
           <div
             className={`print-signatures mb-4 print:mb-6 grid ${showQr ? 'grid-cols-3' : 'grid-cols-2'} items-end gap-5 text-center text-xs`}
           >
@@ -359,14 +227,9 @@ const PrintLayout = ({
     </article>
   );
 
-  if (typeof children === 'function') {
-    return <PaperPages renderPage={renderPage} printRoot={printRoot} />;
-  }
-
-  const documentContent = renderPage(fullDocument);
   return (
     <>
-      {salesDocument ? <PaperPreview>{documentContent}</PaperPreview> : documentContent}
+      {documentContent}
       {printRoot && createPortal(documentContent, printRoot)}
     </>
   );

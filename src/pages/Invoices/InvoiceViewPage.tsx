@@ -1,17 +1,16 @@
 import { normalizeEnglishNumerals, formatNumber } from '../../utils/format';
 import React, { useState, useEffect } from 'react';
 import PageSkeleton, { LoadError } from '../../shared/components/PageSkeleton';
-import PrintLayout from '../../components/print/PrintLayout';
-import { LuArrowRight, LuWallet, LuRotateCcw, LuX } from 'react-icons/lu';
+import { formatAmountInWords } from '../../components/print/amountInWords';
+import SalesDocument from '../../components/print/SalesDocument';
+import { salesDate, salesMoney } from '../../components/print/salesFormat';
+import { LuArrowRight, LuRotateCcw, LuX } from 'react-icons/lu';
 import PrintButton from '../../components/ui/PrintButton';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { supabase } from '../../utils/supabaseClient';
 import { useLang } from '../../shared/hooks/useLang';
 import { useTenant } from '../../shared/contexts/tenantState';
-import {
-  formatDocumentNumber,
-  type InvoiceDocumentType,
-} from './invoiceNumber';
+import type { InvoiceDocumentType } from './invoiceNumber';
 
 interface InvoiceItem {
   id: string | number;
@@ -45,6 +44,8 @@ interface FullInvoiceData {
   deliverySignatureDataUrl?: string;
   deliverySignerName?: string;
   deliverySignedAt?: string;
+  partiallySigned?: boolean;
+  deliveryUnavailable?: boolean;
   date: string;
   items: InvoiceItem[];
 }
@@ -66,215 +67,6 @@ interface LocationRouterState {
   itemTotalTime?: string;
   itemPrice?: number;
 }
-
-const arabicOnes = [
-  'صفر',
-  'واحد',
-  'اثنان',
-  'ثلاثة',
-  'أربعة',
-  'خمسة',
-  'ستة',
-  'سبعة',
-  'ثمانية',
-  'تسعة',
-  'عشرة',
-  'أحد عشر',
-  'اثنا عشر',
-  'ثلاثة عشر',
-  'أربعة عشر',
-  'خمسة عشر',
-  'ستة عشر',
-  'سبعة عشر',
-  'ثمانية عشر',
-  'تسعة عشر',
-];
-
-const arabicTens = [
-  '',
-  '',
-  'عشرون',
-  'ثلاثون',
-  'أربعون',
-  'خمسون',
-  'ستون',
-  'سبعون',
-  'ثمانون',
-  'تسعون',
-];
-
-const integerToArabicWords = (value: number): string => {
-  const number = Math.floor(Math.abs(value));
-  if (number === 0) return arabicOnes[0];
-
-  const hundreds = [
-    '',
-    'مئة',
-    'مئتان',
-    'ثلاثمئة',
-    'أربعمئة',
-    'خمسمئة',
-    'ستمئة',
-    'سبعمئة',
-    'ثمانمئة',
-    'تسعمئة',
-  ];
-  const scales = ['', 'ألف', 'مليون', 'مليار'];
-  const scaleDuals = ['', 'ألفان', 'مليونان', 'ملياران'];
-  const scalePlurals = ['', 'آلاف', 'ملايين', 'مليارات'];
-  const parts: string[] = [];
-  let remainder = number;
-  let scaleIndex = 0;
-
-  while (remainder > 0 && scaleIndex < scales.length) {
-    const group = remainder % 1000;
-    if (group > 0) {
-      const groupParts: string[] = [];
-      const hundred = Math.floor(group / 100);
-      const rest = group % 100;
-      if (hundred > 0) groupParts.push(hundreds[hundred]);
-      if (rest > 0) {
-        const words =
-          rest < 20
-            ? arabicOnes[rest]
-            : rest % 10 === 0
-              ? arabicTens[Math.floor(rest / 10)]
-              : `${arabicOnes[rest % 10]} و ${arabicTens[Math.floor(rest / 10)]}`;
-        groupParts.push(words);
-      }
-      let groupText = groupParts.join(' و ');
-      if (scaleIndex > 0) {
-        const scaleName = scales[scaleIndex];
-        const scaleText =
-          group === 1
-            ? scaleName
-            : group === 2
-              ? scaleDuals[scaleIndex]
-              : group < 11
-                ? `${arabicOnes[group]} ${scalePlurals[scaleIndex]}`
-                : `${groupText} ${scaleName}`;
-        groupText = scaleText;
-      }
-      parts.unshift(groupText);
-    }
-    remainder = Math.floor(remainder / 1000);
-    scaleIndex += 1;
-  }
-
-  return parts.join(' و ');
-};
-
-const integerToEnglishWords = (value: number): string => {
-  const ones = [
-    'zero',
-    'one',
-    'two',
-    'three',
-    'four',
-    'five',
-    'six',
-    'seven',
-    'eight',
-    'nine',
-    'ten',
-    'eleven',
-    'twelve',
-    'thirteen',
-    'fourteen',
-    'fifteen',
-    'sixteen',
-    'seventeen',
-    'eighteen',
-    'nineteen',
-  ];
-  const tens = [
-    '',
-    '',
-    'twenty',
-    'thirty',
-    'forty',
-    'fifty',
-    'sixty',
-    'seventy',
-    'eighty',
-    'ninety',
-  ];
-  const scales = ['', 'thousand', 'million', 'billion'];
-  const underThousand = (number: number): string => {
-    const words: string[] = [];
-    const hundreds = Math.floor(number / 100);
-    const remainder = number % 100;
-    if (hundreds > 0) words.push(`${ones[hundreds]} hundred`);
-    if (remainder > 0) {
-      words.push(
-        remainder < 20
-          ? ones[remainder]
-          : `${tens[Math.floor(remainder / 10)]}${
-              remainder % 10 ? `-${ones[remainder % 10]}` : ''
-            }`
-      );
-    }
-    return words.join(' ');
-  };
-  const integer = Math.floor(Math.abs(value));
-  if (integer === 0) return ones[0];
-  const parts: string[] = [];
-  let remainder = integer;
-  let scaleIndex = 0;
-  while (remainder > 0 && scaleIndex < scales.length) {
-    const group = remainder % 1000;
-    if (group > 0) {
-      parts.unshift(
-        `${underThousand(group)}${scales[scaleIndex] ? ` ${scales[scaleIndex]}` : ''}`
-      );
-    }
-    remainder = Math.floor(remainder / 1000);
-    scaleIndex += 1;
-  }
-  return parts.join(' ');
-};
-
-const formatAmountInWords = (
-  amount: number,
-  currencySymbol: string,
-  arabic: boolean
-) => {
-  const fixedAmount = Math.abs(amount).toFixed(2).split('.');
-  const wholeAmount = Number(fixedAmount[0]);
-  const minorAmount = Number(fixedAmount[1]);
-  if (!arabic) {
-    const currencyName =
-      currencySymbol === '$' ? 'US dollar(s)' : 'Syrian pound(s)';
-    const minorName = currencySymbol === '$' ? 'cent(s)' : 'piaster(s)';
-    const minorText =
-      minorAmount > 0
-        ? ` and ${integerToEnglishWords(minorAmount)} ${minorName}`
-        : '';
-    return `${integerToEnglishWords(wholeAmount)} ${currencyName}${minorText} only`;
-  }
-  const currencyName = currencySymbol === '$' ? 'دولار أمريكي' : 'ليرة سورية';
-  const minorName = currencySymbol === '$' ? 'سنت' : 'قرش';
-  const minorText =
-    minorAmount > 0
-      ? ` و ${integerToArabicWords(minorAmount)} ${minorName}`
-      : '';
-  return `${integerToArabicWords(wholeAmount)} ${currencyName}${minorText} فقط لا غير`;
-};
-
-const printMoney = (value: number, currency: string) => {
-  // Keep the invoice's existing rounding before grouping the integer digits.
-  const amount = value.toFixed(2).replace(/\B(?=(\d{3})+\.)/g, ',');
-  return <bdi dir="ltr">{amount} {currency}</bdi>;
-};
-
-const formatInvoiceDate = (value: string) => {
-  const date = new Date(value);
-  if (!Number.isFinite(date.getTime())) return '—';
-  const month = String(date.getUTCMonth() + 1).padStart(2, '0');
-  const day = String(date.getUTCDate()).padStart(2, '0');
-
-  return `${date.getUTCFullYear()}-${month}-${day}`;
-};
 
 const InvoiceViewPage: React.FC = () => {
   const navigate = useNavigate();
@@ -419,7 +211,7 @@ const InvoiceViewPage: React.FC = () => {
               setReturnTotal(returned.total);
             }
             // توافق رجعي (Fallback): إذا كانت الفاتورة قديمة والبيانات لا تزال في جدول invoices الرئيسي
-            else if (data.item_title) {
+            if (!mappedItems.length && data.item_title) {
               const qty = Number(data.item_quantity) || 1;
               const price = Number(data.item_price) || 0;
               const itemTotalValue = qty * price;
@@ -448,6 +240,23 @@ const InvoiceViewPage: React.FC = () => {
               calculatedSubTotal = finalAmt + discAmt;
             }
 
+            // Single-note invoices can carry a snapshot. Later invoices can link several notes.
+            const { data: deliveries, error: deliveryError } =
+              data.delivery_note_id || data.delivery_note_reference
+                ? await supabase
+                    .from('delivery_notes')
+                    .select(
+                      'document_number, delivery_date, driver_name, vehicle_number, signature_name, signature_signed_at'
+                    )
+                    .eq('company_id', companyId)
+                    .eq(
+                      data.delivery_note_id ? 'id' : 'invoice_id',
+                      data.delivery_note_id || id
+                    )
+                    .order('document_number')
+                : { data: null, error: null };
+            if (!active) return;
+
             setInvoiceData({
               invoiceNumber: data.invoice_number ?? '',
               invoiceType:
@@ -466,13 +275,43 @@ const InvoiceViewPage: React.FC = () => {
               finalTotal: finalAmt,
               paidAmount: Number(data.paid_amount) || 0,
               notes: data.notes || '',
-              vehicleNumber: data.vehicle_number || undefined,
+              vehicleNumber:
+                data.vehicle_number ||
+                deliveries
+                  ?.map((note) => note.vehicle_number)
+                  .filter(Boolean)
+                  .join('، '),
               deliveryNoteId: data.delivery_note_id || undefined,
-              deliveryNoteReference: data.delivery_note_reference || undefined,
+              deliveryNoteReference:
+                deliveries
+                  ?.map(
+                    (note) =>
+                      '#' +
+                      note.document_number +
+                      ' · ' +
+                      salesDate(note.delivery_date, '.')
+                  )
+                  .join('، ') ||
+                data.delivery_note_reference ||
+                undefined,
               deliverySignatureDataUrl:
                 data.delivery_signature_data_url || undefined,
-              deliverySignerName: data.delivery_signer_name || undefined,
-              deliverySignedAt: data.delivery_signed_at || undefined,
+              deliverySignerName:
+                data.delivery_signer_name ||
+                deliveries
+                  ?.map((note) => note.signature_name || note.driver_name)
+                  .filter(Boolean)
+                  .join('، '),
+              deliverySignedAt:
+                data.delivery_signed_at ||
+                (deliveries?.length &&
+                deliveries.every((note) => note.signature_signed_at)
+                  ? deliveries[0].signature_signed_at
+                  : undefined),
+              deliveryUnavailable: Boolean(deliveryError),
+              partiallySigned:
+                deliveries?.some((note) => note.signature_signed_at) &&
+                deliveries.some((note) => !note.signature_signed_at),
               date: data.date || data.created_at || new Date().toISOString(),
               items: mappedItems,
             });
@@ -542,82 +381,13 @@ const InvoiceViewPage: React.FC = () => {
     setIsSavingReturn(false);
   };
 
-  const hasData = (key: keyof InvoiceItem) => {
-    if (!invoiceData || !invoiceData.items) return false;
-    return invoiceData.items.some((item) => {
-      const value = item[key];
-      if (
-        key === 'materialQty' ||
-        key === 'itemWeight' ||
-        key === 'itemTime' ||
-        key === 'totalTime'
-      ) {
-        return Number(value) > 0;
-      }
-      return (
-        value !== undefined && value !== null && String(value).trim() !== ''
-      );
-    });
-  };
-
-  const columns = [
-    {
-      id: 'title',
-      label: t('invoices.cols.description'),
-      align: 'text-right',
-      show: true,
-    },
-    {
-      id: 'materialType',
-      label: t('invoices.cols.material_type'),
-      align: 'text-center',
-      show: hasData('materialType'),
-    },
-    {
-      id: 'materialQty',
-      label: t('invoices.cols.material_qty'),
-      align: 'text-center',
-      show: hasData('materialQty'),
-    },
-    {
-      id: 'quantity',
-      label: t('invoices.cols.quantity'),
-      align: 'text-center',
-      show: true,
-    },
-    {
-      id: 'itemWeight',
-      label: t('invoices.cols.weight'),
-      align: 'text-center',
-      show: hasData('itemWeight'),
-    },
-    {
-      id: 'itemTime',
-      label: t('invoices.cols.time'),
-      align: 'text-center',
-      show: hasData('itemTime'),
-    },
-    {
-      id: 'totalTime',
-      label: t('invoices.cols.total_time'),
-      align: 'text-center',
-      show: hasData('totalTime'),
-    },
-    {
-      id: 'price',
-      label: t('invoices.cols.price'),
-      align: 'text-center',
-      show: true,
-    },
-    {
-      id: 'total',
-      label: t('invoices.cols.total'),
-      align: 'text-left',
-      show: true,
-    },
-  ];
-
-  const visibleColumns = columns.filter((column) => column.show);
+  const itemDetails = [
+    ['materialType', t('invoices.cols.material_type')],
+    ['materialQty', t('invoices.cols.material_qty')],
+    ['itemWeight', t('invoices.cols.weight')],
+    ['itemTime', t('invoices.cols.time')],
+    ['totalTime', t('invoices.cols.total_time')],
+  ] as const;
 
   if (loadError) return <LoadError />;
   if (loading) {
@@ -639,6 +409,27 @@ const InvoiceViewPage: React.FC = () => {
       </div>
     );
   }
+
+  const money = (value: number) =>
+    salesMoney(Number(value.toFixed(2)), currencySymbol);
+  const deliveryStatus = invoiceData.partiallySigned
+    ? tr(
+        'تمّ التوقيع على بعض إشعارات التسليم.',
+        'Some delivery notes were signed.'
+      )
+    : invoiceData.deliverySignatureDataUrl || invoiceData.deliverySignedAt
+      ? tr('تمّ التوقيع على إشعار التسليم.', 'Delivery note signed.')
+      : invoiceData.deliveryUnavailable
+        ? tr(
+            'تعذّر التحقق من توقيع التسليم.',
+            'Could not verify the delivery signature.'
+          )
+        : invoiceData.deliveryNoteId || invoiceData.deliveryNoteReference
+          ? tr(
+              'لم يُسجّل توقيع على إشعار التسليم.',
+              'No signature recorded on the delivery note.'
+            )
+          : tr('لم يُربط إشعار تسليم.', 'No delivery note linked.');
 
   return (
     <main className="print-page-shell min-h-screen bg-transparent sm:p-4 font-cairo flex flex-col items-center select-none print:bg-white print:p-0">
@@ -703,214 +494,144 @@ const InvoiceViewPage: React.FC = () => {
             </span>
           </div>
         )}
-        <PrintLayout
-          salesDocument
-          title={
-            invoiceData.invoiceType === 'products'
-              ? tr('فاتورة منتجات', 'Product invoice')
-              : tr('فاتورة عميل', 'Customer invoice')
+        <SalesDocument
+          kind="invoice"
+          number={invoiceData.invoiceNumber}
+          date={salesDate(invoiceData.date)}
+          note={
+            <>
+              <strong>{tr('ملاحظة التسليم', 'Delivery note')}</strong>
+              {deliveryStatus}
+            </>
           }
-          englishTitle="INVOICE"
-          documentNumber={normalizeEnglishNumerals(
-            formatDocumentNumber(
-              invoiceData.invoiceType === 'products' ? 'P' : 'C',
-              invoiceData.invoiceNumber
-            )
-          )}
-          documentNumberLabel={tr('رقم الفاتورة', 'Invoice number')}
-          date={formatInvoiceDate(invoiceData.date)}
-          dateLabel={tr('تاريخ الإصدار', 'Issue date')}
-          className="invoice-print-document"
         >
           {({ start, end, last }) => (
             <>
-              <div className="invoice-parties mb-4 grid grid-cols-1 gap-3 border-b border-slate-300 pb-3 text-xs">
-                <section className="min-w-0">
-                  <h2 className="mb-1 text-[20px] font-bold text-[#0044AA]">
-                    {tr('فاتورة إلى', 'Invoice to')}
-                  </h2>
-                  <p className="invoice-client-name text-[20px] font-bold text-[#0B1F3A]">
-                    {normalizeEnglishNumerals(invoiceData.clientName)}
-                  </p>
-                  <p className="mt-1 text-[15px] leading-5 text-slate-600">
+              <div className="sales-parties">
+                <section>
+                  <h2>{tr('فاتورة إلى', 'Invoice to')}</h2>
+                  <h3>{normalizeEnglishNumerals(invoiceData.clientName)}</h3>
+                  <p className="sales-address">
                     {normalizeEnglishNumerals(invoiceData.clientAddress || '—')}
+                  </p>
+                </section>
+                <section>
+                  <h2>{tr('بيانات التسليم', 'Delivery details')}</h2>
+                  <p>
+                    {tr('إشعار التسليم', 'Delivery note')}
+                    <b dir="auto">{invoiceData.deliveryNoteReference || '—'}</b>
+                  </p>
+                  <p>
+                    {tr('المستلم / السائق', 'Recipient / driver')}
+                    <b>{invoiceData.deliverySignerName || '—'}</b>
+                  </p>
+                  <p>
+                    {tr('رقم السيارة', 'Vehicle number')}
+                    <b dir="auto">{invoiceData.vehicleNumber || '—'}</b>
                   </p>
                 </section>
               </div>
 
-              <div
-                className="invoice-items-table mb-5 rounded-lg border border-gray-100"
+              <table
+                className="sales-items"
                 data-compact={invoiceData.items.length >= 5}
+                data-paid={invoiceData.paidAmount > 0}
               >
-                <table className="print-zebra w-full table-fixed border-collapse text-[17px] text-right min-w-0">
-                  <thead>
-                    <tr className="bg-[#0F2C59] text-[17px] font-bold text-white">
-                      {visibleColumns.map((col, index) => (
-                        <th
-                          key={col.id}
-                          className={`px-1.5 py-3 align-middle ${col.id === 'title' ? 'w-[34%]' : ''} ${col.align} ${index === 0 ? 'rounded-r-lg' : ''} ${index === visibleColumns.length - 1 ? 'rounded-l-lg' : ''}`}
-                        >
-                          {col.label}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-gray-100 font-medium text-gray-700">
-                    {invoiceData.items.slice(start, end).map((item) => (
-                      <tr key={item.id} data-print-row>
-                        {visibleColumns.map((col) => {
-                          if (col.id === 'title') {
-                            return (
-                              <td
-                                key={col.id}
-                                className="w-[34%] px-1.5 py-3 align-middle text-right"
-                              >
-                                <div className="font-bold text-gray-900 text-[17px]">
-                                  {normalizeEnglishNumerals(item.title)}
-                                </div>
-                                {item.subTitle?.trim() && (
-                                  <div className="invoice-item-subtitle mt-0.5 wrap-anywhere text-[15px] text-gray-500">
-                                    {normalizeEnglishNumerals(item.subTitle)}
-                                  </div>
-                                )}
-                              </td>
-                            );
-                          }
-                          if (col.id === 'price' || col.id === 'total') {
-                            return (
-                              <td
-                                key={col.id}
-                                className={`px-1.5 py-3 align-middle font-mono text-[17px] ${col.align} ${col.id === 'total' ? 'font-bold text-primary-700' : ''}`}
-                              >
-                                {printMoney(Number(item[col.id]), currencySymbol)}
-                              </td>
-                            );
-                          }
-                          if (col.id === 'quantity') {
-                            return (
-                              <td
-                                key={col.id}
-                                className="px-1.5 py-3 align-middle text-center font-bold text-gray-900 text-[17px]"
-                              >
-                                {formatNumber(item.quantity)}
-                              </td>
-                            );
-                          }
-                          return (
-                            <td
-                              key={col.id}
-                              className={`px-1.5 py-3 align-middle text-[17px] ${col.align} text-gray-600`}
-                            >
-                              {(() => {
-                                const value = item[col.id as keyof InvoiceItem];
-                                return value === undefined ||
-                                  value === null ||
-                                  String(value).trim() === '' ? (
-                                  <span className="text-gray-400">—</span>
-                                ) : (
-                                  normalizeEnglishNumerals(String(value))
-                                );
-                              })()}
-                            </td>
-                          );
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>{tr('بيان الصنف', 'Item description')}</th>
+                    <th>{t('invoices.cols.quantity')}</th>
+                    <th>{tr('سعر الوحدة', 'Unit price')}</th>
+                    <th>{tr('الإجمالي', 'Total')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {invoiceData.items.slice(start, end).map((item, index) => (
+                    <tr key={item.id} data-print-row>
+                      <td>{start + index + 1}</td>
+                      <td>
+                        <strong>{normalizeEnglishNumerals(item.title)}</strong>
+                        {item.subTitle?.trim() && (
+                          <p>{normalizeEnglishNumerals(item.subTitle)}</p>
+                        )}
+                        {itemDetails.map(([field, label]) => {
+                          const value = item[field];
+                          return Boolean(value) &&
+                            String(value).trim() &&
+                            Number(value) !== 0 ? (
+                            <p key={field}>
+                              {label} {normalizeEnglishNumerals(String(value))}
+                            </p>
+                          ) : null;
                         })}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                      </td>
+                      <td>
+                        <bdi dir="ltr">{formatNumber(item.quantity)}</bdi>
+                      </td>
+                      <td>
+                        <bdi dir="ltr">{money(item.price)}</bdi>
+                      </td>
+                      <td>
+                        <bdi dir="ltr">{money(item.total)}</bdi>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
 
               {last && (
-                <div className="invoice-totals mt-4 border-t border-slate-300 pt-4 mb-6">
-                  <div
-                    className="invoice-totals-row grid w-full grid-cols-2 gap-3"
-                    dir="ltr"
-                  >
-                    <div
-                      className="invoice-total-boxes flex min-w-0 flex-col items-start gap-2"
-                      dir={isArabic ? 'rtl' : 'ltr'}
-                    >
-                      <div className="print-summary w-full max-w-[300px] flex justify-between items-center bg-gray-50 p-2 rounded-md text-xs">
-                        <span className="invoice-subtotal-label text-[18px] font-semibold text-gray-500">
-                          {t('invoices.view.subtotal')}
-                        </span>
-                        <span className="invoice-subtotal-value font-semibold font-mono text-[18px] text-gray-900">
-                          {printMoney(invoiceData.subTotal, currencySymbol)}
-                        </span>
-                      </div>
-                      {invoiceData.discount > 0 && (
-                        <div className="print-summary w-full max-w-[300px] flex justify-between items-center bg-gray-50 p-2 rounded-md text-xs">
-                          <span className="text-gray-500 font-medium text-[15px]">
-                            {t('invoices.view.discount')}
-                          </span>
-                          <span className="font-bold font-mono text-gray-900 text-[15px]">
-                            {printMoney(invoiceData.discount, currencySymbol)}
-                          </span>
-                        </div>
+                <div className="invoice-totals" data-last-page>
+                  <div className="invoice-amount-words">
+                    {tr('المبلغ كتابةً', 'Amount in words')}
+                    <strong>
+                      {formatAmountInWords(
+                        invoiceData.finalTotal,
+                        currencySymbol,
+                        isArabic
                       )}
-                      <div className="print-summary invoice-final w-full max-w-[300px] flex justify-between items-center rounded-lg border border-[#0044AA] bg-[#EFF6FF] p-3 text-[#0044AA]">
-                        <div className="flex items-center gap-1.5">
-                          <LuWallet className="w-4 h-4 opacity-80" />
-                          <span className="text-[16px] font-bold">
-                            {t('invoices.view.grand_total')}
-                          </span>
-                        </div>
-                        <span className="invoice-grand-total-value text-[28px] font-extrabold font-mono">
-                          {printMoney(invoiceData.finalTotal, currencySymbol)}
-                        </span>
-                      </div>
-                      {invoiceData.paidAmount > 0 && (
-                        <>
-                          <div className="print-summary w-full max-w-[300px] flex justify-between items-center rounded-md border border-gray-200 bg-white p-2 text-xs">
-                            <span className="font-medium text-gray-600">
-                              {tr('المبلغ المدفوع', 'Amount paid')}
-                            </span>
-                            <span className="font-bold font-mono text-gray-900">
-                              {printMoney(invoiceData.paidAmount, currencySymbol)}
-                            </span>
-                          </div>
-                          <div className="print-summary w-full max-w-[300px] flex justify-between items-center rounded-md border border-[#0044AA]/25 bg-[#F8FAFC] p-2 text-xs">
-                            <span className="font-bold text-[#0B1F3A]">
-                              {tr('الرصيد المتبقي', 'Balance due')}
-                            </span>
-                            <span className="font-black font-mono text-[#0044AA]">
-                              {printMoney(
-                                Math.max(
-                                  0,
-                                  invoiceData.finalTotal - invoiceData.paidAmount
-                                ),
-                                currencySymbol
-                              )}
-                            </span>
-                          </div>
-                        </>
-                      )}
-                    </div>
-                    <div
-                      className="invoice-amount-words min-w-0 text-right"
-                      dir="rtl"
-                    >
-                      <span className="print-amount-words-label block text-xs text-slate-500">
-                        {isArabic ? 'المبلغ كتابةً' : 'Amount in words'}
-                      </span>
-                      <strong
-                        className="print-amount-words mt-1 block font-bold text-[#0B1F3A]"
-                      >
-                        {normalizeEnglishNumerals(
-                          formatAmountInWords(
-                            invoiceData.finalTotal,
-                            currencySymbol,
-                            isArabic
-                          )
-                        )}
-                      </strong>
-                    </div>
+                    </strong>
+                  </div>
+                  <div>
+                    <p>
+                      {t('invoices.view.subtotal')}
+                      <bdi dir="ltr">{money(invoiceData.subTotal)}</bdi>
+                    </p>
+                    {invoiceData.discount > 0 && (
+                      <p>
+                        {t('invoices.view.discount')}
+                        <bdi dir="ltr">{money(invoiceData.discount)}</bdi>
+                      </p>
+                    )}
+                    <p className="sales-total">
+                      {t('invoices.view.grand_total')}
+                      <bdi dir="ltr">{money(invoiceData.finalTotal)}</bdi>
+                    </p>
+                    {invoiceData.paidAmount > 0 && (
+                      <>
+                        <p>
+                          {tr('المبلغ المدفوع', 'Amount paid')}
+                          <bdi dir="ltr">{money(invoiceData.paidAmount)}</bdi>
+                        </p>
+                        <p>
+                          <strong>{tr('الرصيد المتبقي', 'Balance due')}</strong>
+                          <bdi dir="ltr">
+                            {money(
+                              Math.max(
+                                0,
+                                invoiceData.finalTotal - invoiceData.paidAmount
+                              )
+                            )}
+                          </bdi>
+                        </p>
+                      </>
+                    )}
                   </div>
                 </div>
               )}
             </>
           )}
-        </PrintLayout>
+        </SalesDocument>
       </div>
 
       {isReturnModalOpen && (
