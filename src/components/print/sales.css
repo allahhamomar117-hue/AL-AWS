@@ -340,6 +340,31 @@
 }
 
 .invoice-print-document {
+  position: relative;
+  isolation: isolate;
+
+  .print-watermark {
+    z-index: -1;
+    user-select: none;
+    top: 3%;
+
+    img {
+      width: 59%;
+      max-height: 72mm;
+      opacity: 0.12;
+      /* Keep the same angle through the global print transform reset. */
+      transform: rotate(-19deg) !important;
+    }
+
+    img[src='/alaws-watermark.svg'] {
+      filter: none;
+    }
+  }
+
+  .sales-items tbody tr:nth-child(even) {
+    background: rgb(191 207 231 / 12%);
+  }
+
   &:has(.sales-items[data-paid='true']) {
     .sales-parties {
       padding-block: 2mm;

@@ -191,6 +191,9 @@ export default function SalesDocument({
         fallbackLogo: '/alaws-print.png',
       }
     : brand;
+  const watermarkBrand = brand.official
+    ? { ...printBrand, logo: '/alaws-watermark.svg' }
+    : printBrand;
   const address =
     !brand.demo &&
     (invoiceSettings.address || (brand.official && 'القدم – قبل جسر سبينة'));
@@ -234,6 +237,11 @@ export default function SalesDocument({
       dir="rtl"
       lang={isArabic ? 'ar' : 'en'}
     >
+      {kind === 'invoice' && watermarkBrand.logo && (
+        <div className="print-watermark" dir="ltr" aria-hidden="true">
+          <BrandImage brand={watermarkBrand} decorative />
+        </div>
+      )}
       <header className="sales-header" dir="ltr">
         <div className="sales-title">
           <svg
