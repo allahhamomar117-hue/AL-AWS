@@ -357,7 +357,10 @@
     }
 
     img[src='/alaws-watermark.svg'] {
+      width: 77%;
+      opacity: 0.2;
       filter: none;
+      transform: rotate(-14deg) !important;
     }
   }
 
