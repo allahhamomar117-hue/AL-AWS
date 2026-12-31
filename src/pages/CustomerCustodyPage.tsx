@@ -18,6 +18,7 @@ import {
   PageActionBar,
 } from '../shared/components/PageDesignSystem';
 import CustomerSelect from '../shared/components/CustomerSelect';
+import OtherMaterialDeposits from './Inventory/OtherMaterialDeposits';
 import { supabase } from '../utils/supabaseClient';
 import { formatDocumentNumber } from './Invoices/invoiceNumber';
 import { useLang } from '../shared/hooks/useLang';
@@ -773,6 +774,11 @@ const CustomerCustodyPage = ({
                 </form>
               </section>
             )}
+
+            <OtherMaterialDeposits
+              key={companyId}
+              customers={customers.map((customer) => customer.name)}
+            />
 
             <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
               <div className="border-b border-slate-200 px-4 py-3">
