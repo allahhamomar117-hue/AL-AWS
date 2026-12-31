@@ -20,7 +20,7 @@ import PriceQuotesTab from './PriceQuotesTab';
 import DeliveryNotesTab from '../../components/DeliveryNotesTab';
 import type { InvoicePrefill, NewInvoiceFormData } from './AddInvoiceModal';
 import { getBrand, useTenant } from '../../shared/contexts/tenantState';
-import { saveProductStock } from '../Inventory/useInventory';
+import { invalidateProductStock, saveProductStock } from '../Inventory/useInventory';
 import {
   formatDocumentNumber,
   formatInvoiceNumber,
@@ -424,6 +424,7 @@ const InvoicesPage: React.FC = () => {
         .delete()
         .eq('id', invoiceToDelete.id);
       if (!error) {
+        await invalidateProductStock(companyId);
         setRecentInvoices((prev) =>
           prev.filter((inv) => inv.id !== invoiceToDelete.id)
         );
@@ -530,9 +531,10 @@ const InvoicesPage: React.FC = () => {
           invoice_id: createdInvoiceId, // ربط كل صنف بمعرف الفاتورة الجديدة
         }));
 
-        const { error: itemsError } = await supabase
+        const { data: savedItems, error: itemsError } = await supabase
           .from('invoice_items')
-          .insert(itemsToInsert);
+          .insert(itemsToInsert)
+          .select('id, product_id, item_quantity');
 
         if (itemsError) {
           console.error('خطأ في حفظ منتجات الفاتورة:', itemsError);
@@ -540,29 +542,17 @@ const InvoicesPage: React.FC = () => {
         }
 
         // 4. خصم الكميات من المستودع لكل منتج تم اختياره
-        for (const item of items) {
-          if (item.product_id) {
-            const { data: productData, error: fetchError } = await supabase
-              .from('products')
-              .select('stock')
-              .eq('id', item.product_id)
-              .eq('company_id', companyId)
-              .single();
-
-            if (fetchError) throw new Error(fetchError.message);
-            if (productData) {
-              const newStock = Number(productData.stock) - item.item_quantity;
-              await saveProductStock(
-                companyId,
-                item.product_id,
-                newStock,
-                `خصم فاتورة رقم ${formatDocumentNumber(
-                  getInvoiceNumberPrefix(invoiceType),
-                  insertedInvoice.invoice_number
-                )}`
-              );
-            }
-          }
+        for (const item of savedItems) {
+          if (!item.product_id) continue;
+          await saveProductStock(
+            companyId,
+            item.product_id,
+            { delta: -Number(item.item_quantity), invoiceItemId: String(item.id) },
+            `خصم فاتورة رقم ${formatDocumentNumber(
+              getInvoiceNumberPrefix(invoiceType),
+              insertedInvoice.invoice_number
+            )}`
+          );
         }
       }
 

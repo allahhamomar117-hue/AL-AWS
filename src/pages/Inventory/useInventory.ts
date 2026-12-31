@@ -1,3 +1,4 @@
+import { getActiveQueryClient } from '../../shared/queryClient';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '../../utils/supabaseClient';
 import { useTenant } from '../../shared/contexts/tenantState';
@@ -77,10 +78,22 @@ const isMissingStockAuditSchema = (error: { code?: string }): boolean =>
   error.code === 'PGRST205' ||
   error.code === '42P01';
 
+export const invalidateProductStock = async (companyId: string, id?: string | number) => {
+  const client = getActiveQueryClient();
+  await Promise.all([
+    client.invalidateQueries({ queryKey: ['products', companyId] }),
+    client.invalidateQueries({
+      queryKey: id == null
+        ? ['productActivity', companyId]
+        : ['productActivity', companyId, String(id)],
+    }),
+  ]);
+};
+
 export const saveProductStock = async (
   companyId: string,
   id: string | number,
-  newStock: number,
+  stock: number | { delta: number; invoiceItemId?: string },
   notes: string
 ): Promise<void> => {
   const { error: rpcError } = await supabase.rpc(
@@ -88,23 +101,20 @@ export const saveProductStock = async (
     {
       p_company_id: companyId,
       p_product_id: String(id),
-      p_new_stock: newStock,
+      p_new_stock: typeof stock === 'number' ? stock : null,
+      p_delta: typeof stock === 'number' ? null : stock.delta,
+      p_invoice_item_id: typeof stock === 'number' ? null : stock.invoiceItemId ?? null,
       p_notes: notes,
     }
   );
 
-  if (!rpcError) return;
-  if (!isMissingStockAuditSchema(rpcError)) throw new Error(rpcError.message);
-
-  const { data, error: updateError } = await supabase
-    .from('products')
-    .update({ stock: newStock })
-    .eq('id', id)
-    .eq('company_id', companyId)
-    .select('id')
-    .maybeSingle();
-  if (updateError) throw new Error(updateError.message);
-  if (!data) throw new Error('المنتج غير موجود في مخزون الشركة.');
+  if (rpcError) {
+    const reason = isMissingStockAuditSchema(rpcError)
+      ? 'خدمة تسجيل الحركات غير متاحة. يرجى تطبيق تحديث قاعدة البيانات.'
+      : rpcError.message;
+    throw new Error(`تعذر تسجيل حركة المنتج وتحديث رصيده. ${reason}`);
+  }
+  await invalidateProductStock(companyId, id);
 };
 
 const saveMaterialStock = async (
@@ -309,18 +319,20 @@ export function usePatchInventory(queryKeyToInvalidate: string) {
       tableName,
       id,
       newAmount,
+      delta,
       notes,
     }: {
       tableName: string;
       id: string | number;
       newAmount: number;
+      delta?: number;
       notes?: string;
     }) => {
       if (tableName === 'products') {
         await saveProductStock(
           companyId,
           id,
-          newAmount,
+          delta == null ? newAmount : { delta },
           notes ?? 'تعديل رصيد المنتج من المستودع'
         );
         return null;
@@ -386,8 +398,9 @@ export function usePatchInventory(queryKeyToInvalidate: string) {
       console.error('PATCH ERROR', err);
     },
 
-    onSettled: () => {
-      queryClient.refetchQueries({
+    onSettled: (_, error) => {
+      if (!error && queryKeyToInvalidate === 'products') return;
+      return queryClient.invalidateQueries({
         queryKey: [queryKeyToInvalidate, companyId],
       });
     },

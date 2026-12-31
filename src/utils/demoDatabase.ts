@@ -1108,6 +1108,27 @@ function cascadeDelete(table: string, deleted: DemoRow[]): void {
 
 function applyRpc(name: string, args: DemoRow): unknown {
   const companyId = String(args.p_company_id ?? DEMO_COMPANY_ID);
+  const recordProductMovement = (
+    product: DemoRow,
+    quantity: number,
+    notes: string
+  ) => {
+    const nextStock = Number(product.stock ?? 0) + quantity;
+    if (!Number.isSafeInteger(nextStock) || nextStock < 0) {
+      throw new Error('رصيد المنتج يجب أن يكون عدداً صحيحاً غير سالب.');
+    }
+    if (!quantity) return;
+    rowsFor('product_stock_adjustments').push(
+      makeRow('product_stock_adjustments', {
+        company_id: companyId,
+        product_id: String(product.id),
+        invoice_item_id: args.p_invoice_item_id ?? null,
+        quantity,
+        notes,
+      })
+    );
+    product.stock = nextStock;
+  };
   const addMovement = (
     table: string,
     row: DemoRow,
@@ -1180,17 +1201,10 @@ function applyRpc(name: string, args: DemoRow): unknown {
         String(row.company_id) === companyId
     );
     if (!product) throw new Error('Demo product not found.');
-    const quantity = Number(args.p_new_stock ?? 0);
-    const difference = quantity - Number(product.stock ?? 0);
-    product.stock = quantity;
-    addMovement(
-      'product_stock_adjustments',
-      product,
-      difference,
-      'adjustment',
-      null,
-      String(args.p_notes ?? '')
-    );
+    const delta = args.p_delta == null
+      ? Number(args.p_new_stock) - Number(product.stock ?? 0)
+      : Number(args.p_delta);
+    recordProductMovement(product, delta, String(args.p_notes ?? ''));
     return null;
   }
 
@@ -1306,7 +1320,7 @@ function applyRpc(name: string, args: DemoRow): unknown {
       const product = rowsFor('products').find(
         (row) => String(row.id) === String(invoiceItem.product_id)
       );
-      if (product) product.stock = Number(product.stock ?? 0) + quantity;
+      if (product) recordProductMovement(product, quantity, `مرتجع فاتورة ${invoiceId}`);
       rowsFor('invoice_item_returns').push(
         makeRow('invoice_item_returns', {
           company_id: companyId,

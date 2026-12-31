@@ -1,3 +1,4 @@
+import { invalidateProductStock } from '../Inventory/useInventory';
 import { normalizeEnglishNumerals, formatNumber } from '../../utils/format';
 import React, { useState, useEffect } from 'react';
 import PageSkeleton, { LoadError } from '../../shared/components/PageSkeleton';
@@ -361,6 +362,7 @@ const InvoiceViewPage: React.FC = () => {
       return;
     }
 
+    await invalidateProductStock(companyId);
     const amount = Number(data) || 0;
     setInvoiceData((current) =>
       current

@@ -46,6 +46,7 @@ interface InvoiceHistoryRow {
 }
 
 interface AdjustmentHistoryRow {
+  invoice_item_id: string | null;
   id: string;
   quantity: number;
   notes: string | null;
@@ -105,7 +106,7 @@ const ProductDetailsPage: React.FC = () => {
             .eq('product_id', product.id),
           supabase
             .from('product_stock_adjustments')
-            .select('id, quantity, notes, created_at')
+            .select('id, invoice_item_id, quantity, notes, created_at')
             .eq('company_id', companyId)
             .eq('product_id', String(product.id))
             .order('created_at', { ascending: false }),
@@ -160,15 +161,17 @@ const ProductDetailsPage: React.FC = () => {
             : 'فاتورة مبيعات',
         };
       });
-      const stockAdjustments: ProductActivity[] = adjustmentRows.map(
-        (adjustment) => ({
+      // The invoice line already represents the sale in this timeline.
+      const saleIds = new Set(invoiceItems.map((item) => String(item.id)));
+      const stockAdjustments: ProductActivity[] = adjustmentRows
+        .filter((row) => !row.invoice_item_id || !saleIds.has(row.invoice_item_id))
+        .map((adjustment) => ({
           id: `adjustment-${adjustment.id}`,
           type: 'تعديل',
           quantity: Number(adjustment.quantity),
           date: adjustment.created_at,
           details: adjustment.notes || 'تعديل رصيد المخزون',
-        })
-      );
+        }));
 
       return [
         ...productionActivities,
@@ -195,18 +198,15 @@ const ProductDetailsPage: React.FC = () => {
   ): Promise<string | null> => {
     if (!product || String(itemId) !== String(product.id) || !movementDirection)
       return 'تعذر تحديد المنتج أو نوع الحركة.';
-    const newStock =
-      Number(product.stock) +
-      (movementDirection === 'add' ? quantity : -quantity);
+    const delta = movementDirection === 'add' ? quantity : -quantity;
 
     try {
       await updateProductMutation.mutateAsync({
         tableName: 'products',
         id: product.id,
-        newAmount: newStock,
-      });
-      await queryClient.invalidateQueries({
-        queryKey: ['productActivity', companyId, id],
+        newAmount: Number(product.stock) + delta,
+        delta,
+        notes: movementDirection === 'add' ? 'توريد كمية' : 'سحب كمية',
       });
       setMovementDirection(null);
       return null;
